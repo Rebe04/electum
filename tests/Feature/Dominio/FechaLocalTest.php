@@ -28,3 +28,11 @@ it('agrupa por día local en PostgreSQL', function () {
 
     expect($dia->dia)->toBe('2026-02-28');
 });
+
+it('guarda en UTC aunque el servidor de PostgreSQL tenga otra zona', function () {
+    DB::table('auditoria')->insert(['accion' => 'prueba', 'fecha' => CarbonImmutable::parse('2026-03-01 12:00:00', 'UTC')]);
+
+    $fila = DB::selectOne("select to_char(fecha at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS') as utc from auditoria");
+
+    expect($fila->utc)->toBe('2026-03-01 12:00:00');
+});

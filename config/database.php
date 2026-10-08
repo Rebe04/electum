@@ -99,6 +99,9 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Eloquent escribe las fechas sin zona; la sesión debe estar en UTC para que
+            // timestamptz no las interprete con la zona del servidor (RN-10).
+            'timezone' => 'UTC',
         ],
 
         'sqlsrv' => [
