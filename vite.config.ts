@@ -73,6 +73,8 @@ export default defineConfig({
             'legacy/**',
             'doc/**',
             'CLAUDE.md',
+            'database/data/**',
+            'lang/**',
         ],
         sortTailwindcss: {
             functions: ['clsx', 'cn', 'cva'],
