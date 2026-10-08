@@ -1,11 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
+use App\Http\Controllers\Auth\SesionController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::get('/salud', fn () => response('ok', 200, ['Content-Type' => 'text/plain; charset=utf-8']))->name('salud');
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [SesionController::class, 'create'])->name('login');
 });
 
-require __DIR__.'/settings.php';
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [SesionController::class, 'destroy'])->name('logout');
+
+    Route::inertia('/', 'dashboard')->name('inicio');
+});
