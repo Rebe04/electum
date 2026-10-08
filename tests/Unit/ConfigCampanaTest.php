@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 // Paridad con legacy/referenciados-app/server/config.js: vacío o inválido ⇒ valor por defecto.
 
+/**
+ * @param  array<string, string>  $variables
+ * @return array<string, mixed>
+ */
 function cargarCampana(array $variables): array
 {
     $anteriores = [];
