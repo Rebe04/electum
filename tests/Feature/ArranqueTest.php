@@ -27,3 +27,8 @@ it('pide no indexar (RF-SIS-03)', function () {
 
     $this->get('/login')->assertSee('<meta name="robots" content="noindex, nofollow">', false);
 });
+
+it('valida en español (lang/es)', function () {
+    expect(app()->getLocale())->toBe('es')
+        ->and(__('validation.required', ['attribute' => 'teléfono']))->toBe('El campo teléfono es obligatorio.');
+});
