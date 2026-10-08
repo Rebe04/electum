@@ -21,3 +21,9 @@ it('responde ok en /salud', function () {
 it('ya no expone las rutas del starter kit que no aplican', function (string $uri) {
     $this->get($uri)->assertNotFound();
 })->with(['/register', '/forgot-password', '/reset-password/x', '/settings/profile', '/settings/security', '/dashboard', '/two-factor-challenge']);
+
+it('pide no indexar (RF-SIS-03)', function () {
+    expect(file_get_contents(public_path('robots.txt')))->toContain('Disallow: /');
+
+    $this->get('/login')->assertSee('<meta name="robots" content="noindex, nofollow">', false);
+});
