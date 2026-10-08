@@ -11,7 +11,42 @@ permissions:
 
 jobs:
   ci:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: referenciados
+          POSTGRES_PASSWORD: secret
+          POSTGRES_DB: referenciados_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U referenciados"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    # Las variables del job tienen prioridad sobre .env (copiado de .env.example,
+    # que usa los puertos locales 5433/6380 de WSL).
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: referenciados_test
+      DB_USERNAME: referenciados
+      DB_PASSWORD: secret
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 6379
 
     steps:
       - name: Checkout code
@@ -23,6 +58,7 @@ jobs:
         uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # v2
         with:
           php-version: '8.4'
+          extensions: pdo_pgsql, redis, intl, pcntl, mbstring, zip, gd, sqlite3
           tools: composer:v2
           coverage: none
 
@@ -30,9 +66,33 @@ jobs:
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '22'
+          cache: npm
 
-      - name: Setup Application
-        run: composer setup
+      - name: Install dependencies
+        run: |
+          composer install --no-interaction --no-progress --prefer-dist
+          npm ci
 
-      - name: Run CI Checks
-        run: composer ci:check
+      - name: Prepare application
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      # Genera también las rutas tipadas de Wayfinder que necesita `npm run types`.
+      - name: Build assets
+        run: npm run build
+
+      - name: Pint
+        run: ./vendor/bin/pint --test
+
+      - name: PHPStan
+        run: ./vendor/bin/phpstan analyse --no-progress
+
+      - name: Lint (vite-plus)
+        run: npm run lint
+
+      - name: Types
+        run: npm run types
+
+      - name: Tests
+        run: php artisan test
