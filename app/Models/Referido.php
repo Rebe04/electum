@@ -1,0 +1,178 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Enums\EstadoReferido;
+use App\Enums\Rol;
+use Carbon\CarbonImmutable;
+use Database\Factories\ReferidoFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Persona referenciada por un líder (doc 04 §2.5).
+ *
+ * @property int $id
+ * @property string $nombre_completo
+ * @property string $cedula
+ * @property string $telefono
+ * @property int $municipio_id
+ * @property int|null $puesto_id
+ * @property string|null $puesto_texto
+ * @property string|null $mesa
+ * @property int $barrio_id
+ * @property int $lider_id
+ * @property int $registrado_por
+ * @property bool $autorizacion_datos
+ * @property EstadoReferido $estado
+ * @property string|null $motivo_descarte
+ * @property CarbonImmutable $creado_en
+ * @property CarbonImmutable|null $actualizado_en
+ * @property int|null $actualizado_por
+ * @property-read string|null $puesto_nombre
+ * @property-read string|null $municipio_nombre
+ */
+class Referido extends Model
+{
+    /** @use HasFactory<ReferidoFactory> */
+    use HasFactory;
+
+    public const CREATED_AT = 'creado_en';
+
+    // actualizado_en solo se llena al editar (paridad con el legado).
+    public const UPDATED_AT = null;
+
+    protected $table = 'referidos';
+
+    protected $fillable = [
+        'nombre_completo', 'cedula', 'telefono', 'municipio_id', 'puesto_id', 'puesto_texto', 'mesa',
+        'barrio_id', 'lider_id', 'registrado_por', 'autorizacion_datos', 'estado', 'motivo_descarte',
+        'actualizado_en', 'actualizado_por',
+    ];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'autorizacion_datos' => 'boolean',
+            'estado' => EstadoReferido::class,
+            'creado_en' => 'immutable_datetime',
+            'actualizado_en' => 'immutable_datetime',
+        ];
+    }
+
+    /** @return BelongsTo<Usuario, $this> */
+    public function lider(): BelongsTo
+    {
+        return $this->belongsTo(Usuario::class, 'lider_id');
+    }
+
+    /** @return BelongsTo<Usuario, $this> */
+    public function registradoPor(): BelongsTo
+    {
+        return $this->belongsTo(Usuario::class, 'registrado_por');
+    }
+
+    /** @return BelongsTo<Usuario, $this> */
+    public function actualizadoPor(): BelongsTo
+    {
+        return $this->belongsTo(Usuario::class, 'actualizado_por');
+    }
+
+    /** @return BelongsTo<Municipio, $this> */
+    public function municipio(): BelongsTo
+    {
+        return $this->belongsTo(Municipio::class);
+    }
+
+    /** @return BelongsTo<Lista, $this> */
+    public function puesto(): BelongsTo
+    {
+        return $this->belongsTo(Lista::class, 'puesto_id');
+    }
+
+    /** @return BelongsTo<Lista, $this> */
+    public function barrio(): BelongsTo
+    {
+        return $this->belongsTo(Lista::class, 'barrio_id');
+    }
+
+    /**
+     * COALESCE(p.nombre, r.puesto_texto) — lugar.js:23.
+     *
+     * @return Attribute<string|null, never>
+     */
+    protected function puestoNombre(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->puesto->nombre ?? $this->puesto_texto);
+    }
+
+    /**
+     * "{nombre} ({departamento})" — lugar.js:24.
+     *
+     * @return Attribute<non-falsy-string|null, never>
+     */
+    protected function municipioNombre(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->municipio?->etiqueta);
+    }
+
+    /**
+     * RN-02 (alcance.js:9): admin todo; coordinador lo de él y sus líderes; líder solo lo suyo.
+     *
+     * @param  Builder<Referido>  $query
+     */
+    #[Scope]
+    protected function visiblePara(Builder $query, Usuario $quien): void
+    {
+        $lider = $this->qualifyColumn('lider_id');
+
+        match ($quien->rol) {
+            Rol::Admin => null,
+            Rol::Coordinador => $query->whereIn($lider, Usuario::query()
+                ->select('id')
+                ->where('id', $quien->id)
+                ->orWhere('coordinador_id', $quien->id)),
+            default => $query->where($lider, $quien->id),
+        };
+    }
+
+    /** @param  Builder<Referido>  $query */
+    #[Scope]
+    protected function activos(Builder $query): void
+    {
+        $query->where($this->qualifyColumn('estado'), EstadoReferido::Activo->value);
+    }
+
+    /** @param  Builder<Referido>  $query */
+    #[Scope]
+    protected function sinMesa(Builder $query): void
+    {
+        $mesa = $this->qualifyColumn('mesa');
+
+        $query->where(fn (Builder $q) => $q->whereNull($mesa)->orWhere($mesa, ''));
+    }
+
+    /**
+     * Otra persona activa con la misma cédula (referidos.js:105).
+     *
+     * @param  Builder<Referido>  $query
+     */
+    #[Scope]
+    protected function duplicados(Builder $query): void
+    {
+        $tabla = $this->getTable();
+
+        $query->whereExists(fn ($q) => $q->selectRaw('1')
+            ->from("{$tabla} as r2")
+            ->whereColumn('r2.cedula', "{$tabla}.cedula")
+            ->where('r2.estado', EstadoReferido::Activo->value)
+            ->whereColumn('r2.id', '<>', "{$tabla}.id"));
+    }
+}

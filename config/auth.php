@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Models\Usuario;
+
 return [
 
     /*
@@ -29,8 +31,7 @@ return [
     'providers' => [
         'usuarios' => [
             'driver' => 'eloquent',
-            // El modelo se crea en la Fase 1 (doc 07 F1.3).
-            'model' => 'App\\Models\\Usuario',
+            'model' => Usuario::class,
         ],
     ],
 
