@@ -12,8 +12,17 @@ use Tests\Support\Cliente;
 use function Pest\Laravel\actingAs;
 
 it('rechaza con el mensaje del legado', function (array $datos, string $mensaje) {
-    actingAs(Usuario::factory()->create())->putJson('/cuenta/clave', $datos)
+    $u = Usuario::factory()->conClaveTemporal()->create();
+    $hash = $u->password;
+
+    actingAs($u)->putJson('/cuenta/clave', $datos)
         ->assertStatus(400)->assertExactJson(['error' => $mensaje]);
+
+    $u->refresh();
+    expect($u->password)->toBe($hash)
+        ->and(Hash::check(UsuarioFactory::CLAVE, $u->password))->toBeTrue()
+        ->and($u->cambiar_clave)->toBeTrue()
+        ->and(Auditoria::query()->where('accion', 'cambio_clave')->exists())->toBeFalse();
 })->with([
     'actual incorrecta' => [['actual' => 'otra', 'nueva' => 'Nueva2026x'], 'La contraseña actual no es correcta.'],
     'la actual se revisa primero' => [['actual' => 'otra', 'nueva' => 'x'], 'La contraseña actual no es correcta.'],
@@ -68,4 +77,15 @@ it('permite salir con el cambio pendiente', function () {
     $c->inertia('POST', '/login', ['usuario' => $u->usuario, 'clave' => UsuarioFactory::CLAVE]);
 
     $c->inertia('POST', '/logout')->assertRedirect('/login');
+});
+
+it('con error en Inertia vuelve a la pantalla y muestra el mensaje', function () {
+    $u = Usuario::factory()->conClaveTemporal()->create();
+    $c = (new Cliente);
+    $c->inertia('POST', '/login', ['usuario' => $u->usuario, 'clave' => UsuarioFactory::CLAVE])->assertRedirect('/cambiar-clave');
+    $c->inertia('GET', '/cambiar-clave')->assertOk();
+
+    $c->inertia('PUT', '/cuenta/clave', ['actual' => 'mala', 'nueva' => 'Nueva2026x'])->assertRedirect('/cambiar-clave');
+
+    expect($c->inertia('GET', '/cambiar-clave')->json('props.errors.error'))->toBe('La contraseña actual no es correcta.');
 });

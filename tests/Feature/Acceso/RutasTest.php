@@ -105,6 +105,18 @@ function rutasSinRoles(): array
         ->map(descripcion(...))->values()->all();
 }
 
+const RUTAS_CON_CLAVE_TEMPORAL = ['logout', 'clave.edit', 'clave.update'];
+
+/** @return array<int, string> */
+function rutasSinBloqueoDeClaveTemporal(): array
+{
+    return rutasNoPublicas()
+        ->filter(fn (Ruta $r) => esAutenticada($r)
+            && ! in_array($r->getName(), RUTAS_CON_CLAVE_TEMPORAL, true)
+            && ! in_array('clave.cambiada', $r->gatherMiddleware(), true))
+        ->map(descripcion(...))->values()->all();
+}
+
 it('toda ruta no pública exige autenticación', function () {
     expect(rutasSinAutenticacion())->toBe([]);
 });
@@ -161,4 +173,14 @@ it('intersecta los roles apilados', function () {
     $ruta = collect(Route::getRoutes()->getRoutes())->first(fn (Ruta $r) => $r->uri() === '_w');
 
     expect(rolesDe($ruta))->toBe(['admin']);
+});
+
+it('toda ruta autenticada bloquea la clave temporal salvo cambiarla o salir (index.js:215)', function () {
+    expect(rutasSinBloqueoDeClaveTemporal())->toBe([]);
+});
+
+it('detecta una ruta autenticada sin clave.cambiada', function () {
+    Route::get('/_v', fn () => 'v')->middleware(['web', 'auth', 'usuario.activo', 'limite.sesion', 'rol:admin']);
+
+    expect(rutasSinBloqueoDeClaveTemporal())->toContain('GET|HEAD /_v');
 });

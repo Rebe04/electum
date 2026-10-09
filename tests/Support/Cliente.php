@@ -80,13 +80,17 @@ final class Cliente
     {
         $this->inertia('GET', '/login');
         $login = $this->inertia('POST', '/login', ['usuario' => $usuario, 'clave' => $clave]);
-        $login->assertRedirect();
+        $destino = (string) parse_url((string) $login->headers->get('Location'), PHP_URL_PATH);
+        $destino = $destino === '' ? '/' : $destino; // «http://host» sin ruta es la raíz
+        Assert::assertContains($destino, ['/', '/cambiar-clave'], "El ingreso de «{$usuario}» falló (redirigió a «{$destino}»).");
 
-        if (str_ends_with((string) $login->headers->get('Location'), '/cambiar-clave')) {
+        if ($destino === '/cambiar-clave') {
             Assert::assertNotNull($nueva, "«{$usuario}» tiene contraseña temporal: indique la nueva.");
             $this->json('GET', '/')->assertForbidden();
             $this->inertia('PUT', '/cuenta/clave', ['actual' => $clave, 'nueva' => $nueva])->assertRedirect('/');
         }
+
+        $this->json('GET', '/')->assertOk();
 
         return $this;
     }
