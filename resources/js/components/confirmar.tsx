@@ -10,7 +10,11 @@ type Props = {
     mensaje: string;
     textoConfirmar?: string;
     peligro?: boolean;
-    /** Si devuelve `false` (o una promesa que resuelve en `false`), el modal queda abierto. */
+    /**
+     * Si devuelve `false` (o una promesa que resuelve en `false`) o la promesa se rechaza, el
+     * modal queda abierto. Para que se vea "ocupado" durante una visita de Inertia, devuelva una
+     * promesa que resuelva al terminar (p. ej. con `onFinish` o `onSuccess` de la visita).
+     */
     onConfirmar: () => unknown;
 };
 
@@ -25,22 +29,35 @@ export default function Confirmar({
 }: Props) {
     const [ocupado, setOcupado] = useState(false);
 
+    // Mientras la acción corre no se cierra (Escape, velo o Cancelar): su resultado decide.
+    const cerrar = () => {
+        if (!ocupado) {
+            onCerrar();
+        }
+    };
+
     async function confirmar() {
         setOcupado(true);
+        let cerrarAlTerminar = false;
 
         try {
-            if ((await onConfirmar()) !== false) {
-                onCerrar();
-            }
+            cerrarAlTerminar = (await onConfirmar()) !== false;
+        } catch (error) {
+            // El modal queda abierto; el error se reporta sin quedar como promesa sin capturar.
+            console.error(error);
         } finally {
             setOcupado(false);
+        }
+
+        if (cerrarAlTerminar) {
+            onCerrar();
         }
     }
 
     return (
         <Modal
             abierto={abierto}
-            onCerrar={onCerrar}
+            onCerrar={cerrar}
             titulo={titulo}
             descripcion={mensaje}
             rol="alertdialog"
@@ -48,7 +65,7 @@ export default function Confirmar({
                 <>
                     <Button
                         variant="outline"
-                        onClick={onCerrar}
+                        onClick={cerrar}
                         disabled={ocupado}
                     >
                         Cancelar

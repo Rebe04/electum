@@ -29,8 +29,9 @@ type Props = {
 
 /**
  * Modal responsivo (doc 06 §2 y §4): bottom sheet en móvil, Dialog centrado desde 640 px.
- * Radix/vaul dan foco al primer control, Escape y clic en el velo cierran, y el foco vuelve
- * al cerrar (RNF-06). Al cambiar de pantalla se desmonta con la página (RF-SIS-06).
+ * Al abrir, el foco va al primer control (vaul lo hace solo con `autoFocus`); Escape y clic en
+ * el velo cierran, y el foco vuelve al cerrar (RNF-06). Al cambiar de pantalla se desmonta con
+ * la página (RF-SIS-06).
  */
 export default function Modal({
     abierto,
@@ -55,7 +56,7 @@ export default function Modal({
             <Dialog open={abierto} onOpenChange={cambiar}>
                 <DialogContent
                     role={rol}
-                    className="max-w-[560px] rounded-2xl"
+                    className="rounded-2xl sm:max-w-[560px]"
                     {...sinDescripcion}
                 >
                     <DialogHeader>
@@ -76,10 +77,10 @@ export default function Modal({
     }
 
     return (
-        <Drawer open={abierto} onOpenChange={cambiar}>
+        <Drawer open={abierto} onOpenChange={cambiar} autoFocus>
             <DrawerContent
                 role={rol}
-                className="max-h-[92vh]"
+                className="max-h-[92vh] pb-[env(safe-area-inset-bottom)]"
                 {...sinDescripcion}
             >
                 <DrawerHeader className="text-left">
@@ -89,10 +90,18 @@ export default function Modal({
                     )}
                 </DrawerHeader>
                 {children && (
-                    <div className="overflow-y-auto px-4">{children}</div>
+                    <div
+                        className={
+                            acciones
+                                ? 'overflow-y-auto px-4'
+                                : 'overflow-y-auto px-4 pb-4'
+                        }
+                    >
+                        {children}
+                    </div>
                 )}
                 {acciones && (
-                    <DrawerFooter className="flex-row justify-end gap-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                    <DrawerFooter className="flex-row justify-end gap-2">
                         {acciones}
                     </DrawerFooter>
                 )}

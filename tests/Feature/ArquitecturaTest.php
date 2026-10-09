@@ -22,23 +22,27 @@ arch('acciones con handle', function () {
 });
 
 /**
- * Archivos de texto del proyecto (rutas relativas a la raíz) donde se busca que no se cite el
- * sistema anterior. Solo extensiones de texto: los binarios (p. ej. database/database.sqlite) no
- * se leen. Se excluyen por ruta exacta este archivo (contiene el patrón) y el código generado.
+ * Archivos de texto del proyecto (rutas relativas a $raiz, por defecto la raíz del repositorio)
+ * donde se busca que no se cite el sistema anterior. Solo extensiones de texto: los binarios
+ * (p. ej. database/database.sqlite) no se leen. Se excluyen por ruta exacta este archivo
+ * (contiene el patrón) y el código generado.
  *
  * @return array<int, string>
  */
-function archivosRevisados(): array
+function archivosRevisados(?string $raiz = null): array
 {
+    $raiz ??= base_path();
     $extensiones = ['php', 'ts', 'tsx', 'js', 'css', 'json', 'md', 'yml', 'yaml'];
     $excluidos = ['tests/Feature/ArquitecturaTest.php'];
     $generados = ['resources/js/routes/', 'resources/js/actions/', 'resources/js/wayfinder/'];
 
     return collect(['app', 'bootstrap', 'build', 'config', 'database', 'routes', 'resources/js', 'tests'])
-        ->flatMap(fn (string $directorio) => File::allFiles(base_path($directorio)))
-        ->map(fn (SplFileInfo $archivo) => str_replace(base_path().'/', '', $archivo->getPathname()))
+        ->filter(fn (string $directorio) => is_dir("{$raiz}/{$directorio}"))
+        ->flatMap(fn (string $directorio) => File::allFiles("{$raiz}/{$directorio}"))
+        ->map(fn (SplFileInfo $archivo) => str_replace("{$raiz}/", '', $archivo->getPathname()))
         ->filter(fn (string $ruta) => in_array(pathinfo($ruta, PATHINFO_EXTENSION), $extensiones, true))
         ->reject(fn (string $ruta) => in_array($ruta, $excluidos, true) || Str::startsWith($ruta, $generados))
+        ->sort()
         ->values()
         ->all();
 }
@@ -55,22 +59,33 @@ it('no cita el sistema anterior en el código', function () {
 });
 
 it('revisa solo archivos de texto y excluye por ruta exacta, no por nombre', function () {
-    $binario = 'tests/Support/_prueba_binaria.png';
-    $homonimo = 'tests/Support/ArquitecturaTest.php';
+    $raiz = sys_get_temp_dir().'/arquitectura-'.Str::random(8);
 
     try {
-        File::put(base_path($binario), "\x89PNG legacy/");
-        File::put(base_path($homonimo), "<?php\n");
+        foreach ([
+            'app/Modelo.php', 'app/logo.png', 'build/plugin.ts',
+            'tests/Feature/ArquitecturaTest.php', 'tests/Support/ArquitecturaTest.php',
+            'resources/js/app.tsx', 'resources/js/routes/generado.ts',
+        ] as $ruta) {
+            File::ensureDirectoryExists(dirname("{$raiz}/{$ruta}"));
+            File::put("{$raiz}/{$ruta}", 'x');
+        }
 
-        $archivos = archivosRevisados();
-
-        expect($archivos)->not->toContain($binario)
-            ->and($archivos)->toContain($homonimo)
-            ->and($archivos)->not->toContain('tests/Feature/ArquitecturaTest.php')
-            ->and($archivos)->toContain('app/Support/MenuPrincipal.php')
-            ->and($archivos)->toContain('resources/js/app.tsx')
-            ->and($archivos)->toContain('build/sin-estilo-en-linea.ts');
+        expect(archivosRevisados($raiz))->toBe([
+            'app/Modelo.php',
+            'build/plugin.ts',
+            'resources/js/app.tsx',
+            'tests/Support/ArquitecturaTest.php',
+        ]);
     } finally {
-        File::delete([base_path($binario), base_path($homonimo)]);
+        File::deleteDirectory($raiz);
     }
+});
+
+it('el proyecto real incluye su propio código en la revisión', function () {
+    $archivos = archivosRevisados();
+
+    expect($archivos)->toContain('app/Support/MenuPrincipal.php', 'resources/js/app.tsx', 'build/sin-estilo-en-linea.ts')
+        ->and($archivos)->not->toContain('tests/Feature/ArquitecturaTest.php')
+        ->and($archivos)->not->toContain('database/database.sqlite');
 });

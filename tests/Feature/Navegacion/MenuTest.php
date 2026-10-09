@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Models\Usuario;
+use App\Support\MenuPrincipal;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\get;
@@ -83,5 +85,60 @@ describe('RF-SIS-07 Menú por rol', function () {
         ingresarComo(Usuario::factory()->testigo()->create())->withHeaders(cabecerasInertia())->get('/registrar')
             ->assertForbidden()
             ->assertJsonPath('component', 'error');
+    });
+});
+
+/**
+ * Entradas del menú cuya ruta registrada no exige el mismo Gate: el menú mostraría un enlace que
+ * responde 403 (o lo ocultaría a quien sí puede entrar).
+ *
+ * @return list<string>
+ */
+function entradasConGateDistintoAlDeSuRuta(): array
+{
+    $distintas = [];
+
+    foreach (MenuPrincipal::ENTRADAS as $entrada) {
+        $ruta = Route::getRoutes()->getByName($entrada['ruta']);
+
+        if ($ruta === null) {
+            continue;
+        }
+
+        $gates = [];
+
+        foreach ($ruta->gatherMiddleware() as $middleware) {
+            if (is_string($middleware) && str_starts_with($middleware, 'can:')) {
+                $gates[] = substr($middleware, 4);
+            }
+        }
+
+        $esperados = $entrada['gate'] === null ? [] : [$entrada['gate']];
+
+        if ($gates !== $esperados) {
+            $distintas[] = $entrada['ruta'];
+        }
+    }
+
+    return $distintas;
+}
+
+describe('RF-SIS-07 Menú y rutas usan el mismo Gate', function () {
+    it('cada entrada con ruta registrada exige el mismo Gate que su ruta', function () {
+        expect(entradasConGateDistintoAlDeSuRuta())->toBe([]);
+    });
+
+    it('lo comprueba con las pantallas de doc 05 registradas', function () {
+        registrarPantallasDelMenu();
+
+        expect(entradasConGateDistintoAlDeSuRuta())->toBe([]);
+    });
+
+    it('detecta una ruta con un Gate distinto al del menú', function () {
+        Route::middleware(['web', 'auth', 'limite.sesion', 'clave.cambiada', 'can:administrar'])
+            ->get('/registros', fn () => 'ok')->name('referidos.index');
+        Route::getRoutes()->refreshNameLookups();
+
+        expect(entradasConGateDistintoAlDeSuRuta())->toBe(['referidos.index']);
     });
 });

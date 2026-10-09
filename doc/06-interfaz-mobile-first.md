@@ -128,7 +128,7 @@ Props: `tablero` (RF-DIA-07). `usePoll(30000, { only: ['tablero'] })` + botón "
 Props: `filas`, `total`, `pagina`, `acciones`, `usuarios`, `filtros`. Tabla con scroll horizontal; etiquetas de acción del diccionario RF-AUD-02 (+ MEJORA-01).
 
 ### 5.12 `Cuenta/Show`
-Tarjeta de datos + "Cerrar sesión" (`router.post('/logout')`) y tarjeta "Cambiar contraseña".
+Tarjeta de datos + botón "Cerrar sesión" (enlace Inertia que envía `POST /logout`) y tarjeta "Cambiar contraseña" (envía a `clave.update`; con éxito vuelve a Mi cuenta con el aviso "Contraseña actualizada.").
 
 ### 5.13 `Mesas/Index` (testigo) — crítica para el Día E
 - Props iniciales: `datos` (= `GET /mis-mesas`). Se guardan en IndexedDB (`ultima_info`) para uso sin señal.

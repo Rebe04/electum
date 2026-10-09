@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import { useState } from 'react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import Barrita from '@/components/barrita';
@@ -6,6 +7,7 @@ import Campo from '@/components/campo';
 import Chip from '@/components/chip';
 import Confirmar from '@/components/confirmar';
 import Kpi from '@/components/kpi';
+import Modal from '@/components/modal';
 import MostrarClave from '@/components/mostrar-clave';
 import Paginacion from '@/components/paginacion';
 
@@ -65,6 +67,48 @@ describe('Campo (RNF-06)', () => {
     });
 });
 
+/** Botón que abre un Modal con un campo: así se ve a dónde va el foco al abrir. */
+function ConCampo() {
+    const [abierto, setAbierto] = useState(false);
+
+    return (
+        <>
+            <button type="button" onClick={() => setAbierto(true)}>
+                Abrir
+            </button>
+            <Modal
+                abierto={abierto}
+                onCerrar={() => setAbierto(false)}
+                titulo="Editar"
+            >
+                <label htmlFor="campo-modal">Nombre</label>
+                <input id="campo-modal" />
+            </Modal>
+        </>
+    );
+}
+
+describe('Modal (RNF-06, doc 06 §4)', () => {
+    it.each([
+        ['móvil (bottom sheet)', false],
+        ['escritorio (Dialog)', true],
+    ])(
+        'en %s lleva el foco al primer campo al abrir',
+        async (_nombre, escritorio) => {
+            pantalla(escritorio);
+            render(<ConCampo />);
+
+            await userEvent.click(
+                screen.getByRole('button', { name: 'Abrir' }),
+            );
+
+            await vi.waitFor(() =>
+                expect(screen.getByLabelText('Nombre')).toHaveFocus(),
+            );
+        },
+    );
+});
+
 describe('Confirmar (RNF-06, doc 06 §4)', () => {
     beforeEach(() => pantalla(true));
 
@@ -118,6 +162,68 @@ describe('Confirmar (RNF-06, doc 06 §4)', () => {
             ).toBeEnabled(),
         );
         expect(onCerrar).not.toHaveBeenCalled();
+    });
+
+    it('mientras la acción corre, Escape no la cierra', async () => {
+        const onCerrar = vi.fn();
+        let terminar: (v: boolean) => void = () => undefined;
+        render(
+            <Confirmar
+                abierto
+                onCerrar={onCerrar}
+                titulo="¿Eliminar?"
+                mensaje="x"
+                onConfirmar={() =>
+                    new Promise<boolean>((resolver) => {
+                        terminar = resolver;
+                    })
+                }
+            />,
+        );
+
+        await userEvent.click(
+            screen.getByRole('button', { name: 'Confirmar' }),
+        );
+        await userEvent.keyboard('{Escape}');
+
+        expect(onCerrar).not.toHaveBeenCalled();
+        terminar(false);
+        await vi.waitFor(() =>
+            expect(
+                screen.getByRole('button', { name: /Confirmar/ }),
+            ).toBeEnabled(),
+        );
+        expect(onCerrar).not.toHaveBeenCalled();
+    });
+
+    it('si la acción falla queda abierto, vuelve a habilitarse y reporta el error', async () => {
+        const onCerrar = vi.fn();
+        const fallo = new Error('falló');
+        const consola = vi
+            .spyOn(console, 'error')
+            .mockImplementation(() => undefined);
+        render(
+            <Confirmar
+                abierto
+                onCerrar={onCerrar}
+                titulo="¿Eliminar?"
+                mensaje="x"
+                onConfirmar={() => Promise.reject(fallo)}
+            />,
+        );
+
+        await userEvent.click(
+            screen.getByRole('button', { name: 'Confirmar' }),
+        );
+
+        await vi.waitFor(() =>
+            expect(
+                screen.getByRole('button', { name: /Confirmar/ }),
+            ).toBeEnabled(),
+        );
+        expect(onCerrar).not.toHaveBeenCalled();
+        expect(consola).toHaveBeenCalledWith(fallo);
+        consola.mockRestore();
     });
 
     it('Escape cierra', async () => {

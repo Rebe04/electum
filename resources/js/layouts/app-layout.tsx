@@ -13,17 +13,25 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     const [credenciales, setCredenciales] = useState<Credenciales | null>(null);
 
     // RF-AUT-07: el flash de la visita abre las credenciales; se ven una sola vez.
-    useEffect(
-        () =>
-            router.on('flash', (event) => {
-                const nuevas = event.detail.flash.credenciales;
+    // RF-SIS-06: al cambiar de pantalla se cierran (Inertia avisa `navigate` antes que `flash`,
+    // así que las credenciales que trae la visita nueva no se pierden).
+    useEffect(() => {
+        const dejarFlash = router.on('flash', (event) => {
+            const nuevas = event.detail.flash.credenciales;
 
-                if (nuevas) {
-                    setCredenciales(nuevas);
-                }
-            }),
-        [],
-    );
+            if (nuevas) {
+                setCredenciales(nuevas);
+            }
+        });
+        const dejarNavegacion = router.on('navigate', () =>
+            setCredenciales(null),
+        );
+
+        return () => {
+            dejarFlash();
+            dejarNavegacion();
+        };
+    }, []);
 
     return (
         <div className="min-h-svh bg-fondo">

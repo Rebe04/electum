@@ -22,11 +22,21 @@ vi.mock('@inertiajs/react', () => ({
     }) => (
         <form>{children({ processing: false, errors: estado.errores })}</form>
     ),
-    Link: ({ children }: { children: ReactNode }) => (
-        <button type="button">{children}</button>
+    Link: ({
+        href,
+        children,
+    }: {
+        href: { url: string; method: string };
+        children: ReactNode;
+    }) => (
+        <button type="button" data-url={href.url} data-method={href.method}>
+            {children}
+        </button>
     ),
 }));
-vi.mock('@/routes', () => ({ logout: () => '/logout' }));
+vi.mock('@/routes', () => ({
+    logout: () => ({ url: '/logout', method: 'post' }),
+}));
 vi.mock('@/routes/clave', () => ({
     update: { form: () => ({ action: '/cuenta/clave', method: 'put' }) },
 }));
@@ -83,12 +93,12 @@ describe('RF-CTA-01 Mi cuenta', () => {
         expect(screen.queryByText(/Coordinador:/)).not.toBeInTheDocument();
     });
 
-    it('tiene el botón para cerrar sesión', () => {
+    it('tiene el botón para cerrar sesión, que envía a /logout por POST', () => {
         render(<CuentaShow />);
 
-        expect(
-            screen.getByRole('button', { name: 'Cerrar sesión' }),
-        ).toBeInTheDocument();
+        const salir = screen.getByRole('button', { name: 'Cerrar sesión' });
+        expect(salir).toHaveAttribute('data-url', '/logout');
+        expect(salir).toHaveAttribute('data-method', 'post');
     });
 });
 

@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Route;
 final class MenuPrincipal
 {
     /** @var list<array{id: string, ruta: string, gate: string|null}> */
-    private const ENTRADAS = [
+    public const ENTRADAS = [
         ['id' => 'registrar', 'ruta' => 'referidos.create', 'gate' => 'registrar'],
         ['id' => 'registros', 'ruta' => 'referidos.index', 'gate' => 'registrar'],
         ['id' => 'duplicados', 'ruta' => 'duplicados.index', 'gate' => 'supervisar'],

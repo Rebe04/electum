@@ -57,6 +57,8 @@ export function sinEstiloEnLinea(paquetes: Paquete[]): Plugin {
         },
         buildEnd(error) {
             // Si la compilación ya falló por otra causa, no se tapa ese error.
+            // Con `vp build --watch` las recompilaciones reusan transformaciones en caché y no
+            // vuelven a pasar por `transform`: esta comprobación vale para compilaciones completas.
             if (error) {
                 return;
             }
