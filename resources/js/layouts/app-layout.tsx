@@ -1,12 +1,29 @@
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import MenuPildoras from '@/components/menu-pildoras';
+import MostrarClave from '@/components/mostrar-clave';
+import type { Credenciales } from '@/types';
 
 /** Marco de las pantallas con menú (doc 06 §3, RF-SIS-07). Persistente entre visitas. */
 export default function AppLayout({ children }: { children: ReactNode }) {
     const { props, url } = usePage();
     const { app, auth, menu } = props;
     const usuario = auth.user;
+    const [credenciales, setCredenciales] = useState<Credenciales | null>(null);
+
+    // RF-AUT-07: el flash de la visita abre las credenciales; se ven una sola vez.
+    useEffect(
+        () =>
+            router.on('flash', (event) => {
+                const nuevas = event.detail.flash.credenciales;
+
+                if (nuevas) {
+                    setCredenciales(nuevas);
+                }
+            }),
+        [],
+    );
 
     return (
         <div className="min-h-svh bg-fondo">
@@ -32,6 +49,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             <main className="mx-auto max-w-[1180px] p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
                 {children}
             </main>
+            <MostrarClave
+                credenciales={credenciales}
+                onCerrar={() => setCredenciales(null)}
+            />
         </div>
     );
 }

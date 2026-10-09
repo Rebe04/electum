@@ -110,7 +110,7 @@ it('toma la IP real solo detrás del proxy local', function () {
     expect(Auditoria::query()->orderBy('id')->pluck('ip')->all())->toBe(['203.0.113.9', '198.51.100.7']);
 });
 
-describe('RNF-04 Avisos (sonner) sin estilos en línea', function () {
+describe('RNF-04 Avisos (sonner) y Drawer (vaul) sin estilos en línea', function () {
     // Fragmento del CSS que sonner trae dentro de su JS para insertarlo con un <style> sin nonce.
     $fragmento = '--toast-icon-margin-start';
 
@@ -135,5 +135,24 @@ describe('RNF-04 Avisos (sonner) sin estilos en línea', function () {
         expect($contenido('.js'))->not->toContain($fragmento)
             ->and($contenido('.js'))->toContain('data-sonner-toaster')
             ->and($contenido('.css'))->toContain($fragmento);
+    });
+
+    it('el JS compilado no inserta el CSS de vaul y el CSS compilado sí lo incluye', function () {
+        // Fragmento del CSS que vaul trae dentro de su JS (también está en vaul/style.css).
+        $fragmento = 'touch-action:none;will-change:transform';
+
+        /** @var array<string, array{file: string, css?: list<string>}> $manifiesto */
+        $manifiesto = json_decode((string) file_get_contents(public_path('build/manifest.json')), true, flags: JSON_THROW_ON_ERROR);
+        $archivos = collect($manifiesto)
+            ->flatMap(fn (array $entrada): array => [$entrada['file'], ...($entrada['css'] ?? [])])
+            ->unique();
+        $contenido = fn (string $extension): string => $archivos
+            ->filter(fn (string $archivo): bool => str_ends_with($archivo, $extension))
+            ->map(fn (string $archivo): string => (string) file_get_contents(public_path('build/'.$archivo)))
+            ->implode("\n");
+
+        expect($contenido('.js'))->not->toContain($fragmento)
+            ->and($contenido('.js'))->toContain('data-vaul-drawer')
+            ->and($contenido('.css'))->toContain('data-vaul-drawer');
     });
 });

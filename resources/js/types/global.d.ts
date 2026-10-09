@@ -1,5 +1,10 @@
 import type { Auth } from '@/types/auth';
-import type { AppInfo, EntradaMenu, Toast } from '@/types/compartido';
+import type {
+    AppInfo,
+    Credenciales,
+    EntradaMenu,
+    Toast,
+} from '@/types/compartido';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -16,6 +21,7 @@ declare module '@inertiajs/core' {
         };
         flashDataType: {
             toast?: Toast;
+            credenciales?: Credenciales;
         };
     }
 }

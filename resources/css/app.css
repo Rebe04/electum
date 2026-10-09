@@ -4,6 +4,9 @@
 @import 'tw-animate-css';
 /* CSS de los avisos (sonner) en el paquete: su JS ya no lo inserta en un <style> (vite.config.ts). */
 @import 'sonner/dist/styles.css';
+/* CSS del Drawer (vaul) en el paquete; su JS ya no lo inserta (vite.config.ts).
+   Ruta relativa: el campo "exports" de vaul no publica style.css. */
+@import '../../node_modules/vaul/style.css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
