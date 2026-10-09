@@ -45,6 +45,37 @@ function paginaDeIngreso(): TestResponse
     return withHeaders(cabecerasInertia())->get(route('login'))->assertOk();
 }
 
+/**
+ * Página HTML compatible con la CSP: sin 'unsafe-inline' y cada <script>/<style> con el nonce de la cabecera.
+ *
+ * @param  TestResponse<Response>  $r
+ */
+function paginaConNonce(TestResponse $r): void
+{
+    $csp = (string) $r->headers->get('Content-Security-Policy');
+    preg_match("/style-src 'self' 'nonce-([^']+)'/", $csp, $m);
+    $nonce = $m[1] ?? '';
+    $html = (string) $r->getContent();
+
+    expect($csp)->not->toContain('unsafe-inline')
+        ->and($nonce)->not->toBe('')
+        ->and($html)->not->toContain('Whoops')
+        ->and($html)->not->toContain('Symfony');
+
+    preg_match_all('/<(?:script|style)\b[^>]*>/i', $html, $etiquetas);
+    foreach ($etiquetas[0] as $etiqueta) {
+        if (! str_contains($etiqueta, 'type="application/json"')) {
+            expect($etiqueta)->toContain('nonce="'.$nonce.'"');
+        }
+    }
+}
+
+/** @return TestResponse<Response> */
+function envioDemasiadoGrande(): TestResponse
+{
+    return call('POST', '/login', [], [], [], ['CONTENT_LENGTH' => '999999999999']);
+}
+
 beforeEach(function () {
     config(['app.debug' => false, 'csp.enabled_while_hot_reloading' => true]);
 
@@ -139,10 +170,66 @@ describe('RNF Errores', function () {
         expect($r->original)->not->toBeInstanceOf(View::class);
     });
 
-    it('la página de error tiene título y descripción en español para cada estado', function (int $status) {
+    it('la página de error tiene título y descripción en español para cada estado', function (int|string $status) {
         expect(Lang::has("errores.{$status}.titulo", 'es', false))->toBeTrue()
             ->and(Lang::has("errores.{$status}.descripcion", 'es', false))->toBeTrue();
-    })->with([403, 404, 419, 429, 500, 503]);
+    })->with([403, 404, 413, 419, 429, 500, 503, '4xx', '5xx']);
+
+    it('un método no permitido (GET /logout) muestra la página de error en español', function () {
+        $r = get('/logout')
+            ->assertMethodNotAllowed()
+            ->assertInertia(fn (Assert $p) => $p->component('error')
+                ->where('status', 405)
+                ->where('titulo', 'No se pudo atender la solicitud')
+                ->where('descripcion', 'La solicitud no es válida. Vuelva al inicio e intente de nuevo.'));
+
+        paginaConNonce($r);
+    });
+
+    it('un envío demasiado grande (413) muestra la página de error en español', function () {
+        $r = envioDemasiadoGrande()
+            ->assertStatus(413)
+            ->assertInertia(fn (Assert $p) => $p->component('error')
+                ->where('status', 413)
+                ->where('titulo', 'Envío demasiado grande'));
+
+        paginaConNonce($r);
+    });
+
+    it('una visita Inertia con un método no permitido recibe la página de error', function () {
+        withHeaders(cabecerasInertia())->get('/logout')
+            ->assertMethodNotAllowed()
+            ->assertJsonPath('component', 'error')
+            ->assertJsonPath('props.status', 405);
+    });
+
+    it('un error del servidor sin texto propio (502) muestra la página de error genérica', function () {
+        Route::middleware('web')->get('/_prueba/502', fn () => abort(502));
+
+        get('/_prueba/502')
+            ->assertStatus(502)
+            ->assertInertia(fn (Assert $p) => $p->component('error')->where('status', 502)->where('titulo', __('errores.5xx.titulo')));
+    });
+
+    it('si la página de error no se puede armar, 405 y 413 muestran la página simple en español con nonce', function (Closure $peticion, int $status, string $titulo) {
+        app()->instance(HandleInertiaRequests::class, new class extends HandleInertiaRequests
+        {
+            public function share(Request $request): array
+            {
+                throw new RuntimeException('props compartidas no disponibles');
+            }
+        });
+
+        /** @var TestResponse<Response> $r */
+        $r = $peticion();
+        $r->assertStatus($status)->assertSee($titulo)->assertDontSee('props compartidas no disponibles');
+
+        expect((string) $r->getContent())->not->toContain('data-page');
+        paginaConNonce($r);
+    })->with([
+        '405' => [fn () => get('/logout'), 405, 'No se pudo atender la solicitud'],
+        '413' => [fn () => envioDemasiadoGrande(), 413, 'Envío demasiado grande'],
+    ]);
 
     it('un envío desde otro sitio sin token no ejecuta la acción y vuelve a la página anterior con el aviso', function () {
         $ejecutada = false;

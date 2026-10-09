@@ -12,7 +12,6 @@ use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 /**
  * Auditoría de acceso por eventos de autenticación (RF-AUT-01, RF-AUT-03, RF-AUT-05).
@@ -65,8 +64,9 @@ final class AuditarAcceso
         Auditoria::registrar($event->usuario, 'cambio_clave');
     }
 
+    /** El texto ya viene validado (`max:60` en LoginRequest): se audita completo. */
     private function usuarioEscrito(): string
     {
-        return 'usuario: '.Str::limit($this->request->string('usuario')->toString(), 60, '');
+        return 'usuario: '.$this->request->string('usuario')->toString();
     }
 }

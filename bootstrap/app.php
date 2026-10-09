@@ -14,6 +14,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Spatie\Csp\AddCspHeaders;
@@ -37,6 +38,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'limite.sesion' => LimiteSesion::class,
             'clave.cambiada' => CambioClavePendiente::class,
         ]);
+
+        // El límite de la sesión y la clave temporal se revisan antes de buscar los modelos de la URL:
+        // con la sesión vencida o la contraseña temporal, un id inexistente no responde 404.
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: LimiteSesion::class);
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: CambioClavePendiente::class);
 
         // Solo se confía en X-Forwarded-* si vienen del proxy inverso local (127.0.0.1), nunca de clientes.
         $middleware->trustProxies(at: ['127.0.0.1']);

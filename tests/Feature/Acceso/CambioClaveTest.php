@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\get;
+use function Pest\Laravel\travel;
 
 /**
  * Datos del formulario de cambio de contraseña.
@@ -158,6 +159,33 @@ describe('RF-AUT-05 Cambio de contraseña', function () {
         get(route('clave.edit'))->assertInertia(fn (Assert $p) => $p
             ->component('auth/cambiar-clave')
             ->where('errors.current_password', 'La contraseña actual no es correcta.'));
+    });
+
+    it('limita a 6 intentos por minuto: el 7.º no llega a la validación ni a la contraseña', function () {
+        $u = Usuario::factory()->conClaveTemporal()->create();
+
+        foreach (range(1, 6) as $_) {
+            ingresarComo($u)->put(route('clave.update'), cambioDeClave(actual: 'mala'))
+                ->assertInvalid(['current_password']);
+        }
+
+        // Con la contraseña actual correcta: si llegara al controlador, la cambiaría y auditaría.
+        ingresarComo($u)->put(route('clave.update'), cambioDeClave())
+            ->assertTooManyRequests()
+            ->assertSessionHasNoErrors();
+        sinCambioDeClave($u);
+
+        // El envío Inertia recibe la página de error 429 (no una respuesta sin estilos).
+        ingresarComo($u)->withHeaders(cabecerasInertia())->put(route('clave.update'), cambioDeClave())
+            ->assertTooManyRequests()
+            ->assertHeader('Retry-After')
+            ->assertJsonPath('component', 'error')
+            ->assertJsonPath('props.status', 429);
+        sinCambioDeClave($u);
+
+        travel(61)->seconds();
+        ingresarComo($u)->put(route('clave.update'), cambioDeClave())->assertValid();
+        expect(Hash::check('Nueva2026x', $u->refresh()->password))->toBeTrue();
     });
 });
 

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\Usuario;
 use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Routing\Route as Ruta;
@@ -9,6 +10,9 @@ use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
+
+use function Pest\Laravel\freezeTime;
+use function Pest\Laravel\getJson;
 
 // doc 05 §1 "Regla de oro": toda ruta exige autenticación y una capacidad (default deny).
 
@@ -107,6 +111,14 @@ function rutasSinBloqueoDeClaveTemporal(): array
 }
 
 /** @return array<int, string> */
+function rutasSinLimiteDeSesion(): array
+{
+    return rutasNoPublicas()
+        ->filter(fn (Ruta $r) => esAutenticada($r) && ! in_array('limite.sesion', middlewareDe($r), true))
+        ->map(descripcion(...))->values()->all();
+}
+
+/** @return array<int, string> */
 function rutasConCapacidadAntesDeClaveCambiada(): array
 {
     return collect(Route::getRoutes()->getRoutes())
@@ -142,6 +154,10 @@ it('toda ruta autenticada cierra la sesión si la contraseña cambió (auth.sess
         ->map(descripcion(...))->values()->all();
 
     expect($sinAuthSession)->toBe([]);
+});
+
+it('toda ruta autenticada aplica el máximo de días de la sesión (limite.sesion, RF-AUT-02)', function () {
+    expect(rutasSinLimiteDeSesion())->toBe([]);
 });
 
 it('toda ruta autenticada declara can: o es común a todos', function () {
@@ -192,6 +208,16 @@ it('detecta una ruta autenticada sin clave.cambiada', function () {
     expect(rutasSinBloqueoDeClaveTemporal())->toContain('GET|HEAD /_v');
 });
 
+it('detecta una ruta autenticada sin limite.sesion', function () {
+    Route::get('/_s', fn () => 's')->middleware(['web', 'auth', 'clave.cambiada', 'can:administrar']);
+    Route::get('/_r', fn () => 'r')->middleware(['web', 'auth', 'limite.sesion', 'clave.cambiada', 'can:administrar']);
+
+    $reportadas = rutasSinLimiteDeSesion();
+
+    expect($reportadas)->toContain('GET|HEAD /_s')
+        ->and(in_array('GET|HEAD /_r', $reportadas, true))->toBeFalse();
+});
+
 it('detecta una ruta que revisa can: antes que la clave temporal', function () {
     Route::get('/_u', fn () => 'u')->middleware(['web', 'auth', 'limite.sesion', 'can:administrar', 'clave.cambiada']);
     Route::get('/_t', fn () => 't')->middleware(['web', 'auth', 'limite.sesion', 'clave.cambiada', 'can:administrar']);
@@ -210,4 +236,49 @@ it('detecta un gate inexistente', function () {
         ->reject(fn (string $g) => Gate::has($g))->all();
 
     expect($invalidos)->toContain('inventado');
+});
+
+describe('Prioridad de middleware: la sesión y la clave temporal antes que los modelos de la URL', function () {
+    beforeEach(function () {
+        Route::middleware(['web', 'auth', 'limite.sesion', 'clave.cambiada'])
+            ->get('/_prueba/usuarios/{usuario}', fn (Usuario $usuario) => $usuario->nombre);
+    });
+
+    it('con contraseña temporal un id inexistente va a cambiar la contraseña, no a 404 (RF-AUT-04)', function () {
+        ingresarComo(Usuario::factory()->conClaveTemporal()->create())
+            ->get('/_prueba/usuarios/999999')
+            ->assertRedirect(route('clave.edit'));
+    });
+
+    it('con contraseña temporal un envío Inertia (PUT) con id inexistente va a cambiar la contraseña con 303', function () {
+        Route::middleware(['web', 'auth', 'limite.sesion', 'clave.cambiada'])
+            ->put('/_prueba/usuarios/{usuario}', fn (Usuario $usuario) => $usuario->nombre);
+
+        ingresarComo(Usuario::factory()->conClaveTemporal()->create())
+            ->withHeaders(cabecerasInertia())
+            ->put('/_prueba/usuarios/999999')
+            ->assertStatus(303)
+            ->assertRedirect(route('clave.edit'));
+    });
+
+    it('con contraseña temporal en JSON responde 403 "Debe cambiar su contraseña.", no 404', function () {
+        ingresarComo(Usuario::factory()->conClaveTemporal()->create());
+
+        getJson('/_prueba/usuarios/999999')
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Debe cambiar su contraseña.');
+    });
+
+    it('con la sesión de más de 3 días un id inexistente va al ingreso, no a 404 (RF-AUT-02)', function () {
+        freezeTime();
+
+        ingresarComo(Usuario::factory()->create())
+            ->withSession(['login_en' => now()->subDays(3)->subSecond()->getTimestamp()])
+            ->get('/_prueba/usuarios/999999')
+            ->assertRedirect(route('login'));
+    });
+
+    it('con todo en regla un id inexistente sí responde 404', function () {
+        ingresarComo(Usuario::factory()->create())->get('/_prueba/usuarios/999999')->assertNotFound();
+    });
 });

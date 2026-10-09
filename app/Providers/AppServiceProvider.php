@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Enums\Rol;
 use App\Models\Usuario;
+use App\Support\TextosError;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -55,7 +56,7 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('login-ip', fn (Request $request) => Limit::perMinutes(15, 30)
             ->by('login-ip:'.$request->ip())
             ->response(fn () => back()
-                ->withErrors(['usuario' => __('auth.throttle', ['minutes' => 15])])
+                ->withErrors(['usuario' => trans_choice('auth.throttle', 15, ['minutes' => 15])])
                 ->onlyInput('usuario')));
     }
 
@@ -80,21 +81,21 @@ class AppServiceProvider extends ServiceProvider
                 return redirect()->to(self::paginaAnterior($error->request), 303);
             }
 
-            $siempre = in_array($status, [403, 404, 429], true);
-            $sinDepuracion = in_array($status, [500, 503], true) && ! app()->hasDebugModeEnabled();
+            // Todo 4xx (403, 404, 405, 413, 429…) y, sin APP_DEBUG, todo 5xx: nunca la página de Symfony
+            // (en inglés y con <style> sin nonce). Con APP_DEBUG el 5xx muestra la depuración de Laravel.
+            $cliente = $status >= 400 && $status < 500;
+            $servidor = $status >= 500 && ! app()->hasDebugModeEnabled();
 
-            if (! $siempre && ! $sinDepuracion) {
+            if (! $cliente && ! $servidor) {
                 return null;
             }
 
             try {
-                $pagina = $error->render('error', [
-                    'status' => $status,
-                    'titulo' => __("errores.{$status}.titulo"),
-                    'descripcion' => __("errores.{$status}.descripcion"),
-                ])->withSharedData()->toResponse($error->request);
+                $pagina = $error->render('error', ['status' => $status, ...TextosError::de($status)])
+                    ->withSharedData()->toResponse($error->request);
             } catch (Throwable $e) {
-                // Si la página no se puede armar (p. ej. base de datos caída), queda la respuesta estándar.
+                // Si la página no se puede armar (p. ej. base de datos caída), queda la respuesta estándar
+                // (resources/views/errors: en español y con nonce).
                 report($e);
 
                 return null;

@@ -63,6 +63,12 @@ final class LoginRequest extends FormRequest
         RateLimiter::clear(self::claveLimite($usuario));
     }
 
+    /** Minutos que se muestran en el aviso de bloqueo: hacia arriba y nunca 0. */
+    public static function minutosRestantes(int $segundos): int
+    {
+        return max(1, (int) ceil($segundos / 60));
+    }
+
     /**
      * La cuenta bloqueada se rechaza antes de verificar la contraseña. Lockout se dispara
      * solo cuando empieza el bloqueo, no en los intentos posteriores.
@@ -75,8 +81,10 @@ final class LoginRequest extends FormRequest
         $bloqueo = self::claveBloqueo($usuario);
 
         if (RateLimiter::tooManyAttempts($bloqueo, 1)) {
+            $minutos = self::minutosRestantes(RateLimiter::availableIn($bloqueo));
+
             throw ValidationException::withMessages([
-                'usuario' => __('auth.throttle', ['minutes' => (int) ceil(RateLimiter::availableIn($bloqueo) / 60)]),
+                'usuario' => trans_choice('auth.throttle', $minutos, ['minutes' => $minutos]),
             ]);
         }
 

@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { inicio } from '@/routes';
 
 type Props = {
-    status: 403 | 404 | 419 | 429 | 500 | 503;
+    status: number;
     titulo: string;
     descripcion: string;
 };

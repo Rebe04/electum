@@ -73,7 +73,7 @@ describe('RF-AUT-03 Cerrar sesión', function () {
     });
 });
 
-it('no borra sesiones vencidas a mitad de una petición (sin lotería de Laravel)', function () {
+it('desactiva la lotería de limpieza de sesiones de Laravel (la hace el scheduler)', function () {
     // Con la lotería, la petición que encuentra su sesión vencida podía borrarla antes de guardar
     // el aviso y clearHistory: el login quedaba sin "Su sesión terminó." (2 % de las veces).
     // La limpieza la hace el scheduler (limpiar-sesiones, cada hora).
@@ -157,6 +157,32 @@ describe('RF-AUT-02 Duración máxima de la sesión', function () {
         actingAs(Usuario::factory()->create())->get('/')->assertRedirect(route('login'));
 
         assertGuest();
+    });
+
+    it('solo el límite de días (o la falta de hora de ingreso) audita cierre_sesion', function () {
+        $cierres = fn (Usuario $u): int => Auditoria::query()->where('accion', 'cierre_sesion')->where('usuario_id', $u->id)->count();
+
+        $vencida = Usuario::factory()->create();
+        ingresarComo($vencida)->withSession(['login_en' => now()->subDays(3)->subSecond()->getTimestamp()])
+            ->get('/')->assertRedirect(route('login'));
+
+        Auth::forgetGuards();
+        $sinHora = Usuario::factory()->create();
+        actingAs($sinHora)->get('/')->assertRedirect(route('login'));
+
+        $desactivada = Usuario::factory()->create();
+        $desactivada->update(['activo' => false]);
+        sesionGuardadaDe($desactivada)->get('/')->assertRedirect(route('login'));
+
+        $claveCambiada = Usuario::factory()->create();
+        $otroDispositivo = ['password_hash_web' => hashEnSesion($claveCambiada->password)];
+        $claveCambiada->forceFill(['password' => 'OtraClave2026'])->save();
+        sesionGuardadaDe($claveCambiada, $otroDispositivo)->get('/')->assertRedirect(route('login'));
+
+        expect($cierres($vencida))->toBe(1)
+            ->and($cierres($sinHora))->toBe(1)
+            ->and($cierres($desactivada))->toBe(0)
+            ->and($cierres($claveCambiada))->toBe(0);
     });
 
     it('el ingreso real deja la hora de ingreso para la petición siguiente', function () {

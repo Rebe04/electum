@@ -126,10 +126,18 @@ describe('RF-AUT-01 Ingreso', function () {
         expect($a?->usuario_id)->toBeNull()->and($a?->detalle)->toBe('usuario: noexiste');
     });
 
-    it('audita como máximo 60 caracteres del usuario escrito', function () {
-        post(route('login.store'), ['usuario' => str_repeat('x', 60), 'password' => 'x'])->assertInvalid('usuario');
+    it('audita completo un usuario escrito de 60 caracteres; uno de 61 se rechaza sin intentar ni auditar', function () {
+        post(route('login.store'), ['usuario' => str_repeat('ñ', 60), 'password' => 'x'])
+            ->assertInvalid(['usuario' => __('auth.failed')]);
 
-        expect(ultimaAuditoria('login_fallido')?->detalle)->toBe('usuario: '.str_repeat('x', 60));
+        expect(ultimaAuditoria('login_fallido')?->detalle)->toBe('usuario: '.str_repeat('ñ', 60));
+
+        $total = Auditoria::query()->count();
+
+        post(route('login.store'), ['usuario' => str_repeat('ñ', 61), 'password' => 'x'])
+            ->assertInvalid(['usuario' => 'El campo usuario no debe ser mayor que 60 caracteres.']);
+
+        expect(Auditoria::query()->count())->toBe($total);
     });
 
     it('trata al usuario inactivo igual que a uno inexistente', function () {
@@ -158,7 +166,7 @@ describe('RF-AUT-01 Ingreso', function () {
         $total = Auditoria::query()->count();
 
         post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
-            ->assertInvalid(['usuario' => __('auth.throttle', ['minutes' => 15])]);
+            ->assertInvalid(['usuario' => 'Demasiados intentos. Intente de nuevo en 15 minutos.']);
 
         assertGuest();
         expect(contarAuditoria('cuenta_bloqueada'))->toBe(1)
@@ -173,7 +181,7 @@ describe('RF-AUT-01 Ingreso', function () {
         }
 
         post(route('login.store'), ['usuario' => 'admin', 'password' => UsuarioFactory::CLAVE])
-            ->assertInvalid(['usuario' => __('auth.throttle', ['minutes' => 15])]);
+            ->assertInvalid(['usuario' => 'Demasiados intentos. Intente de nuevo en 15 minutos.']);
 
         assertGuest();
         expect(LoginRequest::claveLimite('  ADMIN '))->toBe(LoginRequest::claveLimite('admin'))
@@ -209,7 +217,7 @@ describe('RF-AUT-01 Ingreso', function () {
 
         travel(14)->minutes(); // t = 28 min
         post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
-            ->assertInvalid(['usuario' => __('auth.throttle', ['minutes' => 1])]);
+            ->assertInvalid(['usuario' => 'Demasiados intentos. Intente de nuevo en 1 minuto.']);
         assertGuest();
 
         travel(61)->seconds(); // t = 29 min + 1 s
@@ -218,6 +226,21 @@ describe('RF-AUT-01 Ingreso', function () {
             ->assertRedirect(route('inicio'));
         assertAuthenticatedAs($u);
         expect(contarAuditoria('cuenta_bloqueada'))->toBe(1);
+    });
+
+    it('el aviso de bloqueo redondea hacia arriba y nunca dice 0 minutos', function (int $segundos, int $minutos) {
+        expect(LoginRequest::minutosRestantes($segundos))->toBe($minutos);
+    })->with([
+        '0 s' => [0, 1],
+        '1 s' => [1, 1],
+        '60 s' => [60, 1],
+        '61 s' => [61, 2],
+        '900 s' => [900, 15],
+    ]);
+
+    it('el aviso de bloqueo dice "minuto" en singular y "minutos" en plural', function () {
+        expect(trans_choice('auth.throttle', 1, ['minutes' => 1]))->toBe('Demasiados intentos. Intente de nuevo en 1 minuto.')
+            ->and(trans_choice('auth.throttle', 2, ['minutes' => 2]))->toBe('Demasiados intentos. Intente de nuevo en 2 minutos.');
     });
 
     it('pasados 15 minutos la clave correcta vuelve a entrar', function () {
@@ -249,7 +272,7 @@ describe('RF-AUT-01 Ingreso', function () {
 
         post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
             ->assertRedirect()
-            ->assertInvalid(['usuario' => __('auth.throttle', ['minutes' => 15])]);
+            ->assertInvalid(['usuario' => 'Demasiados intentos. Intente de nuevo en 15 minutos.']);
 
         assertGuest();
         expect(Auditoria::query()->count())->toBe($total);
