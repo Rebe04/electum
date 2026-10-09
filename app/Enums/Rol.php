@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
-// doc 04 §3 — legado: usuarios.js:12 (PREFIJO) y alcance.js:40 (esSupervisor).
+// doc 04 §3: prefijo del código de cada rol y roles supervisores.
 enum Rol: string
 {
     case Admin = 'admin';

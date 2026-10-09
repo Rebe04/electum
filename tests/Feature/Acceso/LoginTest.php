@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
-use Tests\Support\Cliente;
 use Tests\Support\Entorno;
 
 use function Pest\Laravel\assertAuthenticatedAs;
@@ -72,14 +71,13 @@ describe('RF-AUT-01 Ingreso', function () {
 
     it('regenera el identificador de sesión al ingresar', function () {
         $u = Usuario::factory()->create();
-        $c = new Cliente;
-        $c->inertia('GET', route('login'));
-        $antes = $c->idSesion();
+        get(route('login'))->assertOk();
+        $antes = session()->getId();
 
-        $c->inertia('POST', route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
+        post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
             ->assertRedirect(route('inicio'));
 
-        expect($c->idSesion())->not->toBeNull()->and($c->idSesion())->not->toBe($antes);
+        expect(session()->getId())->not->toBe($antes);
     });
 
     it('no distingue mayúsculas en el usuario: ADMIN entra a la cuenta admin', function () {

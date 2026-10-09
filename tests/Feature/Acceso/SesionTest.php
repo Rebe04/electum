@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Auditoria;
 use App\Models\Usuario;
 use Database\Factories\UsuarioFactory;
@@ -10,12 +9,10 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Console\Scheduling\Event as TareaProgramada;
 use Illuminate\Console\Scheduling\Schedule;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Tests\Support\Cliente;
 use Tests\Support\Entorno;
 
 use function Pest\Laravel\actingAs;
@@ -28,76 +25,47 @@ use function Pest\Laravel\seed;
 use function Pest\Laravel\travel;
 use function Pest\Laravel\withHeaders;
 
-function clienteConSesion(Usuario $u): Cliente
-{
-    $c = new Cliente;
-    $c->inertia('GET', '/login');
-    $c->inertia('POST', '/login', ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])->assertRedirect('/');
+describe('RF-AUT-03 Cerrar sesión', function () {
+    it('salir invalida la sesión, audita cierre_sesion y vuelve al login', function () {
+        $u = Usuario::factory()->create();
+        ingresarComo($u)->get(route('inicio'))->assertOk();
+        $antes = session()->getId();
 
-    return $c;
-}
+        post(route('logout'))->assertRedirect(route('login'));
 
-it('salir borra la sesión, audita y vuelve al login', function () {
-    $u = Usuario::factory()->create();
-    $c = clienteConSesion($u);
-    $id = $c->idSesion();
+        assertGuest();
+        expect(session()->getId())->not->toBe($antes)
+            ->and(session()->has('login_en'))->toBeFalse()
+            ->and(Auditoria::query()->where('accion', 'cierre_sesion')->value('usuario_id'))->toBe($u->id);
+    });
 
-    $c->inertia('POST', '/logout')->assertRedirect('/login');
+    it('un envío de salir con la sesión vencida vuelve al login con el aviso', function () {
+        freezeTime();
+        ingresarComo(Usuario::factory()->create());
+        travel(3)->days();
+        travel(1)->seconds();
 
-    expect(DB::table('sessions')->where('id', $id)->exists())->toBeFalse()
-        ->and(Auditoria::query()->where('accion', 'cierre_sesion')->value('usuario_id'))->toBe($u->id);
-    $c->json('GET', '/')->assertUnauthorized();
-});
+        withHeaders(cabecerasInertia())->post(route('logout'))
+            ->assertRedirect(route('login'))
+            ->assertInertiaFlash('toast', ['tipo' => 'aviso', 'mensaje' => 'Su sesión terminó. Ingrese de nuevo.']);
+    });
 
-it('vence tras 8 horas sin actividad', function () {
-    $c = clienteConSesion(Usuario::factory()->create());
+    // Botón Atrás tras salir: Inertia cifra el historial y lo descarta al cerrar la sesión.
+    it('cifra el historial del navegador en las páginas autenticadas', function () {
+        ingresarComo(Usuario::factory()->create())
+            ->withHeaders(cabecerasInertia())->get(route('inicio'))
+            ->assertOk()
+            ->assertJsonPath('encryptHistory', true);
+    });
 
-    travel(7 * 60 + 59)->minutes();
-    $c->json('GET', '/')->assertOk();
+    it('al salir la página de ingreso ordena limpiar el historial una sola vez', function () {
+        ingresarComo(Usuario::factory()->create())
+            ->withHeaders(cabecerasInertia())->post(route('logout'))
+            ->assertRedirect(route('login'));
 
-    travel(8 * 60 + 1)->minutes();
-    $c->json('GET', '/')->assertUnauthorized()->assertExactJson(['message' => 'Unauthenticated.']);
-});
-
-it('vence a los 3 días desde el ingreso aunque haya actividad', function () {
-    $c = clienteConSesion(Usuario::factory()->create());
-
-    foreach (range(1, 10) as $_) {           // 70 horas
-        travel(7)->hours();
-        $c->json('GET', '/')->assertOk();
-    }
-
-    travel(7)->hours();                       // 77 horas > 72
-    $c->json('GET', '/')->assertUnauthorized()->assertExactJson(['message' => 'Unauthenticated.']);
-});
-
-it('al vencer con la app abierta avisa en el login', function () {
-    freezeTime();
-    $u = Usuario::factory()->create();
-    $version = app(HandleInertiaRequests::class)->version(Request::create('/'));
-
-    actingAs($u)->withSession(['login_en' => now()->subDays(3)->subSecond()->getTimestamp()])
-        ->withHeader('X-Inertia', 'true')
-        ->withHeader('X-Inertia-Version', (string) $version)
-        ->get('/')
-        ->assertRedirect('/login')
-        ->assertInertiaFlash('toast', ['tipo' => 'aviso', 'mensaje' => 'Su sesión terminó. Ingrese de nuevo.']);
-});
-
-it('a los 3 días exactos la sesión sigue válida', function () {
-    freezeTime();
-    $u = Usuario::factory()->create();
-
-    actingAs($u)->withSession(['login_en' => now()->subDays(3)->getTimestamp()])
-        ->getJson('/')->assertOk();
-});
-
-it('un envío Inertia con la sesión vencida vuelve al login con el mensaje', function () {
-    $c = clienteConSesion(Usuario::factory()->create());
-    travel(9)->hours();
-
-    $c->inertia('POST', '/logout')->assertRedirect('/login');
-    expect($c->inertia('GET', '/login')->json('flash.toast.mensaje'))->toBe('Su sesión terminó. Ingrese de nuevo.');
+        withHeaders(cabecerasInertia())->get(route('login'))->assertJsonPath('clearHistory', true);
+        withHeaders(cabecerasInertia())->get(route('login'))->assertJsonMissingPath('clearHistory');
+    });
 });
 
 it('no borra sesiones vencidas a mitad de una petición (sin lotería de Laravel)', function () {
@@ -105,22 +73,6 @@ it('no borra sesiones vencidas a mitad de una petición (sin lotería de Laravel
     // el aviso y clearHistory: el login quedaba sin "Su sesión terminó." (2 % de las veces).
     // La limpieza la hace el scheduler (limpiar-sesiones, cada hora).
     expect(config('session.lottery'))->toBe([0, 100]);
-});
-
-// Botón Atrás tras salir: Inertia cifra el historial y lo descarta al cerrar la sesión.
-it('cifra el historial del navegador en las páginas autenticadas', function () {
-    $c = clienteConSesion(Usuario::factory()->create());
-
-    expect($c->inertia('GET', '/')->assertOk()->json('encryptHistory'))->toBeTrue();
-});
-
-it('al salir la página de ingreso ordena limpiar el historial', function () {
-    $c = clienteConSesion(Usuario::factory()->create());
-
-    $c->inertia('POST', '/logout')->assertRedirect('/login');
-
-    expect($c->inertia('GET', '/login')->json('clearHistory'))->toBeTrue()
-        ->and($c->inertia('GET', '/login')->json('clearHistory'))->toBeNull();
 });
 
 describe('RF-AUT-02 Duración máxima de la sesión', function () {
@@ -171,17 +123,6 @@ describe('RF-AUT-01 Evento de bloqueo', function () {
 it('la inactividad sale de SESSION_LIFETIME (480 minutos por defecto)', function () {
     expect(Entorno::config('session', ['SESSION_LIFETIME' => null])['lifetime'])->toBe(480)
         ->and(Entorno::config('session', ['SESSION_LIFETIME' => '120'])['lifetime'])->toBe(120);
-});
-
-it('al vencer la sesión por inactividad también limpia el historial', function () {
-    $c = clienteConSesion(Usuario::factory()->create());
-    travel(8 * 60 + 1)->minutes();
-
-    $c->inertia('GET', '/')->assertRedirect('/login');
-    $login = $c->inertia('GET', '/login');
-
-    expect($login->json('clearHistory'))->toBeTrue()
-        ->and($login->json('flash.toast.mensaje'))->toBe('Su sesión terminó. Ingrese de nuevo.');
 });
 
 /** Valor que AuthenticateSession guarda en la sesión para un hash de contraseña. */

@@ -11,7 +11,7 @@ use JsonException;
 /**
  * 33 departamentos y 1.105 municipios de Colombia (doc 04 §2.1). Idempotente.
  *
- * Datos: database/data/municipios.json, copiado de legacy/referenciados-app/server/municipios.json.
+ * Datos: database/data/municipios.json.
  * Origen: colombia-json de Marco Vega, licencia MIT.
  */
 class MunicipioSeeder extends Seeder

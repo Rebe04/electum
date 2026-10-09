@@ -46,3 +46,7 @@ it('los enteros inválidos, vacíos o menores que 1 usan el valor por defecto', 
 it('el nombre y la inactividad ya no viven en campana', function () {
     expect(campanaCon())->not->toHaveKeys(['nombre', 'sesion_horas_inactividad']);
 });
+
+it('usa Argon2id aunque el entorno no defina HASH_DRIVER (ADR-09)', function () {
+    expect(Entorno::config('hashing', ['HASH_DRIVER' => null])['driver'])->toBe('argon2id');
+});

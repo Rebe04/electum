@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Rol;
 
-it('asigna el prefijo de código de cada rol (usuarios.js:12)', function (Rol $rol, string $prefijo) {
+it('asigna el prefijo de código de cada rol', function (Rol $rol, string $prefijo) {
     expect($rol->prefijo())->toBe($prefijo);
 })->with([
     [Rol::Lider, 'L'],
