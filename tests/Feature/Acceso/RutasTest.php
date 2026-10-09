@@ -182,3 +182,40 @@ it('detecta una ruta autenticada sin clave.cambiada', function () {
 
     expect(rutasSinBloqueoDeClaveTemporal())->toContain('GET|HEAD /_v');
 });
+
+/** @return array<int, string> */
+function rutasConRolAntesDeClaveCambiada(): array
+{
+    return collect(Route::getRoutes()->getRoutes())
+        ->filter(function (Ruta $r) {
+            $middleware = array_values(array_filter($r->gatherMiddleware(), is_string(...)));
+            $clave = array_search('clave.cambiada', $middleware, true);
+
+            if ($clave === false) {
+                return false;
+            }
+
+            foreach ($middleware as $i => $m) {
+                if (str_starts_with($m, 'rol:') && $i < $clave) {
+                    return true;
+                }
+            }
+
+            return false;
+        })
+        ->map(descripcion(...))->values()->all();
+}
+
+it('revisa la clave temporal antes que el rol (index.js:215-218)', function () {
+    expect(rutasConRolAntesDeClaveCambiada())->toBe([]);
+});
+
+it('detecta una ruta que revisa el rol antes que la clave temporal', function () {
+    Route::get('/_u', fn () => 'u')->middleware(['web', 'auth', 'usuario.activo', 'limite.sesion', 'rol:admin', 'clave.cambiada']);
+    Route::get('/_t', fn () => 't')->middleware(['web', 'auth', 'usuario.activo', 'limite.sesion', 'clave.cambiada', 'rol:admin']);
+
+    $reportadas = rutasConRolAntesDeClaveCambiada();
+
+    expect($reportadas)->toContain('GET|HEAD /_u')
+        ->and(in_array('GET|HEAD /_t', $reportadas, true))->toBeFalse();
+});
