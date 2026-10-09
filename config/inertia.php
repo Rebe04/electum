@@ -69,4 +69,10 @@ return [
 
     ],
 
+    /*
+    | Guardar la URL previa también en visitas Inertia (XHR). Necesario porque
+    | Referrer-Policy: no-referrer impide que back() use la cabecera Referer.
+    */
+    'store_previous_url' => true,
+
 ];

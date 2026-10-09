@@ -227,3 +227,7 @@ Los catálogos (`puestos`, `barrios`, `responsabilidades`, `municipios`, `lidere
 - **JSON** (axios): `{ error: string, codigo?: string, errores?: string[] }` con el mismo status que el legado (400/401/403/404/409/413/415/429/500).
 - 401 en navegación Inertia ⇒ redirect a `/login` con flash "Su sesión terminó. Ingrese de nuevo.". 403 `cambiar_clave` ⇒ redirect a `/cambiar-clave`.
 - `bootstrap/app.php → withExceptions`: mapear `ModelNotFoundException` al mensaje de recurso correspondiente, `ThrottleRequestsException` al texto del legado, `PostTooLargeException` a "La solicitud es demasiado grande." (413).
+- **Convención:** todo mensaje de negocio se lanza como `ErrorNegocio($mensaje, $status, $codigo)`; no se usa `abort($status, $mensaje)`. Las `HttpException` del framework (ruta inexistente, 405, 413, `AuthorizationException`) reciben un texto fijo por status. `App\Exceptions\Respuestas` es la única clase que arma respuestas de error.
+- `TokenMismatchException` ⇒ 403 "Origen no permitido." (paridad `index.js:209`). Laravel 13 acepta sin token las peticiones con `Sec-Fetch-Site: same-origin` (equivale a `mismoOrigen()` del legado).
+- `ValidationException` en JSON ⇒ 400 `{error: primer mensaje}` (el legado valida campo a campo y responde 400).
+- `inertia.store_previous_url = true`: con `Referrer-Policy: no-referrer`, `back()` depende de la URL previa guardada en sesión.

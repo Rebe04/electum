@@ -155,7 +155,7 @@ El formulario E-14 es un **estado dentro de la página `/mesas`** (no navegació
 ```php
 // ReferidoPolicy — usada por update/descartar/restaurar/destroy
 public function ver(Usuario $u, Referido $r): bool   // Referido::visiblePara($u)->whereKey($r->id)->exists()
-// Fuera de alcance ⇒ el controlador hace abort(404, 'Registro no encontrado.') (no 403)
+// Fuera de alcance ⇒ el controlador hace throw new ErrorNegocio('Registro no encontrado.', 404) (no 403)
 
 // UsuarioPolicy
 public function verFicha(Usuario $u, Usuario $x): bool   // admin: x es lider|coordinador; coord: x lider con coordinador_id = u
@@ -165,7 +165,7 @@ public function restablecerClave(Usuario $u, Usuario $x): bool // admin; coord s
 public function gestionar(Usuario $u, Testigo $t): bool  // admin o t.registrado_por = u
 ```
 
-Para conservar el 404 del legado, la resolución del modelo se hace con el *scope* de alcance: `Referido::visiblePara($u)->findOr($id, fn () => abort(404, 'Registro no encontrado.'))` en lugar de *route model binding* directo (o binding personalizado con `resolveRouteBindingQuery`).
+Para conservar el 404 del legado, la resolución del modelo se hace con el *scope* de alcance: `Referido::visiblePara($u)->findOr($id, fn () => throw new ErrorNegocio('Registro no encontrado.', 404))` en lugar de *route model binding* directo (o binding personalizado con `resolveRouteBindingQuery`).
 
 ## 5. Contratos JSON (endpoints tipo J)
 
