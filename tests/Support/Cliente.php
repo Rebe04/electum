@@ -10,6 +10,7 @@ use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Http\Request;
 use Illuminate\Testing\TestResponse;
 use Pest\TestSuite;
+use PHPUnit\Framework\Assert;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -70,6 +71,24 @@ final class Cliente
     public function pagina(string $uri): TestResponse
     {
         return $this->enviar('GET', $uri, [], ['Accept' => 'text/html,application/xhtml+xml']);
+    }
+
+    /**
+     * Ingresa y, si la clave es temporal, verifica el bloqueo y la cambia (scripts/prueba.js:36).
+     */
+    public function ingresar(string $usuario, string $clave, ?string $nueva = null): self
+    {
+        $this->inertia('GET', '/login');
+        $login = $this->inertia('POST', '/login', ['usuario' => $usuario, 'clave' => $clave]);
+        $login->assertRedirect();
+
+        if (str_ends_with((string) $login->headers->get('Location'), '/cambiar-clave')) {
+            Assert::assertNotNull($nueva, "«{$usuario}» tiene contraseña temporal: indique la nueva.");
+            $this->json('GET', '/')->assertForbidden();
+            $this->inertia('PUT', '/cuenta/clave', ['actual' => $clave, 'nueva' => $nueva])->assertRedirect('/');
+        }
+
+        return $this;
     }
 
     public function idSesion(): ?string

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Exceptions\Respuestas;
+use App\Http\Middleware\CambioClavePendiente;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LimiteSesion;
@@ -35,6 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'usuario.activo' => UsuarioActivo::class,
             'limite.sesion' => LimiteSesion::class,
             'rol' => VerificarRol::class,
+            'clave.cambiada' => CambioClavePendiente::class,
         ]);
 
         $middleware->web(append: [

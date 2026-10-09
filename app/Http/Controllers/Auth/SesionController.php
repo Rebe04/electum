@@ -34,7 +34,7 @@ class SesionController extends Controller
 
         Auditoria::registrar($usuario, 'inicio_sesion', null, $request->ip());
 
-        return redirect($usuario->cambiar_clave ? '/cambiar-clave' : '/');
+        return to_route($usuario->cambiar_clave ? 'clave.edit' : 'inicio');
     }
 
     public function destroy(Request $request): RedirectResponse

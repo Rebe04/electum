@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Exceptions\ErrorNegocio;
 use App\Models\Auditoria;
 use App\Models\Usuario;
+use App\Rules\ClaveSegura;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -83,5 +84,30 @@ final class Acceso
         Usuario::query()->whereKey($usuario->id)->update($cambios);
 
         return $usuario->refresh();
+    }
+
+    /**
+     * routes/usuarios.js:69 — mismo orden de validación que el legado.
+     *
+     * @throws ErrorNegocio
+     */
+    public static function cambiarClave(Usuario $usuario, string $actual, string $nueva, string $sesionActual, ?string $ip): void
+    {
+        if (! Hash::check($actual, $usuario->password)) {
+            throw new ErrorNegocio('La contraseña actual no es correcta.');
+        }
+
+        (new ClaveSegura)->validate('nueva', $nueva, function (string $mensaje): never {
+            throw new ErrorNegocio($mensaje);
+        });
+
+        if ($nueva === $actual) {
+            throw new ErrorNegocio('La nueva contraseña debe ser diferente a la actual.');
+        }
+
+        $usuario->forceFill(['password' => $nueva, 'cambiar_clave' => false])->save();
+
+        Sesiones::cerrarDe($usuario, $sesionActual);
+        Auditoria::registrar($usuario, 'cambio_clave', null, $ip);
     }
 }
