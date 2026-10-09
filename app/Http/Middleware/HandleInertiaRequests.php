@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Models\Usuario;
+use App\Providers\AppServiceProvider;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -45,12 +47,29 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => self::usuarioLayout($request->user()),
+                'can' => fn () => self::capacidades($request->user()),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             // doc 03 §7 (F3 completa app, menu y flash).
             'app' => ['nombre' => config('app.name')],
             'yo' => fn () => self::yo($request->user()),
         ];
+    }
+
+    /**
+     * Capacidades del usuario (Gates); vacío para el invitado.
+     *
+     * @return array<string, bool>
+     */
+    private static function capacidades(?Usuario $usuario): array
+    {
+        if ($usuario === null) {
+            return [];
+        }
+
+        return collect(AppServiceProvider::CAPACIDADES)
+            ->mapWithKeys(fn (string $gate): array => [$gate => Gate::forUser($usuario)->allows($gate)])
+            ->all();
     }
 
     /**

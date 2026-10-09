@@ -31,3 +31,12 @@ it('no expone datos sensibles en auth.user', function () {
 it('auth.user es null para el invitado', function () {
     get('/login')->assertInertia(fn (Assert $p) => $p->where('auth.user', null));
 });
+
+it('comparte auth.can con las capacidades del líder', function () {
+    ingresarComo(Usuario::factory()->lider()->create())->get('/')->assertInertia(fn (Assert $p) => $p
+        ->where('auth.can', ['registrar' => true, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => false]));
+});
+
+it('auth.can es vacío para el invitado', function () {
+    get('/login')->assertInertia(fn (Assert $p) => $p->where('auth.can', []));
+});

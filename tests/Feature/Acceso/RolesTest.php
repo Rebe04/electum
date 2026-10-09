@@ -2,40 +2,45 @@
 
 declare(strict_types=1);
 
-use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Usuario;
-use Illuminate\Http\Request;
+use App\Providers\AppServiceProvider;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\get;
 
 beforeEach(function () {
-    Route::middleware(['web', 'auth', 'limite.sesion', 'rol:admin'])->group(function () {
-        Route::get('/_prueba/solo-admin', fn () => 'ok');
-        Route::post('/_prueba/solo-admin', fn () => 'ok');
-    });
-    Route::middleware(['web', 'auth', 'limite.sesion', 'rol:admin,coordinador'])->group(function () {
-        Route::get('/_prueba/admin-o-coordinador', fn () => 'ok');
-    });
+    Route::middleware(['web', 'auth', 'limite.sesion', 'clave.cambiada', 'can:administrar'])
+        ->get('/_prueba/admin', fn () => 'ok');
 });
 
-it('deja pasar al rol permitido', function () {
-    ingresarComo(Usuario::factory()->admin()->create())->getJson('/_prueba/solo-admin')->assertOk();
+dataset('matriz de gates', [
+    'admin' => ['admin', ['registrar' => true, 'supervisar' => true, 'administrar' => true, 'reportar-e14' => false]],
+    'coordinador' => ['coordinador', ['registrar' => true, 'supervisar' => true, 'administrar' => false, 'reportar-e14' => false]],
+    'lider' => ['lider', ['registrar' => true, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => false]],
+    'testigo' => ['testigo', ['registrar' => false, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => true]],
+]);
+
+it('los gates dan la matriz de capacidades por rol', function (string $rol, array $esperado) {
+    $usuario = Usuario::factory()->{$rol}()->create();
+
+    foreach (AppServiceProvider::CAPACIDADES as $gate) {
+        expect(Gate::forUser($usuario)->allows($gate))->toBe($esperado[$gate], $gate);
+    }
+})->with('matriz de gates');
+
+it('can:administrar deja pasar al administrador', function () {
+    ingresarComo(Usuario::factory()->admin()->create())->get('/_prueba/admin')->assertOk();
 });
 
-it('responde 403 en JSON a un rol no permitido (RN-05)', function () {
-    ingresarComo(Usuario::factory()->create())->getJson('/_prueba/solo-admin')
-        ->assertForbidden()->assertExactJson(['error' => 'No tiene permiso para esta acción.']);
+it('can:administrar responde 403 a un rol sin la capacidad (RN-05)', function () {
+    ingresarComo(Usuario::factory()->lider()->create())->get('/_prueba/admin')->assertForbidden();
 });
 
-it('lleva al inicio una visita de página no permitida (paridad SPA)', function () {
-    ingresarComo(Usuario::factory()->create())->get('/_prueba/solo-admin')->assertRedirect('/');
-});
-
-it('devuelve el error al formulario en una mutación no permitida', function () {
-    ingresarComo(Usuario::factory()->create())->from('/')->post('/_prueba/solo-admin')
-        ->assertRedirect('/')->assertSessionHasErrors(['error' => 'No tiene permiso para esta acción.']);
+it('la contraseña temporal gana a can: (RF-AUT-04)', function () {
+    ingresarComo(Usuario::factory()->testigo()->conClaveTemporal()->create())
+        ->get('/_prueba/admin')->assertRedirect(route('clave.edit'));
 });
 
 it('comparte yo con los datos del usuario y su coordinador (RF-AUT-06)', function () {
@@ -59,26 +64,6 @@ it('sin sesión yo es null y app trae el nombre (RF-SIS-02)', function () {
     config(['app.name' => 'Campaña Prueba']);
 
     get('/login')->assertInertia(fn (Assert $p) => $p->where('yo', null)->where('app.nombre', 'Campaña Prueba'));
-});
-
-it('lleva al inicio una visita Inertia no permitida', function () {
-    $version = app(HandleInertiaRequests::class)->version(Request::create('/'));
-
-    ingresarComo(Usuario::factory()->create())
-        ->get('/_prueba/solo-admin', ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) $version])
-        ->assertRedirect('/');
-});
-
-it('lleva al inicio un HEAD de página no permitido', function () {
-    ingresarComo(Usuario::factory()->create())
-        ->call('HEAD', '/_prueba/solo-admin', server: ['HTTP_ACCEPT' => 'text/html'])
-        ->assertRedirect('/');
-});
-
-it('acepta varios roles en un mismo alias', function () {
-    ingresarComo(Usuario::factory()->coordinador()->create())->getJson('/_prueba/admin-o-coordinador')->assertOk();
-    ingresarComo(Usuario::factory()->create())->getJson('/_prueba/admin-o-coordinador')
-        ->assertForbidden()->assertExactJson(['error' => 'No tiene permiso para esta acción.']);
 });
 
 it('no filtra la ficha del coordinador en auth.user', function () {

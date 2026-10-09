@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Enums\Rol;
+use App\Models\Usuario;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -13,12 +15,16 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /** Capacidades por rol (doc 05 §1); se comparten con Inertia en `auth.can`. */
+    public const array CAPACIDADES = ['registrar', 'supervisar', 'administrar', 'reportar-e14'];
+
     /**
      * Register any application services.
      */
@@ -33,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->definirCapacidades();
 
         // RF-AUT-02: una cuenta desactivada no ingresa y su sesión abierta deja de resolverse.
         Auth::provider('usuarios_activos', fn (Application $app, array $config) => (new EloquentUserProvider($app['hash'], $config['model']))
@@ -44,6 +51,15 @@ class AppServiceProvider extends ServiceProvider
             ->response(fn () => back()
                 ->withErrors(['usuario' => __('auth.throttle', ['minutes' => 15])])
                 ->onlyInput('usuario')));
+    }
+
+    /** Gates de doc 05 §1: las rutas usan `can:<gate>` dentro del grupo `clave.cambiada`. */
+    private function definirCapacidades(): void
+    {
+        Gate::define('registrar', fn (Usuario $u): bool => in_array($u->rol, [Rol::Admin, Rol::Coordinador, Rol::Lider], true));
+        Gate::define('supervisar', fn (Usuario $u): bool => $u->rol->esSupervisor());
+        Gate::define('administrar', fn (Usuario $u): bool => $u->rol === Rol::Admin);
+        Gate::define('reportar-e14', fn (Usuario $u): bool => $u->rol === Rol::Testigo);
     }
 
     /**

@@ -9,6 +9,13 @@ export type User = {
     [key: string]: unknown;
 };
 
+export type Capacidad =
+    | 'registrar'
+    | 'supervisar'
+    | 'administrar'
+    | 'reportar-e14';
+
 export type Auth = {
     user: User;
+    can: Partial<Record<Capacidad, boolean>>;
 };
