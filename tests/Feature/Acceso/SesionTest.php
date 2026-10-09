@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Str;
 use Tests\Support\Entorno;
 
 use function Pest\Laravel\actingAs;
@@ -23,15 +24,19 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\seed;
 use function Pest\Laravel\travel;
+use function Pest\Laravel\withCookie;
 use function Pest\Laravel\withHeaders;
 
 describe('RF-AUT-03 Cerrar sesión', function () {
     it('salir invalida la sesión, audita cierre_sesion y vuelve al login', function () {
         $u = Usuario::factory()->create();
-        ingresarComo($u)->get(route('inicio'))->assertOk();
-        $antes = session()->getId();
+        $antes = Str::random(40);
+        $cookie = config('session.cookie');
 
-        post(route('logout'))->assertRedirect(route('login'));
+        ingresarComo($u)->withCookie($cookie, $antes)->get(route('inicio'))->assertOk();
+        expect(session()->getId())->toBe($antes);
+
+        withCookie($cookie, $antes)->post(route('logout'))->assertRedirect(route('login'));
 
         assertGuest();
         expect(session()->getId())->not->toBe($antes)
@@ -73,6 +78,68 @@ it('no borra sesiones vencidas a mitad de una petición (sin lotería de Laravel
     // el aviso y clearHistory: el login quedaba sin "Su sesión terminó." (2 % de las veces).
     // La limpieza la hace el scheduler (limpiar-sesiones, cada hora).
     expect(config('session.lottery'))->toBe([0, 100]);
+});
+
+describe('RF-AUT-02 Inactividad (SESSION_LIFETIME)', function () {
+    it('una sesión inactiva más de 480 minutos es rechazada con 401', function () {
+        $id = sesionEnBase(Usuario::factory()->create(), 481);
+
+        withCookie(config('session.cookie'), $id)->withCredentials()->getJson('/')
+            ->assertUnauthorized()
+            ->assertExactJson(['message' => 'Unauthenticated.']);
+    });
+
+    it('una sesión con actividad hace 479 minutos sigue válida', function () {
+        $id = sesionEnBase(Usuario::factory()->create(), 479);
+
+        withCookie(config('session.cookie'), $id)->withCredentials()->getJson('/')->assertOk();
+    });
+
+    it('al vencer por inactividad con la app abierta avisa y el ingreso limpia el historial', function () {
+        $id = sesionEnBase(Usuario::factory()->create(), 481);
+
+        withCookie(config('session.cookie'), $id)->withHeaders(cabecerasInertia())->get(route('inicio'))
+            ->assertRedirect(route('login'))
+            ->assertInertiaFlash('toast', ['tipo' => 'aviso', 'mensaje' => 'Su sesión terminó. Ingrese de nuevo.']);
+
+        withHeaders(cabecerasInertia())->get(route('login'))->assertJsonPath('clearHistory', true);
+    });
+
+    it('un invitado con la app abierta recibe el mismo aviso y el ingreso limpia el historial', function () {
+        withHeaders(cabecerasInertia())->get(route('inicio'))
+            ->assertRedirect(route('login'))
+            ->assertInertiaFlash('toast', ['tipo' => 'aviso', 'mensaje' => 'Su sesión terminó. Ingrese de nuevo.']);
+
+        withHeaders(cabecerasInertia())->get(route('login'))->assertJsonPath('clearHistory', true);
+    });
+});
+
+describe('RF-AUT-02 Límite de 3 días desde el ingreso', function () {
+    it('no se renueva con la actividad: tras 72 h de trabajo continuo se expulsa', function () {
+        freezeTime();
+        ingresarComo(Usuario::factory()->create());
+
+        travel(1)->days();
+        get('/')->assertOk();
+        travel(1)->days();
+        get('/')->assertOk();
+        travel(1)->days();
+        travel(1)->seconds();
+
+        get('/')->assertRedirect(route('login'));
+        assertGuest();
+    });
+
+    it('exactamente a los 3 días sigue válida y 1 segundo después se expulsa', function () {
+        freezeTime();
+        ingresarComo(Usuario::factory()->create());
+
+        travel(3)->days();
+        get('/')->assertOk();
+
+        travel(1)->seconds();
+        get('/')->assertRedirect(route('login'));
+    });
 });
 
 describe('RF-AUT-02 Duración máxima de la sesión', function () {

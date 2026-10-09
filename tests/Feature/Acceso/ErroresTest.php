@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Usuario;
 use Illuminate\Contracts\View\View;
-use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Lang;
@@ -32,18 +31,6 @@ use function Pest\Laravel\withSession;
 function avisoSesionTerminada(): array
 {
     return ['tipo' => 'aviso', 'mensaje' => 'Su sesión terminó. Ingrese de nuevo.'];
-}
-
-/** En pruebas Laravel omite la verificación CSRF; aquí se activa la real. */
-function activarCsrf(): void
-{
-    app()->bind(PreventRequestForgery::class, fn ($app) => new class($app, $app['encrypter']) extends PreventRequestForgery
-    {
-        protected function runningUnitTests(): bool
-        {
-            return false;
-        }
-    });
 }
 
 /**

@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\Entorno;
 
@@ -20,6 +21,7 @@ use function Pest\Laravel\freezeTime;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\travel;
+use function Pest\Laravel\withCookie;
 use function Pest\Laravel\withHeaders;
 use function Pest\Laravel\withServerVariables;
 use function Pest\Laravel\withSession;
@@ -71,10 +73,14 @@ describe('RF-AUT-01 Ingreso', function () {
 
     it('regenera el identificador de sesión al ingresar', function () {
         $u = Usuario::factory()->create();
-        get(route('login'))->assertOk();
-        $antes = session()->getId();
+        $antes = Str::random(40);
+        $cookie = config('session.cookie');
 
-        post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
+        withCookie($cookie, $antes)->get(route('login'))->assertOk();
+        expect(session()->getId())->toBe($antes);
+
+        withCookie($cookie, $antes)
+            ->post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
             ->assertRedirect(route('inicio'));
 
         expect(session()->getId())->not->toBe($antes);
