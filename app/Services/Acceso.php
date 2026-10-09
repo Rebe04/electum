@@ -7,6 +7,8 @@ namespace App\Services;
 use App\Exceptions\ErrorNegocio;
 use App\Models\Auditoria;
 use App\Models\Usuario;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -19,8 +21,6 @@ final class Acceso
 
     public const MINUTOS_BLOQUEO = 15;
 
-    private static ?string $hashRelleno = null;
-
     /**
      * auth.js:102 — el límite por IP lo aplica el middleware throttle:login-ip.
      *
@@ -32,7 +32,10 @@ final class Acceso
 
         if ($usuario === null) {
             // Hash de relleno para igualar tiempos cuando el usuario no existe (auth.js:30).
-            Hash::check($clave, self::$hashRelleno ??= Hash::make(Str::random(16)));
+            Hash::check($clave, Cache::rememberForever(
+                'acceso.hash_relleno.'.md5((string) json_encode(config('hashing'))),
+                fn () => Hash::make(Str::random(32)),
+            ));
             Auditoria::registrar(null, 'login_fallido', 'usuario: '.mb_substr($usuarioTexto, 0, 60), $ip);
 
             throw new ErrorNegocio('Usuario o contraseña incorrectos.', 401);
@@ -43,13 +46,20 @@ final class Acceso
         }
 
         if (! Hash::check($clave, $usuario->password)) {
-            $intentos = $usuario->intentos_fallidos + 1;
-            $bloquear = $intentos >= self::MAX_INTENTOS;
+            // Incremento atómico: intentos paralelos no se subcuentan.
+            /** @var object{intentos_fallidos: int} $fila */
+            $fila = DB::selectOne(
+                'UPDATE usuarios SET intentos_fallidos = intentos_fallidos + 1 WHERE id = ? RETURNING intentos_fallidos',
+                [$usuario->id],
+            );
+            $bloquear = (int) $fila->intentos_fallidos >= self::MAX_INTENTOS;
 
-            $usuario->forceFill([
-                'intentos_fallidos' => $bloquear ? 0 : $intentos,
-                'bloqueado_hasta' => $bloquear ? now()->addMinutes(self::MINUTOS_BLOQUEO) : null,
-            ])->save();
+            if ($bloquear) {
+                $usuario->forceFill([
+                    'intentos_fallidos' => 0,
+                    'bloqueado_hasta' => now()->addMinutes(self::MINUTOS_BLOQUEO),
+                ])->save();
+            }
 
             Auditoria::registrar($usuario, $bloquear ? 'cuenta_bloqueada' : 'login_fallido', null, $ip);
 
@@ -62,7 +72,14 @@ final class Acceso
             'intentos_fallidos' => 0,
             'bloqueado_hasta' => null,
             'ultimo_acceso' => now(),
-        ])->save();
+        ]);
+
+        // Parámetros de Argon2id cambiados: el cast `hashed` vuelve a calcular el hash.
+        if (Hash::needsRehash($usuario->password)) {
+            $usuario->password = $clave;
+        }
+
+        $usuario->save();
 
         return $usuario;
     }

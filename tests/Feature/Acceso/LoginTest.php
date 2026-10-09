@@ -5,6 +5,9 @@ declare(strict_types=1);
 use App\Models\Auditoria;
 use App\Models\Usuario;
 use Database\Factories\UsuarioFactory;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\Cliente;
 
@@ -163,4 +166,65 @@ it('con sesión abierta, /login y POST /login vuelven al inicio sin auditar', fu
 
 it('muestra el login con la prop mensaje', function () {
     get('/login')->assertInertia(fn (Assert $p) => $p->component('auth/login')->where('mensaje', null));
+});
+
+it('el usuario inexistente reutiliza un hash de relleno en caché sin recalcularlo', function () {
+    $clave = 'acceso.hash_relleno.'.md5((string) json_encode(config('hashing')));
+    Cache::forget($clave);
+
+    postJson('/login', ['usuario' => 'nadie', 'clave' => 'x'])->assertUnauthorized();
+    expect(Cache::has($clave))->toBeTrue();
+
+    $espia = Hash::spy();
+    postJson('/login', ['usuario' => 'nadie', 'clave' => 'x'])->assertUnauthorized();
+
+    $espia->shouldNotHaveReceived('make');
+});
+
+it('audita el usuario escrito sin recortar', function () {
+    postJson('/login', ['usuario' => ' nadie ', 'clave' => 'x'])->assertUnauthorized();
+
+    expect(ultimaAuditoria('login_fallido')?->detalle)->toBe('usuario:  nadie ');
+});
+
+it('no recorta la contraseña', function () {
+    $u = Usuario::factory()->create(['password' => ' Clave12345 ']);
+
+    postJson('/login', ['usuario' => $u->usuario, 'clave' => 'Clave12345'])->assertUnauthorized();
+    post('/login', ['usuario' => $u->usuario, 'clave' => ' Clave12345 '])->assertRedirect('/');
+});
+
+it('el 5.º fallo audita 4 login_fallido y 1 cuenta_bloqueada; bloqueada o limitada no audita', function () {
+    $u = Usuario::factory()->create();
+
+    foreach (range(1, 5) as $_) {
+        postJson('/login', ['usuario' => $u->usuario, 'clave' => 'mala'])->assertUnauthorized();
+    }
+
+    expect(Auditoria::query()->where('accion', 'login_fallido')->where('usuario_id', $u->id)->count())->toBe(4)
+        ->and(Auditoria::query()->where('accion', 'cuenta_bloqueada')->count())->toBe(1);
+
+    $total = Auditoria::query()->count();
+    postJson('/login', ['usuario' => $u->usuario, 'clave' => UsuarioFactory::CLAVE])->assertStatus(429);
+    expect(Auditoria::query()->count())->toBe($total);
+});
+
+it('la petición bloqueada por IP no audita', function () {
+    foreach (range(1, 30) as $_) {
+        postJson('/login', ['usuario' => 'nadie', 'clave' => 'x'])->assertUnauthorized();
+    }
+    postJson('/login', ['usuario' => 'nadie', 'clave' => 'x'])->assertStatus(429);
+
+    expect(Auditoria::query()->where('accion', 'login_fallido')->count())->toBe(30);
+});
+
+it('vuelve a calcular el hash al ingresar si los parámetros cambiaron', function () {
+    $u = Usuario::factory()->create();
+    $viejo = Hash::driver('argon2id')->make(UsuarioFactory::CLAVE, ['memory' => 2048, 'time' => 2]);
+    DB::table('usuarios')->where('id', $u->id)->update(['password' => $viejo]);
+
+    post('/login', ['usuario' => $u->usuario, 'clave' => UsuarioFactory::CLAVE])->assertRedirect('/');
+
+    $nuevo = (string) DB::table('usuarios')->where('id', $u->id)->value('password');
+    expect($nuevo)->not->toBe($viejo)->and(Hash::check(UsuarioFactory::CLAVE, $nuevo))->toBeTrue();
 });

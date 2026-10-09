@@ -9,6 +9,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -21,6 +22,11 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Quien ya tiene sesión y abre /login vuelve al inicio (doc 05 §2.1).
         $middleware->redirectUsersTo('/');
+
+        // El legado no recorta usuario ni contraseña al ingresar (auth.js:107).
+        $middleware->trimStrings(except: [
+            fn (Request $request): bool => $request->is('login') || $request->is('cuenta/clave'),
+        ]);
 
         $middleware->web(append: [
             HandleAppearance::class,
