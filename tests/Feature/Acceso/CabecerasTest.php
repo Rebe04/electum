@@ -100,3 +100,31 @@ it('toma la IP real solo detrás del proxy local', function () {
 
     expect(Auditoria::query()->orderBy('id')->pluck('ip')->all())->toBe(['203.0.113.9', '198.51.100.7']);
 });
+
+describe('RNF-04 Avisos (sonner) sin estilos en línea', function () {
+    // Fragmento del CSS que sonner trae dentro de su JS para insertarlo con un <style> sin nonce.
+    $fragmento = '--toast-icon-margin-start';
+
+    it('sonner trae su CSS dentro del JS (lo que la compilación debe quitar)', function () use ($fragmento) {
+        $fuente = (string) file_get_contents(base_path('node_modules/sonner/dist/index.mjs'));
+
+        expect(preg_match_all('/__insertCSS\("(?:[^"\\\\]++|\\\\.)*+"\)/', $fuente, $llamadas))->toBe(1)
+            ->and($llamadas[0][0])->toContain($fragmento);
+    });
+
+    it('el JS compilado no inserta el CSS de sonner y el CSS compilado sí lo incluye', function () use ($fragmento) {
+        /** @var array<string, array{file: string, css?: list<string>}> $manifiesto */
+        $manifiesto = json_decode((string) file_get_contents(public_path('build/manifest.json')), true, flags: JSON_THROW_ON_ERROR);
+        $archivos = collect($manifiesto)
+            ->flatMap(fn (array $entrada): array => [$entrada['file'], ...($entrada['css'] ?? [])])
+            ->unique();
+        $contenido = fn (string $extension): string => $archivos
+            ->filter(fn (string $archivo): bool => str_ends_with($archivo, $extension))
+            ->map(fn (string $archivo): string => (string) file_get_contents(public_path('build/'.$archivo)))
+            ->implode("\n");
+
+        expect($contenido('.js'))->not->toContain($fragmento)
+            ->and($contenido('.js'))->toContain('data-sonner-toaster')
+            ->and($contenido('.css'))->toContain($fragmento);
+    });
+});

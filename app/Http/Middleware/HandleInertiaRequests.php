@@ -42,17 +42,38 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            // R23: `name`, `auth` y `sidebarOpen` son del layout provisional del starter kit;
-            // F3 los elimina junto con él. `auth.user` es mínimo (no se serializa el modelo).
-            'name' => config('app.name'),
+            'app' => ['nombre' => config('app.name')],
             'auth' => [
-                'user' => self::usuarioLayout($request->user()),
+                'user' => fn () => self::usuario($request->user()),
                 'can' => fn () => self::capacidades($request->user()),
             ],
+            // Estado del menú lateral del layout del starter kit (cookie `sidebar_state`).
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
-            // doc 03 §7 (F3 completa app, menu y flash).
-            'app' => ['nombre' => config('app.name')],
-            'yo' => fn () => self::yo($request->user()),
+        ];
+    }
+
+    /**
+     * Usuario actual (RF-AUT-06): identidad, rol, coordinador y clave temporal; nunca la
+     * contraseña, la cédula ni el teléfono.
+     *
+     * @return array{id: int, codigo: string, nombre: string, usuario: string, rol: string, cambiar_clave: bool, coordinador: array{codigo: string, nombre: string}|null}|null
+     */
+    private static function usuario(?Usuario $usuario): ?array
+    {
+        if ($usuario === null) {
+            return null;
+        }
+
+        $coordinador = $usuario->coordinador()->first(['codigo', 'nombre']);
+
+        return [
+            'id' => $usuario->id,
+            'codigo' => $usuario->codigo,
+            'nombre' => $usuario->nombre,
+            'usuario' => $usuario->usuario,
+            'rol' => $usuario->rol->value,
+            'cambiar_clave' => $usuario->cambiar_clave,
+            'coordinador' => $coordinador === null ? null : ['codigo' => $coordinador->codigo, 'nombre' => $coordinador->nombre],
         ];
     }
 
@@ -70,42 +91,5 @@ class HandleInertiaRequests extends Middleware
         return collect(AppServiceProvider::CAPACIDADES)
             ->mapWithKeys(fn (string $gate): array => [$gate => Gate::forUser($usuario)->allows($gate)])
             ->all();
-    }
-
-    /**
-     * @return array{id: int, name: string, email: string, avatar: null}|null
-     */
-    private static function usuarioLayout(?Usuario $usuario): ?array
-    {
-        if ($usuario === null) {
-            return null;
-        }
-
-        return ['id' => $usuario->id, 'name' => $usuario->nombre, 'email' => $usuario->usuario, 'avatar' => null];
-    }
-
-    /**
-     * RF-AUT-06 (routes/usuarios.js:62).
-     *
-     * @return array{id: int, codigo: string, nombre: string, usuario: string, rol: string, cambiar_clave: bool, coordinador: array{codigo: string, nombre: string}|null}|null
-     */
-    private static function yo(?Usuario $usuario): ?array
-    {
-        if ($usuario === null) {
-            return null;
-        }
-
-        // Sin cachear la relación en el usuario compartido (auth.user la serializaría).
-        $coordinador = $usuario->coordinador()->first(['codigo', 'nombre']);
-
-        return [
-            'id' => $usuario->id,
-            'codigo' => $usuario->codigo,
-            'nombre' => $usuario->nombre,
-            'usuario' => $usuario->usuario,
-            'rol' => $usuario->rol->value,
-            'cambiar_clave' => $usuario->cambiar_clave,
-            'coordinador' => $coordinador === null ? null : ['codigo' => $coordinador->codigo, 'nombre' => $coordinador->nombre],
-        ];
     }
 }

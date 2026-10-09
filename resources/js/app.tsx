@@ -1,11 +1,12 @@
 import { createInertiaApp } from '@inertiajs/react';
 import { setNonce } from 'get-nonce';
+import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import AccesoLayout from '@/layouts/acceso-layout';
-
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+import { escucharAvisos } from '@/lib/avisos';
+import type { AppInfo } from '@/types';
 
 // Nonce de la CSP (doc 06 §7): el navegador oculta el atributo pero lo expone en la propiedad.
 const nonce =
@@ -17,9 +18,16 @@ if (nonce) {
     setNonce(nonce);
 }
 
+escucharAvisos();
+
 void createInertiaApp({
     nonce,
-    title: (title) => (title ? `${title} - ${appName}` : appName),
+    // El mismo nombre que el <title> de Blade: config('app.name').
+    title: (title, page) => {
+        const { nombre } = page.props.app as AppInfo;
+
+        return title ? `${title} - ${nombre}` : nombre;
+    },
     layout: (name) => {
         switch (true) {
             case name.startsWith('auth/'):
@@ -31,7 +39,12 @@ void createInertiaApp({
     },
     strictMode: true,
     withApp(app) {
-        return <TooltipProvider delayDuration={0}>{app}</TooltipProvider>;
+        return (
+            <TooltipProvider delayDuration={0}>
+                {app}
+                <Toaster />
+            </TooltipProvider>
+        );
     },
     progress: {
         color: '#4B5563',

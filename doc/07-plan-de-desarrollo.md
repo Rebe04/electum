@@ -149,11 +149,10 @@ Tareas:
 
 ### Pendientes heredados de F2
 
-Resueltos en F2-bis (se quitan de esta lista): `<title>` con `APP_NAME`, página de error Inertia y textos de error en español, avisos (sonner) compatibles con la CSP y `flash.toast`, props compartidas `auth.user` y `auth.can` (sin `yo`, `name` ni `sidebarOpen`), manejo de `clearHistory` en sesiones terminadas, y `Tests\Support\Cliente`/`RutasTest`.
+Resueltos en F2-bis (se quitan de esta lista): `<title>` con `APP_NAME`, página de error Inertia y textos de error en español, avisos (sonner) compatibles con la CSP y `flash.toast`, props compartidas `auth.user` y `auth.can` (sin `yo` ni `name`; `sidebarOpen` queda mientras exista el layout del starter kit), manejo de `clearHistory` en sesiones terminadas, y `Tests\Support\Cliente`/`RutasTest`.
 
 Siguen pendientes:
 
-- `aria-invalid`/`aria-describedby` en los campos de acceso (RNF-06): comprobar que `InputError` y los campos de F2-bis los incluyen.
 - Tokens de color (`#16324f`, `#0e2238`) en lugar de literales en `AccesoLayout`.
 - MEJORA candidata para la spec: el límite de 30 ingresos/15 min por IP cuenta ingresos exitosos; con NAT de operador el Día E podría bloquear testigos.
 

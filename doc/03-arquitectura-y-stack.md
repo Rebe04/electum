@@ -237,7 +237,8 @@ type Compartido = {
 ```
 
 - `auth.user` no incluye la contraseña, la cédula ni el teléfono. `auth.can` permite mostrar u ocultar acciones en la interfaz; **la autorización real siempre se verifica en el servidor** (Gates y Policies).
-- El flash `toast` lo muestran los avisos (`sonner`) de forma uniforme: "Contraseña actualizada", "Su sesión terminó. Ingrese de nuevo.", "La página venció. Intente de nuevo.". Las acciones lo envían con `back()->with('toast', [...])` o `Inertia::flash('toast', [...])`.
+- El flash `toast` lo muestran los avisos (`sonner`) de forma uniforme: "Contraseña actualizada", "Su sesión terminó. Ingrese de nuevo.", "La página venció. Intente de nuevo.". Las acciones lo envían con `Inertia::flash('toast', [...])`; llega en `page.flash.toast` (no en `props`) y lo muestra `resources/js/lib/avisos.ts` (`router.on('flash')`). Un `->with('toast', …)` de sesión no llega al cliente: no se comparte en `HandleInertiaRequests`.
+- `sidebarOpen` (estado del menú lateral, cookie `sidebar_state`) se comparte mientras exista el layout provisional del starter kit.
 
 Los catálogos (`puestos`, `barrios`, `responsabilidades`, `municipios`, `lideres`, `coordinadores`, `candidatos`) se envían como props de las páginas que los usan (Registrar, Registros, Informes, Testigos, Listas, Usuarios) — nunca al testigo, salvo los candidatos activos en Mis mesas. La lista completa de municipios (≈ 30 KB) se envía como prop *deferred* o se cachea en el cliente para no repetirla en cada visita.
 

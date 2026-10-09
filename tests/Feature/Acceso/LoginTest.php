@@ -318,8 +318,8 @@ describe('RF-AUT-01 Ingreso', function () {
             ->and(Entorno::config('auth', ['AUTH_TIMEBOX_DURATION' => '1000'])['timebox_duration'])->toBe(1000);
     });
 
-    it('muestra el formulario de ingreso con la prop mensaje', function () {
-        get(route('login'))->assertInertia(fn (Assert $p) => $p->component('auth/login')->where('mensaje', null));
+    it('muestra el formulario de ingreso', function () {
+        get(route('login'))->assertInertia(fn (Assert $p) => $p->component('auth/login')->missing('mensaje'));
     });
 });
 

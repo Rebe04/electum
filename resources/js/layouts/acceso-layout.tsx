@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 type Props = { children: ReactNode; titulo?: string };
 
-/** Login y cambio obligatorio de contraseña (doc 06 §3, app.js:188). */
+/** Login, cambio obligatorio de contraseña y página de error (doc 06 §3). */
 export default function AccesoLayout({ children, titulo }: Props) {
     const { app } = usePage().props;
 

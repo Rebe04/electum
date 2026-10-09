@@ -63,7 +63,7 @@ Fondo degradado `linear-gradient(160deg, primario, #0e2238)`, tarjeta centrada `
 - `<header>` sticky: marca (icono 28 px + `app.nombre` con elipsis) · bloque derecho "`{código} · {nombre}`" en negrita y el rol debajo.
 - `<nav>` con `menu` (prop compartida, doc 03 §7). Etiquetas por rol: líder "Mis registros", "Mi resumen"; coordinador "Mis líderes".
 - `<main>` `max-w-[1180px] mx-auto p-4`.
-- Proveedor de avisos (sonner) leyendo `flash.exito|alerta|error` en cada visita.
+- Avisos (sonner): un solo `<Toaster />` montado en `app.tsx` para todas las páginas; `lib/avisos.ts` muestra el `flash.toast` (`{tipo: exito|aviso|error, mensaje}`) de cada visita y el aviso global "Sin conexión. Revise el internet e intente de nuevo." (`router.on('networkError')`).
 - Al navegar: se cierran modales (estado local se desmonta) y se detiene el *polling* (RF-SIS-06).
 
 ## 4. Componentes compartidos
@@ -149,8 +149,8 @@ Tarjeta de datos + "Cerrar sesión" (`router.post('/logout')`) y tarjeta "Cambia
 
 ## 7. Seguridad en el cliente
 
-- CSP sin `unsafe-inline`: Vite con nonce (`Vite::useCspNonce()`), sin `style="…"` en el HTML servido; estilos dinámicos solo vía `style` de React (CSSOM). Verificar que `sonner`/Radix no inyecten `<style>` sin nonce (si lo hacen, importar su CSS en el bundle o pasar el nonce).
-- F2 retiró `<Toaster />` porque sonner inyecta un `<style>` sin nonce; F3 debe reintroducir los avisos de forma compatible con la CSP (alternativa con nonce, o empaquetar el CSS de sonner e impedir la inyección). `setNonce` de `get-nonce` se usa para los overlays de Radix.
+- CSP sin `unsafe-inline`: Vite con nonce (`Vite::useCspNonce()`), sin `style="…"` en el HTML servido; estilos dinámicos solo vía `style` de React (CSSOM).
+- sonner inserta su CSS con un `<style>` sin nonce al importarse. Su CSS se importa en `resources/css/app.css` y el plugin `sonnerSinEstiloEnLinea` de `vite.config.ts` quita esa llamada al compilar (la compilación falla si una versión nueva de sonner la cambia). La prueba RNF-04 de `CabecerasTest` comprueba que el JS compilado no lleva el CSS de sonner y el CSS compilado sí. `setNonce` de `get-nonce` da el nonce a los `<style>` de Radix.
 - `img-src 'self' data: blob:` (vista previa de fotos con `URL.createObjectURL`), `connect-src 'self'`, `worker-src 'self'` (service worker), `manifest-src 'self'`.
 - Nunca renderizar HTML del servidor con `dangerouslySetInnerHTML`.
 - CSV de credenciales con protección de fórmulas (RF-USU-04).

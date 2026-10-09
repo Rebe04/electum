@@ -2,6 +2,8 @@
 @source not '../../legacy';
 
 @import 'tw-animate-css';
+/* CSS de los avisos (sonner) en el paquete: su JS ya no lo inserta en un <style> (vite.config.ts). */
+@import 'sonner/dist/styles.css';
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';

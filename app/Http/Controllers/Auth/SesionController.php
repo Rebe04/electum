@@ -15,11 +15,9 @@ use Inertia\Response;
 /** Ingreso y salida (RF-AUT-01, RF-AUT-03). La auditoría la hace App\Listeners\AuditarAcceso. */
 class SesionController extends Controller
 {
-    public function create(Request $request): Response
+    public function create(): Response
     {
-        return Inertia::render('auth/login', [
-            'mensaje' => $request->session()->get('mensaje'),
-        ]);
+        return Inertia::render('auth/login');
     }
 
     public function store(LoginRequest $request): RedirectResponse

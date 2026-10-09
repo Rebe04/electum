@@ -8,10 +8,10 @@ import {
 import { UserInfo } from '@/components/user-info';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { logout } from '@/routes';
-import type { User } from '@/types';
+import type { Usuario } from '@/types';
 
 type Props = {
-    user: User;
+    user: Usuario;
 };
 
 export function UserMenuContent({ user }: Props) {
@@ -26,7 +26,7 @@ export function UserMenuContent({ user }: Props) {
         <>
             <DropdownMenuLabel className="p-0 font-normal">
                 <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                    <UserInfo user={user} showEmail={true} />
+                    <UserInfo user={user} mostrarUsuario />
                 </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />

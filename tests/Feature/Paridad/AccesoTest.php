@@ -43,7 +43,7 @@ it('T-003 admin cambia la clave inicial y entra', function () {
         'password_confirmation' => 'AdminNueva2026',
     ])->assertRedirect('/');
 
-    expect($c->inertia('GET', '/')->json('props.yo.rol'))->toBe('admin');
+    expect($c->inertia('GET', '/')->json('props.auth.user.rol'))->toBe('admin');
 });
 
 it('T-004 petición desde otro sitio bloqueada', function () {

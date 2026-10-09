@@ -1,5 +1,5 @@
 import type { Auth } from '@/types/auth';
-import type { AppInfo, Yo } from '@/types/compartido';
+import type { AppInfo, Toast } from '@/types/compartido';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -10,12 +10,12 @@ declare module 'react' {
 declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
-            name: string;
+            app: AppInfo;
             auth: Auth;
             sidebarOpen: boolean;
-            app: AppInfo;
-            yo: Yo | null;
-            [key: string]: unknown;
+        };
+        flashDataType: {
+            toast?: Toast;
         };
     }
 }
