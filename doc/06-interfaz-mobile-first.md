@@ -1,6 +1,6 @@
 # 06 · Interfaz mobile first (Inertia + React + Tailwind 4)
 
-La identidad visual del legado (`public/estilos.css`) se conserva. Se diseña primero para **360 × 640 px** (celular de gama media, una mano) y se amplía en `sm` (640), `md` (720/768) y `lg` (1024+). Ancho máximo del contenido: **1180 px**.
+La identidad visual la definen los tokens de §1. Se diseña primero para **360 × 640 px** (celular de gama media, una mano) y se amplía en `sm` (640), `md` (720/768) y `lg` (1024+). Ancho máximo del contenido: **1180 px**.
 
 ## 1. Tokens de diseño (Tailwind 4 `@theme` en `resources/css/app.css`)
 
@@ -34,7 +34,7 @@ La identidad visual del legado (`public/estilos.css`) se conserva. Se diseña pr
 ```
 
 - Mapear las variables de shadcn (`--primary`, `--background`, `--destructive`, `--ring`, `--radius`…) a estos tokens para que los componentes del starter kit hereden la identidad.
-- Solo tema claro (`color-scheme: light`), igual que el legado.
+- Solo tema claro (`color-scheme: light`).
 - Tipografía base 16 px / 1.45. `h1` 1.35 rem, `h2` 1.15 rem, `h3` 1 rem.
 - Números: `font-variant-numeric: tabular-nums` y formato `es-CO`.
 
@@ -68,13 +68,15 @@ Fondo degradado `linear-gradient(160deg, primario, #0e2238)`, tarjeta centrada `
 
 ## 4. Componentes compartidos
 
+Se construyen como **composición de primitivas shadcn** del starter kit (`Dialog`/`Drawer`, `AlertDialog` para confirmar, `Badge`, `Card`, `Table`, `Pagination`, `Sonner`); los nombres en español son los de la composición, no librerías aparte.
+
 | Componente | Descripción |
 |---|---|
 | `Campo` | `label` asociado (`htmlFor`), control, nota opcional, error en línea; marca "(opcional)" en gris. |
 | `SelectorLugar` | Departamento → Municipio → Puesto (select de puestos activos del municipio o input de texto). Preselecciona `municipio_predeterminado`; al editar conserva el puesto actual aunque esté inactivo. Devuelve `{municipio_id, puesto_id, puesto_texto}`. |
 | `EstadoCedula` | Verificación `onBlur` (≥ 3 dígitos, no repetir la última), `aria-live="polite"`, colores ok/alerta/peligro; se limpia en `onInput`. |
 | `BotonRegistraduria` | Enlace `target=_blank rel="noopener noreferrer"`, copia cédula al portapapeles y avisa. |
-| `ConfirmarDuplicado` | Flujo: enviar ⇒ si `errors.duplicado` ⇒ `Confirmar` "Persona ya registrada" ⇒ reenviar con `confirmar_duplicado: true`. |
+| `ConfirmarDuplicado` | Flujo: enviar ⇒ si vuelve `errors.confirmar_duplicado` ⇒ `Confirmar` "Persona ya registrada" ⇒ reenviar con `confirmar_duplicado: true`. Si el error es de `cedula` (el mismo líder ya la tiene), se muestra en el campo. |
 | `Modal` | Wrapper responsivo (Drawer en móvil, Dialog en escritorio). Foco al primer input, `Escape` y clic en el velo cierran, botones en `acciones` alineados a la derecha; botón con acción asíncrona se deshabilita mientras corre y solo cierra si la acción no devuelve `false`. |
 | `Confirmar` | Modal con "Cancelar" + botón de confirmación (variante `peligro` opcional). |
 | `MostrarClave` | Usuario y contraseña temporal en caja monoespaciada 1.3 rem, `user-select: all`, textos RF-AUT-07. Se abre automáticamente con `flash.credenciales`. |
@@ -89,13 +91,13 @@ Fondo degradado `linear-gradient(160deg, primario, #0e2238)`, tarjeta centrada `
 
 ## 5. Páginas (contrato de props y comportamiento)
 
-> Los filtros de listados viven en la **URL** (`?q=&barrio=&pagina=`) usando `router.get(url, filtros, { preserveState: true, replace: true })`; así se conservan al volver (el legado los guardaba en memoria) y se pueden compartir. Búsqueda con *debounce* (350 ms registros, 300 ms usuarios/testigos).
+> Los filtros de listados viven en la **URL** (`?q=&barrio=&pagina=`) usando `router.get(url, filtros, { preserveState: true, replace: true })`; así se conservan al volver y se pueden compartir. Búsqueda con *debounce* (350 ms registros, 300 ms usuarios/testigos).
 
 ### 5.1 `Auth/Login`
-Props: `mensaje?`. Campos Usuario (`autocomplete=username`, `autocapitalize=none`) y Contraseña; botón "Ingresar" ancho completo; error en `.mensaje error`. Enfoca Usuario. Tras éxito: `cambiar_clave` ⇒ `/cambiar-clave`; si no ⇒ `/`.
+Props: `mensaje?`. Campos Usuario (`autocomplete=username`, `autocapitalize=none`) y Contraseña; botón "Ingresar" ancho completo; los errores (credenciales incorrectas, cuenta bloqueada, límite por conexión) se muestran dentro del formulario, bajo el campo Usuario (`errors.usuario`). Enfoca Usuario. Tras éxito: `cambiar_clave` ⇒ `/cambiar-clave`; si no ⇒ `/`.
 
 ### 5.2 `Auth/CambiarClave`
-Aviso info obligatorio, campos "Contraseña temporal", "Nueva contraseña" (nota), "Repita la nueva contraseña", botón "Guardar contraseña", enlace "Salir". Validación de coincidencia en cliente.
+Aviso info obligatorio, campos "Contraseña temporal", "Nueva contraseña" (nota), "Repita la nueva contraseña", botón "Guardar contraseña", enlace "Salir". Campos `current_password`, `password` y `password_confirmation`; la coincidencia se valida en cliente y también en servidor.
 
 ### 5.3 `Registrar/Create`
 Props: `catalogos {puestos, barrios, municipio_predeterminado, autorizacion_datos, registraduria_url}`, `municipios` (deferred). Contenido según RF-REF-03. Orden de campos: Nombre completo (ancho) · Cédula + EstadoCedula · Teléfono · Departamento · Municipio · Puesto · Botón Registraduría (ancho) · Mesa (opcional) · Barrio o vereda · Autorización (ancho) · error · "Guardar registro". Tras guardar: `reset()` y foco en Nombre.
@@ -110,16 +112,16 @@ Props: `grupos`. Tarjeta por grupo con cada registro y botón "Asignar a este l�
 Props: `tipo`, `tipos` (según rol), `filtros`, `catalogos`, y `resumen` **o** `tabla {titulo, columnas, filas}`. Pestañas con scroll horizontal; cambiar pestaña o filtro ⇒ visita parcial (`only: ['resumen','tabla','tipo','filtros']`). Enlaces de descarga (sup.) construidos con la misma query. Título "Informes" o "Mi resumen".
 
 ### 5.7 `Usuarios/Index`
-Props: `filas`, `filtros`, `siguiente` (admin), `coordinadores`, `catalogosFicha` (barrios, puestos). Admin: "+ Nuevo usuario", "Carga masiva", filtros. Coordinador: título "Mis líderes", sin filtros. Modales: `FormUsuario` (crear/editar), `CargaMasiva` (textarea con placeholder de ejemplo, lista de errores en `<ul>`, luego modal de credenciales con descarga CSV generada en cliente), `Ficha` (RF-FIC-02, carga por JSON), restablecer clave (confirmación + `MostrarClave`).
+Props: `filas`, `filtros`, `siguiente` (admin), `coordinadores`, `catalogosFicha` (barrios, puestos). Admin: "+ Nuevo usuario", "Carga masiva", filtros. Coordinador: título "Mis líderes", sin filtros. Modales: `FormUsuario` (crear/editar), `CargaMasiva` (textarea con placeholder de ejemplo, lista de errores en `<ul>`, luego modal de credenciales con descarga CSV generada en cliente), `Ficha` (RF-FIC-02; se abre con una recarga parcial `router.reload({ only: ['ficha'], data: { ficha: id } })`, sin ruta JSON), restablecer clave (confirmación + `MostrarClave`).
 
 ### 5.8 `Listas/Index` (admin)
-Props: `listas`, `candidatos`, `municipios`, `municipio_predeterminado`. Grid de 2 columnas en ≥ 720 px con las 4 tarjetas (RF-LIS-01). Cada tarjeta: textarea "Uno por línea" + "Agregar", lista de elementos con acciones. Puestos: selector Departamento/Municipio arriba del textarea.
+Props: `puestos`, `barrios`, `responsabilidades`, `candidatos`, `municipios`, `municipio_predeterminado`. Grid de 2 columnas en ≥ 720 px con las 4 tarjetas (RF-LIS-01). Cada tarjeta: textarea "Uno por línea" + "Agregar", lista de elementos con acciones. Puestos: selector Departamento/Municipio arriba del textarea.
 
 ### 5.9 `Testigos/Index`
 Props: `vista` (`lista`|`cobertura`), `filas` o `cobertura`, `filtros`, `catalogos` (puestos con municipio y mesas, responsabilidades, municipio predeterminado). Pestañas "Listado de testigos" / "Cobertura de mesas" (filtros ocultos en cobertura). Modal `FormTestigo` con nota dinámica de mesas del puesto. Al guardar: aviso ok o alerta con avisos de mesas.
 
 ### 5.10 `DiaE/Index`
-Props: `tablero` (RF-DIA-07). `usePoll(30000, { only: ['tablero'] })` + botón "Actualizar". Modal `VerReporte` (JSON) con foto `<img src="/dia-e/reportes/{id}/foto">` dentro de enlace a la imagen completa.
+Props: `tablero` (RF-DIA-07). `usePoll(30000, { only: ['tablero'] })` + botón "Actualizar". Modal `VerReporte` (el detalle llega por recarga parcial `?reporte={id}`, sin ruta JSON) con foto `<img src="/dia-e/reportes/{id}/foto">` dentro de enlace a la imagen completa.
 
 ### 5.11 `Auditoria/Index`
 Props: `filas`, `total`, `pagina`, `acciones`, `usuarios`, `filtros`. Tabla con scroll horizontal; etiquetas de acción del diccionario RF-AUD-02 (+ MEJORA-01).
@@ -133,7 +135,7 @@ Tarjeta de datos + "Cerrar sesión" (`router.post('/logout')`) y tarjeta "Cambia
 - **Lista**: tarjeta del puesto, avisos (cola pendiente + "Reintentar ahora", candidatos faltantes), ayuda, grid `repeat(auto-fill, minmax(140px,1fr))` de botones de mesa (`min-h 72px`, borde 2 px; verde enviada, ámbar en cola) o entrada libre de mesa.
 - **Formulario E-14** (RF-DIA-04): reemplaza la lista y hace `scrollTo(0,0)`. Carga el previo con `GET /mis-mesas/{mesa}` (si falla por red, continúa sin previo). Precarga desde la cola si existe. Inputs de votos grandes (1.15 rem, negrita, tabulares) en grid `minmax(150px,1fr)`. Indicador de cuadre en vivo. Envío `multipart` con `cliente_id = crypto.randomUUID()`.
 - **Cola offline** (`resources/js/lib/cola-offline.ts`): API `guardar(item)`, `quitar(cliente_id)`, `todos(usuarioId)`, `sincronizar()`; IndexedDB `referenciados`/`pendientes` (keyPath `cliente_id`); *fallback* en memoria; sincroniza en `online`, cada 20 s y al montar; un solo proceso a la vez; reglas de error RF-DIA-05.
-- Detección de "sin red": error de `axios` sin `response` (equivale a `status 0` del legado).
+- Detección de "sin red": el cliente HTTP (`useHttp` de Inertia 3 o `fetch`) falla sin respuesta del servidor.
 
 ## 6. Accesibilidad (WCAG 2.2 AA)
 
@@ -141,7 +143,7 @@ Tarjeta de datos + "Cerrar sesión" (`router.post('/logout')`) y tarjeta "Cambia
 - `aria-live="polite"` en el contenedor de avisos y en `EstadoCedula`; `role="status"` en avisos.
 - Modales con `role="dialog"`, `aria-modal`, foco atrapado y retorno de foco al cerrar (Radix/vaul lo hacen).
 - Pestañas con `role="tablist"`/`tab` y `aria-selected`.
-- Contraste: textos `suave` sobre blanco ≥ 4.5:1 (verificado en el legado); chips con texto oscuro sobre fondos claros.
+- Contraste: textos `suave` sobre blanco ≥ 4.5:1 (verificar con axe); chips con texto oscuro sobre fondos claros.
 - Objetivos táctiles ≥ 44 × 44 px (excepto botones `chico` en filas, 36 px con separación ≥ 8 px).
 - Gráfica con `aria-label` y `<title>` por barra.
 

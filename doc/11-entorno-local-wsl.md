@@ -65,7 +65,7 @@ php -m | grep -Ei 'pdo_pgsql|redis|intl|pcntl|mbstring|zip'
 php -r 'var_dump(defined("PASSWORD_ARGON2ID"));'    # debe ser bool(true)
 ```
 
-`pdo_sqlite` (php8.4-sqlite3) solo se usa para leer la base del legado en la migración de datos (doc 10).
+`pdo_sqlite` (php8.4-sqlite3) solo se usa para leer la base del sistema anterior en la migración de datos (doc 10).
 
 ### 2.2 Composer e instalador de Laravel
 
@@ -130,22 +130,15 @@ redis-cli ping      # PONG
 
 ```bash
 ORIGEN="/mnt/d/Escritorio/e-benitez/Jobs/Electo"
-mkdir -p ~/electo/legacy
+mkdir -p ~/electo
 cp -r "$ORIGEN/CLAUDE.md" "$ORIGEN/doc" ~/electo/
-cp -r "$ORIGEN/referenciados-app" "$ORIGEN/referenciados-app.zip" ~/electo/legacy/
 cd ~/electo
-ls          # CLAUDE.md  doc  legacy
+ls          # CLAUDE.md  doc
 ```
 
 A partir de aquí la copia de `D:\Escritorio\...\Electo` queda solo como respaldo: **no editarla** para no tener dos versiones. Desde Windows se puede ver el proyecto en `\\wsl.localhost\Ubuntu\home\<usuario>\electo`.
 
-Comprobar que el legado funciona (sirve para comparar comportamiento):
-
-```bash
-cd legacy/referenciados-app
-npm test                       # debe terminar con "Todo bien: 105 verificaciones superadas."
-cd ~/electo
-```
+**Copia del sistema anterior (opcional).** Solo si se quiere consultar cómo funcionaba una pantalla, se puede dejar una copia local en `~/electo/legacy/` (ignorada por git, ver §4.2). No es necesaria para trabajar, no forma parte del repositorio y la fuente de verdad es `doc/02`.
 
 ## 4. Instalar Laravel en la raíz
 
@@ -168,20 +161,19 @@ Respuestas en el asistente interactivo (los textos pueden variar según la versi
 | ¿Ejecutar migraciones? | **No** (primero se configura `.env`) |
 | ¿`npm install` y build? | Sí |
 
-Mover a la raíz **sin pisar** `CLAUDE.md`, `doc/` ni `legacy/`:
+Mover a la raíz **sin pisar** `CLAUDE.md` ni `doc/`:
 
 ```bash
 rsync -a --ignore-existing electo-tmp/ electo/
 rm -rf electo-tmp
 cd electo
-ls -a       # app bootstrap config database public resources routes tests ... CLAUDE.md doc legacy .env .gitignore
+ls -a       # app bootstrap config database public resources routes tests ... CLAUDE.md doc .env .gitignore
 ```
 
 ### 4.1 `.env` local
 
 ```dotenv
 APP_NAME="Referenciados (local)"
-APP_NOMBRE="Referenciados (local)"
 APP_URL=http://localhost:8000
 APP_TIMEZONE=UTC
 APP_LOCALE=es
@@ -194,13 +186,13 @@ DB_USERNAME=referenciados
 DB_PASSWORD=secret
 
 SESSION_DRIVER=database
+SESSION_LIFETIME=480
 CACHE_STORE=redis
 REDIS_CLIENT=phpredis
 HASH_DRIVER=argon2id
 
 MUNICIPIO_PREDETERMINADO="Meta/San Martín"
 AUTORIZACION_DATOS=1
-SESION_HORAS_INACTIVIDAD=8
 SESION_DIAS_MAXIMO=3
 REGISTRADURIA_URL=https://wsp.registraduria.gov.co/censo/consultar/
 ZONA_HORARIA_LOCAL=America/Bogota
@@ -208,12 +200,12 @@ ZONA_HORARIA_LOCAL=America/Bogota
 
 Para las pruebas, en `phpunit.xml`: `DB_CONNECTION=pgsql`, `DB_DATABASE=referenciados_test` (no SQLite en memoria; ver doc 08 §1).
 
-### 4.2 Exclusiones de `legacy/` y `.gitignore`
+### 4.2 Exclusiones de la copia opcional (`legacy/`) y `.gitignore`
 
 ```bash
 cat >> .gitignore <<'EOF'
 
-# Sistema legado (solo referencia)
+# Copia local opcional del sistema anterior (solo consulta)
 /legacy/*.zip
 /legacy/referenciados-app/datos
 /legacy/**/node_modules
@@ -239,7 +231,7 @@ Abrir `http://localhost:8000` en el navegador de Windows: debe verse la página 
 ```bash
 git init
 git add .
-git status                      # verificar que no entren .env, vendor, node_modules ni legacy/*.zip
+git status                      # verificar que no entren .env, vendor, node_modules ni legacy/
 git commit -m "chore: instalación base de Laravel (React starter kit) + especificación"
 ```
 
@@ -256,7 +248,6 @@ Luego crear el repositorio privado en GitHub y hacer `git remote add origin … 
 | PostgreSQL | `psql … -c "select 1"` | 1 |
 | Redis | `redis-cli ping` | PONG |
 | Laravel | `php artisan about` | Driver de BD `pgsql`, caché `redis` |
-| Legado | `cd legacy/referenciados-app && npm test` | 105 verificaciones |
 | Ubicación | `pwd` | `/home/<usuario>/electo` (no `/mnt/...`) |
 
 ## 6. Laravel Boost (opcional, después de F0)
