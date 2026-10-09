@@ -90,7 +90,7 @@ DoD extra: `php artisan migrate:fresh --seed` < 10 s; 1.105 municipios y 4 respo
 
 ## F2 · Autenticación, sesiones y seguridad
 
-RF: RF-AUT-01…09, RN-05, RN-16, RNF-04. Pruebas: *feature* de RF-AUT-01…09 (ingreso, bloqueo de cuenta, límite por conexión, expiración por inactividad y por límite absoluto, cambio de clave obligatorio y voluntario, administrador inicial). La restablecida de clave por un administrador y la desactivación inmediata se repiten en F5.
+RF: RF-AUT-01…09, RN-05, RN-16, RNF-04. Pruebas: *feature* de RF-AUT-01…09 (ingreso, bloqueo de cuenta, límite por conexión, expiración por inactividad y por límite absoluto, cambio de clave obligatorio y voluntario, administrador inicial). El restablecimiento de la clave por un administrador y la desactivación inmediata se prueban de nuevo en F5.
 
 Tareas (estado después de F2-bis):
 1. *User provider* propio `usuarios_activos` registrado en `AppServiceProvider::boot()` con `Auth::provider(...)` y `withQuery(activo)`; `config/auth.php` apunta `providers.usuarios.driver` a él; `HASH_DRIVER=argon2id`.
@@ -135,26 +135,24 @@ DoD: `pint --test`, `phpstan`, `npm run lint`, `npm run types`, `npm run build` 
 
 ## F3 · Layout, navegación y componentes base
 
-RF: doc 06 §1–4, RF-SIS-06, RNF-01, RNF-06, RNF-09.
+RF: doc 06 §1–4, RF-SIS-06, RF-SIS-07, RF-CTA-01, RNF-01, RNF-06, RNF-09.
 
 Tareas:
-1. Tokens en `app.css` (`@theme`) y mapeo a variables shadcn.
-2. `AppLayout` (barra sticky, menú por rol desde `menu` compartido, píldoras con scroll y activa centrada), `AccesoLayout`.
-3. `HandleInertiaRequests::share` (`app`, `auth.user`, `auth.can`, `menu`, `flash`; el aviso es el flash `toast`). Las bases `app`, `auth.user`, `auth.can` y `toast` ya quedan hechas en F2-bis.
-4. `InicioController` (redirige a la primera vista del menú).
-5. Componentes: `Campo`, `Modal` (Drawer/Dialog), `Confirmar`, `MostrarClave`, `Chip`, `Kpi`, `Barrita`, `Paginacion`, avisos (sonner, máx. 2, duraciones).
-6. `lib/formato.ts` (`num()` es-CO, `fechaCorta`, `horaCorta`). Los pocos endpoints JSON (doc 05 §2) se consumen con `useHttp` de Inertia o `fetch`, interpretando códigos estándar (401 ⇒ ingreso, 419 ⇒ recargar, 422 ⇒ errores); no hay librería HTTP aparte.
+1. Documentación de F3 (spec primero) y pendientes de documentación.
+2. Navegación en el servidor: `MenuPrincipal` (menú por rol), `InicioController` y Mi cuenta (`CuentaController`, `rol_etiqueta`).
+3. Identidad visual: tokens en `app.css` (`@theme`) mapeados a las variables shadcn, solo tema claro, fuente del sistema y limpieza del starter kit.
+4. Pruebas del cliente (Vitest, `npm test`) y utilidades `lib/formato.ts` y `lib/navegacion.ts`.
+5. `AppLayout` con barra sticky, menú de píldoras (`MenuPildoras`) y avisos (sonner).
+6. Componentes base: `Campo`, `Modal` (Drawer/Dialog), `Confirmar`, `MostrarClave`, `Chip`, `Kpi`, `Barrita`, `Paginacion`, y CSP de vaul.
 7. Página `Cuenta/Show` (RF-CTA-01).
-8. Pruebas: menú por rol (4 roles), 403 en vista no permitida, `Cuenta` para testigo.
+8. Higiene de pruebas heredada de F2-bis.
+9. Verificación en vivo y cierre de la fase.
+
+Plan: `doc/planes/2026-10-09-f3-layout-navegacion.md`.
 
 ### Pendientes heredados de F2
 
-Resueltos en F2-bis (se quitan de esta lista): `<title>` con `APP_NAME`, página de error Inertia y textos de error en español, avisos (sonner) compatibles con la CSP y `flash.toast`, props compartidas `auth.user` y `auth.can` (sin `yo` ni `name`; `sidebarOpen` queda mientras exista el layout del starter kit), manejo de `clearHistory` en sesiones terminadas, y `Tests\Support\Cliente`/`RutasTest`.
-
-Siguen pendientes:
-
-- Tokens de color (`#16324f`, `#0e2238`) en lugar de literales en `AccesoLayout`.
-- MEJORA candidata para la spec: el límite de 30 ingresos/15 min por IP cuenta ingresos exitosos; con NAT de operador el Día E podría bloquear testigos.
+Solo queda la MEJORA candidata para la spec (se decide con el dueño antes de F12): el límite de 30 ingresos/15 min por IP cuenta ingresos exitosos; con NAT de operador el Día E podría bloquear testigos.
 
 ### Pendientes de F2-bis que se resuelven en F5
 

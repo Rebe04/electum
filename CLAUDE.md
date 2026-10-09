@@ -86,6 +86,7 @@ npm run build                         # antes de las pruebas: necesitan public/b
 php artisan test                      # Pest (pruebas por módulo y requisito)
 ./vendor/bin/pint && ./vendor/bin/phpstan analyse
 npm run lint && npm run types
+npm test                              # Vitest (vp test): utilidades y componentes del cliente
 php artisan campana:crear-admin admin "Nombre"   # crear/restablecer administrador
 php artisan backup:run                # respaldo manual
 ```
