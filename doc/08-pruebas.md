@@ -294,7 +294,7 @@ Total: Registros 6, Duplicados 3, Sin mesa 2. Con el filtro municipio = Granada 
 
 **Duplicados**: una fila: cédula 100 · María López (r1, el más antiguo) · Veces 3 · "L-001 Ana Pérez (coord. C-001) | L-002 Beto Ruiz (coord. C-001) | L-003 Ciro Díaz (coord. C-002)". El coordinador C-002 ve la misma fila (r4 está en su alcance), con las mismas Veces y los mismos líderes. El líder recibe 404.
 
-**Sin mesa (admin)**: 2 filas, por puesto y nombre: José Ríos (Colegio Central), Luis Gil (Escuela Rural).
+**Sin mesa (admin)**: 2 filas, por puesto y nombre: José Ríos (Colegio Central), Luis Gil (`escuela rural`: esta tabla no agrupa, así que muestra el puesto tal como se escribió en r5).
 
 **Exportación completa del coordinador C-001, sin filtros**: hojas Base, Por municipio, Por barrio, Por puesto, Por mesa, Por líder, Duplicados, Sin mesa (sin "Por coordinador"). Filas: Base 4 + Por municipio 1 + Por barrio 2 (Centro, La Esperanza) + Por puesto 1 + Por mesa 4 (1, 2, 10, Sin mesa) + Por líder 4 + Duplicados 1 + Sin mesa 1 = 18. Auditoría `exportacion`: "completo: 18 filas; sin filtros".
 
