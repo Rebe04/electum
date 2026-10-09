@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Exceptions\ErrorNegocio;
 use App\Exceptions\Respuestas;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Facades\Route;
 use Tests\Support\Cliente;
 
@@ -13,6 +15,15 @@ use function Pest\Laravel\from;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
+use function Pest\Laravel\putJson;
+
+final class MiddlewareQueCorta
+{
+    public function handle(Request $request, Closure $next): never
+    {
+        throw new HttpResponseException(response()->json(['x' => 1], 429));
+    }
+}
 
 beforeEach(function () {
     Route::middleware('web')->group(function () {
@@ -23,6 +34,9 @@ beforeEach(function () {
             ['nombre' => 'required'],
             ['nombre.required' => 'El campo "Nombre" es obligatorio.'],
         ));
+        Route::post('/_prueba/token', fn () => throw new TokenMismatchException);
+        Route::get('/_prueba/prohibido', fn () => abort(403));
+        Route::get('/_prueba/respuesta', fn () => 'ok')->middleware(MiddlewareQueCorta::class);
         Route::get('/_prueba/a', fn () => 'a');
         Route::inertia('/_prueba/b', 'auth/login', ['mensaje' => null]);
     });
@@ -89,4 +103,26 @@ it('sin sesión una visita Inertia va al login con el mensaje', function () {
     $c->inertia('GET', '/')->assertRedirect('/login');
 
     expect($c->inertia('GET', '/login')->json('props.mensaje'))->toBe('Su sesión terminó. Ingrese de nuevo.');
+});
+
+it('conserva la respuesta de una HttpResponseException lanzada desde un middleware', function () {
+    config(['app.debug' => false]);
+
+    getJson('/_prueba/respuesta')->assertStatus(429)->assertExactJson(['x' => 1]);
+});
+
+it('trata HEAD como una carga de página para errores de negocio', function () {
+    call('HEAD', '/_prueba/negocio')->assertNotFound();
+});
+
+it('convierte el token CSRF inválido en 403 Origen no permitido', function () {
+    postJson('/_prueba/token')->assertForbidden()->assertExactJson(['error' => 'Origen no permitido.']);
+});
+
+it('responde 403 JSON con el texto de permiso', function () {
+    getJson('/_prueba/prohibido')->assertForbidden()->assertExactJson(['error' => 'No tiene permiso para esta acción.']);
+});
+
+it('responde 405 JSON como recurso no encontrado', function () {
+    putJson('/_prueba/a')->assertStatus(405)->assertExactJson(['error' => 'Recurso no encontrado.']);
 });

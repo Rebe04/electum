@@ -6,6 +6,7 @@ namespace App\Exceptions;
 
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,16 +41,19 @@ final class Respuestas
         $exceptions->render(fn (AuthenticationException $e, Request $request) => self::sesionTerminada($request));
 
         $exceptions->render(fn (ValidationException $e, Request $request) => $request->expectsJson()
-            ? self::json((string) (Arr::first(Arr::flatten($e->errors())) ?? 'Datos inválidos.'), 400)
+            ? self::json((string) (Arr::first(Arr::flatten($e->errors())) ?? self::ERROR_INESPERADO), 400)
             : null);
 
         $exceptions->render(fn (HttpExceptionInterface $e, Request $request) => $request->expectsJson()
             ? self::json(self::mensajeHttp($e->getStatusCode()), $e->getStatusCode())
             : null);
 
-        $exceptions->render(fn (Throwable $e, Request $request) => $request->expectsJson() && ! config('app.debug')
-            ? self::json(self::ERROR_INESPERADO, 500)
-            : null);
+        $exceptions->render(fn (Throwable $e, Request $request) => match (true) {
+            // Una respuesta ya construida (p. ej. desde un middleware) se respeta tal cual.
+            $e instanceof HttpResponseException => $e->getResponse(),
+            $request->expectsJson() && ! config('app.debug') => self::json(self::ERROR_INESPERADO, 500),
+            default => null,
+        });
     }
 
     /**
@@ -76,7 +80,7 @@ final class Respuestas
             return self::json($e->getMessage(), $e->status, $e->codigo, $e->errores);
         }
 
-        if ($request->isMethod('GET')) {
+        if (in_array($request->getMethod(), ['GET', 'HEAD'], true)) {
             return response($e->getMessage(), $e->status, ['Content-Type' => 'text/plain; charset=utf-8']);
         }
 
