@@ -116,6 +116,16 @@ describe('RF-LIS-02 Agregar en bloque', function () {
         expect(Puesto::query()->sole()->municipio_id)->toBe(sanMartin()->id);
     });
 
+    it('con el municipio enviado vacío no usa el predeterminado: lo pide', function () {
+        sanMartin();
+
+        ingresarComo(Usuario::factory()->admin()->create())
+            ->post(route('puestos.store'), ['municipio_id' => '', 'nombres' => 'Colegio Central'])
+            ->assertSessionHasErrors('municipio_id');
+
+        expect(Puesto::query()->count())->toBe(0);
+    });
+
     it('rechaza un municipio inexistente', function () {
         ingresarComo(Usuario::factory()->admin()->create())
             ->post(route('puestos.store'), ['municipio_id' => 999999, 'nombres' => 'Colegio Central'])

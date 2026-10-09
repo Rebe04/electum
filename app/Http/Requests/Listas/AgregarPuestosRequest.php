@@ -8,14 +8,17 @@ use App\Models\Municipio;
 use App\Support\MunicipioPredeterminado;
 use Illuminate\Validation\Rule;
 
-/** Carga en bloque de puestos (RF-LIS-02): sin municipio, el predeterminado (RN-13). */
+/**
+ * Carga en bloque de puestos (RF-LIS-02). Si la petición no trae `municipio_id`, van al municipio
+ * predeterminado (RN-13); si lo trae vacío (departamento elegido sin municipio), es un error.
+ */
 final class AgregarPuestosRequest extends AgregarElementosRequest
 {
     protected function prepareForValidation(): void
     {
         parent::prepareForValidation();
 
-        if (blank($this->input('municipio_id'))) {
+        if (! $this->has('municipio_id')) {
             $this->merge(['municipio_id' => MunicipioPredeterminado::id()]);
         }
     }

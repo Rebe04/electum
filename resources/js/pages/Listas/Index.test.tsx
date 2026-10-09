@@ -126,7 +126,7 @@ describe('RF-LIS-01 Listas', () => {
         expect(inertia.put).toHaveBeenCalledWith(
             '/barrios/5',
             { activo: false },
-            { preserveScroll: true },
+            expect.objectContaining({ preserveScroll: true }),
         );
     });
 });
@@ -156,7 +156,7 @@ describe('RF-LIS-06 Candidatos', () => {
         expect(inertia.put).toHaveBeenCalledWith(
             '/candidatos/3',
             { mover: 'arriba' },
-            { preserveScroll: true },
+            expect.objectContaining({ preserveScroll: true }),
         );
     });
 });

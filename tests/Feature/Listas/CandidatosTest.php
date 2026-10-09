@@ -166,6 +166,19 @@ describe('RF-LIS-06 Editar candidatos', function () {
             ->and(detallesDeAuditoria('candidato_editado'))->toBe(['"Lista B" subido']);
     });
 
+    it('mover no se combina con otros cambios', function () {
+        $candidato = Candidato::factory()->create(['nombre' => 'Lista A', 'orden' => 2]);
+        Candidato::factory()->create(['nombre' => 'Lista B', 'orden' => 1]);
+
+        ingresarComo(Usuario::factory()->admin()->create())
+            ->put(route('candidatos.update', $candidato), ['mover' => 'arriba', 'nombre' => 'Lista Azul'])
+            ->assertSessionHasErrors('mover');
+
+        expect($candidato->refresh()->nombre)->toBe('Lista A')
+            ->and(candidatosEnOrden())->toBe(['Lista B', 'Lista A'])
+            ->and(detallesDeAuditoria('candidato_editado'))->toBe([]);
+    });
+
     it('mover solo acepta arriba o abajo', function () {
         $candidato = Candidato::factory()->create();
 

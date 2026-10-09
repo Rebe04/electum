@@ -68,6 +68,7 @@ export default function SelectorMunicipio({
                         {...control}
                         value={valor ?? ''}
                         disabled={departamento === ''}
+                        required
                         onChange={(e) =>
                             onCambiar(
                                 e.target.value === ''

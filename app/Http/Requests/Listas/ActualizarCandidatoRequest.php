@@ -14,7 +14,8 @@ final class ActualizarCandidatoRequest extends ActualizarElementoRequest
     {
         return [
             ...parent::rules(),
-            'mover' => ['sometimes', Rule::in(['arriba', 'abajo'])],
+            // Mover va solo: así cada movimiento deja una sola fila de auditoría.
+            'mover' => ['sometimes', Rule::in(['arriba', 'abajo']), 'prohibits:nombre,activo'],
         ];
     }
 

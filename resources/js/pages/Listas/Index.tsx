@@ -72,13 +72,20 @@ export default function ListasIndex({
         municipio_predeterminado,
     );
     const [accion, setAccion] = useState<Accion | null>(null);
+    // Activar/Desactivar y ↑ ↓ esperan la respuesta: dos clics seguidos no envían dos cambios.
+    const [ocupado, setOcupado] = useState(false);
     const cerrar = () => setAccion(null);
+    const visita = {
+        preserveScroll: true,
+        onStart: () => setOcupado(true),
+        onFinish: () => setOcupado(false),
+    };
 
     function cambiarActivo(catalogo: Catalogo, elemento: Elemento) {
         router.put(
             RUTAS[catalogo].update.url(elemento.id),
             { activo: !elemento.activo },
-            { preserveScroll: true },
+            visita,
         );
     }
 
@@ -86,7 +93,7 @@ export default function ListasIndex({
         router.put(
             rutasCandidatos.update.url(candidato.id),
             { mover: direccion },
-            { preserveScroll: true },
+            visita,
         );
     }
 
@@ -124,6 +131,7 @@ export default function ListasIndex({
                 <Button
                     variant="outline"
                     aria-label={`${elemento.activo ? 'Desactivar' : 'Activar'} ${elemento.nombre}`}
+                    disabled={ocupado}
                     onClick={() => cambiarActivo(catalogo, elemento)}
                 >
                     {elemento.activo ? 'Desactivar' : 'Activar'}
@@ -261,9 +269,7 @@ export default function ListasIndex({
                                 activo={c.activo}
                                 meta={
                                     c.usos > 0
-                                        ? [
-                                              `Con votos en ${num(c.usos)} reporte(s)`,
-                                          ]
+                                        ? [`En ${num(c.usos)} reporte(s) E-14`]
                                         : []
                                 }
                                 acciones={
@@ -272,7 +278,7 @@ export default function ListasIndex({
                                             variant="outline"
                                             size="icon"
                                             aria-label={`Subir ${c.nombre}`}
-                                            disabled={i === 0}
+                                            disabled={ocupado || i === 0}
                                             onClick={() => mover(c, 'arriba')}
                                         >
                                             <ArrowUp aria-hidden />
@@ -282,6 +288,7 @@ export default function ListasIndex({
                                             size="icon"
                                             aria-label={`Bajar ${c.nombre}`}
                                             disabled={
+                                                ocupado ||
                                                 i === candidatos.length - 1
                                             }
                                             onClick={() => mover(c, 'abajo')}

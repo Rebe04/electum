@@ -21,7 +21,7 @@ Método **SDD**: cada fase toma requisitos de la spec (doc 02), escribe primero 
 | F2 | Autenticación, sesiones y seguridad | F1 | 3 | M1 |
 | F2-bis | Rehacer F0–F2 a la manera de Laravel (completada) | F2 | 3 | M1 |
 | F3 | Layout, navegación y componentes base (completada) | F2-bis | 2,5 | M1 |
-| F4 | Listas y candidatos | F3 | 1,5 | M2 |
+| F4 | Listas y candidatos (completada) | F3 | 1,5 | M2 |
 | F5 | Usuarios | F3 | 2,5 | M2 |
 | F6 | Referenciados (registrar, listar, editar) | F4, F5 | 4 | M2 |
 | F7 | Duplicados | F6 | 1 | M2 |
@@ -167,15 +167,17 @@ Solo queda la MEJORA candidata para la spec (se decide con el dueño antes de F1
 
 ---
 
-## F4 · Listas y candidatos (admin)
+## F4 · Listas y candidatos (admin) (completada)
 
-RF: RF-LIS-01…06. Pruebas: *feature* de RF-LIS-01…06.
+RF: RF-LIS-01…06. Pruebas: *feature* de RF-LIS-01…06 (`tests/Feature/Listas/`) y Vitest de `Listas/Index`.
 
 Tareas:
-1. `ListaController@index` (puestos, barrios y responsabilidades con `usos`/`testigos`) y `PuestoController`, `BarrioController`, `ResponsabilidadController` (store en bloque con municipio, update nombre/activo/mesas con `Rule::unique`, destroy con bloqueo por uso).
-2. `CandidatoController` (index por rol, store en bloque con orden, update con mover arriba/abajo, destroy con bloqueo por votos).
-3. Página `Listas/Index` con 4 tarjetas, `SelectorLugar` (solo depto/municipio) para puestos, modales Mesas/Renombrar/Eliminar.
-4. Auditorías `lista_*`, `candidato*`.
+1. Catálogos: `ListaController@index` (puestos, barrios y responsabilidades con `usos`/`testigos`), `PuestoController`, `BarrioController`, `ResponsabilidadController` (carga en bloque con `insertOrIgnore` sobre los índices `lower(nombre)`, edición con `NombreLibre`, borrado bloqueado si está en uso), auditoría `lista_*` (evento `ListaAgregada` + `ListaObserver`). Spec completada: qué cuenta como "en uso" y formatos de detalle (doc 02 RF-LIS-03/04/06).
+2. Candidatos: `CandidatoController` (orden consecutivo al final, mover con `MoverCandidato` y una sola auditoría por movimiento, borrado bloqueado con votos), nombre único sin distinguir mayúsculas (migración `ux_candidatos`), auditoría `candidato*`.
+3. Página `Listas/Index`: 4 tarjetas con su propio `errorBag`, `SelectorMunicipio` (Departamento → Municipio, reutilizable por `SelectorLugar`), modales Mesas y Renombrar, confirmación de borrado.
+4. Revisión del diff contra la spec y correcciones (municipio vacío ya no cae al predeterminado; `mover` no se combina con otros cambios; botones bloqueados mientras responde el servidor).
+
+Cierre: verificación en un navegador real a 360 × 740 y 1280 × 800 (30/30 comprobaciones): carga en bloque con repetidos, error de una tarjeta sin afectar a las otras, modal Mesas (bottom sheet) y Renombrar (Dialog), desactivar, mover, eliminar, sin desplazamiento horizontal, cero violaciones de CSP con los modales abiertos y cero errores de consola.
 
 ---
 
