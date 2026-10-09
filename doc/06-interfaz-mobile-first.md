@@ -148,6 +148,7 @@ Tarjeta de datos + "Cerrar sesión" (`router.post('/logout')`) y tarjeta "Cambia
 ## 7. Seguridad en el cliente
 
 - CSP sin `unsafe-inline`: Vite con nonce (`Vite::useCspNonce()`), sin `style="…"` en el HTML servido; estilos dinámicos solo vía `style` de React (CSSOM). Verificar que `sonner`/Radix no inyecten `<style>` sin nonce (si lo hacen, importar su CSS en el bundle o pasar el nonce).
+- F2 retiró `<Toaster />` porque sonner inyecta un `<style>` sin nonce; F3 debe reintroducir los avisos de forma compatible con la CSP (alternativa con nonce, o empaquetar el CSS de sonner e impedir la inyección). `setNonce` de `get-nonce` se usa para los overlays de Radix.
 - `img-src 'self' data: blob:` (vista previa de fotos con `URL.createObjectURL`), `connect-src 'self'`, `worker-src 'self'` (service worker), `manifest-src 'self'`.
 - Nunca renderizar HTML del servidor con `dangerouslySetInnerHTML`.
 - CSV de credenciales con protección de fórmulas (RF-USU-04).

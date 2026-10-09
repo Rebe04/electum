@@ -482,6 +482,6 @@ Fuente de verdad: `legacy/referenciados-app/`. Los textos entre comillas son **l
 | RNF-05 | **Privacidad** (Ley 1581 de 2012): autorización registrada por referido; datos mínimos; borrado al cerrar campaña. |
 | RNF-06 | **Accesibilidad** WCAG 2.2 AA: etiquetas asociadas, `aria-live` en avisos y estado de cédula, foco en primer campo de modales, `Escape` y clic fuera cierran modales, contraste AA. |
 | RNF-07 | **Disponibilidad**: respaldos diarios verificados; restauración documentada; despliegues sin caída. |
-| RNF-08 | **Calidad**: cobertura ≥ 80 % en servicios; las 105 verificaciones de paridad en verde; PHPStan nivel 6+; sin errores de TypeScript. |
+| RNF-08 | **Calidad**: cobertura ≥ 80 % en servicios; las 105 verificaciones de paridad en verde; PHPStan nivel 7; sin errores de TypeScript. |
 | RNF-09 | **Idioma**: es-CO; números con separador de miles colombiano (`toLocaleString('es-CO')`). |
 | RNF-10 | **Impresión**: al imprimir se ocultan barra, acciones, filtros, pestañas y avisos; fondo blanco. |

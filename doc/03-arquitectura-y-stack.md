@@ -5,22 +5,22 @@
 | Capa | Elección | Versión objetivo |
 |---|---|---|
 | Lenguaje servidor | PHP | 8.4 |
-| Framework | Laravel | 12.x o la última estable al iniciar (el plan no depende de funciones exclusivas de una versión menor) |
-| Puente SPA | Inertia.js (servidor `inertiajs/inertia-laravel`, cliente `@inertiajs/react`) | 2.x |
+| Framework | Laravel | 13.x (13.35 instalado) |
+| Puente SPA | Inertia.js (servidor `inertiajs/inertia-laravel`, cliente `@inertiajs/react`) | 3.x |
 | UI | React + TypeScript | React 19, TS 5 |
 | Estilos | Tailwind CSS (configuración CSS-first con `@theme`) | 4.x |
 | Componentes | shadcn/ui (Radix) del React starter kit + `sonner` (avisos) + `vaul` (bottom sheet) | — |
 | Iconos | `lucide-react` | — |
-| Rutas tipadas en el cliente | Wayfinder (si lo trae el starter kit) o Ziggy | — |
+| Rutas tipadas en el cliente | Wayfinder (incluido en el starter kit) | — |
 | Base de datos | PostgreSQL | 16 o 17 |
 | Caché, rate limiting, colas | Redis (phpredis) | 7 |
 | Sesiones | Driver `database` | — |
-| Excel | `openspout/openspout` | 4.x |
-| Respaldos | `spatie/laravel-backup` + disco S3 (DigitalOcean Spaces) | 9.x |
+| Excel | `openspout/openspout` | 5.x |
+| Respaldos | `spatie/laravel-backup` + disco S3 (DigitalOcean Spaces) | 10.x |
 | CSP / cabeceras | `spatie/laravel-csp` (nonce) + middleware `CabecerasSeguridad` | — |
 | PWA | `vite-plugin-pwa` (Workbox) + `idb` (IndexedDB) | — |
-| Pruebas | Pest (+ plugin Laravel), Vitest + Testing Library, Playwright (E2E móvil) | Pest 3/4 |
-| Calidad | Pint, Larastan (nivel 6+), ESLint, Prettier, `tsc --noEmit` | — |
+| Pruebas | Pest (+ plugin Laravel), Vitest + Testing Library, Playwright (E2E móvil) | Pest 5 |
+| Calidad | Pint, Larastan (nivel 7), ESLint, Prettier, `tsc --noEmit` | — |
 | Servidor | DigitalOcean Droplet Ubuntu 24.04 LTS, aprovisionado por **Laravel Forge** (Nginx + PHP-FPM + PostgreSQL + Redis + Let's Encrypt) | — |
 | Almacenamiento de objetos | DigitalOcean Spaces (respaldos; opcional para fotos) | — |
 
@@ -62,6 +62,7 @@
 - `SESSION_DRIVER=database`, `SESSION_LIFETIME = SESION_HORAS_INACTIVIDAD × 60` (inactividad), `SESSION_SAME_SITE=strict`, `SESSION_SECURE_COOKIE=true`, `SESSION_HTTP_ONLY=true`.
 - Middleware `LimiteSesion`: guarda `login_en` en la sesión al autenticar; si pasan `SESION_DIAS_MAXIMO` días ⇒ cierra sesión (401/redirect con "Su sesión terminó. Ingrese de nuevo.").
 - Middleware `UsuarioActivo`: si el usuario quedó inactivo ⇒ cierra sesión. Desactivar/retirar también borra filas de `sessions` por `user_id` (efecto inmediato).
+- Inactividad: la aplica el *handler* de sesión de Laravel (`last_activity` + `SESSION_LIFETIME`); limpieza horaria con `Sesiones::limpiarVencidas` en el *scheduler*.
 - "Cerrar sesiones" y "cambiar clave" usan `DB::table('sessions')->where('user_id', …)->where('id', '<>', session()->getId())->delete()`.
 
 ### ADR-09 · Contraseñas Argon2id
@@ -82,7 +83,7 @@
 
 ```
 ┌──────────────────────── Navegador (móvil primero) ────────────────────────┐
-│ React 19 + Inertia 2 · Tailwind 4 · shadcn/ui · sonner · vaul             │
+│ React 19 + Inertia 3 · Tailwind 4 · shadcn/ui · sonner · vaul             │
 │ Service worker (Workbox) · IndexedDB (cola E-14, última info de mesas)    │
 └──────────────┬───────────────────────────────────────────────┬────────────┘
        Inertia (HTML/JSON props)                       axios JSON / FormData
@@ -226,8 +227,10 @@ Los catálogos (`puestos`, `barrios`, `responsabilidades`, `municipios`, `lidere
 - **Inertia**: errores de validación como `errors` (mismos textos del legado). Errores de negocio con código (409 `propio`/`duplicado`) se devuelven como error de validación en una clave especial (`errors.duplicado`, `errors.propio`) para que la página abra el modal de confirmación.
 - **JSON** (axios): `{ error: string, codigo?: string, errores?: string[] }` con el mismo status que el legado (400/401/403/404/409/413/415/429/500).
 - 401 en navegación Inertia ⇒ redirect a `/login` con flash "Su sesión terminó. Ingrese de nuevo.". 403 `cambiar_clave` ⇒ redirect a `/cambiar-clave`.
-- `bootstrap/app.php → withExceptions`: mapear `ModelNotFoundException` al mensaje de recurso correspondiente, `ThrottleRequestsException` al texto del legado, `PostTooLargeException` a "La solicitud es demasiado grande." (413).
+- `bootstrap/app.php → withExceptions`: el limitador de IP del login (`RateLimiter::for('login-ip')->response()`) lanza `ErrorNegocio` con el texto del legado (no se mapea `ThrottleRequestsException`); las `HttpException` del framework en JSON reciben textos fijos vía `Respuestas`; los recursos con `ModelNotFoundException` usan `ErrorNegocio(…, 404)` según la convención siguiente; `PostTooLargeException` a "La solicitud es demasiado grande." (413).
 - **Convención:** todo mensaje de negocio se lanza como `ErrorNegocio($mensaje, $status, $codigo)`; no se usa `abort($status, $mensaje)`. Las `HttpException` del framework (ruta inexistente, 405, 413, `AuthorizationException`) reciben un texto fijo por status. `App\Exceptions\Respuestas` es la única clase que arma respuestas de error.
+- Cabeceras de seguridad y CSP se registran con `prepend` en el middleware global, para cubrir también los 413/503/400 que salen de middleware global.
+- El disco `local` tiene `'serve' => false`: no hay URLs firmadas públicas para archivos privados (CLAUDE.md §7).
 - `TokenMismatchException` ⇒ 403 "Origen no permitido." (paridad `index.js:209`). Laravel 13 acepta sin token las peticiones con `Sec-Fetch-Site: same-origin` (equivale a `mismoOrigen()` del legado).
 - `ValidationException` en JSON ⇒ 400 `{error: primer mensaje}` (el legado valida campo a campo y responde 400).
 - `inertia.store_previous_url = true`: con `Referrer-Policy: no-referrer`, `back()` depende de la URL previa guardada en sesión.

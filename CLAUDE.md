@@ -35,8 +35,8 @@ Objetivo actual: **portar el sistema a Laravel con paridad funcional total** ("n
 
 ## 3. Stack (decidido — ver `doc/03-arquitectura-y-stack.md`)
 
-- **Backend:** Laravel 12+ (última estable), PHP 8.4, Pest para pruebas, Pint, Larastan.
-- **Frontend:** Inertia.js 2 + React 19 + TypeScript + Tailwind CSS 4 + shadcn/ui (React starter kit oficial de Laravel), Vite.
+- **Backend:** Laravel 13 (13.35 instalado), PHP 8.4, Pest 5 para pruebas, Pint, Larastan.
+- **Frontend:** Inertia.js 3 (inertia-laravel 3.5, `@inertiajs/react` 3) + React 19 + TypeScript + Tailwind CSS 4 + shadcn/ui (React starter kit oficial de Laravel), Vite.
 - **Base de datos:** PostgreSQL 16/17 (índices únicos parciales y por expresión, `AT TIME ZONE`, `STRING_AGG`).
 - **Caché / rate limiting:** Redis (instalado por Forge). Sesiones en driver `database`.
 - **Excel:** `openspout/openspout` (lectura y escritura en streaming).
@@ -64,7 +64,7 @@ Objetivo actual: **portar el sistema a Laravel con paridad funcional total** ("n
 - **Controladores delgados**, lógica en `app/Services/` (Duplicados, Importacion, Informes, Cobertura, DiaE, ExcelWriter) y `app/Support/`.
 - **Frontend:** páginas Inertia en `resources/js/pages/<Modulo>/`, componentes en `resources/js/components/`, tipos en `resources/js/types/`. Mobile first: diseñar a 360 px y ampliar con `sm:`/`md:`/`lg:`. Objetivos táctiles ≥ 44 px, inputs ≥ 46 px y fuente 16 px.
 - **Sin estilos en línea en HTML** (CSP estricta). Anchos dinámicos de barras: vía `style` de React (CSSOM, permitido).
-- PHP: `declare(strict_types=1);`, tipado completo, Pint (preset laravel), Larastan nivel 6+.
+- PHP: `declare(strict_types=1);`, tipado completo, Pint (preset laravel), Larastan nivel 7.
 - TS: `strict: true`, ESLint + Prettier del starter kit.
 
 ## 6. Comandos habituales (en la raíz del repositorio, dentro de WSL)

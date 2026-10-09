@@ -53,13 +53,13 @@ Las fases F4/F5, F8/F10/F11 pueden ejecutarse en paralelo si hay dos personas.
 
 Tareas:
 1. Preparar el entorno WSL y copiar el proyecto a `~/electo` (doc 11 §1–§3). Mover el sistema actual a `legacy/referenciados-app/` (y el `.zip` a `legacy/`).
-2. Instalar Laravel con el **React starter kit** oficial **en la raíz del repositorio** (doc 11 §4): se crea en una carpeta temporal y se mueve con `rsync --ignore-existing` para no pisar `CLAUDE.md` ni `doc/`. Confirmar versiones de Laravel, Inertia 2, React 19, Tailwind 4, TS. `git init`, `.gitignore` de Laravel + exclusiones de `legacy/` (doc 03 §4) y primer commit.
+2. Instalar Laravel con el **React starter kit** oficial **en la raíz del repositorio** (doc 11 §4): se crea en una carpeta temporal y se mueve con `rsync --ignore-existing` para no pisar `CLAUDE.md` ni `doc/`. Confirmar versiones de Laravel, Inertia 3, React 19, Tailwind 4, TS. `git init`, `.gitignore` de Laravel + exclusiones de `legacy/` (doc 03 §4) y primer commit.
 2b. Configurar las exclusiones de `legacy/` en Tailwind, ESLint y Prettier (doc 03 §4).
 3. Eliminar lo que no aplica del starter kit: registro, recuperación por correo, verificación de email, 2FA y ajustes de perfil por defecto (si viene con Fortify, desactivar esas *features*); quitar `users`/`password_reset_tokens`.
 4. PostgreSQL y Redis nativos en Ubuntu/WSL (doc 11 §2), base `referenciados` y `referenciados_test`. `.env.example` con todas las variables de doc 03 §6.
 5. Instalar: `openspout/openspout`, `spatie/laravel-backup`, `spatie/laravel-csp`, `larastan/larastan`, `pestphp/pest` (+ plugin Laravel); npm: `vite-plugin-pwa`, `idb`, `sonner`, `vaul` (si no vienen).
 6. `config/campana.php` y validación de `MUNICIPIO_PREDETERMINADO` al arrancar (después de sembrar municipios).
-7. Pint (preset laravel), PHPStan nivel 6, ESLint/Prettier, `tsconfig strict`.
+7. Pint (preset laravel), PHPStan nivel 7, ESLint/Prettier, `tsconfig strict`.
 8. CI (GitHub Actions): servicio PostgreSQL + Redis, `composer install`, `npm ci`, `npm run build`, `pint --test`, `phpstan`, `npm run lint`, `npm run types`, `php artisan test`.
 9. Copiar desde `legacy/referenciados-app/`: `server/municipios.json` a `database/data/`, `public/icono.svg` y `public/robots.txt` a `public/`.
 10. Locale `es`, `APP_TIMEZONE=UTC`, traducciones de validación en español (`lang/es`), aunque los mensajes de negocio se escriben literal.
@@ -89,7 +89,7 @@ DoD extra: `php artisan migrate:fresh --seed` < 10 s; 1.105 municipios y 4 respo
 
 ## F2 · Autenticación, sesiones y seguridad
 
-RF: RF-AUT-01…09, RN-05, RN-16, RNF-04. Pruebas: T-001…T-004, T-104, T-105 y las adicionales de login/sesión de doc 08 §4 (login en minúsculas, bloqueo, límite por IP, expiración).
+RF: RF-AUT-01…09, RN-05, RN-16, RNF-04. Pruebas: T-001…T-004 y las adicionales de login/sesión de doc 08 §4 (login en minúsculas, bloqueo, límite por IP, expiración). (T-104 pasa a F5: requiere restablecer clave; T-105 se cubre por `UsuarioActivo` y F5 la repite vía `UsuarioController@update`).
 
 Tareas:
 1. `config/auth.php` con provider `usuarios`; `HASH_DRIVER=argon2id`.
