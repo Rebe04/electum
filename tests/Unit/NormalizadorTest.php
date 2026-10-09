@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use App\Support\Normalizador;
 
-// Casos del legado: util.js:84-112 y scripts/prueba.js.
+// RN-06, RN-07 y encabezados de importación (RF-IMP).
 
-it('normaliza la cédula como el legado', function (mixed $entrada, string $esperada) {
+it('normaliza la cédula', function (mixed $entrada, string $esperada) {
     expect(Normalizador::cedula($entrada))->toBe($esperada);
 })->with([
     ['1.122.334.455', '1122334455'],
@@ -19,7 +19,7 @@ it('normaliza la cédula como el legado', function (mixed $entrada, string $espe
     [null, ''],
 ]);
 
-it('normaliza el teléfono como el legado', function (mixed $entrada, ?string $esperado) {
+it('normaliza el teléfono', function (mixed $entrada, ?string $esperado) {
     expect(Normalizador::telefono($entrada))->toBe($esperado);
 })->with([
     ['310 555 1234', '3105551234'],
@@ -31,22 +31,12 @@ it('normaliza el teléfono como el legado', function (mixed $entrada, ?string $e
     [null, null],
 ]);
 
-it('colapsa espacios y recorta el texto', function (mixed $entrada, ?string $esperado) {
-    expect(Normalizador::texto($entrada))->toBe($esperado);
-})->with([
-    ['  María   Fernanda  López ', 'María Fernanda López'],
-    ["Vereda\tLa\nCastañeda", 'Vereda La Castañeda'],
-    ["\u{00A0}Centro\u{FEFF}", 'Centro'],
-    ['   ', null],
-    [null, null],
-    [0, '0'],
-]);
-
 it('normaliza encabezados de importación sin tildes ni signos', function (string $entrada, string $esperado) {
-    expect(Normalizador::norm($entrada))->toBe($esperado);
+    expect(Normalizador::encabezado($entrada))->toBe($esperado);
 })->with([
     ['Cédula', 'cedula'],
     ['  Número de   Teléfono ', 'numero de telefono'],
+    ['Número de teléfono', 'numero de telefono'],
     ['C.C.', 'c c'],
     ['MUNICIPIO (donde vota)', 'municipio donde vota'],
     ['Peñol', 'penol'],

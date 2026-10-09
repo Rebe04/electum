@@ -2,22 +2,121 @@
 
 declare(strict_types=1);
 
-use App\Rules\Cedula;
+use App\Concerns\ReglasDeClave;
+use App\Concerns\ReglasDePersona;
 use App\Rules\ClaveSegura;
-use App\Rules\CodigoUsuario;
-use App\Rules\Telefono;
-use App\Rules\TextoNormalizado;
-use Illuminate\Contracts\Validation\ValidationRule;
+use App\Rules\Mesas;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Translation\ArrayLoader;
 use Illuminate\Translation\PotentiallyTranslatedString;
 use Illuminate\Translation\Translator;
+use Tests\TestCase;
 
-// Mensajes literales de doc 02 (RN-06…RN-08, RF-USU-01, RF-AUT-05).
+uses(TestCase::class);
 
-function errorDe(ValidationRule $regla, mixed $valor): ?string
+/**
+ * @param  array<int, mixed>  $reglas
+ * @return array<int, mixed> mensajes de error de un campo
+ */
+function erroresDe(string $campo, mixed $valor, array $reglas): array
+{
+    return Validator::make([$campo => $valor], [$campo => $reglas])->errors()->get($campo);
+}
+
+function conReglas(): ReglasDePrueba
+{
+    return new ReglasDePrueba;
+}
+
+final class ReglasDePrueba
+{
+    use ReglasDeClave;
+    use ReglasDePersona;
+
+    /** @return array<int, mixed> */
+    public function cedula(): array
+    {
+        return $this->reglasCedula();
+    }
+
+    /** @return array<int, mixed> */
+    public function telefono(bool $requerido = true): array
+    {
+        return $this->reglasTelefono($requerido);
+    }
+
+    /** @return array<int, mixed> */
+    public function nombre(): array
+    {
+        return $this->reglasNombre();
+    }
+
+    /** @return array<int, mixed> */
+    public function clave(): array
+    {
+        return $this->reglasClave();
+    }
+}
+
+it('valida la cédula con reglas nativas (RN-06)', function (mixed $valor, bool $valida) {
+    expect(erroresDe('cedula', $valor, conReglas()->cedula()) === [])->toBe($valida);
+})->with([
+    ['1122334455', true],
+    ['123', true],
+    ['12', false],
+    ['123456789012', false],
+    ['12a45', false],
+    ['', false],
+]);
+
+it('valida el teléfono con reglas nativas (RN-07)', function (mixed $valor, bool $requerido, bool $valida) {
+    expect(erroresDe('telefono', $valor, conReglas()->telefono($requerido)) === [])->toBe($valida);
+})->with([
+    ['3105551234', true, true],
+    ['1234567', true, true],
+    ['123456', true, false],
+    ['31055512345', false, false],
+    ['', true, false],
+    ['', false, true],
+]);
+
+it('valida el nombre con reglas nativas (RN-08)', function (mixed $valor, bool $valida) {
+    expect(erroresDe('nombre_completo', $valor, conReglas()->nombre()) === [])->toBe($valida);
+})->with([
+    ['Ana María', true],
+    ['Ana', false],
+    ['', false],
+    [str_repeat('a', 121), false],
+]);
+
+it('usa el nombre en español del campo en los mensajes', function () {
+    expect(erroresDe('cedula', '', conReglas()->cedula())[0])->toContain('cédula');
+});
+
+it('entrega las reglas de clave nueva', function () {
+    expect(erroresDe('nueva', 'AdminNueva2026', conReglas()->clave()))->toBe([])
+        ->and(erroresDe('nueva', '', conReglas()->clave()))->not->toBe([]);
+});
+
+it('valida las mesas "1, 2, 5-7" (RF-TES-02)', function (string $texto, ?int $puesto, ?string $mensaje) {
+    $errores = erroresDe('mesas', $texto, [new Mesas(mesasDelPuesto: $puesto)]);
+
+    expect($errores === [] ? null : $errores[0])->toBe($mensaje);
+})->with([
+    ['1, 2, 5-7', 10, null],
+    ['', 10, null],
+    ['1, a', 10, 'Mesas: "a" no es válido. Use números separados por coma, por ejemplo 1, 2, 5-7.'],
+    ['0', 10, 'Mesas: el rango "0" no es válido.'],
+    ['3-1', 10, 'Mesas: el rango "3-1" no es válido.'],
+    ['11', 10, 'Este puesto tiene 10 mesas. Revise los números de mesa.'],
+    ['1-61', null, 'Demasiadas mesas para un solo testigo.'],
+]);
+
+// Desaparece en la Tarea 8 junto con Acceso::cambiarClave.
+function errorDeClaveSegura(mixed $valor): ?string
 {
     $error = null;
-    $regla->validate('campo', $valor, function (string $mensaje) use (&$error): PotentiallyTranslatedString {
+    (new ClaveSegura)->validate('campo', $valor, function (string $mensaje) use (&$error): PotentiallyTranslatedString {
         $error = $mensaje;
 
         return new PotentiallyTranslatedString($mensaje, new Translator(new ArrayLoader, 'es'));
@@ -26,60 +125,8 @@ function errorDe(ValidationRule $regla, mixed $valor): ?string
     return $error;
 }
 
-it('valida la cédula', function (mixed $valor, ?string $error) {
-    expect(errorDe(new Cedula, $valor))->toBe($error);
-})->with([
-    ['1.122.334.455', null],
-    ['0012', null],
-    ['', 'El campo "Cédula" es obligatorio.'],
-    [' . - ', 'El campo "Cédula" es obligatorio.'],
-    ['12', 'La cédula debe tener solo números (entre 3 y 11 dígitos).'],
-    ['123456789012', 'La cédula debe tener solo números (entre 3 y 11 dígitos).'],
-    ['12a45', 'La cédula debe tener solo números (entre 3 y 11 dígitos).'],
-]);
-
-it('valida el teléfono', function (mixed $valor, bool $requerido, ?string $error) {
-    expect(errorDe(new Telefono($requerido), $valor))->toBe($error);
-})->with([
-    ['310 555 1234', true, null],
-    ['+57 300 123 4567', true, null],
-    ['', true, 'El campo "Teléfono" es obligatorio.'],
-    ['', false, null],
-    ['123456', true, 'El teléfono debe tener entre 7 y 10 dígitos.'],
-    ['31055512345', false, 'El teléfono debe tener entre 7 y 10 dígitos.'],
-]);
-
-it('valida el texto normalizado', function (mixed $valor, ?string $error) {
-    expect(errorDe(new TextoNormalizado('Nombre completo', 120, 5), $valor))->toBe($error);
-})->with([
-    ['  Ana   María ', null],
-    ['   ', 'El campo "Nombre completo" es obligatorio.'],
-    ['Ana', 'El campo "Nombre completo" es demasiado corto.'],
-    [str_repeat('a', 121), 'El campo "Nombre completo" es demasiado largo (máximo 120 caracteres).'],
-]);
-
-it('permite texto opcional vacío', function () {
-    expect(errorDe(TextoNormalizado::opcional('Mesa', 10), ''))->toBeNull()
-        ->and(errorDe(TextoNormalizado::opcional('Mesa', 10), '12345678901'))
-        ->toBe('El campo "Mesa" es demasiado largo (máximo 10 caracteres).');
-});
-
-it('valida el código de usuario en mayúsculas', function (string $valor, ?string $error) {
-    expect(errorDe(new CodigoUsuario, $valor))->toBe($error);
-})->with([
-    ['l-001', null],
-    ['ABC123', null],
-    ['-L1', 'El código solo puede tener letras, números y guiones (máximo 20).'],
-    ['L 001', 'El código solo puede tener letras, números y guiones (máximo 20).'],
-    [str_repeat('A', 21), 'El código solo puede tener letras, números y guiones (máximo 20).'],
-]);
-
-it('normaliza el código a mayúsculas', function () {
-    expect(CodigoUsuario::normalizar('  l-002 '))->toBe('L-002');
-});
-
 it('valida la contraseña nueva', function (string $valor, ?string $error) {
-    expect(errorDe(new ClaveSegura, $valor))->toBe($error);
+    expect(errorDeClaveSegura($valor))->toBe($error);
 })->with([
     ['AdminNueva2026', null],
     ['ñandú2026', null],

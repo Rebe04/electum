@@ -4,30 +4,29 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Actions\Usuarios\GenerarClaveTemporal;
+use App\Actions\Usuarios\GenerarCodigo;
 use App\Enums\Rol;
 use App\Models\Auditoria;
 use App\Models\Usuario;
-use App\Services\ClaveTemporal;
-use App\Services\Codigos;
 use App\Services\Sesiones;
-use App\Support\Normalizador;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Crea un administrador o restablece su contraseña (RF-AUT-09, scripts/crear-admin.js).
+ * Crea un administrador o restablece su contraseña (RF-AUT-09).
  */
 #[Signature('campana:crear-admin {usuario=admin} {nombre=Administrador}')]
 #[Description('Crea un administrador o restablece su contraseña')]
 final class CampanaCrearAdmin extends Command
 {
-    public function handle(): int
+    public function handle(GenerarClaveTemporal $generarClave, GenerarCodigo $generarCodigo): int
     {
-        $usuario = trim(Normalizador::cadena($this->argument('usuario'))) ?: 'admin';
-        $nombre = trim(Normalizador::cadena($this->argument('nombre'))) ?: 'Administrador';
-        $clave = ClaveTemporal::generar();
+        $usuario = trim((string) $this->argument('usuario')) ?: 'admin';
+        $nombre = trim((string) $this->argument('nombre')) ?: 'Administrador';
+        $clave = $generarClave->handle();
 
         $existente = Usuario::query()->porUsuario($usuario)->first();
 
@@ -46,9 +45,9 @@ final class CampanaCrearAdmin extends Command
                 Auditoria::registrar(null, 'admin_restablecido_consola', $usuario);
             });
 
-            $this->info("Contraseña restablecida para \"{$usuario}\" (ahora es administrador).");
+            $this->info(__('campana.crear_admin.restablecido', ['usuario' => $usuario]));
         } else {
-            $codigo = Codigos::siguiente(Rol::Admin);
+            $codigo = $generarCodigo->handle(Rol::Admin);
 
             DB::transaction(function () use ($codigo, $nombre, $usuario, $clave): void {
                 Usuario::query()->create([
@@ -63,11 +62,10 @@ final class CampanaCrearAdmin extends Command
                 Auditoria::registrar(null, 'admin_creado_consola', $usuario);
             });
 
-            $this->info("Administrador \"{$usuario}\" creado con código {$codigo}.");
+            $this->info(__('campana.crear_admin.creado', ['usuario' => $usuario, 'codigo' => $codigo]));
         }
 
-        $this->line("Contraseña temporal: {$clave}");
-        $this->line('Se pedirá cambiarla al primer ingreso.');
+        $this->line(__('campana.crear_admin.clave', ['clave' => $clave]));
 
         return self::SUCCESS;
     }

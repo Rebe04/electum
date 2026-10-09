@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Actions\Usuarios\GenerarClaveTemporal;
 use App\Enums\Rol;
 use App\Models\Auditoria;
 use App\Models\Usuario;
-use App\Services\ClaveTemporal;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -15,28 +15,28 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Administrador inicial: se crea una sola vez y su clave se muestra una sola vez (RF-AUT-08, index.js:280).
+ * Administrador inicial: se crea una sola vez y su clave se muestra una sola vez (RF-AUT-08).
  */
 #[Signature('campana:instalar')]
 #[Description('Crea el administrador inicial si no existe ninguno')]
 final class CampanaInstalar extends Command
 {
-    public function handle(): int
+    public function handle(GenerarClaveTemporal $generarClave): int
     {
         if (Usuario::query()->deRol(Rol::Admin)->exists()) {
-            $this->info('Ya existe un administrador. No se hizo ningún cambio.');
+            $this->info(__('campana.instalar.ya_existe'));
 
             return self::SUCCESS;
         }
 
         if (Usuario::query()->where('codigo', 'A-001')->orWhere(fn (Builder $q) => $q->porUsuario('admin'))->exists()) {
-            $this->error('Ya existe una cuenta con el código A-001 o el usuario "admin". Use: php artisan campana:crear-admin');
+            $this->error(__('campana.instalar.cuenta_ocupada'));
 
             return self::FAILURE;
         }
 
         $configurada = config('campana.admin_clave_inicial');
-        $clave = is_string($configurada) && $configurada !== '' ? $configurada : ClaveTemporal::generar();
+        $clave = is_string($configurada) && $configurada !== '' ? $configurada : $generarClave->handle();
 
         DB::transaction(function () use ($clave): void {
             Usuario::query()->create([
@@ -53,10 +53,7 @@ final class CampanaInstalar extends Command
 
         $this->newLine();
         $this->line('==================================================');
-        $this->line(' ADMINISTRADOR INICIAL CREADO');
-        $this->line('   Usuario:    admin');
-        $this->line("   Contraseña: {$clave}");
-        $this->line(' Guárdela. Se pedirá cambiarla al primer ingreso.');
+        $this->line(__('campana.instalar.creado', ['usuario' => 'admin', 'clave' => $clave]));
         $this->line('==================================================');
         $this->newLine();
 

@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\Rol;
+use App\Support\Normalizador;
 use Carbon\CarbonImmutable;
 use Database\Factories\UsuarioFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Str;
 
 /**
  * Cuenta de acceso (admin, coordinador, líder o testigo) con la ficha del líder (doc 04 §2.2).
@@ -77,6 +80,36 @@ class Usuario extends Authenticatable
             'ficha_actualizada' => 'immutable_datetime',
             'creado_en' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * Cédula sin separadores ni ceros a la izquierda; vacía ⇒ null (RN-06).
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function cedula(): Attribute
+    {
+        return Attribute::set(fn (mixed $valor): ?string => ($cedula = Normalizador::cedula($valor)) === '' ? null : $cedula);
+    }
+
+    /**
+     * Teléfono sin indicativo ni separadores (RN-07).
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function telefono(): Attribute
+    {
+        return Attribute::set(fn (mixed $valor): ?string => Normalizador::telefono($valor));
+    }
+
+    /**
+     * Código en mayúsculas y sin espacios en los bordes (RF-USU-01).
+     *
+     * @return Attribute<string, string>
+     */
+    protected function codigo(): Attribute
+    {
+        return Attribute::set(fn (mixed $valor): string => Str::upper(trim(Normalizador::cadena($valor))));
     }
 
     /** No hay "recordarme" (doc 04 §2.2). */

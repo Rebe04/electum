@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\Services;
+namespace App\Actions\Usuarios;
 
 /**
- * Contraseña temporal legible "xxxxx-xxxxx" sin caracteres confusos (RF-AUT-07, auth.js:35).
+ * Contraseña temporal legible "xxxxx-xxxxx" sin caracteres confusos (RF-AUT-07).
  */
-final class ClaveTemporal
+final class GenerarClaveTemporal
 {
     public const ALFABETO = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
-    public static function generar(): string
+    public function handle(): string
     {
         $bytes = random_bytes(10);
         $clave = '';

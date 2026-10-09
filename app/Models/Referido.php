@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\EstadoReferido;
 use App\Enums\Rol;
+use App\Support\Normalizador;
 use Carbon\CarbonImmutable;
 use Database\Factories\ReferidoFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -89,6 +90,26 @@ class Referido extends Model
     public function municipio(): BelongsTo
     {
         return $this->belongsTo(Municipio::class);
+    }
+
+    /**
+     * Cédula sin separadores ni ceros a la izquierda (RN-06).
+     *
+     * @return Attribute<string, string>
+     */
+    protected function cedula(): Attribute
+    {
+        return Attribute::set(fn (mixed $valor): string => Normalizador::cedula($valor));
+    }
+
+    /**
+     * Teléfono sin indicativo ni separadores (RN-07).
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function telefono(): Attribute
+    {
+        return Attribute::set(fn (mixed $valor): ?string => Normalizador::telefono($valor));
     }
 
     /** @return BelongsTo<Puesto, $this> */

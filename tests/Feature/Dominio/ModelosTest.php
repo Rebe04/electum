@@ -138,6 +138,35 @@ it('registra auditoría cortando el detalle a 2000 caracteres', function () {
         ->and(Auditoria::query()->whereNotNull('fecha')->count())->toBe(2);
 });
 
+it('normaliza la cédula, el teléfono y el código al asignarlos', function () {
+    $usuario = Usuario::factory()->create(['cedula' => '01.234.567', 'telefono' => '+57 310 555 1234', 'codigo' => ' l-007 ']);
+    $referido = Referido::factory()->create(['cedula' => ' 0012 ', 'telefono' => '57 310 555 1234']);
+    $testigo = Testigo::factory()->create(['cedula' => '1.122.334', 'telefono' => '(57) 300-123.4567']);
+
+    expect($usuario->refresh()->cedula)->toBe('1234567')
+        ->and($usuario->telefono)->toBe('3105551234')
+        ->and($usuario->codigo)->toBe('L-007')
+        ->and($referido->refresh()->cedula)->toBe('12')
+        ->and($referido->telefono)->toBe('3105551234')
+        ->and($testigo->refresh()->cedula)->toBe('1122334')
+        ->and($testigo->telefono)->toBe('3001234567');
+});
+
+it('deja vacíos los datos opcionales del usuario', function () {
+    $usuario = Usuario::factory()->create(['cedula' => ' . ', 'telefono' => '']);
+
+    expect($usuario->refresh()->cedula)->toBeNull()->and($usuario->telefono)->toBeNull();
+});
+
+it('registra la auditoría con la IP de la petición cuando no se indica', function () {
+    request()->server->set('REMOTE_ADDR', '203.0.113.9');
+
+    $conIp = Auditoria::registrar(null, 'x');
+    $explicita = Auditoria::registrar(null, 'y', null, '10.0.0.1');
+
+    expect($conIp->ip)->toBe('203.0.113.9')->and($explicita->ip)->toBe('10.0.0.1');
+});
+
 it('lista los candidatos activos en el orden del tarjetón', function () {
     Candidato::factory()->create(['nombre' => 'Tercero', 'orden' => 3]);
     Candidato::factory()->create(['nombre' => 'Primero', 'orden' => 1]);

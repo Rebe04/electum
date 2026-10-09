@@ -10,7 +10,7 @@ use Spatie\Csp\Policy;
 use Spatie\Csp\Preset;
 
 /**
- * CSP del legado (index.js:180) + doc 06 §7 (blob:, worker, manifest) y nonce para Vite.
+ * CSP estricta (doc 06 §7) (blob:, worker, manifest) y nonce para Vite.
  */
 final class PoliticaCsp implements Preset
 {

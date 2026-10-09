@@ -9,7 +9,7 @@ use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
- * Contraseña nueva: 8 a 200 caracteres, con letras y números (RF-AUT-05, auth.js:44).
+ * Contraseña nueva: 8 a 200 caracteres, con letras y números (RF-AUT-05).
  */
 class ClaveSegura implements ValidationRule
 {

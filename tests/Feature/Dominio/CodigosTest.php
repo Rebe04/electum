@@ -2,43 +2,39 @@
 
 declare(strict_types=1);
 
+use App\Actions\Usuarios\GenerarCodigo;
 use App\Enums\Rol;
-use App\Exceptions\ErrorNegocio;
 use App\Models\Usuario;
-use App\Services\Codigos;
 
-// RF-USU-01 — legado: routes/usuarios.js:15.
+// RF-USU-01.
 
 it('empieza en 001 cuando no hay códigos del rol', function () {
-    expect(Codigos::siguiente(Rol::Coordinador))->toBe('C-001')
-        ->and(Codigos::siguiente(Rol::Testigo))->toBe('T-001');
+    expect(app(GenerarCodigo::class)->handle(Rol::Lider))->toBe('L-001')
+        ->and(app(GenerarCodigo::class)->handle(Rol::Coordinador))->toBe('C-001')
+        ->and(app(GenerarCodigo::class)->handle(Rol::Testigo))->toBe('T-001');
 });
 
-it('toma el mayor sufijo existente, sin distinguir mayúsculas', function () {
+it('toma el mayor sufijo existente del prefijo del rol', function () {
     Usuario::factory()->lider()->create(['codigo' => 'L-001']);
     Usuario::factory()->lider()->create(['codigo' => 'L-009']);
     Usuario::factory()->lider()->create(['codigo' => 'l-010']);
     Usuario::factory()->lider()->create(['codigo' => 'LIDER-50']);
     Usuario::factory()->coordinador()->create(['codigo' => 'C-200']);
 
-    expect(Codigos::siguiente(Rol::Lider))->toBe('L-011');
+    expect(app(GenerarCodigo::class)->handle(Rol::Lider))->toBe('L-011');
 });
 
-it('considera los códigos del mismo lote', function () {
-    Usuario::factory()->lider()->create(['codigo' => 'L-003']);
+it('considera los códigos reservados del mismo lote', function () {
+    Usuario::factory()->lider()->create(['codigo' => 'L-001']);
+    Usuario::factory()->lider()->create(['codigo' => 'L-009']);
 
-    expect(Codigos::siguiente(Rol::Lider, ['L-004', 'L-007']))->toBe('L-008');
+    expect(app(GenerarCodigo::class)->handle(Rol::Lider, ['L-010']))->toBe('L-011')
+        ->and(app(GenerarCodigo::class)->handle(Rol::Lider, ['L-004', 'c-020']))->toBe('L-010');
 });
 
-it('lee el sufijo como parseInt de JavaScript', function () {
+it('cuenta los dígitos iniciales del sufijo e ignora los sufijos sin número', function () {
     Usuario::factory()->lider()->create(['codigo' => 'L-012A']);
     Usuario::factory()->lider()->create(['codigo' => 'L-ABC']);
 
-    expect(Codigos::siguiente(Rol::Lider))->toBe('L-013');
-});
-
-it('valida y pasa a mayúsculas el código ingresado', function () {
-    expect(Codigos::validar(' l-002 '))->toBe('L-002')
-        ->and(fn () => Codigos::validar('L 002'))
-        ->toThrow(ErrorNegocio::class, 'El código solo puede tener letras, números y guiones (máximo 20).');
+    expect(app(GenerarCodigo::class)->handle(Rol::Lider))->toBe('L-013');
 });
