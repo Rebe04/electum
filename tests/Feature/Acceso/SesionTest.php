@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Cliente;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\freezeTime;
 use function Pest\Laravel\travel;
 
 function clienteConSesion(Usuario $u): Cliente
@@ -60,6 +61,7 @@ it('vence a los 3 días desde el ingreso aunque haya actividad', function () {
 });
 
 it('al vencer con la app abierta avisa en el login', function () {
+    freezeTime();
     $u = Usuario::factory()->create();
     $version = app(HandleInertiaRequests::class)->version(Request::create('/'));
 
@@ -72,6 +74,7 @@ it('al vencer con la app abierta avisa en el login', function () {
 });
 
 it('a los 3 días exactos la sesión sigue válida', function () {
+    freezeTime();
     $u = Usuario::factory()->create();
 
     actingAs($u)->withSession(['login_en' => now()->subDays(3)->getTimestamp()])
@@ -103,5 +106,26 @@ it('limpia cada hora las sesiones vencidas', function () {
 
     expect(Sesiones::limpiarVencidas())->toBe(1)
         ->and(DB::table('sessions')->pluck('id')->all())->toBe(['viva'])
-        ->and(collect(app(Schedule::class)->events())->contains(fn (Event $e) => $e->description === 'limpiar-sesiones'))->toBeTrue();
+        ->and(collect(app(Schedule::class)->events())->first(fn (Event $e) => $e->description === 'limpiar-sesiones')?->expression)->toBe('0 * * * *');
+});
+
+it('cerrarDe expulsa al navegador con sesión real', function () {
+    $u = Usuario::factory()->create();
+    $c = clienteConSesion($u);
+    $c->json('GET', '/')->assertOk();
+
+    Sesiones::cerrarDe($u);
+
+    $c->json('GET', '/')->assertUnauthorized()->assertJson(['codigo' => 'sesion']);
+});
+
+it('cerrarDe conserva la sesión indicada y cierra las demás reales', function () {
+    $u = Usuario::factory()->create();
+    $a = clienteConSesion($u);
+    $b = clienteConSesion($u);
+
+    Sesiones::cerrarDe($u, (string) $a->idSesion());
+
+    $a->json('GET', '/')->assertOk();
+    $b->json('GET', '/')->assertUnauthorized()->assertJson(['codigo' => 'sesion']);
 });
