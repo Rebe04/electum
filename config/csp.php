@@ -5,9 +5,6 @@ declare(strict_types=1);
 use App\Support\PoliticaCsp;
 use Spatie\Csp\Nonce\RandomString;
 
-// use Spatie\Csp\Directive;
-// use Spatie\Csp\Keyword;
-
 return [
 
     /*

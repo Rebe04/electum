@@ -28,8 +28,11 @@ final class PoliticaCsp implements Preset
             ->add(Directive::OBJECT, Keyword::NONE)
             ->add(Directive::BASE, Keyword::NONE)
             ->add(Directive::FORM_ACTION, Keyword::SELF)
-            ->add(Directive::FRAME_ANCESTORS, Keyword::NONE)
-            ->addNonce(Directive::SCRIPT)
-            ->addNonce(Directive::STYLE);
+            ->add(Directive::FRAME_ANCESTORS, Keyword::NONE);
+
+        // Con CSP_NONCE_ENABLED=false spatie no registra el nonce; no se debe fallar por eso.
+        if (app()->bound('csp-nonce')) {
+            $policy->addNonce(Directive::SCRIPT)->addNonce(Directive::STYLE);
+        }
     }
 }

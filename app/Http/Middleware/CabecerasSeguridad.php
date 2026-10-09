@@ -15,7 +15,9 @@ final class CabecerasSeguridad
     public function handle(Request $request, Closure $next): Response
     {
         // Mismo nonce para las etiquetas de Vite y para la cabecera CSP (spatie/laravel-csp).
-        Vite::useCspNonce((string) app('csp-nonce'));
+        if (app()->bound('csp-nonce')) {
+            Vite::useCspNonce((string) app('csp-nonce'));
+        }
 
         $response = $next($request);
 

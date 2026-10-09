@@ -41,10 +41,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'clave.cambiada' => CambioClavePendiente::class,
         ]);
 
-        // Forge: Nginx local delante de PHP-FPM (ADR-10). Solo se confía en X-Forwarded-* desde 127.0.0.1.
+        // Solo se confía en X-Forwarded-* si vienen del proxy inverso local (127.0.0.1), nunca de clientes.
         $middleware->trustProxies(at: ['127.0.0.1']);
 
-        $middleware->append([
+        // prepend: las cabeceras también salen en errores de middleware global (413, 503, 400).
+        $middleware->prepend([
             CabecerasSeguridad::class,
             AddCspHeaders::class,
         ]);

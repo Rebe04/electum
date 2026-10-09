@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Auditoria;
 
+use function Pest\Laravel\call;
 use function Pest\Laravel\get;
 use function Pest\Laravel\withServerVariables;
 
@@ -37,8 +38,46 @@ it('aplica una CSP sin unsafe-inline con el mismo nonce que el HTML', function (
     expect($csp)->not->toContain('unsafe-inline');
 
     preg_match("/script-src 'self' 'nonce-([^']+)'/", $csp, $m);
-    expect($m[1] ?? null)->not->toBeNull()
-        ->and((string) $r->getContent())->toContain('nonce="'.($m[1] ?? '').'"');
+    $nonce = $m[1] ?? '';
+    $html = (string) $r->getContent();
+    expect($nonce)->not->toBe('');
+
+    preg_match_all('/<(?:script|style|link)\b[^>]*>/i', $html, $etiquetas);
+    $revisadas = 0;
+    foreach ($etiquetas[0] as $etiqueta) {
+        $esDatos = str_contains($etiqueta, 'type="application/json"');
+        $esLink = str_starts_with(strtolower($etiqueta), '<link');
+        if ($esDatos || ($esLink && ! preg_match('/rel="(stylesheet|modulepreload|preload)"/', $etiqueta))) {
+            continue;
+        }
+        $revisadas++;
+        expect($etiqueta)->toContain('nonce="'.$nonce.'"');
+    }
+    expect($revisadas)->toBeGreaterThan(3);
+});
+
+it('las respuestas de error de middleware global también llevan las cabeceras', function () {
+    $r = call('POST', '/salud', [], [], [], ['CONTENT_LENGTH' => '999999999999']);
+
+    expect($r->status())->toBe(413)
+        ->and($r->headers->get('X-Content-Type-Options'))->toBe('nosniff')
+        ->and($r->headers->get('X-Frame-Options'))->toBe('DENY')
+        ->and($r->headers->get('X-Robots-Tag'))->toBe('noindex, nofollow');
+});
+
+it('las páginas de error HTML usan el nonce de la CSP', function () {
+    $r = get('/no-existe');
+    preg_match("/script-src 'self' 'nonce-([^']+)'/", (string) $r->headers->get('Content-Security-Policy'), $m);
+
+    expect($m[1] ?? '')->not->toBe('')
+        ->and((string) $r->getContent())->toContain('<style nonce="'.($m[1] ?? '').'"');
+});
+
+it('no falla si el nonce de la CSP está desactivado', function () {
+    app()->forgetInstance('csp-nonce');
+    app()->offsetUnset('csp-nonce');
+
+    get('/salud')->assertOk();
 });
 
 it('envía HSTS en producción', function () {

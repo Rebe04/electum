@@ -1,4 +1,5 @@
 import { createInertiaApp } from '@inertiajs/react';
+import { setNonce } from 'get-nonce';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
@@ -10,6 +11,11 @@ const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 const nonce =
     document.querySelector<HTMLScriptElement>('script[nonce]')?.nonce ||
     undefined;
+
+// Radix (react-style-singleton) inyecta <style>: necesita el nonce.
+if (nonce) {
+    setNonce(nonce);
+}
 
 void createInertiaApp({
     nonce,
