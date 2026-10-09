@@ -135,6 +135,7 @@ Tareas:
 - `Tests\Support\Cliente`: reiniciar también `Inertia\ResponseFactory` entre peticiones cuando F3 agregue `Inertia::share`/flash condicional.
 - Retirar `name`, `auth` y `sidebarOpen` de las props compartidas junto con el layout del starter.
 - MEJORA candidata para la spec: el límite de 30 ingresos/15 min por IP cuenta ingresos exitosos; con NAT de operador el Día E podría bloquear testigos.
+- `lib/http.ts`: al recibir 401 (`codigo: sesion`) por axios, llamar `router.clearHistory()` antes de ir al login (la rama JSON de `Respuestas::sesionTerminada` no puede marcar `clearHistory`).
 
 ---
 
@@ -303,6 +304,8 @@ Ver doc 09. Tareas:
 2. `campana:instalar` en staging; carga de datos de prueba.
 3. **Simulacro del Día E**: N testigos simulados (script k6 o Playwright en paralelo) enviando fotos de 1–2 MB; medir tiempos, errores, uso de CPU/RAM; ajustar `pm.max_children`, `client_max_body_size`, `upload_max_filesize`, `post_max_size`.
 4. Servidor de producción por campaña; checklist de salida a producción (doc 09 §10).
+
+**Pendiente heredado de F2:** el script de despliegue de doc 09 ejecuta `php artisan campana:verificar` después de `migrate --force` sin `--seed` y sin `set -e`: en el primer despliegue la tabla `municipios` está vacía y el sitio quedaría en mantenimiento. Usar `php artisan migrate --force --seed` (los seeders son idempotentes) y `set -e` al inicio del script.
 
 ---
 
