@@ -59,10 +59,10 @@
 - Lectura de .xlsx y .csv con OpenSpout + lógica propia de detección de separador/codificación para CSV (paridad con `hoja-leer.js`).
 
 ### ADR-08 · Sesiones con límite absoluto
-- `SESSION_DRIVER=database`, `SESSION_LIFETIME = SESION_HORAS_INACTIVIDAD × 60` (inactividad), `SESSION_SAME_SITE=strict`, `SESSION_SECURE_COOKIE=true`, `SESSION_HTTP_ONLY=true`.
+- `SESSION_DRIVER=database`, `session.lifetime = SESION_HORAS_INACTIVIDAD × 60` (inactividad; lo calcula `config/session.php`, no se define `SESSION_LIFETIME`), `SESSION_SAME_SITE=strict`, `SESSION_SECURE_COOKIE=true`, `SESSION_HTTP_ONLY=true`.
 - Middleware `LimiteSesion`: guarda `login_en` en la sesión al autenticar; si pasan `SESION_DIAS_MAXIMO` días ⇒ cierra sesión (401/redirect con "Su sesión terminó. Ingrese de nuevo.").
 - Middleware `UsuarioActivo`: si el usuario quedó inactivo ⇒ cierra sesión. Desactivar/retirar también borra filas de `sessions` por `user_id` (efecto inmediato).
-- Inactividad: la aplica el *handler* de sesión de Laravel (`last_activity` + `SESSION_LIFETIME`); limpieza horaria con `Sesiones::limpiarVencidas` en el *scheduler*.
+- Inactividad: la aplica el *handler* de sesión de Laravel (`last_activity` + `session.lifetime`); limpieza horaria con `Sesiones::limpiarVencidas` en el *scheduler*.
 - "Cerrar sesiones" y "cambiar clave" usan `DB::table('sessions')->where('user_id', …)->where('id', '<>', session()->getId())->delete()`.
 
 ### ADR-09 · Contraseñas Argon2id
@@ -197,14 +197,14 @@ Se conservan los nombres de variables del legado para que la operación sea idé
 | `MUNICIPIO_PREDETERMINADO` | `campana.municipio_predeterminado` | `Meta/San Martín` | Preselección, puestos, importación. Validado al arrancar. |
 | `AUTORIZACION_DATOS` | `campana.autorizacion_datos` | `true` | RN-12. |
 | `REGISTRADURIA_URL` | `campana.registraduria_url` | `https://wsp.registraduria.gov.co/censo/consultar/` | RF-REF-10. |
-| `SESION_HORAS_INACTIVIDAD` | `campana.sesion_horas_inactividad` | `8` | → `SESSION_LIFETIME` (min). |
+| `SESION_HORAS_INACTIVIDAD` | `campana.sesion_horas_inactividad` | `8` | → `session.lifetime` (min), derivado en `config/session.php`. |
 | `SESION_DIAS_MAXIMO` | `campana.sesion_dias_maximo` | `3` | Límite absoluto y vida de la cookie. |
 | `RESPALDO_CADA_HORAS` | `campana.respaldo_cada_horas` | `24` | Frecuencia del scheduler de respaldos. |
 | `RESPALDOS_CONSERVAR` | `campana.respaldos_conservar` | `30` | Retención (`backup.cleanup`). |
 | `ADMIN_CLAVE_INICIAL` | `campana.admin_clave_inicial` | vacío | `campana:instalar`. |
 | `ZONA_HORARIA_LOCAL` | `campana.zona_horaria` | `America/Bogota` | Reemplaza `DESFASE_HORAS`. |
 
-Variables de plataforma: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `APP_TIMEZONE=UTC`, `APP_LOCALE=es`, `DB_CONNECTION=pgsql`, `SESSION_DRIVER=database`, `SESSION_LIFETIME=480`, `SESSION_SECURE_COOKIE=true`, `SESSION_SAME_SITE=strict`, `CACHE_STORE=redis`, `QUEUE_CONNECTION=redis` (o `sync`), `HASH_DRIVER=argon2id`, `FILESYSTEM_DISK=local`, `AWS_*` (Spaces para respaldos), `BACKUP_*`.
+Variables de plataforma: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `APP_TIMEZONE=UTC`, `APP_LOCALE=es`, `DB_CONNECTION=pgsql`, `SESSION_DRIVER=database`, `SESSION_SECURE_COOKIE=true`, `SESSION_SAME_SITE=strict`, `CACHE_STORE=redis`, `QUEUE_CONNECTION=redis` (o `sync`), `HASH_DRIVER=argon2id`, `FILESYSTEM_DISK=local`, `AWS_*` (Spaces para respaldos), `BACKUP_*`.
 
 ## 7. Props compartidas de Inertia (`HandleInertiaRequests::share`)
 

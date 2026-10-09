@@ -79,8 +79,8 @@ DB_DATABASE=referenciados
 DB_USERNAME=referenciados
 DB_PASSWORD=********
 
-SESSION_DRIVER=database
-SESSION_LIFETIME=480            # = SESION_HORAS_INACTIVIDAD × 60
+SESSION_DRIVER=database         # obligatorio: campana:verificar falla con otro driver
+# SESSION_LIFETIME no se define: config/session.php lo deriva de SESION_HORAS_INACTIVIDAD × 60
 SESSION_SECURE_COOKIE=true
 SESSION_SAME_SITE=strict
 SESSION_HTTP_ONLY=true

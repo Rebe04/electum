@@ -12,6 +12,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Cliente;
+use Tests\Support\Entorno;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\freezeTime;
@@ -170,4 +171,13 @@ it('en pruebas una sesión sin hora de ingreso (actingAs) la inicializa', functi
     $u = Usuario::factory()->create();
 
     actingAs($u)->getJson('/')->assertOk()->assertSessionHas('login_en', now()->getTimestamp());
+});
+
+it('la inactividad sale solo de SESION_HORAS_INACTIVIDAD (ADR-08)', function () {
+    $sin = fn (string $horas) => Entorno::config('session', ['SESSION_LIFETIME' => null, 'SESION_HORAS_INACTIVIDAD' => $horas])['lifetime'];
+
+    expect($sin('8'))->toBe(480)
+        ->and($sin('2'))->toBe(120)
+        ->and(file_get_contents(base_path('.env.example')))->not->toMatch('/^SESSION_LIFETIME=/m')
+        ->and(file_get_contents(base_path('phpunit.xml')))->not->toContain('SESSION_LIFETIME');
 });
