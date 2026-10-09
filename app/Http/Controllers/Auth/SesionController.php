@@ -39,8 +39,9 @@ class SesionController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
-        Auth::guard('web')->logout();
+        Auditoria::registrar($request->user(), 'cierre_sesion', null, $request->ip());
 
+        Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

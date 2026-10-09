@@ -88,6 +88,7 @@ final class Cliente
         app()->forgetInstance('auth.driver');
         app('session')->forgetDrivers();
         app()->forgetInstance('session.store');
+        app()->forgetInstance('redirect');
 
         $nombre = (string) config('session.cookie');
         $cookies = $this->sesion === null ? [] : [

@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Exceptions\Respuestas;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\LimiteSesion;
+use App\Http\Middleware\UsuarioActivo;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -26,6 +28,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // El legado no recorta usuario ni contraseña al ingresar (auth.js:107).
         $middleware->trimStrings(except: [
             fn (Request $request): bool => $request->is('login') || $request->is('cuenta/clave'),
+        ]);
+
+        $middleware->alias([
+            'usuario.activo' => UsuarioActivo::class,
+            'limite.sesion' => LimiteSesion::class,
         ]);
 
         $middleware->web(append: [
