@@ -6,7 +6,10 @@ use App\Http\Controllers\Auth\CambioClaveController;
 use App\Http\Controllers\Auth\SesionController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/salud', fn () => response('ok', 200, ['Content-Type' => 'text/plain; charset=utf-8']))->name('salud');
+// Sin el grupo web: los monitores no abren sesión ni reciben cookies. Las cabeceras de seguridad son globales.
+Route::get('/salud', fn () => response('ok', 200, ['Content-Type' => 'text/plain; charset=utf-8']))
+    ->withoutMiddleware('web')
+    ->name('salud');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [SesionController::class, 'create'])->name('login');
