@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\LoginRequest;
+use App\Models\Auditoria;
+use App\Services\Acceso;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,9 +16,25 @@ use Inertia\Response;
 
 class SesionController extends Controller
 {
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        return Inertia::render('auth/login');
+        return Inertia::render('auth/login', [
+            'mensaje' => $request->session()->get('mensaje'),
+        ]);
+    }
+
+    /** RF-AUT-01 (routes/usuarios.js:47). */
+    public function store(LoginRequest $request): RedirectResponse
+    {
+        $usuario = Acceso::ingresar($request->usuarioTexto(), $request->clave(), $request->ip());
+
+        Auth::login($usuario);
+        $request->session()->regenerate();
+        $request->session()->put('login_en', now()->getTimestamp());
+
+        Auditoria::registrar($usuario, 'inicio_sesion', null, $request->ip());
+
+        return redirect($usuario->cambiar_clave ? '/cambiar-clave' : '/');
     }
 
     public function destroy(Request $request): RedirectResponse

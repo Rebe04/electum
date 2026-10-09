@@ -9,6 +9,7 @@ Route::get('/salud', fn () => response('ok', 200, ['Content-Type' => 'text/plain
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [SesionController::class, 'create'])->name('login');
+    Route::post('/login', [SesionController::class, 'store'])->middleware('throttle:login-ip')->name('login.store');
 });
 
 Route::middleware('auth')->group(function () {
