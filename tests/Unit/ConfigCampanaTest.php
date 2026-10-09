@@ -18,10 +18,12 @@ function campanaCon(array $variables = []): array
     return Entorno::config('campana', $variables + array_fill_keys(VARIABLES_CAMPANA, null));
 }
 
-it('AUTORIZACION_DATOS=false desactiva la casilla', function () {
-    expect(campanaCon(['AUTORIZACION_DATOS' => 'false'])['autorizacion_datos'])->toBeFalse()
-        ->and(campanaCon(['AUTORIZACION_DATOS' => 'true'])['autorizacion_datos'])->toBeTrue();
-});
+it('interpreta AUTORIZACION_DATOS (solo 0/false/no/off la desactivan)', function (?string $valor, bool $esperado) {
+    expect(campanaCon(['AUTORIZACION_DATOS' => $valor])['autorizacion_datos'])->toBe($esperado);
+})->with([
+    [null, true], ['', true], ['0', false], ['false', false], ['FALSE', false], ['no', false], ['off', false],
+    ['1', true], ['true', true], ['yes', true], ['on', true], ['si', true], ['sí', true], ['cualquiera', true],
+]);
 
 it('sin variables usa los valores por defecto', function () {
     expect(campanaCon())->toBe([
@@ -36,9 +38,10 @@ it('sin variables usa los valores por defecto', function () {
     ]);
 });
 
-it('convierte los números con (int)', function () {
-    expect(campanaCon(['SESION_DIAS_MAXIMO' => '5'])['sesion_dias_maximo'])->toBe(5);
-});
+it('los enteros inválidos, vacíos o menores que 1 usan el valor por defecto', function (string $valor, int $esperado) {
+    expect(campanaCon(['SESION_DIAS_MAXIMO' => $valor, 'RESPALDO_CADA_HORAS' => $valor])['sesion_dias_maximo'])->toBe($esperado)
+        ->and(campanaCon(['RESPALDO_CADA_HORAS' => $valor])['respaldo_cada_horas'])->toBe($valor === '5' ? 5 : 24);
+})->with([['', 3], ['abc', 3], ['0', 3], ['-2', 3], ['5', 5]]);
 
 it('el nombre y la inactividad ya no viven en campana', function () {
     expect(campanaCon())->not->toHaveKeys(['nombre', 'sesion_horas_inactividad']);

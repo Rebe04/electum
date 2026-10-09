@@ -12,22 +12,28 @@ declare(strict_types=1);
 |
 */
 
+// Los enteros vacíos, no numéricos o menores que 1 toman su valor por defecto.
 return [
 
     // Formato "Departamento/Municipio". Se valida contra la tabla municipios al arrancar.
     'municipio_predeterminado' => env('MUNICIPIO_PREDETERMINADO', 'Meta/San Martín'),
 
     // Casilla obligatoria de autorización de tratamiento de datos (Ley 1581 de 2012, RN-12).
-    'autorizacion_datos' => (bool) env('AUTORIZACION_DATOS', true),
+    // Activa por defecto: solo 0/false/no/off la desactivan (vacío o cualquier otro valor la deja activa).
+    // env() ya convierte el texto "false" en false, por eso se compara también con false.
+    'autorizacion_datos' => ! (
+        env('AUTORIZACION_DATOS') === false
+        || in_array(mb_strtolower(trim((string) env('AUTORIZACION_DATOS'))), ['0', 'false', 'no', 'off'], true)
+    ),
 
     // Consulta oficial del lugar de votación (RF-REF-10); la app no consulta por su cuenta.
     'registraduria_url' => env('REGISTRADURIA_URL', 'https://wsp.registraduria.gov.co/censo/consultar/'),
 
-    'sesion_dias_maximo' => (int) env('SESION_DIAS_MAXIMO', 3),
+    'sesion_dias_maximo' => filter_var(env('SESION_DIAS_MAXIMO'), FILTER_VALIDATE_INT, ['options' => ['default' => 3, 'min_range' => 1]]),
 
-    'respaldo_cada_horas' => (int) env('RESPALDO_CADA_HORAS', 24),
+    'respaldo_cada_horas' => filter_var(env('RESPALDO_CADA_HORAS'), FILTER_VALIDATE_INT, ['options' => ['default' => 24, 'min_range' => 1]]),
 
-    'respaldos_conservar' => (int) env('RESPALDOS_CONSERVAR', 30),
+    'respaldos_conservar' => filter_var(env('RESPALDOS_CONSERVAR'), FILTER_VALIDATE_INT, ['options' => ['default' => 30, 'min_range' => 1]]),
 
     'admin_clave_inicial' => env('ADMIN_CLAVE_INICIAL', ''),
 
