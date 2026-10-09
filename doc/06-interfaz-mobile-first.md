@@ -34,7 +34,7 @@ La identidad visual la definen los tokens de §1. Se diseña primero para **360 
 ```
 
 - Mapear las variables de shadcn (`--primary`, `--background`, `--destructive`, `--ring`, `--radius`…) a estos tokens para que los componentes del starter kit hereden la identidad.
-- Solo tema claro (`color-scheme: light`).
+- Solo tema claro (`color-scheme: light`). Sin modo oscuro ni selector de apariencia; fuente del sistema (sin fuentes web).
 - Tipografía base 16 px / 1.45. `h1` 1.35 rem, `h2` 1.15 rem, `h3` 1 rem.
 - Números: `font-variant-numeric: tabular-nums` y formato `es-CO`.
 
@@ -60,15 +60,16 @@ Otras reglas: `viewport-fit=cover`, `meta theme-color #16324f`, sin zoom forzado
 Fondo degradado `linear-gradient(160deg, primario, #0e2238)`, tarjeta centrada `max-w 380px`, marca (icono 36 px + nombre de la app). Usado por **Login** y **Cambiar contraseña (obligatorio)**.
 
 ### `AppLayout`
-- `<header>` sticky: marca (icono 28 px + `app.nombre` con elipsis) · bloque derecho "`{código} · {nombre}`" en negrita y el rol debajo.
-- `<nav>` con `menu` (prop compartida, doc 03 §7). Etiquetas por rol: líder "Mis registros", "Mi resumen"; coordinador "Mis líderes".
+- `<header>` sticky: marca (icono 28 px + `app.nombre` con elipsis) · bloque derecho "`{código} · {nombre}`" en negrita y, debajo, el rol (`auth.user.rol_etiqueta`).
+- `<nav>` con `menu` (prop compartida, doc 03 §7); el `<nav>` es `MenuPildoras`. Etiquetas por rol: líder "Mis registros", "Mi resumen"; coordinador "Mis líderes".
 - `<main>` `max-w-[1180px] mx-auto p-4`.
+- `flash.credenciales` abre `MostrarClave` desde el layout.
 - Avisos (sonner): un solo `<Toaster />` montado en `app.tsx` para todas las páginas; `lib/avisos.ts` muestra el `flash.toast` (`{tipo: exito|aviso|error, mensaje}`) de cada visita y el aviso global "Sin conexión. Revise el internet e intente de nuevo." (`router.on('networkError')`).
 - Al navegar: se cierran modales (estado local se desmonta) y se detiene el *polling* (RF-SIS-06).
 
 ## 4. Componentes compartidos
 
-Se construyen como **composición de primitivas shadcn** del starter kit (`Dialog`/`Drawer`, `AlertDialog` para confirmar, `Badge`, `Card`, `Table`, `Pagination`, `Sonner`); los nombres en español son los de la composición, no librerías aparte.
+Se construyen como **composición de primitivas shadcn** del starter kit (`Dialog`/`Drawer`, `Modal` también para confirmar, `Badge`, `Card`, `Table`, `Pagination`, `Sonner`); los nombres en español son los de la composición, no librerías aparte.
 
 | Componente | Descripción |
 |---|---|
@@ -78,7 +79,7 @@ Se construyen como **composición de primitivas shadcn** del starter kit (`Dialo
 | `BotonRegistraduria` | Enlace `target=_blank rel="noopener noreferrer"`, copia cédula al portapapeles y avisa. |
 | `ConfirmarDuplicado` | Flujo: enviar ⇒ si vuelve `errors.confirmar_duplicado` ⇒ `Confirmar` "Persona ya registrada" ⇒ reenviar con `confirmar_duplicado: true`. Si el error es de `cedula` (el mismo líder ya la tiene), se muestra en el campo. |
 | `Modal` | Wrapper responsivo (Drawer en móvil, Dialog en escritorio). Foco al primer input, `Escape` y clic en el velo cierran, botones en `acciones` alineados a la derecha; botón con acción asíncrona se deshabilita mientras corre y solo cierra si la acción no devuelve `false`. |
-| `Confirmar` | Modal con "Cancelar" + botón de confirmación (variante `peligro` opcional). |
+| `Confirmar` | Modal (Drawer/Dialog, el mismo `Modal`) con "Cancelar" + confirmación (variante `peligro` opcional); `role="alertdialog"`. |
 | `MostrarClave` | Usuario y contraseña temporal en caja monoespaciada 1.3 rem, `user-select: all`, textos RF-AUT-07. Se abre automáticamente con `flash.credenciales`. |
 | `Chip` | Variantes `dup`, `sinmesa`, `ok`, `mal`, `rol`; mayúsculas 0.72 rem. |
 | `Kpi` | Número grande `primario` (ámbar en variante alerta) + texto. |
@@ -127,7 +128,7 @@ Props: `tablero` (RF-DIA-07). `usePoll(30000, { only: ['tablero'] })` + botón "
 Props: `filas`, `total`, `pagina`, `acciones`, `usuarios`, `filtros`. Tabla con scroll horizontal; etiquetas de acción del diccionario RF-AUD-02 (+ MEJORA-01).
 
 ### 5.12 `Cuenta/Show`
-Tarjeta de datos + "Cerrar sesión" (`router.post('/logout')`) y tarjeta "Cambiar contraseña".
+Tarjeta de datos + botón "Cerrar sesión" (enlace Inertia que envía `POST /logout`) y tarjeta "Cambiar contraseña" (envía a `clave.update`; con éxito vuelve a Mi cuenta con el aviso "Contraseña actualizada.").
 
 ### 5.13 `Mesas/Index` (testigo) — crítica para el Día E
 - Props iniciales: `datos` (= `GET /mis-mesas`). Se guardan en IndexedDB (`ultima_info`) para uso sin señal.

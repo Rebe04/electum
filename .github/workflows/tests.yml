@@ -94,5 +94,8 @@ jobs:
       - name: Types
         run: npm run types
 
+      - name: Pruebas del cliente (Vitest)
+        run: npm test
+
       - name: Tests
         run: php artisan test

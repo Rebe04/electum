@@ -374,7 +374,7 @@ describe('RNF Errores · sesión terminada con la app abierta (Review Focus 3)',
 
     it('la sesión de un usuario desactivado queda invalidada: reactivarlo no la revive', function () {
         $u = Usuario::factory()->create();
-        sesionGuardadaDe($u)->get(route('inicio'))->assertOk();
+        sesionGuardadaDe($u)->get(route('cuenta'))->assertOk();
 
         $u->update(['activo' => false]);
         Auth::forgetGuards();

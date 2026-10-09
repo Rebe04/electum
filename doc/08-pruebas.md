@@ -7,7 +7,7 @@
 | Unitarias | Pest | Normalizadores, `MesasParser`, `GenerarCodigo`, `GenerarClaveTemporal`, `LectorHoja` (CSV/XLSX), `ExcelWriter` (reabrir el archivo), alertas Día E | 100 % de ramas en `Support/` |
 | Arquitectura | Pest (`arch()`) | Convenciones del proyecto (§3) | Siempre en verde |
 | Feature (HTTP) | Pest + `RefreshDatabase` (PostgreSQL real en CI) | Cada RF, por módulo, con el flujo completo petición → respuesta → base de datos | ≥ 80 % en acciones y controladores |
-| Componentes | Vitest + Testing Library | `SelectorLugar`, `EstadoCedula`, indicador de cuadre E-14, cola offline (con `fake-indexeddb`), `TablaInforme` totales | Componentes críticos |
+| Componentes | Vitest (`vp test`, jsdom) + Testing Library — `npm test` | `SelectorLugar`, `EstadoCedula`, indicador de cuadre E-14, cola offline (con `fake-indexeddb`), `TablaInforme` totales | Componentes críticos |
 | E2E móvil | Playwright (viewport 360 × 740, Chromium y WebKit) | Flujos críticos (§6) | Flujos críticos |
 | Carga | k6 o Playwright paralelo | Día E: N testigos enviando fotos | Antes de cada elección |
 | Accesibilidad | `@axe-core/playwright` | Páginas principales | 0 violaciones serias |
@@ -24,6 +24,7 @@ Base de datos de pruebas: **PostgreSQL** (no SQLite) para validar índices parci
 - **Auditoría:** una prueba por acción del catálogo RF-AUD-02, con `Event::fake()` para el evento y una prueba de integración que verifica la fila en `auditoria`.
 - **Sesiones múltiples:** basta comprobar las filas de `sessions` o la cadena `AuthenticateSession`; no se simula un navegador.
 - **Archivos:** `Storage::fake('local')` y `UploadedFile::fake()->image(...)`; los Excel exportados se reabren con OpenSpout para verificar hojas, título, encabezado y tipos.
+- **Cliente:** pruebas en `resources/js/**/*.test.ts(x)` junto al archivo que prueban; importan de `vite-plus/test`.
 
 ## 3. Pruebas de arquitectura
 
@@ -38,6 +39,8 @@ Cada línea es un comportamiento que debe tener al menos una prueba de *feature*
 - RF-AUT-01: una clave errada se rechaza con el mensaje de credenciales incorrectas, sin revelar si el usuario existe.
 - RF-AUT-04/05: el administrador con clave temporal es llevado a cambiarla y, antes del cambio, cualquier otra pantalla lo redirige a esa; tras cambiarla entra.
 - RNF-04: una petición de otro sitio sin token CSRF no ejecuta la acción (419 con aviso).
+- RF-SIS-07: el menú de cada rol tiene exactamente sus pantallas en el orden de la spec; `/` lleva a la primera; una pantalla fuera del menú responde 403.
+- RF-CTA-01: Mi cuenta para los cuatro roles; cambiar la contraseña desde allí deja al usuario en Mi cuenta con el aviso.
 
 ### Catálogos (`tests/Feature/Listas/`)
 - RF-LIS-02: se pueden cargar puestos y barrios; los repetidos del texto se unen y los existentes se cuentan como repetidos (escenario L: 3 + 1 + 1 puestos creados, 2 barrios).

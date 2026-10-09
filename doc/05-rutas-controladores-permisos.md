@@ -5,7 +5,7 @@
 | Alias | Clase | Comportamiento |
 |---|---|---|
 | `auth` | Laravel | Exige sesión. El *user provider* solo devuelve usuarios activos (`withQuery(activo)`): un usuario desactivado o un testigo retirado queda sin sesión en su siguiente petición. Sin sesión: visita Inertia ⇒ redirect al ingreso con el aviso "Su sesión terminó. Ingrese de nuevo." y `clearHistory`; visita normal ⇒ redirect al ingreso sin aviso; JSON ⇒ 401 (doc 03 §8). |
-| `auth.session` | `AuthenticateSession` | Una contraseña cambiada en otro dispositivo cierra esta sesión. |
+| `auth.session` | `AuthenticateSession` | Una contraseña cambiada en otro dispositivo cierra esta sesión. Se aplica a todo el grupo `web` (`authenticateSessions()` en `bootstrap/app.php`). |
 | `limite.sesion` | `LimiteSesion` | `now - session('login_en') > SESION_DIAS_MAXIMO` ⇒ termina la sesión igual que `auth`. |
 | `clave.cambiada` | `CambioClavePendiente` | Con `cambiar_clave` ⇒ página: redirect a `clave.edit`; JSON: 403. Va **antes** que `can:`: un testigo con clave temporal que abre una ruta de administración va a cambiar la clave, no a un 403. |
 | `can:<gate>` | Laravel (Gates) | `registrar` (admin, coordinador, líder), `supervisar` (admin, coordinador), `administrar` (admin) y `reportar-e14` (testigo). No permitido ⇒ 403 (página de error Inertia). Las Policies afinan por registro (§4). |
@@ -41,7 +41,7 @@ El nombre de la campaña y los datos del usuario no tienen ruta: llegan como las
 
 | Método | URI | Nombre | Controlador | Tipo | Roles | RF |
 |---|---|---|---|---|---|---|
-| GET | `/` | `inicio` | redirect a la primera vista del menú | — | todos | RF-SIS-06 |
+| GET | `/` | `inicio` | `InicioController` (redirect a la primera entrada de `menu`, RF-SIS-07) | — | todos | RF-SIS-07 |
 | GET | `/cuenta` | `cuenta` | `CuentaController@show` | P | todos | RF-CTA-01 |
 
 ### 2.3 Registro y consulta (`can:registrar`: admin, coordinador, líder)
@@ -76,7 +76,7 @@ El nombre de la campaña y los datos del usuario no tienen ruta: llegan como las
 | POST | `/usuarios/{usuario}/foto` | `fichas.foto.store` | `FotoLiderController@store` | A (multipart ≤ 1,5 MB) | a,c | RF-FIC-04 |
 | DELETE | `/usuarios/{usuario}/foto` | `fichas.foto.destroy` | `FotoLiderController@destroy` | A | a,c | RF-FIC-04 |
 | GET | `/usuarios/{usuario}/foto` | `fichas.foto.show` | `FotoLiderController@show` | F | a,c | RF-FIC-04 |
-| GET | `/testigos` | `testigos.index` | `TestigoController@index` | P (`?vista=lista|cobertura` + filtros; la cobertura llega como prop) | a,c | RF-TES-03, RF-TES-08 |
+| GET | `/testigos` | `testigos.index` | `TestigoController@index` | P (`?vista=lista\|cobertura` + filtros; la cobertura llega como prop) | a,c | RF-TES-03, RF-TES-08 |
 | GET | `/testigos/exportar` | `testigos.exportar` | `TestigoController@exportar` | F | a,c | RF-TES-09 |
 | POST | `/testigos` | `testigos.store` | `TestigoController@store` | A (flash avisos) | a,c | RF-TES-04 |
 | PUT | `/testigos/{testigo}` | `testigos.update` | `TestigoController@update` | A | a,c | RF-TES-04 |

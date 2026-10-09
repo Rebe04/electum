@@ -8,9 +8,13 @@ export type Usuario = {
     nombre: string;
     usuario: string;
     rol: Rol;
+    rol_etiqueta: string;
     cambiar_clave: boolean;
     coordinador: { codigo: string; nombre: string } | null;
 };
+
+/** Entrada del menú principal (`menu`, RF-SIS-07). */
+export type EntradaMenu = { id: string; titulo: string; href: string };
 
 export type Capacidad =
     | 'registrar'
@@ -32,4 +36,17 @@ export type Toast = {
 
 export type AppInfo = {
     nombre: string;
+};
+
+/** Credenciales que se muestran una sola vez (`flash.credenciales`, RF-AUT-07). */
+export type Credenciales = { titulo: string; usuario: string; clave: string };
+
+/** Paginador de Laravel tal como llega en las props (`->paginate()`). */
+export type Paginador<T> = {
+    data: T[];
+    from: number | null;
+    to: number | null;
+    total: number;
+    prev_page_url: string | null;
+    next_page_url: string | null;
 };

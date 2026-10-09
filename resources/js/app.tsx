@@ -1,8 +1,6 @@
 import { createInertiaApp } from '@inertiajs/react';
 import { setNonce } from 'get-nonce';
 import { Toaster } from '@/components/ui/sonner';
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import AccesoLayout from '@/layouts/acceso-layout';
 import { escucharAvisos } from '@/lib/avisos';
@@ -20,13 +18,24 @@ if (nonce) {
 
 escucharAvisos();
 
+function tieneApp(props: object): props is { app: AppInfo } {
+    return (
+        'app' in props &&
+        typeof props.app === 'object' &&
+        props.app !== null &&
+        'nombre' in props.app &&
+        typeof props.app.nombre === 'string'
+    );
+}
+
 void createInertiaApp({
     nonce,
     // El mismo nombre que el <title> de Blade: config('app.name').
     title: (title, page) => {
-        const { nombre } = page.props.app as AppInfo;
+        // `title` recibe la página sin las props compartidas tipadas: se comprueba la forma, no se fuerza.
+        const nombre = tieneApp(page.props) ? page.props.app.nombre : '';
 
-        return title ? `${title} - ${nombre}` : nombre;
+        return title && nombre ? `${title} - ${nombre}` : title || nombre;
     },
     layout: (name) => {
         switch (true) {
@@ -40,16 +49,13 @@ void createInertiaApp({
     strictMode: true,
     withApp(app) {
         return (
-            <TooltipProvider delayDuration={0}>
+            <>
                 {app}
                 <Toaster />
-            </TooltipProvider>
+            </>
         );
     },
     progress: {
-        color: '#4B5563',
+        color: '#f2b544',
     },
 });
-
-// This will set light / dark mode on load...
-initializeTheme();

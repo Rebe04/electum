@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Http\Middleware\CabecerasSeguridad;
 use App\Http\Middleware\CambioClavePendiente;
-use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LimiteSesion;
 use Illuminate\Auth\AuthenticationException;
@@ -26,8 +25,6 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
-
         // Quien ya tiene sesión y abre /login vuelve al inicio (doc 05 §2.1).
         $middleware->redirectUsersTo('/');
 
@@ -54,7 +51,6 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->web(append: [
-            HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);

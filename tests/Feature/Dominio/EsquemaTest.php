@@ -68,6 +68,44 @@ function insertarReferido(int $liderId, string $cedula, array $datos = []): int
     ]);
 }
 
+/**
+ * @param  array<string, mixed>  $datos
+ */
+function insertarTestigo(array $datos = []): int
+{
+    $registradoPor = DB::table('usuarios')->value('id') ?? insertarUsuario('C-001', ['rol' => 'coordinador']);
+
+    return (int) DB::table('testigos')->insertGetId([
+        'nombre_completo' => 'Pedro Gómez',
+        'cedula' => '99887766',
+        'telefono' => '3105551234',
+        'puesto_id' => array_key_exists('puesto_id', $datos) ? $datos['puesto_id'] : insertarPuesto('Colegio'),
+        'responsabilidad_id' => array_key_exists('responsabilidad_id', $datos) ? $datos['responsabilidad_id'] : insertarResponsabilidad('Testigo de mesa'),
+        'registrado_por' => $registradoPor,
+        ...$datos,
+    ]);
+}
+
+/** Id que existió en la tabla y ya no existe (la secuencia no lo reutiliza). */
+function idBorrado(string $tabla, int $id): int
+{
+    DB::table($tabla)->where('id', $id)->delete();
+
+    return $id;
+}
+
+/** SQLSTATE de la excepción que lanza la inserción, o null si no falla. */
+function sqlstate(callable $insercion): ?string
+{
+    try {
+        $insercion();
+    } catch (QueryException $e) {
+        return (string) $e->getCode();
+    }
+
+    return null;
+}
+
 it('impide dos referidos activos con la misma cédula para el mismo líder', function () {
     $lider = insertarUsuario('L-001');
     insertarReferido($lider, '1122334455');
@@ -166,10 +204,36 @@ it('limita las mesas de un puesto entre 1 y 500', function (int $mesas) {
 it('rechaza como barrio el id de una responsabilidad (clave foránea)', function () {
     $lider = insertarUsuario('L-001');
     $responsabilidad = insertarResponsabilidad('Testigo de mesa');
-    insertarBarrio('Centro');
+    // El id de la responsabilidad no debe existir también como barrio.
+    DB::table('barrios')->where('id', $responsabilidad)->delete();
 
-    expect(fn () => insertarReferido($lider, '123', ['barrio_id' => $responsabilidad + 1000]))
-        ->toThrow(QueryException::class);
+    expect(sqlstate(fn () => insertarReferido($lider, '123', ['barrio_id' => $responsabilidad])))->toBe('23503');
+});
+
+it('rechaza un testigo con un puesto que no existe (clave foránea)', function () {
+    $puesto = idBorrado('puestos', insertarPuesto('Colegio'));
+
+    expect(sqlstate(fn () => insertarTestigo(['puesto_id' => $puesto])))->toBe('23503');
+});
+
+it('rechaza un testigo con una responsabilidad que no existe (clave foránea)', function () {
+    $responsabilidad = idBorrado('responsabilidades', insertarResponsabilidad('Testigo de mesa'));
+
+    expect(sqlstate(fn () => insertarTestigo(['responsabilidad_id' => $responsabilidad])))->toBe('23503');
+});
+
+it('rechaza un reporte de mesa con un puesto que no existe (clave foránea)', function () {
+    $testigo = insertarTestigo();
+    $puesto = idBorrado('puestos', insertarPuesto('Escuela'));
+
+    expect(sqlstate(fn () => DB::table('reportes_mesa')->insert([
+        'testigo_id' => $testigo,
+        'puesto_id' => $puesto,
+        'mesa' => 1,
+        'votos_urna' => 0,
+        'foto' => 'x.jpg',
+        'enviado_por' => DB::table('usuarios')->value('id'),
+    ])))->toBe('23503');
 });
 
 it('deja al líder sin coordinador si se borra el coordinador', function () {

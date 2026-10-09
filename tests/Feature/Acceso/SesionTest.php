@@ -33,7 +33,7 @@ describe('RF-AUT-03 Cerrar sesión', function () {
         $antes = Str::random(40);
         $cookie = config('session.cookie');
 
-        ingresarComo($u)->withCookie($cookie, $antes)->get(route('inicio'))->assertOk();
+        ingresarComo($u)->withCookie($cookie, $antes)->get(route('cuenta'))->assertOk();
         expect(session()->getId())->toBe($antes);
 
         withCookie($cookie, $antes)->post(route('logout'))->assertRedirect(route('login'));
@@ -41,7 +41,15 @@ describe('RF-AUT-03 Cerrar sesión', function () {
         assertGuest();
         expect(session()->getId())->not->toBe($antes)
             ->and(session()->has('login_en'))->toBeFalse()
-            ->and(Auditoria::query()->where('accion', 'cierre_sesion')->value('usuario_id'))->toBe($u->id);
+            ->and(Auditoria::query()->where('accion', 'cierre_sesion')->pluck('usuario_id')->all())->toBe([$u->id]);
+    });
+
+    it('se permite con la contraseña temporal pendiente', function () {
+        ingresarComo(Usuario::factory()->conClaveTemporal()->create())
+            ->post(route('logout'))
+            ->assertRedirect(route('login'));
+
+        assertGuest();
     });
 
     it('un envío de salir con la sesión vencida vuelve al login con el aviso', function () {
@@ -58,7 +66,7 @@ describe('RF-AUT-03 Cerrar sesión', function () {
     // Botón Atrás tras salir: Inertia cifra el historial y lo descarta al cerrar la sesión.
     it('cifra el historial del navegador en las páginas autenticadas', function () {
         ingresarComo(Usuario::factory()->create())
-            ->withHeaders(cabecerasInertia())->get(route('inicio'))
+            ->withHeaders(cabecerasInertia())->get(route('cuenta'))
             ->assertOk()
             ->assertJsonPath('encryptHistory', true);
     });
@@ -92,7 +100,7 @@ describe('RF-AUT-02 Inactividad (SESSION_LIFETIME)', function () {
     it('una sesión con actividad hace 479 minutos sigue válida', function () {
         $id = sesionEnBase(Usuario::factory()->create(), 479);
 
-        withCookie(config('session.cookie'), $id)->withCredentials()->getJson('/')->assertOk();
+        withCookie(config('session.cookie'), $id)->withCredentials()->getJson(route('cuenta'))->assertOk();
     });
 
     it('al vencer por inactividad con la app abierta avisa y el ingreso limpia el historial', function () {
@@ -120,9 +128,9 @@ describe('RF-AUT-02 Límite de 3 días desde el ingreso', function () {
         ingresarComo(Usuario::factory()->create());
 
         travel(1)->days();
-        get('/')->assertOk();
+        get(route('cuenta'))->assertOk();
         travel(1)->days();
-        get('/')->assertOk();
+        get(route('cuenta'))->assertOk();
         travel(1)->days();
         travel(1)->seconds();
 
@@ -130,29 +138,20 @@ describe('RF-AUT-02 Límite de 3 días desde el ingreso', function () {
         assertGuest();
     });
 
-    it('exactamente a los 3 días sigue válida y 1 segundo después se expulsa', function () {
+    it('exactamente a los 3 días sigue válida y 1 segundo después vuelve al ingreso como invitado', function () {
         freezeTime();
         ingresarComo(Usuario::factory()->create());
 
         travel(3)->days();
-        get('/')->assertOk();
+        get(route('cuenta'))->assertOk();
 
         travel(1)->seconds();
-        get('/')->assertRedirect(route('login'));
+        get(route('cuenta'))->assertRedirect(route('login'));
+        assertGuest();
     });
 });
 
 describe('RF-AUT-02 Duración máxima de la sesión', function () {
-    it('a los 3 días y 1 segundo desde el ingreso vuelve al login como invitado', function () {
-        ingresarComo(Usuario::factory()->create());
-
-        travel(3)->days();
-        travel(1)->seconds();
-
-        get('/')->assertRedirect(route('login'));
-        assertGuest();
-    });
-
     it('una sesión autenticada sin hora de ingreso se cierra (falla cerrado)', function () {
         actingAs(Usuario::factory()->create())->get('/')->assertRedirect(route('login'));
 
@@ -191,7 +190,7 @@ describe('RF-AUT-02 Duración máxima de la sesión', function () {
         post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
             ->assertRedirect(route('inicio'));
 
-        get('/')->assertOk()->assertSessionHas('login_en');
+        get(route('cuenta'))->assertOk()->assertSessionHas('login_en');
     });
 });
 
@@ -235,7 +234,7 @@ describe('RF-AUT-02 Sesiones', function () {
         $u = Usuario::factory()->create();
         $otroDispositivo = ['password_hash_web' => hashEnSesion($u->password)];
 
-        sesionGuardadaDe($u, $otroDispositivo)->get(route('inicio'))->assertOk();
+        sesionGuardadaDe($u, $otroDispositivo)->get(route('cuenta'))->assertOk();
 
         ingresarComo($u)->put(route('clave.update'), nuevaClave())->assertValid();
 
@@ -262,13 +261,13 @@ describe('RF-AUT-02 Sesiones', function () {
         sesionGuardadaDe($u)->put(route('clave.update'), nuevaClave())->assertValid()->assertRedirect();
 
         Auth::forgetGuards();
-        get(route('inicio'))->assertOk();
+        get(route('cuenta'))->assertOk();
         assertAuthenticatedAs($u);
     });
 
     it('un usuario desactivado sale en su siguiente petición y queda como invitado', function () {
         $u = Usuario::factory()->create();
-        sesionGuardadaDe($u)->get(route('inicio'))->assertOk();
+        sesionGuardadaDe($u)->get(route('cuenta'))->assertOk();
 
         $u->update(['activo' => false]);
 
@@ -279,7 +278,7 @@ describe('RF-AUT-02 Sesiones', function () {
 
     it('un usuario desactivado con la app abierta llega al ingreso con el aviso y sin historial', function () {
         $u = Usuario::factory()->create();
-        sesionGuardadaDe($u)->get(route('inicio'))->assertOk();
+        sesionGuardadaDe($u)->get(route('cuenta'))->assertOk();
 
         $u->update(['activo' => false]);
 

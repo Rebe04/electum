@@ -55,6 +55,15 @@ Objetivo actual: reconstruir en Laravel **todas las funciones y reglas de negoci
 4. **Pruebas primero (TDD).** Cada requisito tiene pruebas Pest de *feature* en `tests/Feature/<Modulo>/`, independientes entre sí (factories y estados), nombradas por comportamiento y agrupadas por el ID del requisito. Se escribe la prueba, falla, se implementa, pasa.
 5. **Paridad de negocio, no de implementación.** Se conservan todas las funciones y reglas; los textos de la interfaz, los formatos de respuesta, los códigos HTTP y la estructura del código siguen las convenciones de Laravel/Inertia. `MEJORA-nn` se usa solo para cambiar **qué** hace el sistema (una función o regla), no para decisiones de implementación.
 
+### Forma de trabajar con Claude Code
+
+1. **Sin flujos de planes largos.** No se usan los skills `brainstorming`, `writing-plans`, `subagent-driven-development` ni `executing-plans`, y no se escriben planes nuevos en `doc/planes/` (los que existen quedan como registro).
+2. **Tareas pequeñas.** Cada fase de `doc/07` se divide en tareas de un RF o un grupo de RF, más o menos una sesión cada una. Al empezar una fase, lo primero es proponer esa división.
+3. **Plan corto en el chat.** Para cada tarea se leen solo las secciones de `doc/02`, `04`, `05` y `08` que la tarea toca, se propone en el chat un plan corto (archivos, pruebas, dudas) y se espera confirmación antes de escribir código.
+4. **Implementación en la sesión principal**, sin subagentes, con pruebas primero según el DoD.
+5. **Revisión antes del PR.** Como último paso, un solo subagente revisor compara el diff con los RF de la spec y busca errores. Se corrige lo que encuentre y se abre el PR.
+6. **Lo que no está en la spec se pregunta.** Si una regla no está en `doc/02`, se pregunta al dueño antes de completar la spec. No se inventa ni se copia de `legacy/`.
+
 ## 5. Convenciones de código
 
 - **Idioma del dominio: español** por convención del proyecto: tablas, columnas, modelos, rutas URL, textos de UI y acciones de auditoría (`referidos`, `lider_id`, `cruce_resuelto`). Plomería del framework en inglés según la convención de Laravel (`ReferidoController@store`, `FormRequest`, `Policy`, `handle()`).
@@ -86,6 +95,7 @@ npm run build                         # antes de las pruebas: necesitan public/b
 php artisan test                      # Pest (pruebas por módulo y requisito)
 ./vendor/bin/pint && ./vendor/bin/phpstan analyse
 npm run lint && npm run types
+npm test                              # Vitest (vp test): utilidades y componentes del cliente
 php artisan campana:crear-admin admin "Nombre"   # crear/restablecer administrador
 php artisan backup:run                # respaldo manual
 ```

@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\TestCase as FoundationTestCase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -22,9 +23,22 @@ pest()->extend(TestCase::class)
     ->in('Feature');
 
 /** Sesión autenticada como la deja un ingreso real (incluye el inicio para el límite de 3 días). */
-function ingresarComo(Usuario $usuario): FoundationTestCase
+function ingresarComo(Usuario $usuario): TestCase
 {
-    return actingAs($usuario)->withSession(['login_en' => now()->getTimestamp()]);
+    return casoActual(actingAs($usuario)->withSession(['login_en' => now()->getTimestamp()]));
+}
+
+/**
+ * Las funciones de Pest\Laravel declaran el TestCase del framework; las pruebas de Feature
+ * extienden Tests\TestCase (arriba), así que se comprueba y se devuelve con ese tipo.
+ */
+function casoActual(FoundationTestCase $caso): TestCase
+{
+    if (! $caso instanceof TestCase) {
+        throw new LogicException('La prueba debe extender Tests\\TestCase.');
+    }
+
+    return $caso;
 }
 
 /** Guard de sesión de la aplicación (`web`). */
@@ -39,15 +53,15 @@ function guardWeb(): SessionGuard
  *
  * @param  array<string, mixed>  $datos  claves adicionales de la sesión (p. ej. `password_hash_web`)
  */
-function sesionGuardadaDe(Usuario $usuario, array $datos = []): FoundationTestCase
+function sesionGuardadaDe(Usuario $usuario, array $datos = []): TestCase
 {
     Auth::forgetGuards();
 
-    return withSession([
+    return casoActual(withSession([
         guardWeb()->getName() => $usuario->getKey(),
         'login_en' => now()->getTimestamp(),
         ...$datos,
-    ]);
+    ]));
 }
 
 /**
@@ -96,4 +110,31 @@ function sesionEnBase(Usuario $usuario, int $minutos): string
     ]);
 
     return $id;
+}
+
+/**
+ * Registra las pantallas del menú (RF-SIS-07) con los nombres y capacidades de doc 05 §2, como
+ * quedarán en F4–F12. Responden "ok"; solo sirven para el menú, el inicio y los 403.
+ */
+function registrarPantallasDelMenu(): void
+{
+    $pantallas = [
+        'referidos.create' => ['/registrar', 'registrar'],
+        'referidos.index' => ['/registros', 'registrar'],
+        'duplicados.index' => ['/duplicados', 'supervisar'],
+        'testigos.index' => ['/testigos', 'supervisar'],
+        'diae.index' => ['/dia-e', 'supervisar'],
+        'informes.index' => ['/informes', 'registrar'],
+        'usuarios.index' => ['/usuarios', 'supervisar'],
+        'listas.index' => ['/listas', 'administrar'],
+        'auditoria.index' => ['/auditoria', 'administrar'],
+        'mesas.index' => ['/mesas', 'reportar-e14'],
+    ];
+
+    foreach ($pantallas as $nombre => [$uri, $gate]) {
+        Route::middleware(['web', 'auth', 'limite.sesion', 'clave.cambiada', "can:{$gate}"])
+            ->get($uri, fn () => 'ok')->name($nombre);
+    }
+
+    Route::getRoutes()->refreshNameLookups();
 }

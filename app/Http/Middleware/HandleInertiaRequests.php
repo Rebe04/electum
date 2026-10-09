@@ -6,6 +6,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Usuario;
 use App\Providers\AppServiceProvider;
+use App\Support\MenuPrincipal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Middleware;
@@ -47,8 +48,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => fn () => self::usuario($request->user()),
                 'can' => fn () => self::capacidades($request->user()),
             ],
-            // Estado del menú lateral del layout del starter kit (cookie `sidebar_state`).
-            'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'menu' => fn () => $request->user() === null ? [] : app(MenuPrincipal::class)->para($request->user()),
         ];
     }
 
@@ -56,7 +56,7 @@ class HandleInertiaRequests extends Middleware
      * Usuario actual (RF-AUT-06): identidad, rol, coordinador y clave temporal; nunca la
      * contraseña, la cédula ni el teléfono.
      *
-     * @return array{id: int, codigo: string, nombre: string, usuario: string, rol: string, cambiar_clave: bool, coordinador: array{codigo: string, nombre: string}|null}|null
+     * @return array{id: int, codigo: string, nombre: string, usuario: string, rol: string, rol_etiqueta: string, cambiar_clave: bool, coordinador: array{codigo: string, nombre: string}|null}|null
      */
     private static function usuario(?Usuario $usuario): ?array
     {
@@ -64,7 +64,7 @@ class HandleInertiaRequests extends Middleware
             return null;
         }
 
-        $coordinador = $usuario->coordinador()->first(['codigo', 'nombre']);
+        $coordinador = $usuario->coordinador;
 
         return [
             'id' => $usuario->id,
@@ -72,6 +72,7 @@ class HandleInertiaRequests extends Middleware
             'nombre' => $usuario->nombre,
             'usuario' => $usuario->usuario,
             'rol' => $usuario->rol->value,
+            'rol_etiqueta' => $usuario->rol->etiqueta(),
             'cambiar_clave' => $usuario->cambiar_clave,
             'coordinador' => $coordinador === null ? null : ['codigo' => $coordinador->codigo, 'nombre' => $coordinador->nombre],
         ];

@@ -1,5 +1,10 @@
 import type { Auth } from '@/types/auth';
-import type { AppInfo, Toast } from '@/types/compartido';
+import type {
+    AppInfo,
+    Credenciales,
+    EntradaMenu,
+    Toast,
+} from '@/types/compartido';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -12,10 +17,11 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             app: AppInfo;
             auth: Auth;
-            sidebarOpen: boolean;
+            menu: EntradaMenu[];
         };
         flashDataType: {
             toast?: Toast;
+            credenciales?: Credenciales;
         };
     }
 }

@@ -2,12 +2,10 @@
 
 declare(strict_types=1);
 
-use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\Auditoria;
 use App\Models\Usuario;
 use Database\Factories\UsuarioFactory;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
@@ -22,7 +20,6 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 use function Pest\Laravel\travel;
 use function Pest\Laravel\withCookie;
-use function Pest\Laravel\withHeaders;
 use function Pest\Laravel\withServerVariables;
 use function Pest\Laravel\withSession;
 
@@ -347,38 +344,5 @@ describe('RF-AUT-01 Ingreso', function () {
 
     it('muestra el formulario de ingreso', function () {
         get(route('login'))->assertInertia(fn (Assert $p) => $p->component('auth/login')->missing('mensaje'));
-    });
-});
-
-describe('RF-AUT-03 Cerrar sesión', function () {
-    it('deja al usuario como invitado, audita cierre_sesion y vuelve al ingreso', function () {
-        $u = Usuario::factory()->create();
-
-        ingresarComo($u)->post(route('logout'))->assertRedirect(route('login'));
-
-        assertGuest();
-        expect(ultimaAuditoria('cierre_sesion')?->usuario_id)->toBe($u->id)
-            ->and(contarAuditoria('cierre_sesion'))->toBe(1);
-    });
-
-    it('en una visita Inertia la página siguiente limpia el historial', function () {
-        $u = Usuario::factory()->create();
-        $inertia = [
-            'X-Inertia' => 'true',
-            'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(Request::create('/')),
-        ];
-
-        ingresarComo($u)->withHeaders($inertia)->post(route('logout'))->assertRedirect(route('login'));
-
-        $pagina = withHeaders($inertia)->get(route('login'))->assertOk()->json();
-        expect($pagina['clearHistory'] ?? null)->toBeTrue();
-    });
-
-    it('se permite con la contraseña temporal pendiente', function () {
-        $u = Usuario::factory()->conClaveTemporal()->create();
-
-        ingresarComo($u)->post(route('logout'))->assertRedirect(route('login'));
-
-        assertGuest();
     });
 });

@@ -210,7 +210,6 @@ cat >> .gitignore <<'EOF'
 /legacy/referenciados-app/datos
 /legacy/**/node_modules
 EOF
-echo "legacy/" >> .prettierignore
 ```
 
 - `resources/css/app.css`: agregar `@source not "../../legacy";` debajo de `@import "tailwindcss";`.

@@ -1,3 +1,4 @@
+import { HttpNetworkError } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
 import { toast } from 'sonner';
 import { TEXTOS } from '@/lib/textos';
@@ -36,8 +37,16 @@ export function escucharAvisos(): void {
         }
     });
 
-    router.on('networkError', () => {
-        mostrarAviso({ tipo: 'error', mensaje: TEXTOS.sinConexion });
+    router.on('networkError', (event) => {
+        // Solo la falta de conexión: un error al dibujar la página no es "sin conexión" y debe verse.
+        if (!(event.detail.error instanceof HttpNetworkError)) {
+            return;
+        }
+
+        toast.error(TEXTOS.sinConexion, {
+            id: 'sin-conexion',
+            duration: DURACION_ERROR,
+        });
 
         // Ya se avisó: la visita no se rechaza con un error sin capturar.
         return false;

@@ -8,7 +8,7 @@
 | Framework | Laravel | 13.x (13.35 instalado) |
 | Puente SPA | Inertia.js (servidor `inertiajs/inertia-laravel`, cliente `@inertiajs/react`) | 3.x |
 | UI | React + TypeScript | React 19, TS 5 |
-| Estilos | Tailwind CSS (configuración CSS-first con `@theme`) | 4.x |
+| Estilos | Tailwind CSS (configuración CSS-first con `@theme`); solo tema claro; fuente del sistema | 4.x |
 | Componentes | shadcn/ui (Radix) del React starter kit + `sonner` (avisos) + `vaul` (bottom sheet) | — |
 | Iconos | `lucide-react` | — |
 | Rutas tipadas en el cliente | Wayfinder (incluido en el starter kit) | — |
@@ -36,7 +36,7 @@
 - El modelo **requiere** unicidad parcial: un líder no repite una cédula activa (`(lider_id, cedula) WHERE estado = 'activo'`) y la cédula de una ficha es única cuando existe (`WHERE cedula IS NOT NULL`). PostgreSQL los soporta nativamente; MySQL exigiría columnas generadas y trucos con `NULL`.
 - Unicidad **insensible a mayúsculas** de `codigo`/`usuario`: índice por expresión `lower(usuario)`.
 - Unicidad de nombres en los catálogos (`puestos` por municipio, `barrios`, `responsabilidades`): índices por expresión sobre el nombre normalizado.
-- `AT TIME ZONE 'America/Bogota'` para agrupar por día local, `STRING_AGG` (= `GROUP_CONCAT`), `COUNT(DISTINCT)`, `FILTER (WHERE …)` para informes.
+- `AT TIME ZONE 'America/Bogota'` para agrupar por día local, `STRING_AGG`, `COUNT(DISTINCT)`, `FILTER (WHERE …)` para informes.
 - Forge instala y gestiona PostgreSQL en el mismo Droplet.
 
 ### ADR-03 · Una instalación por campaña (sin multi-tenencia)
@@ -79,7 +79,7 @@
 - `TrustProxies` configurado para Nginx local (Forge) ⇒ IP real.
 
 ### ADR-11 · PWA y offline (MEJORA-02)
-- `vite-plugin-pwa` genera el *service worker*: *precache* del *shell* (JS/CSS/íconos) y estrategia *network-first* para la página `/mesas`. Así el testigo puede abrir la app sin señal (antes era obligatorio tenerla abierta).
+- `vite-plugin-pwa` genera el *service worker*: *precache* del *shell* (JS/CSS/íconos) y estrategia *network-first* para la página `/mesas`. Así el testigo puede abrir la app sin señal.
 - Los datos de "Mis mesas" se guardan en IndexedDB además de memoria (para mostrar la última información descargada).
 
 ### ADR-12 · Zona horaria
@@ -123,7 +123,7 @@ electo/   (raíz del repositorio = proyecto Laravel)
 │  ├─ Http/
 │  │  ├─ Controllers/
 │  │  │  ├─ Auth/                SesionController (create/store/destroy), CambioClaveController
-│  │  │  ├─ CuentaController
+│  │  │  ├─ InicioController (`/`: redirige a la primera entrada del menú), CuentaController
 │  │  │  ├─ ReferidoController, VerificarCedulaController, DuplicadoController
 │  │  │  ├─ InformeController, ExportacionController
 │  │  │  ├─ ImportacionController (plantilla, analizar, guardar)
@@ -146,14 +146,14 @@ electo/   (raíz del repositorio = proyecto Laravel)
 │  ├─ Policies/                  ReferidoPolicy, UsuarioPolicy, TestigoPolicy, ReporteMesaPolicy
 │  ├─ Providers/                 AppServiceProvider (Gates, limitadores, Inertia::handleExceptionsUsing, Password::defaults)
 │  ├─ Rules/                     Mesas (única regla propia; el resto son reglas estándar de Laravel)
-│  └─ Support/                   Normalizador (cédula, teléfono, encabezados), MesasParser, FechaLocal
+│  └─ Support/                   Normalizador (cédula, teléfono, encabezados), MesasParser, FechaLocal, MenuPrincipal
 ├─ config/campana.php            (ver §6)
 ├─ database/
 │  ├─ data/municipios.json       33 departamentos, 1.105 municipios
 │  ├─ factories/  migrations/  seeders/ (MunicipioSeeder, ResponsabilidadSeeder, DemoSeeder)
 ├─ lang/es/ y lang/es.json       textos de la aplicación en español
 ├─ resources/js/
-│  ├─ app.tsx  types/  lib/ (fotos.ts, cola-offline.ts, formato.ts)
+│  ├─ app.tsx  types/  lib/ (formato.ts, navegacion.ts, avisos.ts, textos.ts, fotos.ts, cola-offline.ts, …)  test/setup.ts
 │  ├─ layouts/                   AppLayout (barra + nav por rol), AccesoLayout (login)
 │  ├─ components/                ui/ (shadcn), Campo, SelectorLugar, EstadoCedula, Chip, Kpi,
 │  │                             Paginacion, TablaInforme, Barrita, GraficaDias, Modal (Dialog/Drawer),
@@ -222,14 +222,14 @@ Variables de plataforma: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `AP
 
 ```ts
 type Compartido = {
-  app: { nombre: string; registraduria_url: string; autorizacion_datos: boolean };   // nombre = config('app.name')
+  app: { nombre: string; registraduria_url: string; autorizacion_datos: boolean };   // nombre = config('app.name'); registraduria_url y autorizacion_datos se comparten desde F6 (Registrar)
   auth: {
     user: { id: number; codigo: string; nombre: string; usuario: string;
-            rol: 'admin'|'coordinador'|'lider'|'testigo'; cambiar_clave: boolean;
+            rol: 'admin'|'coordinador'|'lider'|'testigo'; rol_etiqueta: string; cambiar_clave: boolean;
             coordinador: { codigo: string; nombre: string } | null } | null;
     can: Record<'registrar'|'supervisar'|'administrar'|'reportar-e14', boolean>;   // una por Gate (doc 05 §1)
   };
-  menu: Array<{ id: string; titulo: string; href: string }>;   // calculado en servidor por rol (doc 06)
+  menu: Array<{ id: string; titulo: string; href: string }>;   // calculado en servidor por rol y por las pantallas que existen (`App\Support\MenuPrincipal`)
   flash: {
     toast?: { tipo: 'exito'|'aviso'|'error'; mensaje: string };   // aviso breve (sonner)
     credenciales?: { titulo: string; usuario: string; clave: string };   // se muestra una vez
@@ -240,7 +240,7 @@ type Compartido = {
 
 - `auth.user` no incluye la contraseña, la cédula ni el teléfono. `auth.can` permite mostrar u ocultar acciones en la interfaz; **la autorización real siempre se verifica en el servidor** (Gates y Policies).
 - El flash `toast` lo muestran los avisos (`sonner`) de forma uniforme: "Contraseña actualizada", "Su sesión terminó. Ingrese de nuevo.", "La página venció. Intente de nuevo.". Las acciones lo envían con `Inertia::flash('toast', [...])`; llega en `page.flash.toast` (no en `props`) y lo muestra `resources/js/lib/avisos.ts` (`router.on('flash')`). Un `->with('toast', …)` de sesión no llega al cliente: no se comparte en `HandleInertiaRequests`.
-- `sidebarOpen` (estado del menú lateral, cookie `sidebar_state`) se comparte mientras exista el layout provisional del starter kit.
+- `menu` sigue el orden y los rótulos de RF-SIS-07; una entrada aparece cuando su ruta existe y el Gate del usuario la concede; para el invitado es `[]`.
 
 Los catálogos (`puestos`, `barrios`, `responsabilidades`, `municipios`, `lideres`, `coordinadores`, `candidatos`) se envían como props de las páginas que los usan (Registrar, Registros, Informes, Testigos, Listas, Usuarios) — nunca al testigo, salvo los candidatos activos en Mis mesas. La lista completa de municipios (≈ 30 KB) se envía como prop *deferred* o se cachea en el cliente para no repetirla en cada visita.
 
