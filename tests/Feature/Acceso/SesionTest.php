@@ -110,6 +110,13 @@ it('limpia cada hora las sesiones vencidas', function () {
         ->and(collect(app(Schedule::class)->events())->first(fn (Event $e) => $e->description === 'limpiar-sesiones')?->expression)->toBe('0 * * * *');
 });
 
+it('no borra sesiones vencidas a mitad de una petición (sin lotería de Laravel)', function () {
+    // Con la lotería, la petición que encuentra su sesión vencida podía borrarla antes de guardar
+    // el aviso y clearHistory: el login quedaba sin "Su sesión terminó." (2 % de las veces).
+    // La limpieza la hace el scheduler (limpiar-sesiones, cada hora).
+    expect(config('session.lottery'))->toBe([0, 100]);
+});
+
 it('cerrarDe expulsa al navegador con sesión real', function () {
     $u = Usuario::factory()->create();
     $c = clienteConSesion($u);
@@ -180,4 +187,15 @@ it('la inactividad sale solo de SESION_HORAS_INACTIVIDAD (ADR-08)', function () 
         ->and($sin('2'))->toBe(120)
         ->and(file_get_contents(base_path('.env.example')))->not->toMatch('/^SESSION_LIFETIME=/m')
         ->and(file_get_contents(base_path('phpunit.xml')))->not->toContain('SESSION_LIFETIME');
+});
+
+it('al vencer la sesión por inactividad también limpia el historial', function () {
+    $c = clienteConSesion(Usuario::factory()->create());
+    travel(8 * 60 + 1)->minutes();
+
+    $c->inertia('GET', '/')->assertRedirect('/login');
+    $login = $c->inertia('GET', '/login');
+
+    expect($login->json('clearHistory'))->toBeTrue()
+        ->and($login->json('props.mensaje'))->toBe('Su sesión terminó. Ingrese de nuevo.');
 });

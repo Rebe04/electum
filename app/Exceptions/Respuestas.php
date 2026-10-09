@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Session\TokenMismatchException;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
@@ -94,6 +95,8 @@ final class Respuestas
             return self::json(self::SESION_TERMINADA, 401, 'sesion');
         }
 
+        // Toda sesión terminada (inactividad, terminar(), auth) descarta el historial cifrado (doc 03 §8).
+        Inertia::clearHistory();
         $destino = redirect()->route('login');
 
         return $request->hasHeader('X-Inertia') ? $destino->with('mensaje', self::SESION_TERMINADA) : $destino;

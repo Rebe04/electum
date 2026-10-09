@@ -114,9 +114,13 @@ return [
     | rid of old sessions from storage. Here are the chances that it will
     | happen on a given request. By default, the odds are 2 out of 100.
     |
+    | Referenciados: desactivada. La limpieza la hace Sesiones::limpiarVencidas
+    | cada hora (scheduler). La lotería borraba la fila vencida a mitad de la
+    | petición y se perdían el aviso "Su sesión terminó." y clearHistory.
+    |
     */
 
-    'lottery' => [2, 100],
+    'lottery' => [0, 100],
 
     /*
     |--------------------------------------------------------------------------
