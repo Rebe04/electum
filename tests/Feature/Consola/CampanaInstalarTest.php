@@ -44,13 +44,24 @@ it('sin clave configurada genera una temporal y la muestra una vez', function ()
 it('no hace nada si ya existe un administrador', function () {
     Usuario::factory()->admin()->inactivo()->create();
 
-    expect(Artisan::call('campana:instalar'))->toBe(0)
+    $codigo = Artisan::call('campana:instalar');
+    $salida = Artisan::output();
+
+    expect($codigo)->toBe(0)
+        ->and($salida)->toContain('Ya existe un administrador. No se hizo ningún cambio.')
+        ->and(str_contains($salida, 'ADMINISTRADOR INICIAL CREADO'))->toBeFalse()
+        ->and(str_contains($salida, 'Contraseña:'))->toBeFalse()
         ->and(Usuario::query()->count())->toBe(1)->and(Auditoria::query()->count())->toBe(0);
 });
 
 it('falla sin tocar nada si "admin" ya lo usa otra cuenta', function () {
     Usuario::factory()->create(['usuario' => 'ADMIN']);
 
-    expect(Artisan::call('campana:instalar'))->toBe(1)
-        ->and(Usuario::query()->count())->toBe(1);
+    $codigo = Artisan::call('campana:instalar');
+    $salida = Artisan::output();
+
+    expect($codigo)->toBe(1)
+        ->and($salida)->toContain('php artisan campana:crear-admin')
+        ->and(Usuario::query()->count())->toBe(1)
+        ->and(Auditoria::query()->count())->toBe(0);
 });
