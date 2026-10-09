@@ -56,7 +56,6 @@ it('no opera con un municipio predeterminado inexistente', function (string $val
 
 it('falla el comando campana:verificar si el municipio no existe', function () {
     seed(DatabaseSeeder::class);
-    config(['session.driver' => 'database']); // phpunit.xml usa "array"
 
     expect(Artisan::call('campana:verificar'))->toBe(0)
         ->and(Artisan::output())->toContain('Municipio predeterminado: San Martín (Meta)');
@@ -65,17 +64,6 @@ it('falla el comando campana:verificar si el municipio no existe', function () {
 
     expect(Artisan::call('campana:verificar'))->toBe(1)
         ->and(Artisan::output())->toContain('MUNICIPIO_PREDETERMINADO "Meta/Springfield" no existe.');
-});
-
-it('falla el comando campana:verificar si las sesiones no usan la base de datos', function () {
-    seed(DatabaseSeeder::class);
-
-    config(['session.driver' => 'database']);
-    expect(Artisan::call('campana:verificar'))->toBe(0);
-
-    config(['session.driver' => 'file']);
-    expect(Artisan::call('campana:verificar'))->toBe(1)
-        ->and(Artisan::output())->toContain('SESSION_DRIVER debe ser "database": cerrar las sesiones de un usuario depende de la tabla sessions.');
 });
 
 it('carga los datos de prueba de desarrollo con duplicados', function () {

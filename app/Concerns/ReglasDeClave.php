@@ -6,7 +6,7 @@ namespace App\Concerns;
 
 use Illuminate\Validation\Rules\Password;
 
-/** Reglas de una contraseña nueva (RF-AUT-05), con la política de `Password::defaults()`. */
+/** Reglas de una contraseña nueva (RF-AUT-05): la política es `Password::defaults()`, definida en AppServiceProvider. */
 trait ReglasDeClave
 {
     /** @return array<int, mixed> */

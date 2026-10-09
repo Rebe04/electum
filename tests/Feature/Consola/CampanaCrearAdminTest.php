@@ -7,10 +7,10 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Models\Auditoria;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 
+use function Pest\Laravel\assertGuest;
 use function Pest\Laravel\post;
 
 function claveImpresa(string $salida): string
@@ -41,12 +41,11 @@ it('sin argumentos usa admin y Administrador', function () {
     expect(Usuario::query()->where('usuario', 'admin')->value('nombre'))->toBe('Administrador');
 });
 
-it('restablece una cuenta existente, la vuelve admin, la desbloquea y cierra sus sesiones', function () {
+it('restablece una cuenta existente, la vuelve admin y la desbloquea', function () {
     $coord = Usuario::factory()->coordinador()->create();
     $u = Usuario::factory()->lider($coord)->inactivo()->create(['usuario' => 'L-001']);
     RateLimiter::hit(LoginRequest::claveBloqueo('L-001'), LoginRequest::SEGUNDOS_BLOQUEO);
     RateLimiter::hit(LoginRequest::claveLimite('L-001'), LoginRequest::SEGUNDOS_BLOQUEO);
-    DB::table('sessions')->insert(['id' => 'x', 'user_id' => $u->id, 'payload' => '', 'last_activity' => now()->getTimestamp()]);
 
     Artisan::call('campana:crear-admin', ['usuario' => 'l-001']);
 
@@ -58,7 +57,6 @@ it('restablece una cuenta existente, la vuelve admin, la desbloquea y cierra sus
         ->and(RateLimiter::attempts(LoginRequest::claveLimite('L-001')))->toBe(0)
         ->and($u->coordinador_id)->toBeNull()
         ->and(Hash::check(claveImpresa($salida), $u->password))->toBeTrue()
-        ->and(DB::table('sessions')->count())->toBe(0)
         ->and(Auditoria::query()->where('accion', 'admin_restablecido_consola')->value('detalle'))->toBe('l-001');
 });
 
@@ -77,4 +75,17 @@ it('desbloquea la cuenta que bloqueó el ingreso real', function () {
     post(route('login.store'), ['usuario' => 'L-001', 'password' => $clave])
         ->assertSessionHasNoErrors()
         ->assertRedirect(route('inicio'));
+});
+
+it('las sesiones abiertas del administrador restablecido quedan fuera en su siguiente petición', function () {
+    $admin = Usuario::factory()->admin()->create(['usuario' => 'admin']);
+    sesionGuardadaDe($admin)->get(route('inicio'))->assertOk();
+    RateLimiter::hit(LoginRequest::claveLimite('admin'), LoginRequest::SEGUNDOS_BLOQUEO);
+
+    Artisan::call('campana:crear-admin', ['usuario' => 'admin']);
+
+    expect(RateLimiter::attempts(LoginRequest::claveLimite('admin')))->toBe(0);
+
+    sesionGuardadaDe($admin)->get(route('inicio'))->assertRedirect(route('login'));
+    assertGuest();
 });

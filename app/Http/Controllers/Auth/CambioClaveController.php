@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Events\ClaveCambiada;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Auth\CambioClaveRequest;
+use App\Http\Requests\Auth\PasswordUpdateRequest;
 use App\Models\Usuario;
-use App\Services\Acceso;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -15,7 +15,7 @@ use Inertia\Response;
 
 final class CambioClaveController extends Controller
 {
-    /** Pantalla obligatoria "Cambiar contraseña" (RF-AUT-04, app.js:218). */
+    /** Pantalla "Cambiar contraseña" del cambio obligatorio (RF-AUT-04). */
     public function edit(Request $request): Response|RedirectResponse
     {
         /** @var Usuario $usuario */
@@ -24,15 +24,23 @@ final class CambioClaveController extends Controller
         return $usuario->cambiar_clave ? Inertia::render('auth/cambiar-clave') : to_route('inicio');
     }
 
-    /** RF-AUT-05. */
-    public function update(CambioClaveRequest $request): RedirectResponse
+    /**
+     * Cambio de la propia contraseña (RF-AUT-05). Las demás sesiones del usuario las cierra
+     * AuthenticateSession en su siguiente petición (el hash guardado en ellas ya no coincide);
+     * esta sesión sigue abierta porque el middleware guarda el hash nuevo al responder.
+     */
+    public function update(PasswordUpdateRequest $request): RedirectResponse
     {
         /** @var Usuario $usuario */
         $usuario = $request->user();
         $obligatorio = $usuario->cambiar_clave;
 
-        Acceso::cambiarClave($usuario, $request->actual(), $request->nueva(), $request->session()->getId(), $request->ip());
+        $usuario->update(['password' => $request->validated('password'), 'cambiar_clave' => false]);
 
-        return ($obligatorio ? to_route('inicio') : back())->with('exito', 'Contraseña actualizada');
+        event(new ClaveCambiada($usuario));
+
+        Inertia::flash('toast', ['tipo' => 'exito', 'mensaje' => __('Password updated.')]);
+
+        return $obligatorio ? to_route('inicio') : back();
     }
 }

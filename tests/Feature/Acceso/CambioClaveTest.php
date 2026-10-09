@@ -2,88 +2,175 @@
 
 declare(strict_types=1);
 
+use App\Events\ClaveCambiada;
 use App\Models\Auditoria;
 use App\Models\Usuario;
 use Database\Factories\UsuarioFactory;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
-use Tests\Support\Cliente;
 
-it('rechaza con el mensaje del legado', function (array $datos, string $mensaje) {
-    $u = Usuario::factory()->conClaveTemporal()->create();
-    $hash = $u->password;
+use function Pest\Laravel\get;
 
-    ingresarComo($u)->putJson('/cuenta/clave', $datos)
-        ->assertStatus(400)->assertExactJson(['error' => $mensaje]);
+/**
+ * Datos del formulario de cambio de contraseña.
+ *
+ * @return array<string, string>
+ */
+function cambioDeClave(string $nueva = 'Nueva2026x', string $actual = UsuarioFactory::CLAVE, ?string $confirmacion = null): array
+{
+    return [
+        'current_password' => $actual,
+        'password' => $nueva,
+        'password_confirmation' => $confirmacion ?? $nueva,
+    ];
+}
 
-    $u->refresh();
-    expect($u->password)->toBe($hash)
-        ->and(Hash::check(UsuarioFactory::CLAVE, $u->password))->toBeTrue()
-        ->and($u->cambiar_clave)->toBeTrue()
+/** El intento rechazado no tocó la cuenta: misma clave, misma obligación y sin auditoría. */
+function sinCambioDeClave(Usuario $usuario): void
+{
+    $antes = $usuario->password;
+    $usuario->refresh();
+
+    expect($usuario->password)->toBe($antes)
+        ->and(Hash::check(UsuarioFactory::CLAVE, $usuario->password))->toBeTrue()
+        ->and($usuario->cambiar_clave)->toBeTrue()
         ->and(Auditoria::query()->where('accion', 'cambio_clave')->exists())->toBeFalse();
-})->with([
-    'actual incorrecta' => [['actual' => 'otra', 'nueva' => 'Nueva2026x'], 'La contraseña actual no es correcta.'],
-    'la actual se revisa primero' => [['actual' => 'otra', 'nueva' => 'x'], 'La contraseña actual no es correcta.'],
-    'corta' => [['actual' => UsuarioFactory::CLAVE, 'nueva' => 'Ab1'], 'La contraseña debe tener al menos 8 caracteres.'],
-    'larga' => [['actual' => UsuarioFactory::CLAVE, 'nueva' => str_repeat('a1', 101)], 'La contraseña es demasiado larga.'],
-    'sin números' => [['actual' => UsuarioFactory::CLAVE, 'nueva' => 'solamenteletras'], 'La contraseña debe combinar letras y números.'],
-    'sin letras' => [['actual' => UsuarioFactory::CLAVE, 'nueva' => '1234567890'], 'La contraseña debe combinar letras y números.'],
-    'igual a la actual' => [['actual' => UsuarioFactory::CLAVE, 'nueva' => UsuarioFactory::CLAVE], 'La nueva contraseña debe ser diferente a la actual.'],
-]);
+}
 
-it('guarda la nueva clave, quita la obligación y audita', function () {
-    $u = Usuario::factory()->conClaveTemporal()->create();
+describe('RF-AUT-05 Cambio de contraseña', function () {
+    it('rechaza la contraseña actual errada en su propio campo', function () {
+        $u = Usuario::factory()->conClaveTemporal()->create();
 
-    ingresarComo($u)->put('/cuenta/clave', ['actual' => UsuarioFactory::CLAVE, 'nueva' => 'Ñandú2026x'])
-        ->assertRedirect('/')->assertSessionHas('exito', 'Contraseña actualizada');
+        ingresarComo($u)->put(route('clave.update'), cambioDeClave(actual: 'Otra2026x'))
+            ->assertInvalid(['current_password' => 'La contraseña es incorrecta.'])
+            ->assertValid(['password']);
 
-    $u->refresh();
-    expect(Hash::check('Ñandú2026x', $u->password))->toBeTrue()
-        ->and($u->cambiar_clave)->toBeFalse()
-        ->and(Auditoria::query()->where('accion', 'cambio_clave')->value('usuario_id'))->toBe($u->id);
+        sinCambioDeClave($u);
+    });
 
-    (new Cliente)->ingresar($u->usuario, 'Ñandú2026x');
+    it('exige la política de contraseña con su mensaje en español', function (string $nueva, string $mensaje) {
+        $u = Usuario::factory()->conClaveTemporal()->create();
+
+        ingresarComo($u)->put(route('clave.update'), cambioDeClave($nueva))
+            ->assertInvalid(['password' => $mensaje])
+            ->assertValid(['current_password']);
+
+        sinCambioDeClave($u);
+    })->with([
+        '7 caracteres' => ['abcd123', 'El campo contraseña debe contener al menos 8 caracteres.'],
+        'sin números' => ['solamenteletras', 'La contraseña debe contener al menos un número.'],
+        'sin letras' => ['1234567890', 'La contraseña debe contener al menos una letra.'],
+        '201 caracteres' => [str_repeat('a1', 100).'a', 'El campo contraseña no debe ser mayor que 200 caracteres.'],
+    ]);
+
+    it('acepta 8 y 200 caracteres en los límites', function (string $nueva) {
+        $u = Usuario::factory()->create();
+
+        ingresarComo($u)->put(route('clave.update'), cambioDeClave($nueva))->assertValid();
+
+        expect(Hash::check($nueva, $u->refresh()->password))->toBeTrue();
+    })->with([
+        '8 caracteres' => ['abcd1234'],
+        '200 caracteres' => [str_repeat('a1', 100)],
+    ]);
+
+    it('acepta letras con tilde y la ñ', function () {
+        $u = Usuario::factory()->create();
+
+        ingresarComo($u)->put(route('clave.update'), cambioDeClave('contraseña1'))->assertValid();
+
+        expect(Hash::check('contraseña1', $u->refresh()->password))->toBeTrue();
+    });
+
+    it('rechaza una nueva igual a la actual', function () {
+        $u = Usuario::factory()->conClaveTemporal()->create();
+
+        ingresarComo($u)->put(route('clave.update'), cambioDeClave(UsuarioFactory::CLAVE))
+            ->assertInvalid(['password' => 'El campo contraseña y contraseña actual deben ser diferentes.']);
+
+        sinCambioDeClave($u);
+    });
+
+    it('rechaza una confirmación distinta en el servidor', function () {
+        $u = Usuario::factory()->conClaveTemporal()->create();
+
+        ingresarComo($u)->put(route('clave.update'), cambioDeClave('Nueva2026x', confirmacion: 'Nueva2026y'))
+            ->assertInvalid(['password' => 'La confirmación de contraseña no coincide.']);
+
+        sinCambioDeClave($u);
+    });
+
+    it('con el cambio obligatorio guarda, quita la obligación, audita, avisa y va al inicio', function () {
+        $u = Usuario::factory()->conClaveTemporal()->create();
+
+        ingresarComo($u)->from(route('clave.edit'))->put(route('clave.update'), cambioDeClave('Ñandú2026x'))
+            ->assertValid()
+            ->assertRedirect(route('inicio'))
+            ->assertInertiaFlash('toast', ['tipo' => 'exito', 'mensaje' => 'Contraseña actualizada.']);
+
+        $u->refresh();
+        expect(Hash::check('Ñandú2026x', $u->password))->toBeTrue()
+            ->and($u->cambiar_clave)->toBeFalse()
+            ->and(Auditoria::query()->where('accion', 'cambio_clave')->sole()->usuario_id)->toBe($u->id);
+    });
+
+    it('sin cambio obligatorio vuelve a la página anterior con el aviso', function () {
+        $u = Usuario::factory()->create();
+
+        ingresarComo($u)->from(url('/cuenta'))->put(route('clave.update'), cambioDeClave())
+            ->assertRedirect(url('/cuenta'))
+            ->assertInertiaFlash('toast', ['tipo' => 'exito', 'mensaje' => 'Contraseña actualizada.']);
+
+        expect(Hash::check('Nueva2026x', $u->refresh()->password))->toBeTrue();
+    });
+
+    it('dispara ClaveCambiada con la cuenta que cambió su contraseña', function () {
+        Event::fake([ClaveCambiada::class]);
+        $u = Usuario::factory()->create();
+
+        ingresarComo($u)->put(route('clave.update'), cambioDeClave())->assertValid();
+
+        Event::assertDispatchedTimes(ClaveCambiada::class, 1);
+        Event::assertDispatched(ClaveCambiada::class, fn (ClaveCambiada $e) => $e->usuario->is($u));
+    });
+
+    it('no recorta los espacios de la contraseña actual ni de la nueva', function () {
+        $u = Usuario::factory()->create(['password' => ' Clave2026 ']);
+
+        ingresarComo($u)->put(route('clave.update'), cambioDeClave('  Nueva 2026  ', actual: 'Clave2026'))
+            ->assertInvalid(['current_password']);
+
+        ingresarComo($u)->put(route('clave.update'), cambioDeClave('  Nueva 2026  ', actual: ' Clave2026 '))
+            ->assertValid();
+
+        $u->refresh();
+        expect(Hash::check('  Nueva 2026  ', $u->password))->toBeTrue()
+            ->and(Hash::check('Nueva 2026', $u->password))->toBeFalse();
+    });
+
+    it('con un error vuelve a la pantalla con el error en su campo', function () {
+        $u = Usuario::factory()->conClaveTemporal()->create();
+
+        ingresarComo($u)->from(route('clave.edit'))->put(route('clave.update'), cambioDeClave(actual: 'mala'))
+            ->assertRedirect(route('clave.edit'));
+
+        get(route('clave.edit'))->assertInertia(fn (Assert $p) => $p
+            ->component('auth/cambiar-clave')
+            ->where('errors.current_password', 'La contraseña es incorrecta.'));
+    });
 });
 
-it('desde Mi cuenta vuelve a la misma página', function () {
-    ingresarComo(Usuario::factory()->create())->from('/cuenta')
-        ->put('/cuenta/clave', ['actual' => UsuarioFactory::CLAVE, 'nueva' => 'Nueva2026x'])
-        ->assertRedirect('/cuenta');
-});
+describe('RF-AUT-04 Cambio de contraseña obligatorio', function () {
+    it('muestra la pantalla solo si el cambio está pendiente', function () {
+        ingresarComo(Usuario::factory()->conClaveTemporal()->create())->get(route('clave.edit'))
+            ->assertInertia(fn (Assert $p) => $p->component('auth/cambiar-clave'));
 
-it('cierra las demás sesiones y conserva la actual', function () {
-    $u = Usuario::factory()->create();
-    $celular = (new Cliente)->ingresar($u->usuario, UsuarioFactory::CLAVE);
-    $computador = (new Cliente)->ingresar($u->usuario, UsuarioFactory::CLAVE);
+        ingresarComo(Usuario::factory()->create())->get(route('clave.edit'))->assertRedirect(route('inicio'));
+    });
 
-    $celular->inertia('PUT', '/cuenta/clave', ['actual' => UsuarioFactory::CLAVE, 'nueva' => 'Nueva2026x'])->assertRedirect();
-
-    $celular->json('GET', '/')->assertOk();
-    $computador->json('GET', '/')->assertUnauthorized()->assertJson(['codigo' => 'sesion']);
-});
-
-it('muestra la pantalla solo si el cambio está pendiente', function () {
-    ingresarComo(Usuario::factory()->conClaveTemporal()->create())->get('/cambiar-clave')
-        ->assertInertia(fn (Assert $p) => $p->component('auth/cambiar-clave'));
-
-    ingresarComo(Usuario::factory()->create())->get('/cambiar-clave')->assertRedirect('/');
-});
-
-it('permite salir con el cambio pendiente', function () {
-    $u = Usuario::factory()->conClaveTemporal()->create();
-    $c = new Cliente;
-    $c->inertia('POST', '/login', ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE]);
-
-    $c->inertia('POST', '/logout')->assertRedirect('/login');
-});
-
-it('con error en Inertia vuelve a la pantalla y muestra el mensaje', function () {
-    $u = Usuario::factory()->conClaveTemporal()->create();
-    $c = (new Cliente);
-    $c->inertia('POST', '/login', ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])->assertRedirect('/');
-    $c->inertia('GET', '/cambiar-clave')->assertOk();
-
-    $c->inertia('PUT', '/cuenta/clave', ['actual' => 'mala', 'nueva' => 'Nueva2026x'])->assertRedirect('/cambiar-clave');
-
-    expect($c->inertia('GET', '/cambiar-clave')->json('props.errors.error'))->toBe('La contraseña actual no es correcta.');
+    it('permite salir con el cambio pendiente', function () {
+        ingresarComo(Usuario::factory()->conClaveTemporal()->create())->post(route('logout'))
+            ->assertRedirect(route('login'));
+    });
 });

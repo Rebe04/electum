@@ -114,9 +114,10 @@ return [
     | rid of old sessions from storage. Here are the chances that it will
     | happen on a given request. By default, the odds are 2 out of 100.
     |
-    | Referenciados: desactivada. La limpieza la hace Sesiones::limpiarVencidas
-    | cada hora (scheduler). La lotería borraba la fila vencida a mitad de la
-    | petición y se perdían el aviso "Su sesión terminó." y clearHistory.
+    | Referenciados: desactivada. La limpieza la hace la tarea programada
+    | `limpiar-sesiones` cada hora (routes/console.php). Con la lotería, la
+    | petición que encuentra su sesión vencida podía borrarla a mitad de camino
+    | y se perdían el aviso "Su sesión terminó." y clearHistory.
     |
     */
 

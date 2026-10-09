@@ -36,9 +36,14 @@ return [
         ],
     ],
 
+    /*
+    | `usuarios_activos` es el provider Eloquent con `activo = true` (AppServiceProvider):
+    | una cuenta desactivada no ingresa y su sesión abierta deja de resolverse.
+    */
+
     'providers' => [
         'usuarios' => [
-            'driver' => 'eloquent',
+            'driver' => 'usuarios_activos',
             'model' => Usuario::class,
         ],
     ],

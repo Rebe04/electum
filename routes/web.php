@@ -11,7 +11,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [SesionController::class, 'store'])->middleware('throttle:login-ip')->name('login.store');
 });
 
-Route::middleware(['auth', 'usuario.activo', 'limite.sesion'])->group(function () {
+Route::middleware(['auth', 'limite.sesion'])->group(function () {
     Route::post('/logout', [SesionController::class, 'destroy'])->name('logout');
 
     Route::get('/cambiar-clave', [CambioClaveController::class, 'edit'])->name('clave.edit');

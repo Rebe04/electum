@@ -8,13 +8,11 @@ use App\Http\Middleware\CambioClavePendiente;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LimiteSesion;
-use App\Http\Middleware\UsuarioActivo;
 use App\Http\Middleware\VerificarRol;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
-use Illuminate\Http\Request;
 use Spatie\Csp\AddCspHeaders;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -29,14 +27,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Quien ya tiene sesión y abre /login vuelve al inicio (doc 05 §2.1).
         $middleware->redirectUsersTo('/');
 
-        // El cambio de contraseña aún usa `actual`/`nueva` (TrimStrings solo excluye los nombres
-        // de Laravel). La Tarea 8 los renombra y quita esta excepción.
-        $middleware->trimStrings(except: [
-            fn (Request $request): bool => $request->is('cuenta/clave'),
-        ]);
+        // RF-AUT-02: `auth.session` en el grupo web cierra las demás sesiones cuando la contraseña cambia.
+        $middleware->authenticateSessions();
 
         $middleware->alias([
-            'usuario.activo' => UsuarioActivo::class,
             'limite.sesion' => LimiteSesion::class,
             'rol' => VerificarRol::class,
             'clave.cambiada' => CambioClavePendiente::class,

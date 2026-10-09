@@ -10,14 +10,14 @@ use App\Enums\Rol;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\Auditoria;
 use App\Models\Usuario;
-use App\Services\Sesiones;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Crea un administrador o restablece su contraseña (RF-AUT-09).
+ * Crea un administrador o restablece su contraseña (RF-AUT-09). Al cambiar la contraseña,
+ * AuthenticateSession cierra las sesiones abiertas de esa cuenta en su siguiente petición.
  */
 #[Signature('campana:crear-admin {usuario=admin} {nombre=Administrador}')]
 #[Description('Crea un administrador o restablece su contraseña')]
@@ -40,7 +40,6 @@ final class CampanaCrearAdmin extends Command
                     'cambiar_clave' => true,
                     'coordinador_id' => null,
                 ])->save();
-                Sesiones::cerrarDe($existente);
                 LoginRequest::desbloquear($existente->usuario);
                 Auditoria::registrar(null, 'admin_restablecido_consola', $usuario);
             });

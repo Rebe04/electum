@@ -4,12 +4,8 @@ declare(strict_types=1);
 
 use App\Concerns\ReglasDeClave;
 use App\Concerns\ReglasDePersona;
-use App\Rules\ClaveSegura;
 use App\Rules\Mesas;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Translation\ArrayLoader;
-use Illuminate\Translation\PotentiallyTranslatedString;
-use Illuminate\Translation\Translator;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -112,26 +108,22 @@ it('valida las mesas "1, 2, 5-7" (RF-TES-02)', function (string $texto, ?int $pu
     ['1-61', null, 'Demasiadas mesas para un solo testigo.'],
 ]);
 
-// Desaparece en la Tarea 8 junto con Acceso::cambiarClave.
-function errorDeClaveSegura(mixed $valor): ?string
-{
-    $error = null;
-    (new ClaveSegura)->validate('campo', $valor, function (string $mensaje) use (&$error): PotentiallyTranslatedString {
-        $error = $mensaje;
-
-        return new PotentiallyTranslatedString($mensaje, new Translator(new ArrayLoader, 'es'));
-    });
-
-    return $error;
-}
-
-it('valida la contraseña nueva', function (string $valor, ?string $error) {
-    expect(errorDeClaveSegura($valor))->toBe($error);
+it('aplica la política de contraseña de Password::defaults() (RF-AUT-05)', function (string $valor, bool $valida) {
+    expect(erroresDe('password', $valor, conReglas()->clave()) === [])->toBe($valida);
 })->with([
-    ['AdminNueva2026', null],
-    ['ñandú2026', null],
-    ['Corta1', 'La contraseña debe tener al menos 8 caracteres.'],
-    [str_repeat('a1', 101), 'La contraseña es demasiado larga.'],
-    ['solamenteletras', 'La contraseña debe combinar letras y números.'],
-    ['12345678', 'La contraseña debe combinar letras y números.'],
+    ['AdminNueva2026', true],
+    ['ñandú2026', true],
+    ['abcd1234', true],
+    [str_repeat('a1', 100), true],
+    ['abcd123', false],
+    [str_repeat('a1', 100).'a', false],
+    ['solamenteletras', false],
+    ['12345678', false],
 ]);
+
+it('usa la misma política de contraseña en producción', function () {
+    app()->detectEnvironment(fn () => 'production');
+
+    expect(app()->isProduction())->toBeTrue()
+        ->and(erroresDe('password', 'abcd1234', conReglas()->clave()))->toBe([]);
+});

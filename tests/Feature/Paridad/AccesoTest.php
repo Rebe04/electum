@@ -38,7 +38,11 @@ it('T-003 admin cambia la clave inicial y entra', function () {
         ->assertExactJson(['error' => 'Debe cambiar su contraseña.', 'codigo' => 'cambiar_clave']);
     $c->inertia('GET', '/')->assertRedirect('/cambiar-clave');
 
-    $c->inertia('PUT', '/cuenta/clave', ['actual' => 'Inicial123', 'nueva' => 'AdminNueva2026'])->assertRedirect('/');
+    $c->inertia('PUT', '/cuenta/clave', [
+        'current_password' => 'Inicial123',
+        'password' => 'AdminNueva2026',
+        'password_confirmation' => 'AdminNueva2026',
+    ])->assertRedirect('/');
 
     expect($c->inertia('GET', '/')->json('props.yo.rol'))->toBe('admin');
 });

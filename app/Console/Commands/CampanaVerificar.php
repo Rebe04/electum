@@ -15,7 +15,7 @@ use Illuminate\Console\Command;
  * `migrate --seed`: si falla, la instalación no debe quedar en servicio (RN-13).
  */
 #[Signature('campana:verificar')]
-#[Description('Verifica la configuración de la campaña (municipio predeterminado y driver de sesiones)')]
+#[Description('Verifica la configuración de la campaña (municipio predeterminado)')]
 class CampanaVerificar extends Command
 {
     public function handle(): int
@@ -29,13 +29,6 @@ class CampanaVerificar extends Command
         }
 
         $this->info("Municipio predeterminado: {$municipio->etiqueta}");
-
-        // Sesiones::cerrarDe borra filas de `sessions`: con otro driver, desactivar no expulsa (ADR-08).
-        if (config('session.driver') !== 'database') {
-            $this->error('SESSION_DRIVER debe ser "database": cerrar las sesiones de un usuario depende de la tabla sessions.');
-
-            return self::FAILURE;
-        }
 
         return self::SUCCESS;
     }

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Enums\Rol;
 use Illuminate\Auth\Middleware\Authenticate;
+use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Routing\Route as Ruta;
+use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 
@@ -118,6 +120,17 @@ it('toda ruta no pública exige autenticación', function () {
     expect(rutasSinAutenticacion())->toBe([]);
 });
 
+it('toda ruta autenticada cierra la sesión si la contraseña cambió (auth.session)', function () {
+    app(HttpKernel::class); // el kernel HTTP registra los grupos de middleware en el router
+
+    $sinAuthSession = rutasNoPublicas()
+        ->filter(fn (Ruta $r) => esAutenticada($r)
+            && ! in_array(AuthenticateSession::class, Route::gatherRouteMiddleware($r), true))
+        ->map(descripcion(...))->values()->all();
+
+    expect($sinAuthSession)->toBe([]);
+});
+
 it('toda ruta autenticada declara roles o es común a todos', function () {
     expect(rutasSinRoles())->toBe([]);
 });
@@ -172,12 +185,12 @@ it('intersecta los roles apilados', function () {
     expect(rolesDe($ruta))->toBe(['admin']);
 });
 
-it('toda ruta autenticada bloquea la clave temporal salvo cambiarla o salir (index.js:215)', function () {
+it('toda ruta autenticada bloquea la clave temporal salvo cambiarla o salir (RF-AUT-04)', function () {
     expect(rutasSinBloqueoDeClaveTemporal())->toBe([]);
 });
 
 it('detecta una ruta autenticada sin clave.cambiada', function () {
-    Route::get('/_v', fn () => 'v')->middleware(['web', 'auth', 'usuario.activo', 'limite.sesion', 'rol:admin']);
+    Route::get('/_v', fn () => 'v')->middleware(['web', 'auth', 'limite.sesion', 'rol:admin']);
 
     expect(rutasSinBloqueoDeClaveTemporal())->toContain('GET|HEAD /_v');
 });
@@ -205,13 +218,13 @@ function rutasConRolAntesDeClaveCambiada(): array
         ->map(descripcion(...))->values()->all();
 }
 
-it('revisa la clave temporal antes que el rol (index.js:215-218)', function () {
+it('revisa la clave temporal antes que el rol (RF-AUT-04)', function () {
     expect(rutasConRolAntesDeClaveCambiada())->toBe([]);
 });
 
 it('detecta una ruta que revisa el rol antes que la clave temporal', function () {
-    Route::get('/_u', fn () => 'u')->middleware(['web', 'auth', 'usuario.activo', 'limite.sesion', 'rol:admin', 'clave.cambiada']);
-    Route::get('/_t', fn () => 't')->middleware(['web', 'auth', 'usuario.activo', 'limite.sesion', 'clave.cambiada', 'rol:admin']);
+    Route::get('/_u', fn () => 'u')->middleware(['web', 'auth', 'limite.sesion', 'rol:admin', 'clave.cambiada']);
+    Route::get('/_t', fn () => 't')->middleware(['web', 'auth', 'limite.sesion', 'clave.cambiada', 'rol:admin']);
 
     $reportadas = rutasConRolAntesDeClaveCambiada();
 

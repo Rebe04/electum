@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Listeners;
 
+use App\Events\ClaveCambiada;
 use App\Models\Auditoria;
 use App\Models\Usuario;
 use Illuminate\Auth\Events\Failed;
@@ -14,7 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 /**
- * Auditoría de acceso por eventos de autenticación (RF-AUT-01, RF-AUT-03).
+ * Auditoría de acceso por eventos de autenticación (RF-AUT-01, RF-AUT-03, RF-AUT-05).
  *
  * Laravel registra cada método `handle*` por descubrimiento de eventos (app/Listeners),
  * por eso no se usa además Event::subscribe (registraría cada método dos veces).
@@ -57,6 +58,11 @@ final class AuditarAcceso
         if ($event->user instanceof Usuario) {
             Auditoria::registrar($event->user, 'cierre_sesion');
         }
+    }
+
+    public function handleClaveCambiada(ClaveCambiada $event): void
+    {
+        Auditoria::registrar($event->usuario, 'cambio_clave');
     }
 
     private function usuarioEscrito(): string

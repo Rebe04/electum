@@ -80,10 +80,9 @@ final class LoginRequest extends FormRequest
             ]);
         }
 
-        // Temporal: la Tarea 8 traslada `activo` al user provider.
+        // Las cuentas desactivadas las excluye el provider `usuarios_activos`.
         $credenciales = [
             'usuario' => $this->buscarCuenta(...),
-            'activo' => true,
             'password' => $this->string('password')->toString(),
         ];
 

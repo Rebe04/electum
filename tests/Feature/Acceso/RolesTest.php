@@ -11,11 +11,11 @@ use Inertia\Testing\AssertableInertia as Assert;
 use function Pest\Laravel\get;
 
 beforeEach(function () {
-    Route::middleware(['web', 'auth', 'usuario.activo', 'limite.sesion', 'rol:admin'])->group(function () {
+    Route::middleware(['web', 'auth', 'limite.sesion', 'rol:admin'])->group(function () {
         Route::get('/_prueba/solo-admin', fn () => 'ok');
         Route::post('/_prueba/solo-admin', fn () => 'ok');
     });
-    Route::middleware(['web', 'auth', 'usuario.activo', 'limite.sesion', 'rol:admin,coordinador'])->group(function () {
+    Route::middleware(['web', 'auth', 'limite.sesion', 'rol:admin,coordinador'])->group(function () {
         Route::get('/_prueba/admin-o-coordinador', fn () => 'ok');
     });
 });

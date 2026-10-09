@@ -86,7 +86,11 @@ final class Cliente
         if (self::ruta($this->inertia('GET', '/')) === '/cambiar-clave') {
             Assert::assertNotNull($nueva, "«{$usuario}» tiene contraseña temporal: indique la nueva.");
             $this->json('GET', '/')->assertForbidden();
-            $this->inertia('PUT', '/cuenta/clave', ['actual' => $clave, 'nueva' => $nueva])->assertRedirect('/');
+            $this->inertia('PUT', '/cuenta/clave', [
+                'current_password' => $clave,
+                'password' => $nueva,
+                'password_confirmation' => $nueva,
+            ])->assertRedirect('/');
         }
 
         $this->json('GET', '/')->assertOk();
