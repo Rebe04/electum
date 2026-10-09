@@ -377,20 +377,21 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite) solo dio o
 - Las líneas en blanco se ignoran. Los nombres repetidos dentro del mismo texto (sin distinguir mayúsculas, tras normalizar) se toman una sola vez, con la escritura de la primera aparición, y no se cuentan como repetidos. Ignora los que ya existen en ese catálogo (y municipio, en los puestos). Respuesta `creados` (nombres nuevos guardados) y `repetidos` (nombres distintos del texto que ya existían); aviso "{n} agregado(s)[, {r} ya existían]". Audita `lista_agregada` "`{catálogo}: {n} nuevos`".
 
 ### RF-LIS-03 · Editar
-- Nombre (≤ 100), activo, mesas (solo puestos: vacío o 1–500). El nombre no puede repetirse dentro del mismo catálogo (y municipio, en los puestos), **sin distinguir mayúsculas** ("Centro" y "centro" son el mismo puesto): error de validación. Un elemento inexistente es un 404 estándar. Audita `lista_editada` "`{catálogo} "{nombre}"[ → "{nuevo}"][ activado|desactivado]`".
+- Nombre (≤ 100), activo, mesas (solo puestos: vacío o 1–500). El nombre no puede repetirse dentro del mismo catálogo (y municipio, en los puestos), **sin distinguir mayúsculas** ("Centro" y "centro" son el mismo puesto): error de validación. Un elemento inexistente es un 404 estándar. Audita `lista_editada` "`{catálogo} "{nombre}"[ → "{nuevo}"][ activado|desactivado][ mesas: {antes} → {después}]`" (mesas vacías se escriben `—`; ejemplo `puestos "Colegio Central" mesas: — → 6`).
 - Modal mesas "Mesas de {puesto}": "Número total de mesas del puesto. Sirve para calcular la cobertura de testigos.".
 
 ### RF-LIS-04 · Eliminar
-- Si algún referido o testigo (en cualquier estado) lo usa, no se elimina: se desactiva (error de validación con ese consejo). Audita `lista_eliminada`. Confirmación "¿Eliminar \"{nombre}\"?". Las claves foráneas reales de doc 04 respaldan la regla.
+- Si algún registro lo usa, no se elimina y no cambia nada: la respuesta es un error de validación que aconseja desactivarlo (texto sugerido: "\"{nombre}\" está en uso: desactívelo para que no aparezca más."). Cuentan los registros en cualquier estado: referidos y testigos (activos, descartados o retirados), fichas de líderes (puesto y barrio) y reportes E-14 (puesto). Audita `lista_eliminada` "`{catálogo} "{nombre}"`". Confirmación "¿Eliminar \"{nombre}\"?". Las claves foráneas reales de doc 04 respaldan la regla.
 
 ### RF-LIS-05 · Responsabilidades precargadas
 - "Testigo de mesa", "Testigo de puesto (coordinador de puesto)", "Testigo ante comisión escrutadora", "Testigo suplente".
 
 ### RF-LIS-06 · Candidatos del E-14
 - Listar: admin ve todos con `usos` (votos registrados); otros roles (incluye testigo) solo activos (id, nombre) por orden.
-- Agregar en bloque (uno por línea, ≤ 100, sin repetidos) ⇒ "Escriba al menos un candidato o lista (uno por línea)."; `orden` consecutivo al final; ignora existentes; audita `candidatos_agregados` "`{n} nuevos`". Placeholder "Uno por línea, en el orden del tarjetón"; nota "Candidatos o listas que los testigos digitan al reportar cada mesa. Los votos en blanco, nulos y no marcados ya vienen incluidos.".
-- Editar nombre (único: error de validación), activo, mover `arriba`/`abajo` (intercambia orden con el vecino; botones ↑ ↓ deshabilitados en extremos). Audita `candidato_editado`.
-- Eliminar: si ya tiene votos reportados no se elimina, se desactiva (error de validación); audita `candidato_eliminado`. Un candidato inexistente es un 404 estándar.
+- Los nombres son únicos **sin distinguir mayúsculas** ("Lista A" y "lista a" son el mismo candidato), como en los catálogos.
+- Agregar en bloque (uno por línea, ≤ 100, sin repetidos; mismas reglas de líneas en blanco y repetidos que RF-LIS-02) ⇒ "Escriba al menos un candidato o lista (uno por línea)."; `orden` consecutivo al final; ignora existentes; audita `candidatos_agregados` "`{n} nuevos`". Placeholder "Uno por línea, en el orden del tarjetón"; nota "Candidatos o listas que los testigos digitan al reportar cada mesa. Los votos en blanco, nulos y no marcados ya vienen incluidos.".
+- Editar nombre (único: error de validación), activo, mover `arriba`/`abajo` (intercambia orden con el vecino; botones ↑ ↓ deshabilitados en extremos). Audita `candidato_editado` "`"{nombre}"[ → "{nuevo}"][ activado|desactivado][ subido|bajado]`" (una sola fila por movimiento, aunque cambie también el orden del vecino).
+- Eliminar: si ya tiene votos reportados no se elimina y no cambia nada: error de validación que aconseja desactivarlo; audita `candidato_eliminado` "`"{nombre}"`". Un candidato inexistente es un 404 estándar.
 
 ---
 

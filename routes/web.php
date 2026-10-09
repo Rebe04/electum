@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Auth\CambioClaveController;
 use App\Http\Controllers\Auth\SesionController;
+use App\Http\Controllers\BarrioController;
+use App\Http\Controllers\CandidatoController;
 use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\InicioController;
+use App\Http\Controllers\ListaController;
+use App\Http\Controllers\PuestoController;
+use App\Http\Controllers\ResponsabilidadController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -23,5 +28,15 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
     Route::middleware('clave.cambiada')->group(function () {
         Route::get('/', InicioController::class)->name('inicio');
         Route::get('/cuenta', [CuentaController::class, 'show'])->name('cuenta');
+
+        // doc 05 §2.5 · Administrador.
+        Route::middleware('can:administrar')->group(function () {
+            Route::get('/listas', [ListaController::class, 'index'])->name('listas.index');
+            Route::resource('puestos', PuestoController::class)->only(['store', 'update', 'destroy']);
+            Route::resource('barrios', BarrioController::class)->only(['store', 'update', 'destroy']);
+            Route::resource('responsabilidades', ResponsabilidadController::class)->only(['store', 'update', 'destroy'])
+                ->parameters(['responsabilidades' => 'responsabilidad']);
+            Route::resource('candidatos', CandidatoController::class)->only(['store', 'update', 'destroy']);
+        });
     });
 });

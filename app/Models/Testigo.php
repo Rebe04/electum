@@ -112,6 +112,13 @@ class Testigo extends Model
         return $this->hasMany(ReporteMesa::class);
     }
 
+    /** @param  Builder<Testigo>  $query */
+    #[Scope]
+    protected function activos(Builder $query): void
+    {
+        $query->where($this->qualifyColumn('activo'), true);
+    }
+
     /**
      * RN-04: admin todos; los demás, los testigos que registraron.
      *

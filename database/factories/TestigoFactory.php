@@ -36,6 +36,11 @@ class TestigoFactory extends Factory
         return $this->state(fn () => ['mesas' => $mesas]);
     }
 
+    public function retirado(): static
+    {
+        return $this->state(fn () => ['activo' => false]);
+    }
+
     public function registradoPor(Usuario $usuario): static
     {
         return $this->state(fn () => ['registrado_por' => $usuario->id]);

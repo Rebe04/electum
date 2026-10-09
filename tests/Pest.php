@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Models\Auditoria;
+use App\Models\Municipio;
 use App\Models\Usuario;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -113,8 +115,8 @@ function sesionEnBase(Usuario $usuario, int $minutos): string
 }
 
 /**
- * Registra las pantallas del menú (RF-SIS-07) con los nombres y capacidades de doc 05 §2, como
- * quedarán en F4–F12. Responden "ok"; solo sirven para el menú, el inicio y los 403.
+ * Registra las pantallas del menú (RF-SIS-07) que aún no existen, con los nombres y capacidades de
+ * doc 05 §2, como quedarán en F5–F12. Responden "ok"; solo sirven para el menú, el inicio y los 403.
  */
 function registrarPantallasDelMenu(): void
 {
@@ -126,7 +128,6 @@ function registrarPantallasDelMenu(): void
         'diae.index' => ['/dia-e', 'supervisar'],
         'informes.index' => ['/informes', 'registrar'],
         'usuarios.index' => ['/usuarios', 'supervisar'],
-        'listas.index' => ['/listas', 'administrar'],
         'auditoria.index' => ['/auditoria', 'administrar'],
         'mesas.index' => ['/mesas', 'reportar-e14'],
     ];
@@ -137,4 +138,26 @@ function registrarPantallasDelMenu(): void
     }
 
     Route::getRoutes()->refreshNameLookups();
+}
+
+/**
+ * Detalles auditados con la acción $accion, en orden.
+ *
+ * @return list<string|null>
+ */
+function detallesDeAuditoria(string $accion): array
+{
+    return array_values(Auditoria::query()->where('accion', $accion)->orderBy('id')->get()
+        ->map(fn (Auditoria $fila): ?string => $fila->detalle)->all());
+}
+
+/** Municipio predeterminado de la configuración de pruebas (RN-13). */
+function sanMartin(): Municipio
+{
+    return Municipio::query()->firstOrCreate(['departamento' => 'Meta', 'nombre' => 'San Martín']);
+}
+
+function granada(): Municipio
+{
+    return Municipio::query()->firstOrCreate(['departamento' => 'Meta', 'nombre' => 'Granada']);
 }

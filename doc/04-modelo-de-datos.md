@@ -159,7 +159,7 @@ Solo inserción (sin `updated_at`). Modelo `Auditoria` con `public $timestamps =
 | Columna | Tipo | Notas |
 |---|---|---|
 | id | `bigint` PK | |
-| nombre | `varchar(100)` not null unique | |
+| nombre | `varchar(100)` not null | unique `lower(nombre)` (`ux_candidatos`, SQL directo en la migración; RF-LIS-06) |
 | orden | `integer` not null default 0 | |
 | activo | `boolean` not null default true | |
 
@@ -210,12 +210,12 @@ enum EstadoReferido: string { case Activo = 'activo'; case Descartado = 'descart
 |---|---|---|
 | `Usuario` | `coordinador()` belongsTo self; `lideres()` hasMany; `referidos()` (lider_id); `testigo()` hasOne (usuario_id); `municipio()`, `puesto()`, `barrio()` (ficha) | `visiblePara(Usuario)` (RN-03), `enAlcanceDe(Usuario)`, `deRol(Rol)`, `activos()`, `porUsuario(string)` (lower) |
 | `Referido` | `lider()`, `registradoPor()`, `actualizadoPor()`, `municipio()`, `puesto()`, `barrio()` | `visiblePara(Usuario)` (RN-02), `activos()`, `sinMesa()`, `duplicados()` (EXISTS otra activa misma cédula), accessor `puesto_nombre = puesto?->nombre ?? puesto_texto`, `municipio_nombre = "{nombre} ({departamento})"` |
-| `Puesto` | `municipio()`, `referidos()`, `testigos()` | `activos()`; unicidad `(municipio_id, nombre)` |
-| `Barrio` | `referidos()` | `activos()` |
-| `Responsabilidad` | `testigos()` | `activos()` |
+| `Puesto` | `municipio()`, `referidos()`, `testigos()`, `usuarios()` (fichas), `reportes()` | `activos()`, `paraListas()` (usos), `enUso()`; unicidad `(municipio_id, lower(nombre))` |
+| `Barrio` | `referidos()`, `usuarios()` (fichas) | `activos()`, `paraListas()` (usos), `enUso()` |
+| `Responsabilidad` | `testigos()` | `activos()`, `paraListas()` (testigos activos), `enUso()` |
 | `Municipio` | `puestos()` | `etiqueta = "{nombre} ({departamento})"` |
-| `Testigo` | `puesto()`, `responsabilidad()`, `registradoPor()`, `usuario()`, `reportes()` | `visiblePara(Usuario)` (RN-04), cast `mesas` → `array` (lista de enteros) |
-| `Candidato` | `votos()` | `activos()->orderBy('orden')->orderBy('id')` |
+| `Testigo` | `puesto()`, `responsabilidad()`, `registradoPor()`, `usuario()`, `reportes()` | `visiblePara(Usuario)` (RN-04), `activos()`, cast `mesas` → `array` (lista de enteros) |
+| `Candidato` | `votos()` | `activos()->orderBy('orden')->orderBy('id')`, `paraListas()` (usos = votos registrados), `enUso()` |
 | `ReporteMesa` | `testigo()`, `puesto()`, `votos()`, `enviadoPor()` | `visiblePara(Usuario)` vía testigo |
 | `ReporteVoto` | `reporte()`, `candidato()` | PK compuesta (sin `id`, `$incrementing = false`) |
 | `Auditoria` | `usuario()` | `registrar(?Usuario, string, ?string, ?string)` |
@@ -249,7 +249,8 @@ STRING_AGG(l.codigo || ' ' || l.nombre || COALESCE(' (coord. ' || c.codigo || ')
 8. `create_candidatos_table`
 9. `create_reportes_mesa_table`
 10. `create_reporte_votos_table`
-11. Seeders: `MunicipioSeeder`, `ResponsabilidadSeeder` (idempotentes, `insertOrIgnore`)
+11. `candidatos_nombre_sin_mayusculas` (cambia el `unique (nombre)` de 8 por `ux_candidatos` sobre `lower(nombre)`, RF-LIS-06)
+12. Seeders: `MunicipioSeeder`, `ResponsabilidadSeeder` (idempotentes, `insertOrIgnore`)
 
 Los índices parciales/por expresión se crean con `DB::statement(...)` dentro de la migración y se prueban en una prueba de esquema.
 
