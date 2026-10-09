@@ -157,3 +157,17 @@ it('al terminar la sesión por desactivación también limpia el historial', fun
     expect($login->json('clearHistory'))->toBeTrue()
         ->and($login->json('props.mensaje'))->toBe('Su sesión terminó. Ingrese de nuevo.');
 });
+
+it('fuera de pruebas una sesión sin hora de ingreso se cierra (falla cerrado)', function () {
+    $u = Usuario::factory()->create();
+    app()->instance('env', 'local'); // runningUnitTests() === false
+
+    actingAs($u)->getJson('/')->assertUnauthorized()->assertJson(['codigo' => 'sesion']);
+});
+
+it('en pruebas una sesión sin hora de ingreso (actingAs) la inicializa', function () {
+    freezeTime();
+    $u = Usuario::factory()->create();
+
+    actingAs($u)->getJson('/')->assertOk()->assertSessionHas('login_en', now()->getTimestamp());
+});

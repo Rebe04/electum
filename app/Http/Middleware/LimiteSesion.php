@@ -9,7 +9,12 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Duración máxima de la sesión desde el ingreso: SESION_DIAS_MAXIMO (auth.js:85). */
+/**
+ * Duración máxima de la sesión desde el ingreso: SESION_DIAS_MAXIMO (auth.js:85).
+ *
+ * Falla cerrado: una sesión autenticada sin `login_en` (que SesionController@store
+ * siempre guarda) se termina. Solo en pruebas (`actingAs`) se inicializa con la hora actual.
+ */
 final class LimiteSesion
 {
     public function handle(Request $request, Closure $next): Response
@@ -17,7 +22,10 @@ final class LimiteSesion
         $inicio = $request->session()->get('login_en');
 
         if (! is_int($inicio)) {
-            // Solo ocurre con sesiones no creadas por SesionController@store (p. ej. actingAs en pruebas).
+            if (! app()->runningUnitTests()) {
+                Sesiones::terminar($request);
+            }
+
             $inicio = now()->getTimestamp();
             $request->session()->put('login_en', $inicio);
         }
