@@ -55,10 +55,11 @@ final class Acceso
             $bloquear = (int) $fila->intentos_fallidos >= self::MAX_INTENTOS;
 
             if ($bloquear) {
-                $usuario->forceFill([
+                // Con el constructor de consultas siempre se escribe (sin comparar con el modelo en memoria).
+                Usuario::query()->whereKey($usuario->id)->update([
                     'intentos_fallidos' => 0,
                     'bloqueado_hasta' => now()->addMinutes(self::MINUTOS_BLOQUEO),
-                ])->save();
+                ]);
             }
 
             Auditoria::registrar($usuario, $bloquear ? 'cuenta_bloqueada' : 'login_fallido', null, $ip);
@@ -68,19 +69,19 @@ final class Acceso
                 : 'Usuario o contraseña incorrectos.', 401);
         }
 
-        $usuario->forceFill([
+        $cambios = [
             'intentos_fallidos' => 0,
             'bloqueado_hasta' => null,
             'ultimo_acceso' => now(),
-        ]);
+        ];
 
-        // Parámetros de Argon2id cambiados: el cast `hashed` vuelve a calcular el hash.
+        // Parámetros de Argon2id cambiados: se vuelve a calcular el hash.
         if (Hash::needsRehash($usuario->password)) {
-            $usuario->password = $clave;
+            $cambios['password'] = Hash::make($clave);
         }
 
-        $usuario->save();
+        Usuario::query()->whereKey($usuario->id)->update($cambios);
 
-        return $usuario;
+        return $usuario->refresh();
     }
 }

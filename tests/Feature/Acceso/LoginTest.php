@@ -191,7 +191,28 @@ it('no recorta la contraseña', function () {
     $u = Usuario::factory()->create(['password' => ' Clave12345 ']);
 
     postJson('/login', ['usuario' => $u->usuario, 'clave' => 'Clave12345'])->assertUnauthorized();
-    post('/login', ['usuario' => $u->usuario, 'clave' => ' Clave12345 '])->assertRedirect('/');
+    post('/login', ['usuario' => $u->usuario, 'clave' => ' Clave12345 '])
+        ->assertRedirect('/')
+        ->assertSessionHasNoErrors();
+    assertAuthenticatedAs($u);
+});
+
+it('al bloquear escribe el contador en 0 aunque el modelo en memoria no lo refleje', function () {
+    $u = Usuario::factory()->create();
+    DB::table('usuarios')->where('id', $u->id)->update(['intentos_fallidos' => 4]);
+
+    postJson('/login', ['usuario' => $u->usuario, 'clave' => 'mala'])->assertUnauthorized();
+
+    expect(DB::table('usuarios')->where('id', $u->id)->value('intentos_fallidos'))->toBe(0)
+        ->and($u->refresh()->bloqueado_hasta)->not->toBeNull();
+});
+
+it('al ingresar deja el contador en 0 en la base de datos', function () {
+    $u = Usuario::factory()->create(['intentos_fallidos' => 2]);
+
+    post('/login', ['usuario' => $u->usuario, 'clave' => UsuarioFactory::CLAVE])->assertRedirect('/');
+
+    expect(DB::table('usuarios')->where('id', $u->id)->value('intentos_fallidos'))->toBe(0);
 });
 
 it('el 5.º fallo audita 4 login_fallido y 1 cuenta_bloqueada; bloqueada o limitada no audita', function () {
