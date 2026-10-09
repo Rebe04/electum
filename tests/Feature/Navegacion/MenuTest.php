@@ -58,6 +58,7 @@ describe('RF-SIS-07 Menú por rol', function () {
     it('omite las pantallas que aún no tienen ruta', function () {
         ingresarComo(Usuario::factory()->admin()->create())->get(route('cuenta'))
             ->assertInertia(fn (Assert $p) => $p->where('menu', [
+                ['id' => 'listas', 'titulo' => 'Listas', 'href' => '/listas'],
                 ['id' => 'cuenta', 'titulo' => 'Mi cuenta', 'href' => '/cuenta'],
             ]));
     });

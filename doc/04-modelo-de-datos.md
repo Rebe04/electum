@@ -159,7 +159,7 @@ Solo inserción (sin `updated_at`). Modelo `Auditoria` con `public $timestamps =
 | Columna | Tipo | Notas |
 |---|---|---|
 | id | `bigint` PK | |
-| nombre | `varchar(100)` not null unique | |
+| nombre | `varchar(100)` not null | unique `lower(nombre)` (`ux_candidatos`, SQL directo en la migración; RF-LIS-06) |
 | orden | `integer` not null default 0 | |
 | activo | `boolean` not null default true | |
 
@@ -210,11 +210,11 @@ enum EstadoReferido: string { case Activo = 'activo'; case Descartado = 'descart
 |---|---|---|
 | `Usuario` | `coordinador()` belongsTo self; `lideres()` hasMany; `referidos()` (lider_id); `testigo()` hasOne (usuario_id); `municipio()`, `puesto()`, `barrio()` (ficha) | `visiblePara(Usuario)` (RN-03), `enAlcanceDe(Usuario)`, `deRol(Rol)`, `activos()`, `porUsuario(string)` (lower) |
 | `Referido` | `lider()`, `registradoPor()`, `actualizadoPor()`, `municipio()`, `puesto()`, `barrio()` | `visiblePara(Usuario)` (RN-02), `activos()`, `sinMesa()`, `duplicados()` (EXISTS otra activa misma cédula), accessor `puesto_nombre = puesto?->nombre ?? puesto_texto`, `municipio_nombre = "{nombre} ({departamento})"` |
-| `Puesto` | `municipio()`, `referidos()`, `testigos()` | `activos()`; unicidad `(municipio_id, nombre)` |
-| `Barrio` | `referidos()` | `activos()` |
-| `Responsabilidad` | `testigos()` | `activos()` |
+| `Puesto` | `municipio()`, `referidos()`, `testigos()`, `usuarios()` (fichas), `reportes()` | `activos()`, `paraListas()` (usos), `enUso()`; unicidad `(municipio_id, lower(nombre))` |
+| `Barrio` | `referidos()`, `usuarios()` (fichas) | `activos()`, `paraListas()` (usos), `enUso()` |
+| `Responsabilidad` | `testigos()` | `activos()`, `paraListas()` (testigos activos), `enUso()` |
 | `Municipio` | `puestos()` | `etiqueta = "{nombre} ({departamento})"` |
-| `Testigo` | `puesto()`, `responsabilidad()`, `registradoPor()`, `usuario()`, `reportes()` | `visiblePara(Usuario)` (RN-04), cast `mesas` → `array` (lista de enteros) |
+| `Testigo` | `puesto()`, `responsabilidad()`, `registradoPor()`, `usuario()`, `reportes()` | `visiblePara(Usuario)` (RN-04), `activos()`, cast `mesas` → `array` (lista de enteros) |
 | `Candidato` | `votos()` | `activos()->orderBy('orden')->orderBy('id')` |
 | `ReporteMesa` | `testigo()`, `puesto()`, `votos()`, `enviadoPor()` | `visiblePara(Usuario)` vía testigo |
 | `ReporteVoto` | `reporte()`, `candidato()` | PK compuesta (sin `id`, `$incrementing = false`) |

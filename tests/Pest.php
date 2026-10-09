@@ -113,8 +113,8 @@ function sesionEnBase(Usuario $usuario, int $minutos): string
 }
 
 /**
- * Registra las pantallas del menú (RF-SIS-07) con los nombres y capacidades de doc 05 §2, como
- * quedarán en F4–F12. Responden "ok"; solo sirven para el menú, el inicio y los 403.
+ * Registra las pantallas del menú (RF-SIS-07) que aún no existen, con los nombres y capacidades de
+ * doc 05 §2, como quedarán en F5–F12. Responden "ok"; solo sirven para el menú, el inicio y los 403.
  */
 function registrarPantallasDelMenu(): void
 {
@@ -126,7 +126,6 @@ function registrarPantallasDelMenu(): void
         'diae.index' => ['/dia-e', 'supervisar'],
         'informes.index' => ['/informes', 'registrar'],
         'usuarios.index' => ['/usuarios', 'supervisar'],
-        'listas.index' => ['/listas', 'administrar'],
         'auditoria.index' => ['/auditoria', 'administrar'],
         'mesas.index' => ['/mesas', 'reportar-e14'],
     ];

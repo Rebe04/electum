@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Models\Barrio;
+use App\Models\Municipio;
+use App\Models\Puesto;
+use App\Models\Responsabilidad;
+use App\Support\MunicipioPredeterminado;
+use Inertia\Inertia;
+use Inertia\Response;
+
+final class ListaController extends Controller
+{
+    /** RF-LIS-01: los tres catálogos con sus usos y los municipios para cargar puestos. */
+    public function index(): Response
+    {
+        return Inertia::render('Listas/Index', [
+            'puestos' => Puesto::query()->paraListas()->get()->map(fn (Puesto $puesto): array => [
+                'id' => $puesto->id,
+                'nombre' => $puesto->nombre,
+                'activo' => $puesto->activo,
+                'municipio_id' => $puesto->municipio_id,
+                'municipio' => $puesto->municipio?->etiqueta,
+                'mesas' => $puesto->mesas,
+                'usos' => $puesto->usos,
+                'testigos' => $puesto->testigos_activos,
+            ]),
+            'barrios' => Barrio::query()->paraListas()->get()->map(fn (Barrio $barrio): array => [
+                'id' => $barrio->id,
+                'nombre' => $barrio->nombre,
+                'activo' => $barrio->activo,
+                'usos' => $barrio->usos,
+            ]),
+            'responsabilidades' => Responsabilidad::query()->paraListas()->get()->map(fn (Responsabilidad $responsabilidad): array => [
+                'id' => $responsabilidad->id,
+                'nombre' => $responsabilidad->nombre,
+                'activo' => $responsabilidad->activo,
+                'testigos' => $responsabilidad->testigos_activos,
+            ]),
+            // La lista completa no cambia: el navegador la conserva entre visitas.
+            'municipios' => Inertia::once(fn () => Municipio::query()->orderBy('departamento')->orderBy('nombre')->get(['id', 'departamento', 'nombre'])),
+            'municipio_predeterminado' => MunicipioPredeterminado::id(),
+        ]);
+    }
+}
