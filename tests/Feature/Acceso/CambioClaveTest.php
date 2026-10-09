@@ -43,7 +43,7 @@ describe('RF-AUT-05 Cambio de contraseña', function () {
         $u = Usuario::factory()->conClaveTemporal()->create();
 
         ingresarComo($u)->put(route('clave.update'), cambioDeClave(actual: 'Otra2026x'))
-            ->assertInvalid(['current_password' => 'La contraseña es incorrecta.'])
+            ->assertInvalid(['current_password' => 'La contraseña actual no es correcta.'])
             ->assertValid(['password']);
 
         sinCambioDeClave($u);
@@ -58,10 +58,10 @@ describe('RF-AUT-05 Cambio de contraseña', function () {
 
         sinCambioDeClave($u);
     })->with([
-        '7 caracteres' => ['abcd123', 'El campo contraseña debe contener al menos 8 caracteres.'],
-        'sin números' => ['solamenteletras', 'La contraseña debe contener al menos un número.'],
-        'sin letras' => ['1234567890', 'La contraseña debe contener al menos una letra.'],
-        '201 caracteres' => [str_repeat('a1', 100).'a', 'El campo contraseña no debe ser mayor que 200 caracteres.'],
+        '7 caracteres' => ['abcd123', 'La nueva contraseña debe tener al menos 8 caracteres.'],
+        'sin números' => ['solamenteletras', 'La nueva contraseña debe contener al menos un número.'],
+        'sin letras' => ['1234567890', 'La nueva contraseña debe contener al menos una letra.'],
+        '201 caracteres' => [str_repeat('a1', 100).'a', 'La nueva contraseña debe tener como máximo 200 caracteres.'],
     ]);
 
     it('acepta 8 y 200 caracteres en los límites', function (string $nueva) {
@@ -87,7 +87,7 @@ describe('RF-AUT-05 Cambio de contraseña', function () {
         $u = Usuario::factory()->conClaveTemporal()->create();
 
         ingresarComo($u)->put(route('clave.update'), cambioDeClave(UsuarioFactory::CLAVE))
-            ->assertInvalid(['password' => 'El campo contraseña y contraseña actual deben ser diferentes.']);
+            ->assertInvalid(['password' => 'La nueva contraseña debe ser diferente de la actual.']);
 
         sinCambioDeClave($u);
     });
@@ -96,7 +96,7 @@ describe('RF-AUT-05 Cambio de contraseña', function () {
         $u = Usuario::factory()->conClaveTemporal()->create();
 
         ingresarComo($u)->put(route('clave.update'), cambioDeClave('Nueva2026x', confirmacion: 'Nueva2026y'))
-            ->assertInvalid(['password' => 'La confirmación de contraseña no coincide.']);
+            ->assertInvalid(['password' => 'La nueva contraseña y su confirmación no coinciden.']);
 
         sinCambioDeClave($u);
     });
@@ -157,7 +157,7 @@ describe('RF-AUT-05 Cambio de contraseña', function () {
 
         get(route('clave.edit'))->assertInertia(fn (Assert $p) => $p
             ->component('auth/cambiar-clave')
-            ->where('errors.current_password', 'La contraseña es incorrecta.'));
+            ->where('errors.current_password', 'La contraseña actual no es correcta.'));
     });
 });
 

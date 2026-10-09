@@ -9,7 +9,7 @@ import { useErrorDeRed } from '@/hooks/use-error-de-red';
 import { logout } from '@/routes';
 import { update } from '@/routes/clave';
 
-// RF-AUT-04/05 · doc 06 §5.2. La confirmación la valida el servidor (`confirmed`).
+// RF-AUT-04/05 · doc 06 §5.2. La confirmación la valida el servidor (`confirmed`) y su error sale en `password`.
 export default function CambiarClave() {
     const errorDeRed = useErrorDeRed();
 
@@ -106,22 +106,7 @@ export default function CambiarClave() {
                                     name="password_confirmation"
                                     required
                                     autoComplete="new-password"
-                                    aria-invalid={
-                                        errors.password_confirmation
-                                            ? true
-                                            : undefined
-                                    }
-                                    aria-describedby={
-                                        errors.password_confirmation
-                                            ? 'password_confirmation-error'
-                                            : undefined
-                                    }
                                     className="h-12 text-base md:text-base"
-                                />
-                                <InputError
-                                    id="password_confirmation-error"
-                                    role="alert"
-                                    message={errors.password_confirmation}
                                 />
                             </div>
 

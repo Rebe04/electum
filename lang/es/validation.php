@@ -158,6 +158,27 @@ return [
     'uppercase' => 'El campo :attribute debe estar en mayúscula.',
     'url' => 'El campo :attribute debe ser una URL válida.',
     'uuid' => 'El campo :attribute debe ser un UUID válido.',
+
+    /*
+    | Cambio de contraseña (RF-AUT-05): los errores se leen con los rótulos de la pantalla.
+    | Solo reglas que el ingreso no usa (allí `password` es solo obligatoria).
+    */
+    'custom' => [
+        'current_password' => [
+            'current_password' => 'La contraseña actual no es correcta.',
+        ],
+        'password' => [
+            'min' => 'La nueva contraseña debe tener al menos :min caracteres.',
+            'max' => 'La nueva contraseña debe tener como máximo :max caracteres.',
+            'confirmed' => 'La nueva contraseña y su confirmación no coinciden.',
+            'different' => 'La nueva contraseña debe ser diferente de la actual.',
+            'password' => [
+                'letters' => 'La nueva contraseña debe contener al menos una letra.',
+                'numbers' => 'La nueva contraseña debe contener al menos un número.',
+            ],
+        ],
+    ],
+
     'attributes' => [
         'usuario' => 'usuario',
         'cedula' => 'cédula',

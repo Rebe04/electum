@@ -97,7 +97,7 @@ Tareas (estado después de F2-bis):
 2. `SesionController` (create/store/destroy) y `Auth\LoginRequest::authenticate()` + `ensureIsNotRateLimited()` (patrón del starter kit): usuario sin distinguir mayúsculas, bloqueo de cuenta con `RateLimiter` dentro de `LoginRequest` (5 fallos en 900 s) y límite por IP como middleware de ruta `throttle:login-ip` (30 en 15 min; su respuesta vuelve al formulario con el error bajo el campo `usuario`); `session()->regenerate()`. El evento `Login` guarda `login_en` y `ultimo_acceso`.
 3. Auditoría por eventos: suscriptor `AuditarAcceso` para `Login`, `Failed`, `Lockout`, `Logout` y `ClaveCambiada` (`inicio_sesion`, `login_fallido`, `cuenta_bloqueada`, `cierre_sesion`, `cambio_clave`).
 4. Middleware `LimiteSesion` y `CambioClavePendiente`; `AuthenticateSession` (`auth.session`); registro en `bootstrap/app.php`.
-5. `CambioClaveController` + `PasswordUpdateRequest` (reglas de RF-AUT-05 con `Password::defaults()`); `Auth::logoutOtherDevices()` y evento `ClaveCambiada`.
+5. `CambioClaveController` + `PasswordUpdateRequest` (reglas de RF-AUT-05 con `Password::defaults()`); evento `ClaveCambiada`; las demás sesiones las cierra `AuthenticateSession` (la actual guarda el hash nuevo al responder; sin `Auth::logoutOtherDevices()`).
 6. Gates `registrar`, `supervisar`, `administrar` y `reportar-e14` y middleware `can:` en los grupos de rutas; prop compartida `auth.can`.
 7. Comandos `campana:instalar` (admin inicial, RF-AUT-08) y `campana:crear-admin` (RF-AUT-09).
 8. `CabecerasSeguridad` + política CSP con nonce (Vite), `TrustProxies`, `X-Robots-Tag`, HSTS en producción.
