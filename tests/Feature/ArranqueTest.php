@@ -17,18 +17,18 @@ it('envía a ingresar si no hay sesión', function () {
     get('/')->assertRedirect('/login');
 });
 
-it('responde ok en /salud', function () {
-    get('/salud')->assertOk()->assertSee('ok', false);
+it('responde ok en /up y /salud ya no existe', function () {
+    get('/up')->assertOk();
+    get('/salud')->assertNotFound();
 });
 
-it('/salud no abre sesión: los monitores no llenan la tabla sessions', function () {
+it('/up no abre sesión: los monitores no llenan la tabla sessions', function () {
     config(['session.driver' => 'database']);
 
-    $r = get('/salud');
+    $r = get('/up');
 
     $r->assertOk();
-    expect($r->getContent())->toBe('ok')
-        ->and($r->headers->getCookies())->toBe([])
+    expect($r->headers->getCookies())->toBe([])
         ->and(DB::table('sessions')->count())->toBe(0);
 });
 

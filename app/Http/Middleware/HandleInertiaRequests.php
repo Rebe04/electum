@@ -48,7 +48,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             // doc 03 §7 (F3 completa app, menu y flash).
-            'app' => ['nombre' => config('campana.nombre')],
+            'app' => ['nombre' => config('app.name')],
             'yo' => fn () => self::yo($request->user()),
         ];
     }

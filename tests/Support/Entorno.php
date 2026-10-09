@@ -25,7 +25,7 @@ final class Entorno
 
         try {
             /** @var array<string, mixed> */
-            return require base_path("config/{$archivo}.php");
+            return require dirname(__DIR__, 2)."/config/{$archivo}.php";
         } finally {
             foreach ($guardado as $nombre => [$servidor, $entorno, $proceso]) {
                 self::fijar($nombre, $servidor, $entorno, is_string($proceso) ? $proceso : null);

@@ -53,11 +53,11 @@ it('comparte yo con los datos del usuario y su coordinador (RF-AUT-06)', functio
             'cambiar_clave' => false,
             'coordinador' => ['codigo' => $coord->codigo, 'nombre' => 'Coordinadora Uno'],
         ])
-        ->where('app.nombre', config('campana.nombre')));
+        ->where('app.nombre', config('app.name')));
 });
 
 it('sin sesión yo es null y app trae el nombre (RF-SIS-02)', function () {
-    config(['campana.nombre' => 'Campaña Prueba']);
+    config(['app.name' => 'Campaña Prueba']);
 
     get('/login')->assertInertia(fn (Assert $p) => $p->where('yo', null)->where('app.nombre', 'Campaña Prueba'));
 });

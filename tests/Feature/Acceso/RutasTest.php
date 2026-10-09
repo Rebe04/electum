@@ -17,7 +17,6 @@ const RUTAS_DEL_TESTIGO = ['mesas.index', 'mesas.datos', 'mesas.show', 'reportes
  * Rutas públicas (por nombre o, si no tienen, por URI). No se amplía sin cambiar antes la spec.
  */
 const RUTAS_PUBLICAS = [
-    'salud',                   // verificación de vida (legado /salud)
     'login',                   // formulario de ingreso (guest)
     'login.store',             // envío del ingreso (guest, con límite por IP)
     'up',                      // health check de Laravel (URI; sin nombre)

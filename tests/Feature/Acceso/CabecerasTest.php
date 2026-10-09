@@ -24,7 +24,7 @@ it('envía las cabeceras de seguridad en todas las respuestas', function (string
         ->and($r->headers->get('Cross-Origin-Resource-Policy'))->toBe('same-origin')
         ->and($r->headers->get('X-Robots-Tag'))->toBe('noindex, nofollow')
         ->and($r->headers->has('Strict-Transport-Security'))->toBeFalse();
-})->with(['/login', '/salud', '/no-existe']);
+})->with(['/login', '/up', '/no-existe']);
 
 it('aplica una CSP sin unsafe-inline con el mismo nonce que el HTML', function () {
     $r = get('/login');
@@ -57,7 +57,7 @@ it('aplica una CSP sin unsafe-inline con el mismo nonce que el HTML', function (
 });
 
 it('las respuestas de error de middleware global también llevan las cabeceras', function () {
-    $r = call('POST', '/salud', [], [], [], ['CONTENT_LENGTH' => '999999999999']);
+    $r = call('POST', '/login', [], [], [], ['CONTENT_LENGTH' => '999999999999']);
 
     expect($r->status())->toBe(413)
         ->and($r->headers->get('X-Content-Type-Options'))->toBe('nosniff')
@@ -83,13 +83,13 @@ it('no falla si el nonce de la CSP está desactivado', function () {
     app()->forgetInstance('csp-nonce');
     app()->offsetUnset('csp-nonce');
 
-    get('/salud')->assertOk();
+    get('/up')->assertOk();
 });
 
 it('envía HSTS en producción', function () {
     app()->detectEnvironment(fn () => 'production');
 
-    expect(get('/salud')->headers->get('Strict-Transport-Security'))->toBe('max-age=31536000; includeSubDomains');
+    expect(get('/up')->headers->get('Strict-Transport-Security'))->toBe('max-age=31536000; includeSubDomains');
 });
 
 it('toma la IP real solo detrás del proxy local', function () {

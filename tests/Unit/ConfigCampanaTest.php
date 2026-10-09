@@ -2,55 +2,44 @@
 
 declare(strict_types=1);
 
-// Paridad con legacy/referenciados-app/server/config.js: vacío o inválido ⇒ valor por defecto.
+use Tests\Support\Entorno;
+
+const VARIABLES_CAMPANA = [
+    'MUNICIPIO_PREDETERMINADO', 'AUTORIZACION_DATOS', 'REGISTRADURIA_URL', 'SESION_DIAS_MAXIMO',
+    'RESPALDO_CADA_HORAS', 'RESPALDOS_CONSERVAR', 'ADMIN_CLAVE_INICIAL', 'ZONA_HORARIA_LOCAL',
+];
 
 /**
- * @param  array<string, string>  $variables
+ * @param  array<string, string|null>  $variables
  * @return array<string, mixed>
  */
-function cargarCampana(array $variables): array
+function campanaCon(array $variables = []): array
 {
-    $anteriores = [];
-
-    foreach ($variables as $clave => $valor) {
-        $anteriores[$clave] = $_SERVER[$clave] ?? null;
-        $_SERVER[$clave] = $valor;
-    }
-
-    try {
-        return require __DIR__.'/../../config/campana.php';
-    } finally {
-        foreach ($anteriores as $clave => $valor) {
-            if ($valor === null) {
-                unset($_SERVER[$clave]);
-            } else {
-                $_SERVER[$clave] = $valor;
-            }
-        }
-    }
+    return Entorno::config('campana', $variables + array_fill_keys(VARIABLES_CAMPANA, null));
 }
 
-it('interpreta AUTORIZACION_DATOS como el legado', function (string $valor, bool $esperado) {
-    expect(cargarCampana(['AUTORIZACION_DATOS' => $valor])['autorizacion_datos'])->toBe($esperado);
-})->with([
-    ['1', true],
-    ['si', true],
-    ['Sí', true],
-    ['YES', true],
-    ['true', true],
-    ['', true],
-    ['0', false],
-    ['no', false],
-    ['false', false],
-]);
-
-it('usa el valor por defecto si un número es inválido', function () {
-    $campana = cargarCampana(['SESION_DIAS_MAXIMO' => 'abc', 'SESION_HORAS_INACTIVIDAD' => '12']);
-
-    expect($campana['sesion_dias_maximo'])->toBe(3)
-        ->and($campana['sesion_horas_inactividad'])->toBe(12);
+it('AUTORIZACION_DATOS=false desactiva la casilla', function () {
+    expect(campanaCon(['AUTORIZACION_DATOS' => 'false'])['autorizacion_datos'])->toBeFalse()
+        ->and(campanaCon(['AUTORIZACION_DATOS' => 'true'])['autorizacion_datos'])->toBeTrue();
 });
 
-it('usa el municipio predeterminado del legado si la variable está vacía', function () {
-    expect(cargarCampana(['MUNICIPIO_PREDETERMINADO' => ''])['municipio_predeterminado'])->toBe('Meta/San Martín');
+it('sin variables usa los valores por defecto', function () {
+    expect(campanaCon())->toBe([
+        'municipio_predeterminado' => 'Meta/San Martín',
+        'autorizacion_datos' => true,
+        'registraduria_url' => 'https://wsp.registraduria.gov.co/censo/consultar/',
+        'sesion_dias_maximo' => 3,
+        'respaldo_cada_horas' => 24,
+        'respaldos_conservar' => 30,
+        'admin_clave_inicial' => '',
+        'zona_horaria' => 'America/Bogota',
+    ]);
+});
+
+it('convierte los números con (int)', function () {
+    expect(campanaCon(['SESION_DIAS_MAXIMO' => '5'])['sesion_dias_maximo'])->toBe(5);
+});
+
+it('el nombre y la inactividad ya no viven en campana', function () {
+    expect(campanaCon())->not->toHaveKeys(['nombre', 'sesion_horas_inactividad']);
 });
