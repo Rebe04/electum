@@ -9,13 +9,14 @@
 | `limite.sesion` | `LimiteSesion` | `now - session('login_en') > SESION_DIAS_MAXIMO` ⇒ termina la sesión igual que `auth`. |
 | `clave.cambiada` | `CambioClavePendiente` | Con `cambiar_clave` ⇒ página: redirect a `clave.edit`; JSON: 403. Va **antes** que `can:`: un testigo con clave temporal que abre una ruta de administración va a cambiar la clave, no a un 403. |
 | `can:<gate>` | Laravel (Gates) | `registrar` (admin, coordinador, líder), `supervisar` (admin, coordinador), `administrar` (admin) y `reportar-e14` (testigo). No permitido ⇒ 403 (página de error Inertia). Las Policies afinan por registro (§4). |
-| `throttle:login-ip` | RateLimiter | 30 / 15 min por IP en el ingreso (`RateLimiter::for('login-ip')`); su respuesta es `back()->withErrors(['usuario' => __('auth.throttle')])`, sin página 429. El límite por cuenta (5 fallos / 900 s) vive en `LoginRequest::authenticate()` (doc 03 ADR-10). |
+| `throttle:login-ip` | RateLimiter | 30 / 15 min por IP en el ingreso (`RateLimiter::for('login-ip')`); su respuesta es `back()->withErrors(['usuario' => trans_choice('auth.throttle', 15, …)])`, sin página 429. El límite por cuenta (5 fallos / 900 s) vive en `LoginRequest::authenticate()` (doc 03 ADR-10). |
 | `throttle:verificar-cedula` | RateLimiter | 120 / min por usuario ⇒ 429 estándar. |
+| `throttle:6,1` | RateLimiter | 6 / min por usuario en el cambio de la propia contraseña (`clave.update`) ⇒ página `error` 429. |
 | (global) | `CabecerasSeguridad` + CSP | Cabeceras RNF-04 y `X-Robots-Tag: noindex, nofollow` en todas las respuestas. |
 
-Orden en un grupo autenticado: `auth` → `auth.session` → `limite.sesion` → `clave.cambiada` → `can:<gate>`.
+Orden en un grupo autenticado: `auth` → `auth.session` → `limite.sesion` → `clave.cambiada` → `can:<gate>`. `limite.sesion` y `clave.cambiada` también corren antes que `SubstituteBindings` (lista de prioridad de middleware): un id inexistente en la URL no adelanta un 404 al redirect de la sesión vencida o de la contraseña temporal.
 
-**Regla de oro** (*default deny*): toda ruta autenticada tiene `can:` o está en la lista de **rutas comunes** (`logout`, `clave.edit`, `clave.update`, `inicio`, `cuenta`). Una prueba recorre `Route::getRoutes()` y reporta cualquier ruta autenticada que no cumpla, o que tenga `can:` antes de `clave.cambiada` (RN-16).
+**Regla de oro** (*default deny*): toda ruta autenticada tiene `can:` o está en la lista de **rutas comunes** (`logout`, `clave.edit`, `clave.update`, `inicio`, `cuenta`). Una prueba recorre `Route::getRoutes()` y reporta cualquier ruta autenticada que no cumpla, que no tenga `limite.sesion`, o que tenga `can:` antes de `clave.cambiada` (RN-16).
 
 ## 2. Mapa de rutas
 
@@ -31,7 +32,7 @@ Inertia primero: solo cuatro rutas responden JSON (`/referidos/verificar`, `/mis
 | POST | `/login` | `login.store` | `Auth\SesionController@store` | A | guest, throttle:login-ip | RF-AUT-01 |
 | POST | `/logout` | `logout` | `Auth\SesionController@destroy` | A | auth, auth.session, limite.sesion | RF-AUT-03 |
 | GET | `/cambiar-clave` | `clave.edit` | `Auth\CambioClaveController@edit` | P | auth, auth.session, limite.sesion | RF-AUT-04 |
-| PUT | `/cuenta/clave` | `clave.update` | `Auth\CambioClaveController@update` | A | auth, auth.session, limite.sesion | RF-AUT-05 |
+| PUT | `/cuenta/clave` | `clave.update` | `Auth\CambioClaveController@update` | A | auth, auth.session, limite.sesion, throttle:6,1 | RF-AUT-05 |
 | GET | `/up` | — | Laravel (salud) | — | — | RF-SIS-01 |
 
 El nombre de la campaña y los datos del usuario no tienen ruta: llegan como las props compartidas `app` y `auth.user` (doc 03 §7).
@@ -223,7 +224,7 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', 'auth.session', 'limite.sesion'])->group(function () {
     Route::post('/logout', [SesionController::class, 'destroy'])->name('logout');
     Route::get('/cambiar-clave', [CambioClaveController::class, 'edit'])->name('clave.edit');
-    Route::put('/cuenta/clave', [CambioClaveController::class, 'update'])->name('clave.update');
+    Route::put('/cuenta/clave', [CambioClaveController::class, 'update'])->middleware('throttle:6,1')->name('clave.update');
 
     // clave.cambiada va ANTES que can: (un testigo con clave temporal va a cambiarla, no a un 403)
     Route::middleware('clave.cambiada')->group(function () {

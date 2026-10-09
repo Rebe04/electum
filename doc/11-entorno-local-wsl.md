@@ -115,7 +115,7 @@ redis-cli ping      # PONG
 
 ### 2.6 Editor y Claude Code
 
-- En Windows, instalar en VS Code la extensión **WSL** (Microsoft). Desde Ubuntu, `code .` abre el proyecto con VS Code conectado a WSL (las extensiones de PHP/ESLint/Tailwind se instalan "en WSL").
+- En Windows, instalar en VS Code la extensión **WSL** (Microsoft). Desde Ubuntu, `code .` abre el proyecto con VS Code conectado a WSL (las extensiones de PHP/Oxc/Tailwind se instalan "en WSL").
 - Claude Code dentro de Ubuntu:
 
   ```bash
@@ -173,7 +173,7 @@ ls -a       # app bootstrap config database public resources routes tests ... CL
 ### 4.1 `.env` local
 
 ```dotenv
-APP_NAME="Referenciados (local)"
+APP_NAME="Referenciados"
 APP_URL=http://localhost:8000
 APP_TIMEZONE=UTC
 APP_LOCALE=es
@@ -214,7 +214,7 @@ echo "legacy/" >> .prettierignore
 ```
 
 - `resources/css/app.css`: agregar `@source not "../../legacy";` debajo de `@import "tailwindcss";`.
-- `eslint.config.js`: agregar `'legacy/**'` al arreglo `ignores`.
+- `vite.config.ts`: `'legacy/**'` en `lint.ignorePatterns` y `fmt.ignorePatterns` (el starter kit usa Vite+: `npm run lint` = `vp check`, con Oxlint y Oxfmt; no hay ESLint ni Prettier).
 
 ### 4.3 Primer arranque
 

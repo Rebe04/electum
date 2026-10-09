@@ -90,9 +90,14 @@ REDIS_CLIENT=phpredis
 REDIS_HOST=127.0.0.1
 
 HASH_DRIVER=argon2id
+# Tiempo mínimo de un ingreso fallido (µs). Medir Argon2id en el droplet y fijarlo apenas por encima:
+# cada ingreso fallido ocupa un worker de PHP-FPM durante este tiempo (1 s por defecto).
+AUTH_TIMEBOX_DURATION=1000000
 FILESYSTEM_DISK=local
 
 # Campaña (se leen con env() y valores por defecto en config/campana.php)
+# AUTORIZACION_DATOS: activa salvo 0/false/no/off; vacía o con otro valor queda activa.
+# Enteros (SESION_DIAS_MAXIMO, RESPALDO_CADA_HORAS, RESPALDOS_CONSERVAR): vacíos, no enteros o menores que 1 = valor por defecto.
 MUNICIPIO_PREDETERMINADO="Meta/San Martín"
 AUTORIZACION_DATOS=1
 SESION_DIAS_MAXIMO=3

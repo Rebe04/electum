@@ -34,7 +34,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite) solo dio o
 - Entrada: `usuario` y `password` (nombres de campo de Laravel). El usuario se recorta y se compara **sin distinguir mayúsculas** (`Admin` y `admin` son la misma cuenta); la contraseña nunca se recorta. Solo entran usuarios **activos**.
 - Límite por conexión: 30 intentos cada 15 minutos por IP. Lo aplica el middleware de ruta `throttle:login-ip`; al superarlo se vuelve al formulario con un error bajo el campo usuario (texto sugerido: "Demasiados intentos desde esta conexión. Espere 15 minutos.").
 - No se revela si el usuario existe: un usuario inexistente, un usuario inactivo y una clave errada muestran **el mismo mensaje** (texto sugerido: "Usuario o contraseña incorrectos.") y sin diferencia apreciable de tiempo de respuesta.
-- Bloqueo de cuenta: 5 intentos fallidos seguidos sobre la misma cuenta la bloquean durante 15 minutos; mientras dure, **ni la clave correcta entra**. El contador por cuenta lo lleva el limitador de Laravel (`RateLimiter`) dentro de `LoginRequest`, con la clave del usuario en minúsculas; no hay columnas de bloqueo en la tabla de usuarios. El mensaje indica cuántos minutos faltan.
+- Bloqueo de cuenta: 5 intentos fallidos seguidos sobre la misma cuenta la bloquean durante 15 minutos; mientras dure, **ni la clave correcta entra**. El contador por cuenta lo lleva el limitador de Laravel (`RateLimiter`) dentro de `LoginRequest`, con la clave del usuario en minúsculas; no hay columnas de bloqueo en la tabla de usuarios. El mensaje indica cuántos minutos faltan ("1 minuto" o "N minutos", redondeado hacia arriba; nunca 0).
 - Auditoría: se registran `login_fallido` (si la cuenta existe, con el id de esa cuenta; si no existe, con usuario nulo y como detalle el texto del usuario intentado, máximo 60 caracteres), `cuenta_bloqueada` (**una sola vez por bloqueo**: los intentos posteriores mientras dura no la repiten), `inicio_sesion` y `cierre_sesion`. El cambio de contraseña registra `cambio_clave` (RF-AUT-05). La auditoría se hace por eventos (doc 03 ADR-10).
 - Éxito: se limpian los contadores de la cuenta, se actualiza `ultimo_acceso`, se regenera la sesión y se guarda la hora de ingreso (para el máximo de 3 días de RF-AUT-02). Si la cuenta tiene `cambiar_clave`, se lleva a la pantalla de cambio (RF-AUT-04).
 - Criterios: ingreso con mayúsculas y minúsculas mezcladas; usuario inexistente igual a clave errada; cuenta bloqueada rechaza la clave correcta; sexto intento no audita de nuevo; límite de 30 por IP; usuario inactivo no entra.
@@ -43,6 +43,8 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite) solo dio o
 - Cookie `HttpOnly`, `SameSite=Strict`, `Secure` en producción. Driver de sesión `database`.
 - Vence por **inactividad** de 8 horas (`SESSION_LIFETIME=480`, minutos) y por **duración máxima** de 3 días desde el ingreso (`SESION_DIAS_MAXIMO`).
 - La sesión deja de ser válida en cuanto el usuario queda inactivo (se verifica en cada petición) o cuando su contraseña se cambia desde otro dispositivo.
+- Solo el cierre por la duración máxima (o por una sesión sin hora de ingreso) audita `cierre_sesion`; el de una cuenta desactivada o una contraseña cambiada en otro dispositivo no lo audita.
+- La sesión y el cambio de contraseña pendiente se revisan antes de buscar el registro de la URL: con la sesión vencida o la contraseña temporal, un registro inexistente no responde "No encontrado".
 - Sin sesión válida se vuelve al ingreso. Si la persona tenía la aplicación abierta (visita Inertia), se le avisa (texto sugerido: "Su sesión terminó. Ingrese de nuevo.") y se limpia el historial del navegador; en una visita normal se vuelve al ingreso sin aviso.
 - Limpieza periódica de sesiones vencidas.
 
@@ -57,6 +59,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite) solo dio o
 - La contraseña actual debe ser correcta.
 - La nueva debe tener entre 8 y 200 caracteres, con letras (incluye tildes y ñ, mayúsculas o minúsculas) y números, y debe coincidir con su confirmación (se valida también en el servidor).
 - La nueva debe ser distinta de la actual.
+- Límite: 6 intentos por minuto por usuario; el siguiente se rechaza sin revisar la contraseña actual (página "Demasiadas solicitudes").
 - Éxito: guarda el hash, `cambiar_clave = false`, **cierra las demás sesiones** del usuario (la actual sigue abierta), audita `cambio_clave` y avisa (texto sugerido: "Contraseña actualizada").
 
 ### RF-AUT-06 · Datos del usuario actual

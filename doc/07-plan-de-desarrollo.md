@@ -55,13 +55,13 @@ Las fases F4/F5, F8/F10/F11 pueden ejecutarse en paralelo si hay dos personas.
 Tareas:
 1. Preparar el entorno WSL y copiar el proyecto a `~/electo` (doc 11 §1–§3). Dejar el sistema anterior como copia local en `legacy/referenciados-app/` (y el `.zip` en `legacy/`), fuera de git.
 2. Instalar Laravel con el **React starter kit** oficial **en la raíz del repositorio** (doc 11 §4): se crea en una carpeta temporal y se mueve con `rsync --ignore-existing` para no pisar `CLAUDE.md` ni `doc/`. Confirmar versiones de Laravel, Inertia 3, React 19, Tailwind 4, TS. `git init`, `.gitignore` de Laravel + exclusiones de `legacy/` (doc 03 §4) y primer commit.
-2b. Configurar las exclusiones de `legacy/` en Tailwind, ESLint y Prettier (doc 03 §4).
+2b. Configurar las exclusiones de `legacy/` en Tailwind y en Oxlint/Oxfmt (`vite.config.ts`; doc 03 §4).
 3. Eliminar lo que no aplica del starter kit: registro, recuperación por correo, verificación de email, 2FA y ajustes de perfil por defecto (si viene con Fortify, desactivar esas *features*); quitar `users`/`password_reset_tokens`.
 4. PostgreSQL y Redis nativos en Ubuntu/WSL (doc 11 §2), base `referenciados` y `referenciados_test`. `.env.example` con todas las variables de doc 03 §6.
 5. Instalar: `openspout/openspout`, `spatie/laravel-backup`, `spatie/laravel-csp`, `larastan/larastan`, `pestphp/pest` (+ plugin Laravel); npm: `vite-plugin-pwa`, `idb`, `sonner`, `vaul` (si no vienen).
 6. `config/campana.php` y validación de `MUNICIPIO_PREDETERMINADO` al arrancar (después de sembrar municipios).
-7. Pint (preset laravel), PHPStan nivel 7, ESLint/Prettier, `tsconfig strict`.
-8. CI (GitHub Actions): servicio PostgreSQL + Redis, `composer install`, `npm ci`, `npm run build`, `pint --test`, `phpstan`, `npm run lint`, `npm run types`, `php artisan test`.
+7. Pint (preset laravel), PHPStan nivel 7, Vite+ (`vp check`: Oxlint y Oxfmt), `tsconfig strict`.
+8. CI (GitHub Actions): servicio PostgreSQL + Redis, `composer install`, `npm ci`, `npm run build` (antes de las pruebas: necesitan `public/build`), `pint --test`, `phpstan`, `npm run lint`, `npm run types`, `php artisan test`.
 9. Datos de municipios en `database/data/`, `public/icono.svg` y `public/robots.txt` en `public/`.
 10. Locale `es`, `APP_TIMEZONE=UTC`, traducciones en español (`lang/es`: validación, auth, paginación y estados HTTP). Los textos propios de la aplicación van en `lang/`.
 
@@ -94,7 +94,7 @@ RF: RF-AUT-01…09, RN-05, RN-16, RNF-04. Pruebas: *feature* de RF-AUT-01…09 (
 
 Tareas (estado después de F2-bis):
 1. *User provider* propio `usuarios_activos` registrado en `AppServiceProvider::boot()` con `Auth::provider(...)` y `withQuery(activo)`; `config/auth.php` apunta `providers.usuarios.driver` a él; `HASH_DRIVER=argon2id`.
-2. `SesionController` (create/store/destroy) y `Auth\LoginRequest::authenticate()` + `ensureIsNotRateLimited()` (patrón del starter kit): usuario sin distinguir mayúsculas, bloqueo de cuenta con `RateLimiter` dentro de `LoginRequest` (5 fallos en 900 s) y límite por IP como middleware de ruta `throttle:login-ip` (30 en 15 min; su respuesta vuelve al formulario con el error bajo el campo `usuario`); `session()->regenerate()`. El evento `Login` guarda `login_en` y `ultimo_acceso`.
+2. `SesionController` (create/store/destroy) y `Auth\LoginRequest::authenticate()` (patrón del starter kit; la revisión del bloqueo va al principio de `authenticate()`, sin `ensureIsNotRateLimited()` aparte, con `claveLimite()`, `claveBloqueo()`, `bloqueada()`, `desbloquear()` y `minutosRestantes()`): usuario sin distinguir mayúsculas, bloqueo de cuenta con `RateLimiter` dentro de `LoginRequest` (5 fallos en 900 s) y límite por IP como middleware de ruta `throttle:login-ip` (30 en 15 min; su respuesta vuelve al formulario con el error bajo el campo `usuario`); `session()->regenerate()`. El evento `Login` guarda `login_en` y `ultimo_acceso`.
 3. Auditoría por eventos: suscriptor `AuditarAcceso` para `Login`, `Failed`, `Lockout`, `Logout` y `ClaveCambiada` (`inicio_sesion`, `login_fallido`, `cuenta_bloqueada`, `cierre_sesion`, `cambio_clave`).
 4. Middleware `LimiteSesion` y `CambioClavePendiente`; `AuthenticateSession` (`auth.session`); registro en `bootstrap/app.php`.
 5. `CambioClaveController` + `PasswordUpdateRequest` (reglas de RF-AUT-05 con `Password::defaults()`); evento `ClaveCambiada`; las demás sesiones las cierra `AuthenticateSession` (la actual guarda el hash nuevo al responder; sin `Auth::logoutOtherDevices()`).

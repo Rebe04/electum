@@ -23,7 +23,7 @@ El repositorio **es** el proyecto Laravel (instalado en la raíz, se crea en la 
 |---|---|
 | `app/`, `bootstrap/`, `config/`, `database/`, `public/`, `resources/`, `routes/`, `tests/`… | **Proyecto Laravel** (raíz del repositorio = raíz que despliega Forge, *web directory* `/public`). |
 | `doc/` | Especificación (SDD) y plan de desarrollo. **Leer antes de programar.** |
-| `legacy/referenciados-app/` | **Sistema anterior** (Node.js 22 + SQLite + SPA vanilla JS), **conservado solo en copia local y fuera de git** (se extrae de `legacy/referenciados-app.zip`). Sirve de consulta opcional para entender **qué** hacía una función; **no** es norma. La fuente de verdad es `doc/02` (spec). Excluido de Tailwind, ESLint, Prettier y PHPStan. |
+| `legacy/referenciados-app/` | **Sistema anterior** (Node.js 22 + SQLite + SPA vanilla JS), **conservado solo en copia local y fuera de git** (se extrae de `legacy/referenciados-app.zip`). Sirve de consulta opcional para entender **qué** hacía una función; **no** es norma. La fuente de verdad es `doc/02` (spec). Excluido de Tailwind, Oxlint/Oxfmt y PHPStan. |
 | `legacy/referenciados-app.zip` | Copia original del sistema anterior (no se versiona en git). |
 
 Objetivo actual: reconstruir en Laravel **todas las funciones y reglas de negocio** del sistema anterior (roles, permisos, datos y flujos de `doc/02`), implementadas **como lo haría Laravel**; la paridad es de comportamiento de negocio, no de textos, formatos de respuesta ni estructura de código. Se despliega con **Laravel Forge en DigitalOcean**.
@@ -72,7 +72,7 @@ Objetivo actual: reconstruir en Laravel **todas las funciones y reglas de negoci
 - **Sin estilos en línea en HTML** (CSP estricta con nonce). Anchos dinámicos de barras: vía `style` de React (CSSOM, permitido).
 - **Pruebas:** helpers estándar (`actingAs`, `assertInertia`, `assertSessionHasErrors`, `assertDatabaseHas`, `Storage::fake`, `Event::fake`, `freezeTime`); PostgreSQL real; pruebas de arquitectura de Pest para estas convenciones.
 - PHP: `declare(strict_types=1);`, tipado completo, Pint (preset laravel), Larastan nivel 7.
-- TS: `strict: true`, ESLint + Prettier del starter kit.
+- TS: `strict: true`; lint y formato con Vite+ del starter kit (`npm run lint` = `vp check`: Oxlint + Oxfmt, configurados en `vite.config.ts`; no hay ESLint ni Prettier).
 
 ## 6. Comandos habituales (en la raíz del repositorio, dentro de WSL)
 
@@ -82,9 +82,10 @@ cp .env.example .env && php artisan key:generate
 php artisan migrate --seed            # crea esquema, municipios y responsabilidades
 php artisan campana:instalar          # crea el administrador inicial (muestra la clave una vez)
 composer run dev                      # servidor + vite + cola + logs
+npm run build                         # antes de las pruebas: necesitan public/build (y sin public/hot)
 php artisan test                      # Pest (pruebas por módulo y requisito)
 ./vendor/bin/pint && ./vendor/bin/phpstan analyse
-npm run lint && npm run types && npm run build
+npm run lint && npm run types
 php artisan campana:crear-admin admin "Nombre"   # crear/restablecer administrador
 php artisan backup:run                # respaldo manual
 ```
