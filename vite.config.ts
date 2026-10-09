@@ -70,6 +70,11 @@ export default defineConfig({
             ],
         },
     },
+    test: {
+        environment: 'jsdom',
+        include: ['resources/js/**/*.test.{ts,tsx}', 'build/**/*.test.ts'],
+        setupFiles: ['resources/js/test/setup.ts'],
+    },
     lint: {
         ignorePatterns: [
             'vendor/**',
