@@ -56,6 +56,14 @@ it('aplica una CSP sin unsafe-inline con el mismo nonce que el HTML', function (
     expect($revisadas)->toBeGreaterThan(3);
 });
 
+it('la página servida no trae modo oscuro ni fuentes externas (doc 06 §1)', function () {
+    $html = (string) get(route('login'))->getContent();
+
+    expect($html)->not->toContain('prefers-color-scheme')
+        ->and($html)->not->toContain('fonts.bunny.net')
+        ->and($html)->not->toContain('appearance');
+});
+
 it('las respuestas de error de middleware global también llevan las cabeceras', function () {
     $r = call('POST', '/login', [], [], [], ['CONTENT_LENGTH' => '999999999999']);
 
@@ -70,12 +78,13 @@ it('las páginas de error HTML usan el nonce de la CSP', function () {
     preg_match("/script-src 'self' 'nonce-([^']+)'/", (string) $r->headers->get('Content-Security-Policy'), $m);
 
     $nonce = $m[1] ?? '';
-    preg_match_all('/<style\b[^>]*>/i', (string) $r->getContent(), $estilos);
+    preg_match_all('/<(?:script|style)\b[^>]*>/i', (string) $r->getContent(), $etiquetas);
+    $ejecutables = array_filter($etiquetas[0], fn (string $etiqueta): bool => ! str_contains($etiqueta, 'type="application/json"'));
 
     expect($nonce)->not->toBe('')
-        ->and($estilos[0])->not->toBeEmpty();
-    foreach ($estilos[0] as $estilo) {
-        expect($estilo)->toContain('nonce="'.$nonce.'"');
+        ->and($ejecutables)->not->toBeEmpty();
+    foreach ($ejecutables as $etiqueta) {
+        expect($etiqueta)->toContain('nonce="'.$nonce.'"');
     }
 });
 

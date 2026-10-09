@@ -47,7 +47,6 @@ export default function CambiarClave() {
                                         ? 'current_password-error'
                                         : undefined
                                 }
-                                className="h-12 text-base md:text-base"
                             />
                             <InputError
                                 id="current_password-error"
@@ -73,7 +72,6 @@ export default function CambiarClave() {
                                         ? 'nota-password password-error'
                                         : 'nota-password'
                                 }
-                                className="h-12 text-base md:text-base"
                             />
                             <p
                                 id="nota-password"
@@ -97,15 +95,10 @@ export default function CambiarClave() {
                                 name="password_confirmation"
                                 required
                                 autoComplete="new-password"
-                                className="h-12 text-base md:text-base"
                             />
                         </div>
 
-                        <Button
-                            type="submit"
-                            className="h-12 w-full text-base"
-                            disabled={processing}
-                        >
+                        <Button type="submit" size="lg" disabled={processing}>
                             {processing && <Spinner />}
                             Guardar contraseña
                         </Button>

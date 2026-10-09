@@ -1,4 +1,3 @@
-import { useAppearance } from '@/hooks/use-appearance';
 import { DURACION_AVISO } from '@/lib/avisos';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 
@@ -8,11 +7,9 @@ import { Toaster as Sonner, type ToasterProps } from 'sonner';
  * `style` aquí es de React (CSSOM), permitido por la CSP.
  */
 function Toaster({ ...props }: ToasterProps) {
-    const { appearance } = useAppearance();
-
     return (
         <Sonner
-            theme={appearance}
+            theme="light"
             className="toaster group"
             position="top-center"
             visibleToasts={2}

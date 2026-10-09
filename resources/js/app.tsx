@@ -1,8 +1,6 @@
 import { createInertiaApp } from '@inertiajs/react';
 import { setNonce } from 'get-nonce';
 import { Toaster } from '@/components/ui/sonner';
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import AccesoLayout from '@/layouts/acceso-layout';
 import { escucharAvisos } from '@/lib/avisos';
@@ -40,16 +38,13 @@ void createInertiaApp({
     strictMode: true,
     withApp(app) {
         return (
-            <TooltipProvider delayDuration={0}>
+            <>
                 {app}
                 <Toaster />
-            </TooltipProvider>
+            </>
         );
     },
     progress: {
-        color: '#4B5563',
+        color: '#f2b544',
     },
 });
-
-// This will set light / dark mode on load...
-initializeTheme();

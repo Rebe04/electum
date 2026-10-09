@@ -13,7 +13,6 @@ declare module '@inertiajs/core' {
             app: AppInfo;
             auth: Auth;
             menu: EntradaMenu[];
-            sidebarOpen: boolean;
         };
         flashDataType: {
             toast?: Toast;

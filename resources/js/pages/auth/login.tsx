@@ -35,7 +35,6 @@ export default function Login() {
                                 aria-describedby={
                                     errors.usuario ? 'usuario-error' : undefined
                                 }
-                                className="h-12 text-base md:text-base"
                             />
                             <InputError
                                 id="usuario-error"
@@ -59,7 +58,6 @@ export default function Login() {
                                         ? 'password-error'
                                         : undefined
                                 }
-                                className="h-12 text-base md:text-base"
                             />
                             <InputError
                                 id="password-error"
@@ -68,11 +66,7 @@ export default function Login() {
                             />
                         </div>
 
-                        <Button
-                            type="submit"
-                            className="h-12 w-full text-base"
-                            disabled={processing}
-                        >
+                        <Button type="submit" size="lg" disabled={processing}>
                             {processing && <Spinner />}
                             Ingresar
                         </Button>

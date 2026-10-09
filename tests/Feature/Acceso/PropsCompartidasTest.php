@@ -46,7 +46,8 @@ describe('RF-AUT-06 Usuario actual', function () {
         ingresarComo(Usuario::factory()->create())->get(route('cuenta'))->assertInertia(fn (Assert $p) => $p
             ->missing('yo')
             ->missing('name')
-            ->missing('quote'));
+            ->missing('quote')
+            ->missing('sidebarOpen'));
     });
 });
 

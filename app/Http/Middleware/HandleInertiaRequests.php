@@ -49,8 +49,6 @@ class HandleInertiaRequests extends Middleware
                 'can' => fn () => self::capacidades($request->user()),
             ],
             'menu' => fn () => $request->user() === null ? [] : app(MenuPrincipal::class)->para($request->user()),
-            // Estado del menú lateral del layout del starter kit (cookie `sidebar_state`).
-            'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
 
