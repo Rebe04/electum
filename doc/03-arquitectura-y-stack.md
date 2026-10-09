@@ -55,7 +55,7 @@
 - La cola offline guarda el `Blob` en IndexedDB (IndexedDB admite `Blob`).
 
 ### ADR-07 · Excel con OpenSpout
-- Escritura en *streaming* (baja memoria) con estilos, anchos, título y encabezado coloreado. Panel congelado y autofiltro: OpenSpout 4 expone vistas de hoja (filas congeladas) y autofiltro; **verificar en la Fase 8** con una prueba que abra el archivo generado. Si alguna capacidad faltara, usar PhpSpreadsheet solo para esa hoja (los informes son pequeños).
+- Escritura en *streaming* (baja memoria) con estilos, anchos, título y encabezado coloreado. Panel congelado y autofiltro: OpenSpout 5 expone vistas de hoja (filas congeladas) y autofiltro; **verificar en la Fase 8** con una prueba que abra el archivo generado. Si alguna capacidad faltara, usar PhpSpreadsheet solo para esa hoja (los informes son pequeños).
 - Lectura de .xlsx y .csv con OpenSpout + lógica propia de detección de separador/codificación para CSV (paridad con `hoja-leer.js`).
 
 ### ADR-08 · Sesiones con límite absoluto
@@ -227,7 +227,7 @@ Los catálogos (`puestos`, `barrios`, `responsabilidades`, `municipios`, `lidere
 - **Inertia**: errores de validación como `errors` (mismos textos del legado). Errores de negocio con código (409 `propio`/`duplicado`) se devuelven como error de validación en una clave especial (`errors.duplicado`, `errors.propio`) para que la página abra el modal de confirmación.
 - **JSON** (axios): `{ error: string, codigo?: string, errores?: string[] }` con el mismo status que el legado (400/401/403/404/409/413/415/429/500).
 - 401 en navegación Inertia ⇒ redirect a `/login` con flash "Su sesión terminó. Ingrese de nuevo.". 403 `cambiar_clave` ⇒ redirect a `/cambiar-clave`.
-- `bootstrap/app.php → withExceptions`: el limitador de IP del login (`RateLimiter::for('login-ip')->response()`) lanza `ErrorNegocio` con el texto del legado (no se mapea `ThrottleRequestsException`); las `HttpException` del framework en JSON reciben textos fijos vía `Respuestas`; los recursos con `ModelNotFoundException` usan `ErrorNegocio(…, 404)` según la convención siguiente; `PostTooLargeException` a "La solicitud es demasiado grande." (413).
+- `bootstrap/app.php → withExceptions`: el limitador de IP del login (`RateLimiter::for('login-ip')->response()`) lanza `ErrorNegocio` con el texto del legado (no se mapea `ThrottleRequestsException`). Las `HttpException` del framework en JSON reciben textos fijos vía `Respuestas` (413 "La solicitud es demasiado grande."; ruta inexistente 404 "Recurso no encontrado."). No hay mapeo explícito de `PostTooLargeException` ni de `ModelNotFoundException`: los recursos fuera de alcance se lanzan como `ErrorNegocio('… no encontrado.', 404)` (convención siguiente), sin depender de `ModelNotFoundException`.
 - **Convención:** todo mensaje de negocio se lanza como `ErrorNegocio($mensaje, $status, $codigo)`; no se usa `abort($status, $mensaje)`. Las `HttpException` del framework (ruta inexistente, 405, 413, `AuthorizationException`) reciben un texto fijo por status. `App\Exceptions\Respuestas` es la única clase que arma respuestas de error.
 - Cabeceras de seguridad y CSP se registran con `prepend` en el middleware global, para cubrir también los 413/503/400 que salen de middleware global.
 - El disco `local` tiene `'serve' => false`: no hay URLs firmadas públicas para archivos privados (CLAUDE.md §7).
