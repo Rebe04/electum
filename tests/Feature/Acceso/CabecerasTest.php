@@ -69,8 +69,14 @@ it('las páginas de error HTML usan el nonce de la CSP', function () {
     $r = get('/no-existe');
     preg_match("/script-src 'self' 'nonce-([^']+)'/", (string) $r->headers->get('Content-Security-Policy'), $m);
 
-    expect($m[1] ?? '')->not->toBe('')
-        ->and((string) $r->getContent())->toContain('<style nonce="'.($m[1] ?? '').'"');
+    $nonce = $m[1] ?? '';
+    preg_match_all('/<style\b[^>]*>/i', (string) $r->getContent(), $estilos);
+
+    expect($nonce)->not->toBe('')
+        ->and($estilos[0])->not->toBeEmpty();
+    foreach ($estilos[0] as $estilo) {
+        expect($estilo)->toContain('nonce="'.$nonce.'"');
+    }
 });
 
 it('no falla si el nonce de la CSP está desactivado', function () {

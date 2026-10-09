@@ -95,5 +95,6 @@ return [
      * and cannot add inline nonces.
      * Note that this will make your CSP policy less secure.
      */
-    'nonce_enabled' => env('CSP_NONCE_ENABLED', true),
+    // Fijo: las vistas (@cspNonce) requieren el nonce; desactivarlo rompería todas las páginas.
+    'nonce_enabled' => true,
 ];
