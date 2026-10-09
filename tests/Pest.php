@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Usuario;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as FoundationTestCase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
@@ -43,4 +45,17 @@ function sesionGuardadaDe(Usuario $usuario, array $datos = []): FoundationTestCa
         'login_en' => now()->getTimestamp(),
         ...$datos,
     ]);
+}
+
+/**
+ * Cabeceras de una visita Inertia (la aplicación abierta en el navegador).
+ *
+ * @return array<string, string>
+ */
+function cabecerasInertia(): array
+{
+    return [
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(Request::create('/')),
+    ];
 }

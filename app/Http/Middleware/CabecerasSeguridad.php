@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Cabeceras de seguridad del legado (index.js:179) en todas las respuestas (RNF-04, RF-SIS-03). */
+/** Cabeceras de seguridad en todas las respuestas (RNF-04, RF-SIS-03). */
 final class CabecerasSeguridad
 {
     public function handle(Request $request, Closure $next): Response
@@ -30,6 +30,11 @@ final class CabecerasSeguridad
             'Cross-Origin-Resource-Policy' => 'same-origin',
             'X-Robots-Tag' => 'noindex, nofollow',
         ]);
+
+        // Las respuestas de error no se guardan en caché (doc 03 §8).
+        if ($response->getStatusCode() >= 400) {
+            $response->headers->set('Cache-Control', 'no-store, private');
+        }
 
         if (app()->isProduction()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

@@ -14,6 +14,5 @@ it('T-105 usuario desactivado pierde la sesión al instante', function () {
 
     $u->update(['activo' => false]);
 
-    $c->json('GET', '/')->assertUnauthorized()
-        ->assertExactJson(['error' => 'Su sesión terminó. Ingrese de nuevo.', 'codigo' => 'sesion']);
+    $c->json('GET', '/')->assertUnauthorized()->assertExactJson(['message' => 'Unauthenticated.']);
 });

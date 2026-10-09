@@ -24,7 +24,7 @@ it('T-002 clave errada rechazada', function () {
 });
 
 it('T-001 sin sesión no hay datos', function () {
-    getJson('/')->assertUnauthorized()->assertJson(['codigo' => 'sesion']);
+    getJson('/')->assertUnauthorized()->assertExactJson(['message' => 'Unauthenticated.']);
     get('/')->assertRedirect('/login');
 });
 
@@ -34,8 +34,7 @@ it('T-003 admin cambia la clave inicial y entra', function () {
     $c->inertia('GET', '/login');
 
     $c->inertia('POST', '/login', ['usuario' => 'admin', 'password' => 'Inicial123'])->assertRedirect('/');
-    $c->json('GET', '/')->assertForbidden()
-        ->assertExactJson(['error' => 'Debe cambiar su contraseña.', 'codigo' => 'cambiar_clave']);
+    $c->json('GET', '/')->assertForbidden()->assertJsonPath('message', 'Debe cambiar su contraseña.');
     $c->inertia('GET', '/')->assertRedirect('/cambiar-clave');
 
     $c->inertia('PUT', '/cuenta/clave', [
@@ -61,7 +60,7 @@ it('T-004 petición desde otro sitio bloqueada', function () {
     });
 
     $c->json('POST', '/logout', [], ['Origin' => 'https://malicioso.com', 'Sec-Fetch-Site' => 'cross-site'])
-        ->assertForbidden()->assertExactJson(['error' => 'Origen no permitido.']);
+        ->assertStatus(419);
 
     $c->json('POST', '/logout', [], ['Sec-Fetch-Site' => 'same-origin'])->assertRedirect('/login');
 });

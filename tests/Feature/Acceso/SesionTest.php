@@ -56,7 +56,7 @@ it('vence tras 8 horas sin actividad', function () {
     $c->json('GET', '/')->assertOk();
 
     travel(8 * 60 + 1)->minutes();
-    $c->json('GET', '/')->assertUnauthorized()->assertJson(['codigo' => 'sesion']);
+    $c->json('GET', '/')->assertUnauthorized()->assertExactJson(['message' => 'Unauthenticated.']);
 });
 
 it('vence a los 3 días desde el ingreso aunque haya actividad', function () {
@@ -68,7 +68,7 @@ it('vence a los 3 días desde el ingreso aunque haya actividad', function () {
     }
 
     travel(7)->hours();                       // 77 horas > 72
-    $c->json('GET', '/')->assertUnauthorized()->assertJson(['codigo' => 'sesion']);
+    $c->json('GET', '/')->assertUnauthorized()->assertExactJson(['message' => 'Unauthenticated.']);
 });
 
 it('al vencer con la app abierta avisa en el login', function () {
@@ -81,7 +81,7 @@ it('al vencer con la app abierta avisa en el login', function () {
         ->withHeader('X-Inertia-Version', (string) $version)
         ->get('/')
         ->assertRedirect('/login')
-        ->assertSessionHas('mensaje', 'Su sesión terminó. Ingrese de nuevo.');
+        ->assertInertiaFlash('toast', ['tipo' => 'aviso', 'mensaje' => 'Su sesión terminó. Ingrese de nuevo.']);
 });
 
 it('a los 3 días exactos la sesión sigue válida', function () {
@@ -97,7 +97,7 @@ it('un envío Inertia con la sesión vencida vuelve al login con el mensaje', fu
     travel(9)->hours();
 
     $c->inertia('POST', '/logout')->assertRedirect('/login');
-    expect($c->inertia('GET', '/login')->json('props.mensaje'))->toBe('Su sesión terminó. Ingrese de nuevo.');
+    expect($c->inertia('GET', '/login')->json('flash.toast.mensaje'))->toBe('Su sesión terminó. Ingrese de nuevo.');
 });
 
 it('no borra sesiones vencidas a mitad de una petición (sin lotería de Laravel)', function () {
@@ -181,21 +181,8 @@ it('al vencer la sesión por inactividad también limpia el historial', function
     $login = $c->inertia('GET', '/login');
 
     expect($login->json('clearHistory'))->toBeTrue()
-        ->and($login->json('props.mensaje'))->toBe('Su sesión terminó. Ingrese de nuevo.');
+        ->and($login->json('flash.toast.mensaje'))->toBe('Su sesión terminó. Ingrese de nuevo.');
 });
-
-/**
- * Cabeceras de una visita Inertia (la aplicación abierta en el navegador).
- *
- * @return array<string, string>
- */
-function cabecerasInertia(): array
-{
-    return [
-        'X-Inertia' => 'true',
-        'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(Request::create('/')),
-    ];
-}
 
 /** Valor que AuthenticateSession guarda en la sesión para un hash de contraseña. */
 function hashEnSesion(string $hash): string
@@ -230,7 +217,7 @@ describe('RF-AUT-02 Sesiones', function () {
 
         sesionGuardadaDe($u, $otroDispositivo)->withHeaders(cabecerasInertia())->get(route('inicio'))
             ->assertRedirect(route('login'))
-            ->assertSessionHas('mensaje', 'Su sesión terminó. Ingrese de nuevo.');
+            ->assertInertiaFlash('toast', ['tipo' => 'aviso', 'mensaje' => 'Su sesión terminó. Ingrese de nuevo.']);
 
         expect(withHeaders(cabecerasInertia())->get(route('login'))->json('clearHistory'))->toBeTrue();
     });
@@ -264,7 +251,7 @@ describe('RF-AUT-02 Sesiones', function () {
 
         sesionGuardadaDe($u)->withHeaders(cabecerasInertia())->get(route('inicio'))
             ->assertRedirect(route('login'))
-            ->assertSessionHas('mensaje', 'Su sesión terminó. Ingrese de nuevo.');
+            ->assertInertiaFlash('toast', ['tipo' => 'aviso', 'mensaje' => 'Su sesión terminó. Ingrese de nuevo.']);
 
         expect(withHeaders(cabecerasInertia())->get(route('login'))->json('clearHistory'))->toBeTrue();
     });

@@ -19,6 +19,11 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Inertia\ExceptionResponse;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Throwable;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -40,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->definirCapacidades();
+        $this->configurarErrores();
 
         // RF-AUT-02: una cuenta desactivada no ingresa y su sesión abierta deja de resolverse.
         Auth::provider('usuarios_activos', fn (Application $app, array $config) => (new EloquentUserProvider($app['hash'], $config['model']))
@@ -51,6 +57,56 @@ class AppServiceProvider extends ServiceProvider
             ->response(fn () => back()
                 ->withErrors(['usuario' => __('auth.throttle', ['minutes' => 15])])
                 ->onlyInput('usuario')));
+    }
+
+    /**
+     * Página de error Inertia y página vencida (419), doc 03 §8.
+     *
+     * Este callback ocupa el único `respond` del manejador de excepciones, por eso el 419 también vive aquí.
+     */
+    private function configurarErrores(): void
+    {
+        Inertia::handleExceptionsUsing(function (ExceptionResponse $error): ?Response {
+            $status = $error->statusCode();
+
+            if ($error->request->expectsJson()) {
+                return null; // JSON estándar de Laravel ({message} o {message, errors})
+            }
+
+            if ($status === 419) {
+                Inertia::flash('toast', ['tipo' => 'aviso', 'mensaje' => __('errores.pagina_vencida')]);
+
+                // 303: el navegador repite con GET aunque el envío fuera PUT o DELETE.
+                return back(303);
+            }
+
+            $siempre = in_array($status, [403, 404, 429], true);
+            $sinDepuracion = in_array($status, [500, 503], true) && ! app()->hasDebugModeEnabled();
+
+            if (! $siempre && ! $sinDepuracion) {
+                return null;
+            }
+
+            try {
+                $pagina = $error->render('error', [
+                    'status' => $status,
+                    'titulo' => __("errores.{$status}.titulo"),
+                    'descripcion' => __("errores.{$status}.descripcion"),
+                ])->withSharedData()->toResponse($error->request);
+            } catch (Throwable $e) {
+                // Si la página no se puede armar (p. ej. base de datos caída), queda la respuesta estándar.
+                report($e);
+
+                return null;
+            }
+
+            // La página es una respuesta nueva: conserva las cabeceras de la excepción (p. ej. Retry-After del 429).
+            if ($error->exception instanceof HttpExceptionInterface) {
+                $pagina->headers->add($error->exception->getHeaders());
+            }
+
+            return $pagina;
+        });
     }
 
     /** Gates de doc 05 §1: las rutas usan `can:<gate>` dentro del grupo `clave.cambiada`. */

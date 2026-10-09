@@ -23,6 +23,7 @@ void createInertiaApp({
     layout: (name) => {
         switch (true) {
             case name.startsWith('auth/'):
+            case name === 'error':
                 return AccesoLayout;
             default:
                 return AppLayout;

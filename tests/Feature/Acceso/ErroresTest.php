@@ -2,127 +2,299 @@
 
 declare(strict_types=1);
 
-use App\Exceptions\ErrorNegocio;
-use App\Exceptions\Respuestas;
-use Illuminate\Http\Exceptions\HttpResponseException;
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Models\Usuario;
+use Illuminate\Contracts\View\View;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
-use Illuminate\Session\TokenMismatchException;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Route;
-use Tests\Support\Cliente;
+use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia as Assert;
+use Symfony\Component\HttpFoundation\Response;
 
+use function Pest\Laravel\assertGuest;
 use function Pest\Laravel\call;
+use function Pest\Laravel\freezeTime;
 use function Pest\Laravel\from;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
+use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
-use function Pest\Laravel\putJson;
+use function Pest\Laravel\withHeaders;
 
-final class MiddlewareQueCorta
+/**
+ * Aviso que recibe quien tenía la aplicación abierta cuando su sesión terminó.
+ *
+ * @return array{tipo: string, mensaje: string}
+ */
+function avisoSesionTerminada(): array
 {
-    public function handle(Request $request, Closure $next): never
+    return ['tipo' => 'aviso', 'mensaje' => 'Su sesión terminó. Ingrese de nuevo.'];
+}
+
+/** En pruebas Laravel omite la verificación CSRF; aquí se activa la real. */
+function activarCsrf(): void
+{
+    app()->bind(PreventRequestForgery::class, fn ($app) => new class($app, $app['encrypter']) extends PreventRequestForgery
     {
-        throw new HttpResponseException(response()->json(['x' => 1], 429));
-    }
+        protected function runningUnitTests(): bool
+        {
+            return false;
+        }
+    });
+}
+
+/**
+ * La siguiente página de ingreso (visita Inertia) tras el redirect.
+ *
+ * @return TestResponse<Response>
+ */
+function paginaDeIngreso(): TestResponse
+{
+    Auth::forgetGuards();
+
+    return withHeaders(cabecerasInertia())->get(route('login'))->assertOk();
 }
 
 beforeEach(function () {
+    config(['app.debug' => false, 'csp.enabled_while_hot_reloading' => true]);
+
+    Route::middleware(['web', 'auth', 'limite.sesion', 'clave.cambiada', 'can:administrar'])
+        ->get('/_prueba/admin', fn () => 'ok');
+
     Route::middleware('web')->group(function () {
-        Route::post('/_prueba/negocio', fn () => throw new ErrorNegocio('Ya existe.', 409, 'duplicado'));
-        Route::get('/_prueba/negocio', fn () => throw new ErrorNegocio('Registro no encontrado.', 404));
         Route::get('/_prueba/fallo', fn () => throw new RuntimeException('detalle interno'));
-        Route::post('/_prueba/validacion', fn (Request $r) => $r->validate(
-            ['nombre' => 'required'],
-            ['nombre.required' => 'El campo "Nombre" es obligatorio.'],
-        ));
-        Route::post('/_prueba/token', fn () => throw new TokenMismatchException);
-        Route::get('/_prueba/prohibido', fn () => abort(403));
-        Route::get('/_prueba/respuesta', fn () => 'ok')->middleware(MiddlewareQueCorta::class);
-        Route::get('/_prueba/a', fn () => 'a');
-        Route::inertia('/_prueba/b', 'auth/login', ['mensaje' => null]);
+        Route::post('/_prueba/validacion', fn (Request $r) => $r->validate(['nombre' => 'required']));
+        Route::get('/_prueba/limitada', fn () => 'ok')->middleware('throttle:1,1');
     });
 });
 
-it('responde un error de negocio en JSON con status y código', function () {
-    $r = postJson('/_prueba/negocio')
-        ->assertStatus(409)
-        ->assertExactJson(['error' => 'Ya existe.', 'codigo' => 'duplicado']);
+describe('RNF Errores', function () {
+    it('una visita Inertia a una ruta inexistente muestra la página de error 404', function () {
+        withHeaders(cabecerasInertia())->get('/no-existe')
+            ->assertNotFound()
+            ->assertHeader('X-Inertia', 'true')
+            ->assertJsonPath('component', 'error')
+            ->assertJsonPath('props.status', 404)
+            ->assertJsonPath('props.titulo', __('errores.404.titulo'))
+            ->assertJsonPath('props.descripcion', __('errores.404.descripcion'));
+    });
 
-    expect((string) $r->headers->get('Cache-Control'))->toContain('no-store');
+    it('una carga normal de una ruta inexistente también muestra la página de error', function () {
+        get('/no-existe')->assertNotFound()->assertInertia(fn (Assert $p) => $p->component('error')->where('status', 404));
+    });
+
+    it('un rol sin la capacidad recibe 403 con la página de error', function () {
+        ingresarComo(Usuario::factory()->lider()->create())->get('/_prueba/admin')
+            ->assertForbidden()
+            ->assertInertia(fn (Assert $p) => $p->component('error')->where('status', 403));
+    });
+
+    it('demasiadas solicitudes muestran la página de error 429', function () {
+        get('/_prueba/limitada')->assertOk();
+
+        get('/_prueba/limitada')
+            ->assertTooManyRequests()
+            ->assertHeader('Retry-After')
+            ->assertInertia(fn (Assert $p) => $p->component('error')->where('status', 429));
+    });
+
+    it('un error inesperado muestra la página 500 sin detalles internos', function () {
+        get('/_prueba/fallo')
+            ->assertInternalServerError()
+            ->assertInertia(fn (Assert $p) => $p->component('error')->where('status', 500))
+            ->assertDontSee('detalle interno')
+            ->assertDontSee('RuntimeException');
+    });
+
+    it('si la página de error no se puede armar, queda la respuesta estándar sin detalles', function () {
+        // Por ejemplo, con la base de datos caída las props compartidas fallan.
+        app()->bind(HandleInertiaRequests::class, fn () => new class extends HandleInertiaRequests
+        {
+            public function share(Request $request): array
+            {
+                throw new RuntimeException('props compartidas no disponibles');
+            }
+        });
+
+        $r = get('/_prueba/fallo')->assertInternalServerError()
+            ->assertDontSee('detalle interno')
+            ->assertDontSee('props compartidas no disponibles');
+
+        expect((string) $r->getContent())->not->toContain('data-page');
+    });
+
+    it('con APP_DEBUG=true el error inesperado muestra la página de depuración de Laravel', function () {
+        config(['app.debug' => true]);
+
+        $r = get('/_prueba/fallo')->assertInternalServerError()->assertSee('detalle interno');
+
+        // No es la página Inertia (una vista con `page`): es el texto de la página de depuración.
+        expect($r->original)->not->toBeInstanceOf(View::class);
+    });
+
+    it('la página de error tiene título y descripción en español para cada estado', function (int $status) {
+        expect(Lang::has("errores.{$status}.titulo", 'es', false))->toBeTrue()
+            ->and(Lang::has("errores.{$status}.descripcion", 'es', false))->toBeTrue();
+    })->with([403, 404, 419, 429, 500, 503]);
+
+    it('un envío desde otro sitio sin token no ejecuta la acción y vuelve con el aviso de página vencida', function () {
+        $ejecutada = false;
+        Route::middleware('web')->post('/_prueba/accion', function () use (&$ejecutada) {
+            $ejecutada = true;
+
+            return 'ok';
+        });
+        activarCsrf();
+
+        from('/_prueba/formulario')->withHeader('Sec-Fetch-Site', 'cross-site')->post('/_prueba/accion')
+            ->assertRedirect('/_prueba/formulario')
+            ->assertStatus(303)
+            ->assertInertiaFlash('toast', ['tipo' => 'aviso', 'mensaje' => 'La página venció. Intente de nuevo.']);
+
+        expect($ejecutada)->toBeFalse();
+    });
+
+    it('un envío JSON sin token responde 419 estándar', function () {
+        Route::middleware('web')->post('/_prueba/accion', fn () => 'ok');
+        activarCsrf();
+
+        postJson('/_prueba/accion', [], ['Sec-Fetch-Site' => 'cross-site'])
+            ->assertStatus(419)
+            ->assertJsonStructure(['message'])
+            ->assertJsonMissingPath('errors');
+    });
+
+    it('en JSON una ruta inexistente responde 404 con {message}', function () {
+        getJson('/no-existe')->assertNotFound()->assertJsonStructure(['message'])->assertJsonMissingPath('component');
+    });
+
+    it('en JSON la validación responde 422 con {message, errors}', function () {
+        postJson('/_prueba/validacion')
+            ->assertUnprocessable()
+            ->assertJsonStructure(['message', 'errors' => ['nombre']])
+            ->assertJsonValidationErrors(['nombre' => 'nombre']);
+    });
+
+    it('en JSON sin sesión responde 401 con {message}', function () {
+        getJson(route('inicio'))->assertUnauthorized()->assertExactJson(['message' => 'Unauthenticated.']);
+    });
+
+    it('sin sesión (nunca ingresó) una carga normal va al ingreso sin aviso', function () {
+        get(route('inicio'))->assertRedirect(route('login'))->assertInertiaFlashMissing('toast');
+        post(route('logout'))->assertRedirect(route('login'))->assertInertiaFlashMissing('toast');
+    });
+
+    it('toda respuesta de error lleva Cache-Control no-store y las cabeceras de seguridad', function (Closure $peticion) {
+        /** @var TestResponse<Response> $r */
+        $r = $peticion();
+
+        expect($r->status())->toBeGreaterThanOrEqual(400)
+            ->and((string) $r->headers->get('Cache-Control'))->toContain('no-store')
+            ->and($r->headers->get('X-Robots-Tag'))->toBe('noindex, nofollow')
+            ->and((string) $r->headers->get('Content-Security-Policy'))->toContain("default-src 'self'");
+    })->with([
+        '404 página' => fn () => get('/no-existe'),
+        '404 JSON' => fn () => getJson('/no-existe'),
+        '403 página' => fn () => ingresarComo(Usuario::factory()->lider()->create())->get('/_prueba/admin'),
+        '401 JSON' => fn () => getJson(route('inicio')),
+        '422 JSON' => fn () => postJson('/_prueba/validacion'),
+        '500 página' => fn () => get('/_prueba/fallo'),
+        '413 middleware global' => fn () => call('POST', '/login', [], [], [], ['CONTENT_LENGTH' => '999999999999']),
+    ]);
 });
 
-it('devuelve el error de negocio al formulario bajo la clave del código', function () {
-    from('/_prueba/a')->post('/_prueba/negocio')
-        ->assertRedirect('/_prueba/a')
-        ->assertSessionHasErrors(['duplicado' => 'Ya existe.']);
+describe('RNF Errores · sesión terminada con la app abierta (Review Focus 3)', function () {
+    it('usuario desactivado: la visita Inertia va al ingreso con el aviso y limpia el historial', function () {
+        $u = Usuario::factory()->create();
+        $u->update(['activo' => false]);
+
+        sesionGuardadaDe($u)->withHeaders(cabecerasInertia())->get(route('inicio'))
+            ->assertRedirect(route('login'))
+            ->assertInertiaFlash('toast', avisoSesionTerminada());
+
+        paginaDeIngreso()
+            ->assertJsonPath('component', 'auth/login')
+            ->assertJsonPath('clearHistory', true)
+            ->assertJsonPath('flash.toast', avisoSesionTerminada());
+    });
+
+    it('límite de 3 días: la visita Inertia va al ingreso con el aviso y limpia el historial', function () {
+        freezeTime();
+
+        ingresarComo(Usuario::factory()->create())
+            ->withSession(['login_en' => now()->subDays(3)->subSecond()->getTimestamp()])
+            ->withHeaders(cabecerasInertia())
+            ->get(route('inicio'))
+            ->assertRedirect(route('login'))
+            ->assertInertiaFlash('toast', avisoSesionTerminada());
+
+        paginaDeIngreso()->assertJsonPath('clearHistory', true)->assertJsonPath('flash.toast', avisoSesionTerminada());
+    });
+
+    it('contraseña cambiada en otro dispositivo: la visita Inertia va al ingreso con el aviso y limpia el historial', function () {
+        $u = Usuario::factory()->create();
+        $otroDispositivo = ['password_hash_web' => guardWeb()->hashPasswordForCookie($u->password)];
+        $u->forceFill(['password' => 'OtraClave2026'])->save();
+
+        sesionGuardadaDe($u, $otroDispositivo)->withHeaders(cabecerasInertia())->get(route('inicio'))
+            ->assertRedirect(route('login'))
+            ->assertInertiaFlash('toast', avisoSesionTerminada());
+
+        paginaDeIngreso()->assertJsonPath('clearHistory', true)->assertJsonPath('flash.toast', avisoSesionTerminada());
+    });
+
+    it('en una visita normal (no Inertia) va al ingreso sin aviso', function () {
+        $u = Usuario::factory()->create();
+        $u->update(['activo' => false]);
+
+        sesionGuardadaDe($u)->get(route('inicio'))
+            ->assertRedirect(route('login'))
+            ->assertInertiaFlashMissing('toast');
+    });
+
+    it('un envío Inertia (PUT) con la sesión terminada vuelve al ingreso con 303', function () {
+        $u = Usuario::factory()->create();
+        $u->update(['activo' => false]);
+
+        sesionGuardadaDe($u)->withHeaders(cabecerasInertia())->put(route('clave.update'))
+            ->assertStatus(303)
+            ->assertRedirect(route('login'));
+    });
+
+    it('la sesión de un usuario desactivado queda invalidada: reactivarlo no la revive', function () {
+        $u = Usuario::factory()->create();
+        sesionGuardadaDe($u)->get(route('inicio'))->assertOk();
+
+        $u->update(['activo' => false]);
+        Auth::forgetGuards();
+        get(route('inicio'))->assertRedirect(route('login'));
+
+        $u->update(['activo' => true]);
+        Auth::forgetGuards();
+        get(route('inicio'))->assertRedirect(route('login'));
+        assertGuest();
+    });
+
+    it('en JSON la sesión terminada responde 401 con {message}', function () {
+        $u = Usuario::factory()->create();
+        $u->update(['activo' => false]);
+
+        sesionGuardadaDe($u)->getJson(route('inicio'))->assertUnauthorized()->assertExactJson(['message' => 'Unauthenticated.']);
+    });
 });
 
-it('vuelve a la página de la visita Inertia aunque no haya Referer (no-referrer)', function () {
-    $c = new Cliente;
-    $c->pagina('/_prueba/a');
-    $c->inertia('GET', '/_prueba/b')->assertOk();
+describe('RF-AUT-04 Contraseña temporal pendiente', function () {
+    it('en JSON responde 403 con {message}', function () {
+        ingresarComo(Usuario::factory()->conClaveTemporal()->create())->getJson(route('inicio'))
+            ->assertForbidden()
+            ->assertExactJson(['message' => 'Debe cambiar su contraseña.']);
+    });
 
-    expect((string) $c->inertia('POST', '/_prueba/negocio')->headers->get('Location'))->toEndWith('/_prueba/b');
-});
-
-it('muestra el mensaje de negocio como texto en una carga de página', function () {
-    get('/_prueba/negocio')->assertNotFound()->assertSee('Registro no encontrado.');
-});
-
-it('responde 404 con el texto del legado para rutas inexistentes en JSON', function () {
-    getJson('/no-existe')->assertNotFound()->assertExactJson(['error' => 'Recurso no encontrado.']);
-});
-
-it('oculta el detalle de errores inesperados en JSON (RN-17)', function () {
-    config(['app.debug' => false]);
-
-    getJson('/_prueba/fallo')->assertStatus(500)->assertExactJson(['error' => Respuestas::ERROR_INESPERADO]);
-});
-
-it('responde la validación JSON con 400 y el primer mensaje', function () {
-    postJson('/_prueba/validacion')->assertStatus(400)
-        ->assertExactJson(['error' => 'El campo "Nombre" es obligatorio.']);
-});
-
-it('rechaza cuerpos demasiado grandes con 413', function () {
-    call('POST', '/_prueba/negocio', [], [], [], ['CONTENT_LENGTH' => '999999999999', 'HTTP_ACCEPT' => 'application/json'])
-        ->assertStatus(413)
-        ->assertExactJson(['error' => 'La solicitud es demasiado grande.']);
-});
-
-it('sin sesión responde 401 con código sesion en JSON', function () {
-    getJson('/')->assertUnauthorized()
-        ->assertExactJson(['error' => 'Su sesión terminó. Ingrese de nuevo.', 'codigo' => 'sesion']);
-});
-
-it('sin sesión una carga completa va al login sin mensaje', function () {
-    get('/')->assertRedirect('/login')->assertSessionMissing('mensaje');
-});
-
-it('sin sesión una visita Inertia va al login con el mensaje', function () {
-    $c = new Cliente;
-    $c->inertia('GET', '/')->assertRedirect('/login');
-
-    expect($c->inertia('GET', '/login')->json('props.mensaje'))->toBe('Su sesión terminó. Ingrese de nuevo.');
-});
-
-it('conserva la respuesta de una HttpResponseException lanzada desde un middleware', function () {
-    config(['app.debug' => false]);
-
-    getJson('/_prueba/respuesta')->assertStatus(429)->assertExactJson(['x' => 1]);
-});
-
-it('trata HEAD como una carga de página para errores de negocio', function () {
-    call('HEAD', '/_prueba/negocio')->assertNotFound();
-});
-
-it('convierte el token CSRF inválido en 403 Origen no permitido', function () {
-    postJson('/_prueba/token')->assertForbidden()->assertExactJson(['error' => 'Origen no permitido.']);
-});
-
-it('responde 403 JSON con el texto de permiso', function () {
-    getJson('/_prueba/prohibido')->assertForbidden()->assertExactJson(['error' => 'No tiene permiso para esta acción.']);
-});
-
-it('responde 405 JSON como recurso no encontrado', function () {
-    putJson('/_prueba/a')->assertStatus(405)->assertExactJson(['error' => 'Recurso no encontrado.']);
+    it('en una visita va a cambiar la contraseña', function () {
+        ingresarComo(Usuario::factory()->conClaveTemporal()->create())->get(route('inicio'))
+            ->assertRedirect(route('clave.edit'));
+    });
 });

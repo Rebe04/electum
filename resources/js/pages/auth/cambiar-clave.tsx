@@ -24,8 +24,7 @@ export default function CambiarClave() {
                 className="grid gap-5"
             >
                 {({ processing, errors }) => {
-                    // errors.error: errores generales sin campo (p. ej. CSRF) hasta la Tarea 10.
-                    const aviso = errorDeRed ?? errors.error;
+                    const aviso = errorDeRed;
 
                     return (
                         <>

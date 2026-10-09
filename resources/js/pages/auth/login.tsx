@@ -25,8 +25,7 @@ export default function Login({ mensaje }: Props) {
                 className="grid gap-5"
             >
                 {({ processing, errors }) => {
-                    // errors.error: errores generales sin campo (p. ej. CSRF) hasta la Tarea 10.
-                    const aviso = errorDeRed ?? errors.error ?? mensaje;
+                    const aviso = errorDeRed ?? mensaje;
 
                     return (
                         <>

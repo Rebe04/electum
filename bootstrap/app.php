@@ -2,16 +2,20 @@
 
 declare(strict_types=1);
 
-use App\Exceptions\Respuestas;
 use App\Http\Middleware\CabecerasSeguridad;
 use App\Http\Middleware\CambioClavePendiente;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\LimiteSesion;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 use Spatie\Csp\AddCspHeaders;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -50,5 +54,28 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        Respuestas::registrar($exceptions);
+        // Sesión terminada (vencida, cuenta desactivada, 3 días o contraseña cambiada en otro dispositivo).
+        // El 419 y la página de error van en Inertia::handleExceptionsUsing (AppServiceProvider):
+        // Laravel guarda un solo callback `respond` y ese método lo ocupa.
+        $exceptions->render(function (AuthenticationException $e, Request $request): ?RedirectResponse {
+            // La sesión se descarta entera: si la cuenta se reactiva, este dispositivo no vuelve a entrar.
+            if ($request->hasSession()) {
+                Auth::guard('web')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
+
+            if ($request->expectsJson()) {
+                return null; // 401 estándar {message}
+            }
+
+            // Solo quien tenía la aplicación abierta (visita Inertia) ve el aviso.
+            if ($request->hasHeader('X-Inertia')) {
+                Inertia::flash('toast', ['tipo' => 'aviso', 'mensaje' => __('errores.sesion_terminada')]);
+            }
+
+            Inertia::clearHistory();
+
+            return redirect()->guest(route('login'));
+        });
     })->create();
