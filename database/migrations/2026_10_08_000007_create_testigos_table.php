@@ -6,7 +6,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// doc 04 §2.7 — legado: db.js:177 (+ usuario_id de la v3, db.js:239).
+// doc 04 §2.7 — las mesas son una lista de enteros en jsonb.
 return new class extends Migration
 {
     public function up(): void
@@ -17,9 +17,9 @@ return new class extends Migration
             $table->string('cedula', 11)->unique();
             $table->string('telefono', 10);
             $table->string('correo', 120)->nullable();
-            $table->foreignId('puesto_id')->index()->constrained('listas');
-            $table->string('mesas', 400)->nullable();
-            $table->foreignId('responsabilidad_id')->constrained('listas');
+            $table->foreignId('puesto_id')->index()->constrained('puestos');
+            $table->jsonb('mesas')->nullable();
+            $table->foreignId('responsabilidad_id')->constrained('responsabilidades');
             $table->string('observaciones', 300)->nullable();
             $table->foreignId('registrado_por')->index()->constrained('usuarios');
             $table->boolean('activo')->default(true);

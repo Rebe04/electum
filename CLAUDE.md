@@ -23,10 +23,10 @@ El repositorio **es** el proyecto Laravel (instalado en la raíz, se crea en la 
 |---|---|
 | `app/`, `bootstrap/`, `config/`, `database/`, `public/`, `resources/`, `routes/`, `tests/`… | **Proyecto Laravel** (raíz del repositorio = raíz que despliega Forge, *web directory* `/public`). |
 | `doc/` | Especificación (SDD) y plan de desarrollo. **Leer antes de programar.** |
-| `legacy/referenciados-app/` | **Sistema de referencia (legado)** en Node.js 22 puro + SQLite + SPA vanilla JS. Es la **fuente de verdad funcional**. No se modifica; solo se consulta. **No se versiona en git** (se extrae localmente de `legacy/referenciados-app.zip`). Excluido de Tailwind, ESLint, Prettier y PHPStan. |
-| `legacy/referenciados-app.zip` | Copia original del legado (no se versiona en git). |
+| `legacy/referenciados-app/` | **Sistema anterior** (Node.js 22 + SQLite + SPA vanilla JS), **conservado solo en copia local y fuera de git** (se extrae de `legacy/referenciados-app.zip`). Sirve de consulta opcional para entender **qué** hacía una función; **no** es norma. La fuente de verdad es `doc/02` (spec). Excluido de Tailwind, Oxlint/Oxfmt y PHPStan. |
+| `legacy/referenciados-app.zip` | Copia original del sistema anterior (no se versiona en git). |
 
-Objetivo actual: **portar el sistema a Laravel con paridad funcional total** ("no se pierde ni un detalle") y desplegarlo con **Laravel Forge en DigitalOcean**.
+Objetivo actual: reconstruir en Laravel **todas las funciones y reglas de negocio** del sistema anterior (roles, permisos, datos y flujos de `doc/02`), implementadas **como lo haría Laravel**; la paridad es de comportamiento de negocio, no de textos, formatos de respuesta ni estructura de código. Se despliega con **Laravel Forge en DigitalOcean**.
 
 ### Entorno de desarrollo
 - Se trabaja en **WSL 2 (Ubuntu)**, con el proyecto en el sistema de archivos de Linux: `~/electo`. **Nunca** en `/mnt/c` o `/mnt/d` (muy lento y rompe la recarga de Vite).
@@ -35,37 +35,44 @@ Objetivo actual: **portar el sistema a Laravel con paridad funcional total** ("n
 
 ## 3. Stack (decidido — ver `doc/03-arquitectura-y-stack.md`)
 
-- **Backend:** Laravel 12+ (última estable), PHP 8.4, Pest para pruebas, Pint, Larastan.
-- **Frontend:** Inertia.js 2 + React 19 + TypeScript + Tailwind CSS 4 + shadcn/ui (React starter kit oficial de Laravel), Vite.
+- **Backend:** Laravel 13 (13.35 instalado), PHP 8.4, Pest 5 para pruebas, Pint, Larastan.
+- **Frontend:** Inertia.js 3 (inertia-laravel 3.5, `@inertiajs/react` 3) + React 19 + TypeScript + Tailwind CSS 4 + shadcn/ui (React starter kit oficial de Laravel), Vite.
 - **Base de datos:** PostgreSQL 16/17 (índices únicos parciales y por expresión, `AT TIME ZONE`, `STRING_AGG`).
 - **Caché / rate limiting:** Redis (instalado por Forge). Sesiones en driver `database`.
 - **Excel:** `openspout/openspout` (lectura y escritura en streaming).
 - **Respaldos:** `spatie/laravel-backup` → DigitalOcean Spaces (S3).
-- **Seguridad:** cabeceras/CSP con nonce (`spatie/laravel-csp` o middleware propio), Argon2id para contraseñas.
+- **Seguridad:** cabeceras y CSP con nonce (`spatie/laravel-csp`), Argon2id para contraseñas.
 - **PWA:** manifest + service worker (vite-plugin-pwa) para que el testigo abra la app sin señal; cola offline en IndexedDB.
 - **Infraestructura:** DigitalOcean Droplet (Ubuntu 24.04) aprovisionado por Laravel Forge (Nginx, PHP-FPM, PostgreSQL, Redis, Let's Encrypt, scheduler).
 
 ## 4. Metodología: SDD (Spec-Driven Development)
 
-1. **Spec primero.** Todo cambio parte de un requisito con ID en `doc/02-especificacion-funcional.md` (`RF-xxx`, `RN-xxx`, `RNF-xxx`). Si algo no está especificado, se especifica antes de programarlo.
-2. **Plan.** `doc/07-plan-de-desarrollo.md` define fases, tareas y criterios de terminado (DoD).
-3. **Pruebas primero (TDD).** Cada requisito tiene pruebas Pest que lo verifican (`doc/08-pruebas.md` mapea las 105 verificaciones del legado). Se escribe la prueba, falla, se implementa, pasa.
-4. **Paridad.** Ante cualquier duda de comportamiento, **el código de `legacy/referenciados-app/` manda**. Citar el archivo/línea de origen en el PR (ej. `server/routes/referidos.js:186`).
-5. **Mejoras** sobre el legado solo si están marcadas como `MEJORA` en la spec.
+**Principio:** el sistema anterior (Node.js, ya fuera del repositorio) definió **qué** hace la aplicación: funciones, reglas de negocio, roles y permisos, datos y flujos. Eso está escrito en `doc/02-especificacion-funcional.md`. **Cómo** se implementa lo decide Laravel: se usa el framework y su ecosistema como lo hace la documentación oficial y el starter kit.
+
+1. **Spec primero.** Todo cambio parte de un requisito con ID en `doc/02` (`RF-xxx`, `RN-xxx`, `RNF-xxx`). Si algo no está especificado, se especifica antes de programarlo, en palabras y sin referirse a código del sistema anterior.
+2. **La spec manda.** Ante una duda de comportamiento manda `doc/02`; si no lo cubre, se completa la spec (se puede consultar una copia local del sistema anterior para averiguar *qué* hacía, nunca para copiar *cómo*). No se citan archivos ni líneas del sistema anterior en código, pruebas ni PR.
+3. **Plan.** `doc/07-plan-de-desarrollo.md` define fases, tareas y criterios de terminado (DoD).
+4. **Pruebas primero (TDD).** Cada requisito tiene pruebas Pest de *feature* en `tests/Feature/<Modulo>/`, independientes entre sí (factories y estados), nombradas por comportamiento y agrupadas por el ID del requisito. Se escribe la prueba, falla, se implementa, pasa.
+5. **Paridad de negocio, no de implementación.** Se conservan todas las funciones y reglas; los textos de la interfaz, los formatos de respuesta, los códigos HTTP y la estructura del código siguen las convenciones de Laravel/Inertia. `MEJORA-nn` se usa solo para cambiar **qué** hace el sistema (una función o regla), no para decisiones de implementación.
 
 ## 5. Convenciones de código
 
-- **Idioma del dominio: español.** Tablas, columnas, modelos, rutas URL, textos de UI, mensajes de error y acciones de auditoría en español, tal como el legado (`referidos`, `lider_id`, `cruce_resuelto`). Plomería del framework en inglés según convención Laravel (`ReferidoController@store`, `FormRequest`, `Policy`).
-- **Mensajes al usuario:** copiar **literalmente** los textos del legado (están en la spec). Tono "usted".
-- **Zona horaria:** se guarda todo en **UTC** (`timestamptz`); se muestra en **America/Bogota** (UTC-5, sin horario de verano). Agrupaciones por día con `AT TIME ZONE 'America/Bogota'`.
-- **Alcance (quién ve qué):** siempre vía *scopes* Eloquent (`Referido::visiblePara($usuario)`) y *Policies*. Nunca filtrar solo en el frontend. Registro fuera de alcance ⇒ **404** (no 403), igual que el legado.
-- **Auditoría:** toda acción relevante llama a `Auditoria::registrar($usuario, 'accion', 'detalle', $ip)`; el detalle se corta a 2000 caracteres. Lista de acciones en la spec.
-- **Validación:** `FormRequest` + reglas propias (`Cedula`, `Telefono`, `TextoNormalizado`, `Mesas`) que **normalizan** como el legado (cédula sin puntos ni ceros a la izquierda, teléfono sin `57`, espacios colapsados).
-- **Controladores delgados**, lógica en `app/Services/` (Duplicados, Importacion, Informes, Cobertura, DiaE, ExcelWriter) y `app/Support/`.
-- **Frontend:** páginas Inertia en `resources/js/pages/<Modulo>/`, componentes en `resources/js/components/`, tipos en `resources/js/types/`. Mobile first: diseñar a 360 px y ampliar con `sm:`/`md:`/`lg:`. Objetivos táctiles ≥ 44 px, inputs ≥ 46 px y fuente 16 px.
-- **Sin estilos en línea en HTML** (CSP estricta). Anchos dinámicos de barras: vía `style` de React (CSSOM, permitido).
-- PHP: `declare(strict_types=1);`, tipado completo, Pint (preset laravel), Larastan nivel 6+.
-- TS: `strict: true`, ESLint + Prettier del starter kit.
+- **Idioma del dominio: español** por convención del proyecto: tablas, columnas, modelos, rutas URL, textos de UI y acciones de auditoría (`referidos`, `lider_id`, `cruce_resuelto`). Plomería del framework en inglés según la convención de Laravel (`ReferidoController@store`, `FormRequest`, `Policy`, `handle()`).
+- **Textos al usuario:** redactados en español, tono "usted", claros y breves; no tienen que coincidir con el sistema anterior. Van en `lang/es/*.php` (`__()`), no como literales en el código. Los mensajes de validación son los de `lang/es/validation.php`, con los nombres de campo en `attributes`.
+- **Zona horaria:** se guarda todo en **UTC** (`timestamptz`); se muestra en **America/Bogota**. Agrupaciones por día con `AT TIME ZONE 'America/Bogota'`.
+- **Configuración:** el nombre de la campaña es `APP_NAME` (único); la inactividad de la sesión es `SESSION_LIFETIME`; la salud del servidor es `/up`. Variables propias de la campaña en `config/campana.php`.
+- **Autorización:** Gates `registrar`, `supervisar`, `administrar` y `reportar-e14` (middleware `can:` en los grupos de rutas) y Policies por modelo (`Gate::authorize`, `->can()`). Toda ruta autenticada declara su autorización (*default deny*). Un registro fuera del alcance del usuario responde 404 (`Response::denyAsNotFound()` o *binding* acotado). El alcance de listados se aplica siempre con *scopes* Eloquent (`Referido::visiblePara($usuario)`), nunca solo en el frontend. Las capacidades se comparten con el frontend en `auth.can` (junto a `auth.user`).
+- **Validación:** `FormRequest` con reglas estándar de Laravel (`required`, `digits_between`, `Rule::unique`, `Rule::exists`, `File::image()`, `Password::defaults()`, `current_password`, `confirmed`…). La entrada se normaliza en `prepareForValidation()` (cédula sin separadores ni ceros a la izquierda, teléfono sin `57`, espacios colapsados). Reglas propias solo cuando no exista una estándar (p. ej. `Mesas`). Las reglas de negocio que rechazan una operación se expresan como errores de validación en el campo afectado.
+- **Errores:** manejo estándar de Laravel e Inertia: validación ⇒ `errors` del formulario (JSON: 422 `{message, errors}`); sin permiso ⇒ 403; no encontrado ⇒ 404; sesión expirada (CSRF) ⇒ 419 con *redirect back*; *throttle* ⇒ 429. Hay una sola página de error Inertia (`pages/error.tsx`), registrada con `Inertia::handleExceptionsUsing` en `AppServiceProvider::boot()`; ese mismo *callback* convierte el 419 en un *redirect back* a la URL anterior de la aplicación (nunca a un Referer ajeno) con aviso, porque Laravel mantiene un único callback `respond`. En `bootstrap/app.php` (`withExceptions`) solo vive el `render` de `AuthenticationException` (aviso + `clearHistory` + sesión invalidada, y después al login). Tras iniciar sesión, el usuario siempre va a `inicio`. Los avisos al usuario llegan en el *flash* `toast`. No se inventan formatos de error propios.
+- **Autenticación y sesiones:** patrón del starter kit (`LoginRequest::authenticate()` con `Auth::attempt` y `RateLimiter`, evento `Lockout`), un *user provider* con `withQuery(activo)` (un usuario inactivo no se autentica ni conserva la sesión), `AuthenticateSession` (`auth.session`): al cambiar la contraseña, las demás sesiones quedan fuera en su siguiente petición porque el hash guardado ya no coincide, y la actual se conserva porque el middleware guarda el hash nuevo al responder (no se usa `Auth::logoutOtherDevices()`). Desactivar un usuario o retirar un testigo corta su acceso en la siguiente petición.
+- **Auditoría:** por eventos: eventos de autenticación del framework, *observers* para altas/cambios/bajas y eventos de dominio para el resto (`CruceResuelto`, `ExportacionGenerada`…). Un único listener escribe en `auditoria` (detalle cortado a 2000 caracteres). El catálogo de acciones está en la spec (RF-AUD-02).
+- **Lógica de negocio:** controladores delgados; operaciones en **acciones inyectables** en `app/Actions/<Modulo>/<Verbo>.php` (método `handle()`), consultas complejas (informes, cobertura, tablero Día E) en clases de consulta o *scopes*; utilidades puras en `app/Support/`. Nada de servicios con estado estático.
+- **Inertia primero:** las páginas reciben sus datos como *props* y mutan con formularios Inertia (*redirect back* + *flash*). Datos bajo demanda con recargas parciales o props diferidas. Endpoints JSON solo cuando Inertia no sirve (verificación de cédula en vivo, cola *offline* del E-14), con API Resources y respuestas estándar.
+- **Frontend:** páginas en `resources/js/pages/<Modulo>/`, componentes en `resources/js/components/` construidos sobre las primitivas shadcn del starter kit, tipos en `resources/js/types/`. Mobile first: diseñar a 360 px y ampliar con `sm:`/`md:`/`lg:`. Objetivos táctiles ≥ 44 px, inputs ≥ 46 px y fuente 16 px.
+- **Sin estilos en línea en HTML** (CSP estricta con nonce). Anchos dinámicos de barras: vía `style` de React (CSSOM, permitido).
+- **Pruebas:** helpers estándar (`actingAs`, `assertInertia`, `assertSessionHasErrors`, `assertDatabaseHas`, `Storage::fake`, `Event::fake`, `freezeTime`); PostgreSQL real; pruebas de arquitectura de Pest para estas convenciones.
+- PHP: `declare(strict_types=1);`, tipado completo, Pint (preset laravel), Larastan nivel 7.
+- TS: `strict: true`; lint y formato con Vite+ del starter kit (`npm run lint` = `vp check`: Oxlint + Oxfmt, configurados en `vite.config.ts`; no hay ESLint ni Prettier).
 
 ## 6. Comandos habituales (en la raíz del repositorio, dentro de WSL)
 
@@ -75,20 +82,21 @@ cp .env.example .env && php artisan key:generate
 php artisan migrate --seed            # crea esquema, municipios y responsabilidades
 php artisan campana:instalar          # crea el administrador inicial (muestra la clave una vez)
 composer run dev                      # servidor + vite + cola + logs
-php artisan test                      # Pest (paridad con las 105 verificaciones del legado)
+npm run build                         # antes de las pruebas: necesitan public/build (y sin public/hot)
+php artisan test                      # Pest (pruebas por módulo y requisito)
 ./vendor/bin/pint && ./vendor/bin/phpstan analyse
-npm run lint && npm run types && npm run build
+npm run lint && npm run types
 php artisan campana:crear-admin admin "Nombre"   # crear/restablecer administrador
 php artisan backup:run                # respaldo manual
 ```
 
-Sistema legado (solo para comparar comportamiento): `cd legacy/referenciados-app && npm test && PORT=3100 npm start` (Node 22+; puerto 3100 para no chocar con Laravel).
+Opcional, solo si se tiene la copia local del sistema anterior: `cd legacy/referenciados-app && npm test && PORT=3100 npm start` (Node 22+; puerto 3100 para no chocar con Laravel). No forma parte del flujo de trabajo.
 
 ## 7. Reglas que nunca se rompen
 
 - Los **líderes no exportan** ni ven con quién está un duplicado; nunca exponer `otros`, nombres de otros líderes ni fichas a un líder.
 - El **testigo** solo accede a: Mis mesas, reporte E-14, candidatos activos, Mi cuenta, salir.
-- Contraseña temporal obligatoria de cambiar; mientras `cambiar_clave = true` todo responde "Debe cambiar su contraseña." salvo cuenta/salir.
+- Contraseña temporal obligatoria de cambiar; mientras `cambiar_clave = true` toda ruta, salvo cambiar la contraseña y salir, **lleva a la pantalla de cambio de contraseña**.
 - Desactivar un usuario o retirar un testigo **cierra sus sesiones al instante**.
 - Nada se borra si tiene registros asociados (se desactiva); los descartes no borran.
 - Las fotos (fichas y E-14) **nunca** son públicas: disco privado y entrega por controlador con permisos, `Cache-Control: private, no-store`.

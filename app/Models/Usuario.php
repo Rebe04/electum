@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\Rol;
+use App\Support\Normalizador;
 use Carbon\CarbonImmutable;
 use Database\Factories\UsuarioFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Str;
 
 /**
  * Cuenta de acceso (admin, coordinador, líder o testigo) con la ficha del líder (doc 04 §2.2).
@@ -28,8 +31,6 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  * @property int|null $coordinador_id
  * @property bool $activo
  * @property bool $cambiar_clave
- * @property int $intentos_fallidos
- * @property CarbonImmutable|null $bloqueado_hasta
  * @property CarbonImmutable|null $ultimo_acceso
  * @property string|null $cedula
  * @property int|null $municipio_id
@@ -55,7 +56,7 @@ class Usuario extends Authenticatable
 
     protected $fillable = [
         'codigo', 'nombre', 'usuario', 'telefono', 'password', 'rol', 'coordinador_id', 'activo',
-        'cambiar_clave', 'intentos_fallidos', 'bloqueado_hasta', 'ultimo_acceso',
+        'cambiar_clave', 'ultimo_acceso',
         'cedula', 'municipio_id', 'puesto_id', 'puesto_texto', 'mesa', 'barrio_id', 'foto',
         'autorizacion_datos', 'ficha_actualizada',
     ];
@@ -70,13 +71,41 @@ class Usuario extends Authenticatable
             'rol' => Rol::class,
             'activo' => 'boolean',
             'cambiar_clave' => 'boolean',
-            'intentos_fallidos' => 'integer',
-            'bloqueado_hasta' => 'immutable_datetime',
             'ultimo_acceso' => 'immutable_datetime',
             'autorizacion_datos' => 'boolean',
             'ficha_actualizada' => 'immutable_datetime',
             'creado_en' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * Cédula sin separadores ni ceros a la izquierda; vacía ⇒ null (RN-06).
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function cedula(): Attribute
+    {
+        return Attribute::set(fn (mixed $valor): ?string => ($cedula = Normalizador::cedula($valor)) === '' ? null : $cedula);
+    }
+
+    /**
+     * Teléfono sin indicativo ni separadores (RN-07).
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function telefono(): Attribute
+    {
+        return Attribute::set(fn (mixed $valor): ?string => Normalizador::telefono($valor));
+    }
+
+    /**
+     * Código en mayúsculas y sin espacios en los bordes (RF-USU-01).
+     *
+     * @return Attribute<string, string>
+     */
+    protected function codigo(): Attribute
+    {
+        return Attribute::set(fn (mixed $valor): string => Str::upper(trim(Normalizador::cadena($valor))));
     }
 
     /** No hay "recordarme" (doc 04 §2.2). */
@@ -115,16 +144,16 @@ class Usuario extends Authenticatable
         return $this->belongsTo(Municipio::class);
     }
 
-    /** @return BelongsTo<Lista, $this> */
+    /** @return BelongsTo<Puesto, $this> */
     public function puesto(): BelongsTo
     {
-        return $this->belongsTo(Lista::class, 'puesto_id');
+        return $this->belongsTo(Puesto::class);
     }
 
-    /** @return BelongsTo<Lista, $this> */
+    /** @return BelongsTo<Barrio, $this> */
     public function barrio(): BelongsTo
     {
-        return $this->belongsTo(Lista::class, 'barrio_id');
+        return $this->belongsTo(Barrio::class);
     }
 
     public function esSupervisor(): bool
@@ -132,7 +161,7 @@ class Usuario extends Authenticatable
         return $this->rol->esSupervisor();
     }
 
-    /** ¿Este usuario está en el alcance de $quien? (RN-03, alcance.js:27 usuarioEnAlcance). */
+    /** ¿Este usuario está en el alcance de $quien? (RN-03). */
     public function enAlcanceDe(Usuario $quien): bool
     {
         return match ($quien->rol) {
@@ -143,7 +172,7 @@ class Usuario extends Authenticatable
     }
 
     /**
-     * RN-03 (alcance.js:21): admin todos; coordinador él y sus líderes; los demás solo él.
+     * RN-03: admin todos; coordinador él y sus líderes; los demás solo él.
      *
      * @param  Builder<Usuario>  $query
      */
@@ -174,13 +203,14 @@ class Usuario extends Authenticatable
     }
 
     /**
-     * Búsqueda por nombre de usuario sin distinguir mayúsculas (COLLATE NOCASE del legado).
+     * Búsqueda por nombre de usuario sin distinguir mayúsculas. El texto se normaliza en PHP
+     * (Normalizador::usuario), igual que las claves del limitador de ingreso.
      *
      * @param  Builder<Usuario>  $query
      */
     #[Scope]
     protected function porUsuario(Builder $query, string $usuario): void
     {
-        $query->whereRaw('lower(usuarios.usuario) = lower(?)', [trim($usuario)]);
+        $query->whereRaw('lower(usuarios.usuario) = ?', [Normalizador::usuario($usuario)]);
     }
 }

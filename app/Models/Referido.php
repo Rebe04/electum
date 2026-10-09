@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\EstadoReferido;
 use App\Enums\Rol;
+use App\Support\Normalizador;
 use Carbon\CarbonImmutable;
 use Database\Factories\ReferidoFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -45,7 +46,7 @@ class Referido extends Model
 
     public const CREATED_AT = 'creado_en';
 
-    // actualizado_en solo se llena al editar (paridad con el legado).
+    // actualizado_en solo se llena al editar (RF-REF-06).
     public const UPDATED_AT = null;
 
     protected $table = 'referidos';
@@ -91,20 +92,40 @@ class Referido extends Model
         return $this->belongsTo(Municipio::class);
     }
 
-    /** @return BelongsTo<Lista, $this> */
-    public function puesto(): BelongsTo
+    /**
+     * Cédula sin separadores ni ceros a la izquierda (RN-06).
+     *
+     * @return Attribute<string, string>
+     */
+    protected function cedula(): Attribute
     {
-        return $this->belongsTo(Lista::class, 'puesto_id');
-    }
-
-    /** @return BelongsTo<Lista, $this> */
-    public function barrio(): BelongsTo
-    {
-        return $this->belongsTo(Lista::class, 'barrio_id');
+        return Attribute::set(fn (mixed $valor): string => Normalizador::cedula($valor));
     }
 
     /**
-     * COALESCE(p.nombre, r.puesto_texto) — lugar.js:23.
+     * Teléfono sin indicativo ni separadores (RN-07).
+     *
+     * @return Attribute<string|null, string|null>
+     */
+    protected function telefono(): Attribute
+    {
+        return Attribute::set(fn (mixed $valor): ?string => Normalizador::telefono($valor));
+    }
+
+    /** @return BelongsTo<Puesto, $this> */
+    public function puesto(): BelongsTo
+    {
+        return $this->belongsTo(Puesto::class);
+    }
+
+    /** @return BelongsTo<Barrio, $this> */
+    public function barrio(): BelongsTo
+    {
+        return $this->belongsTo(Barrio::class);
+    }
+
+    /**
+     * COALESCE(p.nombre, r.puesto_texto).
      *
      * @return Attribute<string|null, never>
      */
@@ -114,7 +135,7 @@ class Referido extends Model
     }
 
     /**
-     * "{nombre} ({departamento})" — lugar.js:24.
+     * "{nombre} ({departamento})".
      *
      * @return Attribute<non-falsy-string|null, never>
      */
@@ -124,7 +145,7 @@ class Referido extends Model
     }
 
     /**
-     * RN-02 (alcance.js:9): admin todo; coordinador lo de él y sus líderes; líder solo lo suyo.
+     * RN-02: admin todo; coordinador lo de él y sus líderes; líder solo lo suyo.
      *
      * @param  Builder<Referido>  $query
      */
@@ -160,7 +181,7 @@ class Referido extends Model
     }
 
     /**
-     * Otra persona activa con la misma cédula (referidos.js:105).
+     * Otra persona activa con la misma cédula.
      *
      * @param  Builder<Referido>  $query
      */

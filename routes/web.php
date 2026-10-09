@@ -2,17 +2,24 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Auth\CambioClaveController;
 use App\Http\Controllers\Auth\SesionController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/salud', fn () => response('ok', 200, ['Content-Type' => 'text/plain; charset=utf-8']))->name('salud');
-
 Route::middleware('guest')->group(function () {
     Route::get('/login', [SesionController::class, 'create'])->name('login');
+    Route::post('/login', [SesionController::class, 'store'])->middleware('throttle:login-ip')->name('login.store');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'limite.sesion'])->group(function () {
     Route::post('/logout', [SesionController::class, 'destroy'])->name('logout');
 
-    Route::inertia('/', 'dashboard')->name('inicio');
+    Route::get('/cambiar-clave', [CambioClaveController::class, 'edit'])->name('clave.edit');
+    // RF-AUT-05: 6 intentos por minuto y usuario (adivinar la contraseña actual con la sesión abierta).
+    Route::put('/cuenta/clave', [CambioClaveController::class, 'update'])->middleware('throttle:6,1')->name('clave.update');
+
+    Route::middleware('clave.cambiada')->group(function () {
+        // F3 reemplaza por InicioController (primera vista del menú).
+        Route::inertia('/', 'dashboard')->name('inicio');
+    });
 });

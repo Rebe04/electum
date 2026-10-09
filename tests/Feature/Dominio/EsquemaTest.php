@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
-// doc 04 §2 y §6: restricciones que el legado resolvía con SQLite y aquí con PostgreSQL.
+// doc 04 §2 y §6: restricciones de integridad que resuelve PostgreSQL.
 
 function insertarMunicipio(string $nombre = 'San Martín'): int
 {
@@ -30,9 +32,19 @@ function insertarUsuario(string $codigo, array $datos = []): int
 /**
  * @param  array<string, mixed>  $datos
  */
-function insertarLista(string $tipo, string $nombre, array $datos = []): int
+function insertarPuesto(string $nombre, array $datos = []): int
 {
-    return (int) DB::table('listas')->insertGetId(['tipo' => $tipo, 'nombre' => $nombre, ...$datos]);
+    return (int) DB::table('puestos')->insertGetId(['nombre' => $nombre, ...$datos]);
+}
+
+function insertarBarrio(string $nombre): int
+{
+    return (int) DB::table('barrios')->insertGetId(['nombre' => $nombre]);
+}
+
+function insertarResponsabilidad(string $nombre): int
+{
+    return (int) DB::table('responsabilidades')->insertGetId(['nombre' => $nombre]);
 }
 
 /**
@@ -41,7 +53,7 @@ function insertarLista(string $tipo, string $nombre, array $datos = []): int
 function insertarReferido(int $liderId, string $cedula, array $datos = []): int
 {
     $municipio = DB::table('municipios')->value('id') ?? insertarMunicipio();
-    $barrio = DB::table('listas')->where('tipo', 'barrio')->value('id') ?? insertarLista('barrio', 'Centro');
+    $barrio = DB::table('barrios')->value('id') ?? insertarBarrio('Centro');
 
     return (int) DB::table('referidos')->insertGetId([
         'nombre_completo' => 'María Fernanda López',
@@ -108,23 +120,57 @@ it('permite varias fichas sin cédula pero no dos con la misma', function () {
     expect(fn () => insertarUsuario('L-004', ['cedula' => '123456']))->toThrow(QueryException::class);
 });
 
-it('no repite nombres de lista del mismo tipo y municipio', function () {
-    insertarLista('barrio', 'Centro');
-
-    expect(fn () => insertarLista('barrio', 'Centro'))->toThrow(QueryException::class);
+it('crea los catálogos como tablas propias y ya no existe listas', function () {
+    expect(Schema::hasTable('puestos'))->toBeTrue()
+        ->and(Schema::hasTable('barrios'))->toBeTrue()
+        ->and(Schema::hasTable('responsabilidades'))->toBeTrue()
+        ->and(Schema::hasTable('listas'))->toBeFalse();
 });
 
-it('permite el mismo puesto en municipios distintos y el mismo nombre en tipos distintos', function () {
-    insertarLista('puesto', 'Coliseo', ['municipio_id' => insertarMunicipio('San Martín')]);
-    insertarLista('puesto', 'Coliseo', ['municipio_id' => insertarMunicipio('Granada')]);
-    insertarLista('barrio', 'Coliseo');
+it('guarda las mesas del testigo como jsonb', function () {
+    expect(Schema::getColumnType('testigos', 'mesas'))->toBe('jsonb');
+});
 
-    expect(DB::table('listas')->count())->toBe(3);
+it('no repite barrios ni responsabilidades sin distinguir mayúsculas', function (string $tabla) {
+    DB::table($tabla)->insert(['nombre' => 'Centro']);
+
+    expect(fn () => DB::table($tabla)->insert(['nombre' => 'CENTRO']))
+        ->toThrow(UniqueConstraintViolationException::class);
+})->with(['barrios', 'responsabilidades']);
+
+it('no repite puestos del mismo municipio sin distinguir mayúsculas', function () {
+    $municipio = insertarMunicipio();
+    insertarPuesto('Centro', ['municipio_id' => $municipio]);
+
+    expect(fn () => insertarPuesto('centro', ['municipio_id' => $municipio]))
+        ->toThrow(UniqueConstraintViolationException::class);
+});
+
+it('no repite puestos sin municipio (nulls not distinct)', function () {
+    insertarPuesto('Centro');
+
+    expect(fn () => insertarPuesto('centro'))->toThrow(UniqueConstraintViolationException::class);
+});
+
+it('permite el mismo puesto en municipios distintos', function () {
+    insertarPuesto('Coliseo', ['municipio_id' => insertarMunicipio('San Martín')]);
+    insertarPuesto('Coliseo', ['municipio_id' => insertarMunicipio('Granada')]);
+
+    expect(DB::table('puestos')->count())->toBe(2);
 });
 
 it('limita las mesas de un puesto entre 1 y 500', function (int $mesas) {
-    expect(fn () => insertarLista('puesto', 'Coliseo', ['mesas' => $mesas]))->toThrow(QueryException::class);
+    expect(fn () => insertarPuesto('Coliseo', ['mesas' => $mesas]))->toThrow(QueryException::class);
 })->with([0, 501]);
+
+it('rechaza como barrio el id de una responsabilidad (clave foránea)', function () {
+    $lider = insertarUsuario('L-001');
+    $responsabilidad = insertarResponsabilidad('Testigo de mesa');
+    insertarBarrio('Centro');
+
+    expect(fn () => insertarReferido($lider, '123', ['barrio_id' => $responsabilidad + 1000]))
+        ->toThrow(QueryException::class);
+});
 
 it('deja al líder sin coordinador si se borra el coordinador', function () {
     $coordinador = insertarUsuario('C-001', ['rol' => 'coordinador']);
@@ -133,4 +179,9 @@ it('deja al líder sin coordinador si se borra el coordinador', function () {
     DB::table('usuarios')->where('id', $coordinador)->delete();
 
     expect(DB::table('usuarios')->where('id', $lider)->value('coordinador_id'))->toBeNull();
+});
+
+it('no guarda el bloqueo de la cuenta en la tabla de usuarios (lo lleva el limitador)', function () {
+    expect(Schema::hasColumn('usuarios', 'intentos_fallidos'))->toBeFalse()
+        ->and(Schema::hasColumn('usuarios', 'bloqueado_hasta'))->toBeFalse();
 });

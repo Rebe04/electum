@@ -1,6 +1,6 @@
 # 09 · Despliegue con Laravel Forge en DigitalOcean
 
-Reemplaza el despliegue Docker + Caddy del legado. Regla: **un servidor (Droplet) y un site por campaña** (RN-01). Forge administra todos los servidores desde una sola cuenta.
+Despliegue con Forge (Nginx + PHP-FPM + PostgreSQL + Redis). El sistema anterior no está en el repositorio. Regla: **un servidor (Droplet) y un site por campaña** (RN-01). Forge administra todos los servidores desde una sola cuenta.
 
 ## 1. Arquitectura de despliegue
 
@@ -28,11 +28,11 @@ Spaces: un bucket **privado** por cuenta, con prefijo por campaña (`campana-x/`
 
 ## 3. Estructura del repositorio y Forge
 
-La raíz del repositorio **es** el proyecto Laravel (con `doc/` y `legacy/` como carpetas adicionales). En Forge:
+La raíz del repositorio **es** el proyecto Laravel (con `doc/` como carpeta adicional). En Forge:
 
 - **Web directory**: `/public` (valor por defecto de Forge).
 - El *deploy script* trabaja en la raíz del site, sin `cd` adicionales.
-- `doc/` y `legacy/` se despliegan pero no son accesibles por web (están fuera de `public/`). Si se quiere aligerar el servidor, el deploy script puede borrarlos tras el `git pull` (`rm -rf legacy`); no es necesario.
+- `doc/` se despliega pero no es accesible por web (está fuera de `public/`). Si se quiere aligerar el servidor, el deploy script puede quitarla tras el `git pull`; no es necesario.
 
 ## 4. Paso a paso (staging y producción)
 
@@ -59,8 +59,7 @@ La raíz del repositorio **es** el proyecto Laravel (con `doc/` y `legacy/` como
 ## 5. Variables de entorno (producción)
 
 ```dotenv
-APP_NAME="Referenciados San Martín"
-APP_NOMBRE="Referenciados San Martín"
+APP_NAME="Referenciados San Martín"   # único nombre de la campaña (título, Excel, manifest)
 APP_ENV=production
 APP_KEY=base64:...
 APP_DEBUG=false
@@ -80,7 +79,7 @@ DB_USERNAME=referenciados
 DB_PASSWORD=********
 
 SESSION_DRIVER=database
-SESSION_LIFETIME=480            # = SESION_HORAS_INACTIVIDAD × 60
+SESSION_LIFETIME=480            # minutos de inactividad (8 h)
 SESSION_SECURE_COOKIE=true
 SESSION_SAME_SITE=strict
 SESSION_HTTP_ONLY=true
@@ -91,12 +90,16 @@ REDIS_CLIENT=phpredis
 REDIS_HOST=127.0.0.1
 
 HASH_DRIVER=argon2id
+# Tiempo mínimo de un ingreso fallido (µs). Medir Argon2id en el droplet y fijarlo apenas por encima:
+# cada ingreso fallido ocupa un worker de PHP-FPM durante este tiempo (1 s por defecto).
+AUTH_TIMEBOX_DURATION=1000000
 FILESYSTEM_DISK=local
 
-# Campaña (mismos nombres que el legado)
+# Campaña (se leen con env() y valores por defecto en config/campana.php)
+# AUTORIZACION_DATOS: activa salvo 0/false/no/off; vacía o con otro valor queda activa.
+# Enteros (SESION_DIAS_MAXIMO, RESPALDO_CADA_HORAS, RESPALDOS_CONSERVAR): vacíos, no enteros o menores que 1 = valor por defecto.
 MUNICIPIO_PREDETERMINADO="Meta/San Martín"
 AUTORIZACION_DATOS=1
-SESION_HORAS_INACTIVIDAD=8
 SESION_DIAS_MAXIMO=3
 RESPALDO_CADA_HORAS=24
 RESPALDOS_CONSERVAR=30
@@ -129,6 +132,7 @@ npm run build
 $FORGE_PHP artisan down --retry=15 --refresh=15 || true
 $FORGE_PHP artisan migrate --force
 $FORGE_PHP artisan optimize
+$FORGE_PHP artisan campana:verificar   # verifica el municipio predeterminado; si falla, el sitio queda en mantenimiento
 $FORGE_PHP artisan storage:link || true
 $FORGE_PHP artisan queue:restart || true
 $FORGE_PHP artisan up
@@ -149,7 +153,7 @@ $FORGE_PHP artisan up
 | `post_max_size` | 12M | Ídem (importación ≤ 9 MB, reporte E-14 ≤ 6 MB) |
 | `client_max_body_size` (Nginx) | 12M | Forge → Site → Nginx config |
 | `memory_limit` | 256M | PHP (exportaciones/importación de 5.000 filas) |
-| `max_execution_time` | 60 | PHP (equivalente a `requestTimeout` del legado) |
+| `max_execution_time` | 60 | PHP (tiempo máximo por petición) |
 | PHP-FPM `pm.max_children` | 2 GB ≈ 15 · 4 GB ≈ 35 | Forge → PHP-FPM config (calcular ~60 MB por proceso) |
 | OPcache | activado (por defecto en Forge) | — |
 | PostgreSQL `shared_buffers` | 25 % de la RAM | `postgresql.conf` (opcional) |
@@ -171,7 +175,8 @@ Cabeceras de seguridad: las emite Laravel (middleware), no Nginx, para tenerlas 
 ## 9. Monitoreo y registros
 
 - Forge: monitoreo de servidor (CPU, RAM, disco) con alertas; logs de Nginx y Laravel accesibles desde el panel.
-- DigitalOcean: alertas de CPU > 80 %, disco > 80 %, y *Uptime check* sobre `https://dominio/up`.
+- Forge (monitor de salud del site) y DigitalOcean (*Uptime check*) usan el endpoint estándar `https://dominio/up` (RF-SIS-01); no existe `/salud`.
+- DigitalOcean: alertas de CPU > 80 % y disco > 80 %.
 - Opcional: Sentry/Flare o Laravel Nightwatch para errores en producción.
 - `LOG_CHANNEL=daily` con 14 días de retención.
 
@@ -203,7 +208,7 @@ Cabeceras de seguridad: las emite Laravel (middleware), no Nginx, para tenerlas 
 
 1. Forge → *New server* (mismo proveedor) con la misma receta (§4.3–4.4).
 2. Nuevo dominio/subdominio con registro A a la nueva IP.
-3. *Site* con el **mismo repositorio**, nuevo `.env` (`APP_NOMBRE`, `MUNICIPIO_PREDETERMINADO`, BD, `APP_KEY` nuevo, prefijo propio en Spaces).
+3. *Site* con el **mismo repositorio**, nuevo `.env` (`APP_NAME`, `MUNICIPIO_PREDETERMINADO`, BD, `APP_KEY` nuevo, prefijo propio en Spaces).
 4. Deploy, `migrate --seed`, `campana:instalar` (contraseña nueva y distinta).
 5. Cargar listas y usuarios propios.
 6. Registrar la instalación en el inventario: campaña, dominio, IP, Droplet, bucket/prefijo de respaldos, fecha de montaje.

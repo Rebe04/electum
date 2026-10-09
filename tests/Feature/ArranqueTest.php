@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
 use function Pest\Laravel\get;
@@ -16,8 +17,19 @@ it('envía a ingresar si no hay sesión', function () {
     get('/')->assertRedirect('/login');
 });
 
-it('responde ok en /salud', function () {
-    get('/salud')->assertOk()->assertSee('ok', false);
+it('responde ok en /up y /salud ya no existe', function () {
+    get('/up')->assertOk();
+    get('/salud')->assertNotFound();
+});
+
+it('/up no abre sesión: los monitores no llenan la tabla sessions', function () {
+    config(['session.driver' => 'database']);
+
+    $r = get('/up');
+
+    $r->assertOk();
+    expect($r->headers->getCookies())->toBe([])
+        ->and(DB::table('sessions')->count())->toBe(0);
 });
 
 it('ya no expone las rutas del starter kit que no aplican', function (string $uri) {

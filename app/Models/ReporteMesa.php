@@ -44,7 +44,7 @@ class ReporteMesa extends Model
 
     protected $table = 'reportes_mesa';
 
-    /** Milisegundos: definen el reporte "principal" de una mesa (diae.js). */
+    /** Milisegundos: definen el reporte "principal" de una mesa. */
     protected $dateFormat = 'Y-m-d H:i:s.v';
 
     protected $fillable = [
@@ -73,10 +73,10 @@ class ReporteMesa extends Model
         return $this->belongsTo(Testigo::class);
     }
 
-    /** @return BelongsTo<Lista, $this> */
+    /** @return BelongsTo<Puesto, $this> */
     public function puesto(): BelongsTo
     {
-        return $this->belongsTo(Lista::class, 'puesto_id');
+        return $this->belongsTo(Puesto::class, 'puesto_id');
     }
 
     /** @return HasMany<ReporteVoto, $this> */

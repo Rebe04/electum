@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 return [
-    'failed' => 'Estas credenciales no coinciden con nuestros registros.',
+    'failed' => 'Usuario o contraseña incorrectos.',
     'password' => 'La contraseña es incorrecta.',
-    'throttle' => 'Demasiados intentos de acceso. Por favor intente nuevamente en :seconds segundos.',
+    // Se usa con trans_choice (singular|plural).
+    'throttle' => 'Demasiados intentos. Intente de nuevo en :minutes minuto.|Demasiados intentos. Intente de nuevo en :minutes minutos.',
 ];

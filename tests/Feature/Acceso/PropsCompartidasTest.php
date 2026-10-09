@@ -1,0 +1,93 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Usuario;
+use Database\Factories\UsuarioFactory;
+use Inertia\Testing\AssertableInertia as Assert;
+
+use function Pest\Laravel\get;
+
+describe('RF-AUT-06 Usuario actual', function () {
+    it('auth.user del líder trae exactamente su cuenta y su coordinador', function () {
+        $coord = Usuario::factory()->coordinador()->create(['nombre' => 'Coordinadora Uno']);
+        $lider = Usuario::factory()->lider($coord)->create(['nombre' => 'Líder Uno']);
+
+        ingresarComo($lider)->get('/')->assertInertia(fn (Assert $p) => $p->where('auth.user', [
+            'id' => $lider->id,
+            'codigo' => $lider->codigo,
+            'nombre' => 'Líder Uno',
+            'usuario' => $lider->usuario,
+            'rol' => 'lider',
+            'cambiar_clave' => false,
+            'coordinador' => ['codigo' => $coord->codigo, 'nombre' => 'Coordinadora Uno'],
+        ]));
+    });
+
+    it('auth.user del administrador no tiene coordinador', function () {
+        ingresarComo(Usuario::factory()->admin()->create())->get('/')
+            ->assertInertia(fn (Assert $p) => $p->where('auth.user.rol', 'admin')->where('auth.user.coordinador', null));
+    });
+
+    it('auth.user no expone contraseña, cédula ni teléfono', function () {
+        ingresarComo(Usuario::factory()->create())->get('/')->assertInertia(fn (Assert $p) => $p
+            ->missing('auth.user.password')
+            ->missing('auth.user.cedula')
+            ->missing('auth.user.telefono')
+            ->missing('auth.user.remember_token'));
+    });
+
+    it('auth.user es null para el invitado', function () {
+        get('/login')->assertInertia(fn (Assert $p) => $p->where('auth.user', null));
+    });
+
+    it('no comparte yo ni los nombres del starter kit', function () {
+        ingresarComo(Usuario::factory()->create())->get('/')->assertInertia(fn (Assert $p) => $p
+            ->missing('yo')
+            ->missing('name')
+            ->missing('quote'));
+    });
+});
+
+describe('RF-SIS-02 Nombre de la campaña', function () {
+    it('app.nombre es config(app.name)', function () {
+        config(['app.name' => 'Campaña Prueba']);
+
+        get('/login')->assertInertia(fn (Assert $p) => $p->where('app.nombre', 'Campaña Prueba'));
+    });
+
+    it('el título HTML usa el mismo nombre', function () {
+        config(['app.name' => 'Campaña Prueba']);
+
+        expect((string) get('/login')->getContent())->toContain('<title>Campaña Prueba</title>');
+    });
+});
+
+describe('RN-05 Capacidades', function () {
+    it('comparte auth.can con las capacidades del líder', function () {
+        ingresarComo(Usuario::factory()->lider()->create())->get('/')->assertInertia(fn (Assert $p) => $p
+            ->where('auth.can', ['registrar' => true, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => false]));
+    });
+
+    it('auth.can es vacío para el invitado', function () {
+        get('/login')->assertInertia(fn (Assert $p) => $p->where('auth.can', []));
+    });
+});
+
+describe('Avisos (flash toast)', function () {
+    it('el aviso del cambio de clave llega en flash.toast de la siguiente página', function () {
+        $u = Usuario::factory()->conClaveTemporal()->create();
+
+        $pagina = ingresarComo($u)->withHeaders(cabecerasInertia())->followingRedirects()
+            ->put(route('clave.update'), [
+                'current_password' => UsuarioFactory::CLAVE,
+                'password' => 'Nueva2026x',
+                'password_confirmation' => 'Nueva2026x',
+            ]);
+
+        $pagina->assertOk()
+            ->assertJsonPath('flash.toast', ['tipo' => 'exito', 'mensaje' => 'Contraseña actualizada.'])
+            ->assertJsonMissingPath('props.flash')
+            ->assertJsonMissingPath('props.toast');
+    });
+});

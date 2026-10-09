@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Enums\EstadoReferido;
-use App\Models\Lista;
+use App\Models\Barrio;
 use App\Models\Municipio;
+use App\Models\Puesto;
 use App\Models\Referido;
 use App\Models\Usuario;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -21,10 +22,10 @@ class ReferidoFactory extends Factory
             'cedula' => fake()->unique()->numerify('1#########'),
             'telefono' => fake()->numerify('3#########'),
             'municipio_id' => Municipio::factory(),
-            'puesto_id' => fn (array $atributos) => Lista::factory()->puesto()->create(['municipio_id' => $atributos['municipio_id']]),
+            'puesto_id' => fn (array $atributos) => Puesto::factory()->create(['municipio_id' => $atributos['municipio_id']]),
             'puesto_texto' => null,
             'mesa' => (string) fake()->numberBetween(1, 10),
-            'barrio_id' => Lista::factory()->barrio(),
+            'barrio_id' => Barrio::factory(),
             'lider_id' => Usuario::factory()->lider(),
             'registrado_por' => fn (array $atributos) => $atributos['lider_id'],
             'autorizacion_datos' => true,

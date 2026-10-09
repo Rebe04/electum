@@ -6,7 +6,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// doc 04 §2.3 — reemplaza la tabla sesiones del legado (token SHA-256).
+// doc 04 §2.3.
 return new class extends Migration
 {
     public function up(): void

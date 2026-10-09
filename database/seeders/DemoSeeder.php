@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Enums\Rol;
-use App\Enums\TipoLista;
+use App\Models\Barrio;
 use App\Models\Candidato;
-use App\Models\Lista;
+use App\Models\Puesto;
 use App\Models\Referido;
+use App\Models\Responsabilidad;
 use App\Models\Testigo;
 use App\Models\Usuario;
 use App\Support\MunicipioPredeterminado;
@@ -42,12 +43,12 @@ class DemoSeeder extends Seeder
         $municipio = MunicipioPredeterminado::id();
 
         $puestos = collect(['I.E. Colegio Central' => 12, 'Escuela La Esperanza' => 8, 'Coliseo Municipal' => 15])
-            ->map(fn (int $mesas, string $nombre) => Lista::query()->create([
-                'tipo' => TipoLista::Puesto, 'nombre' => $nombre, 'municipio_id' => $municipio, 'mesas' => $mesas,
+            ->map(fn (int $mesas, string $nombre) => Puesto::query()->create([
+                'nombre' => $nombre, 'municipio_id' => $municipio, 'mesas' => $mesas,
             ]))->values();
 
         $barrios = collect(['Centro', 'El Bosque', 'Vereda La Castañeda'])
-            ->map(fn (string $nombre) => Lista::query()->create(['tipo' => TipoLista::Barrio, 'nombre' => $nombre]));
+            ->map(fn (string $nombre) => Barrio::query()->create(['nombre' => $nombre]));
 
         $cuenta = fn (Rol $rol, string $codigo, string $nombre, ?Usuario $coordinador = null) => Usuario::query()->create([
             'codigo' => $codigo, 'usuario' => $rol === Rol::Admin ? 'admin' : $codigo, 'nombre' => $nombre, 'rol' => $rol,
@@ -85,9 +86,9 @@ class DemoSeeder extends Seeder
             'municipio_id' => $municipio, 'puesto_id' => $puestos[0]->id, 'barrio_id' => $barrios[0]->id,
         ]);
 
-        $responsabilidad = Lista::query()->responsabilidades()->where('nombre', 'Testigo de mesa')->value('id');
+        $responsabilidad = Responsabilidad::query()->where('nombre', 'Testigo de mesa')->value('id');
 
-        foreach ([[$c1, 0, '1, 2, 3'], [$c1, 1, '1-4'], [$c2, 2, '5, 6'], [$admin, 2, '7']] as [$registra, $puesto, $mesas]) {
+        foreach ([[$c1, 0, [1, 2, 3]], [$c1, 1, [1, 2, 3, 4]], [$c2, 2, [5, 6]], [$admin, 2, [7]]] as [$registra, $puesto, $mesas]) {
             Testigo::factory()->registradoPor($registra)->conMesas($mesas)->create([
                 'puesto_id' => $puestos[$puesto]->id, 'responsabilidad_id' => $responsabilidad,
             ]);

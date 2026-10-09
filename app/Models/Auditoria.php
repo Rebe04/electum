@@ -40,14 +40,14 @@ class Auditoria extends Model
         return $this->belongsTo(Usuario::class);
     }
 
-    /** Port de auditar() (db.js:95): el detalle se corta a 2000 caracteres. */
+    /** El detalle se corta a 2000 caracteres; sin IP indicada usa la de la petición (null en consola). */
     public static function registrar(?Usuario $usuario, string $accion, ?string $detalle = null, ?string $ip = null): self
     {
         return self::query()->create([
             'usuario_id' => $usuario?->id,
             'accion' => $accion,
             'detalle' => $detalle === null ? null : mb_substr($detalle, 0, self::DETALLE_MAXIMO),
-            'ip' => $ip,
+            'ip' => $ip ?? request()->ip(),
         ]);
     }
 }

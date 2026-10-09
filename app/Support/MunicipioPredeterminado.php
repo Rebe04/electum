@@ -9,7 +9,7 @@ use App\Models\Municipio;
 
 /**
  * MUNICIPIO_PREDETERMINADO ("Departamento/Municipio") resuelto contra la tabla municipios
- * (RN-13, legacy/referenciados-app/server/db.js:120).
+ * (RN-13).
  */
 final class MunicipioPredeterminado
 {

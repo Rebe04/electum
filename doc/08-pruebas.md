@@ -4,196 +4,371 @@
 
 | Nivel | Herramienta | Alcance | Meta |
 |---|---|---|---|
-| Unitarias | Pest | Normalizadores, `MesasParser`, `Codigos`, `ClaveTemporal`, `LectorHoja` (CSV/XLSX), `ExcelWriter` (reabrir archivo), alertas Día E | 100 % de ramas en `Support/` |
-| Feature (HTTP) | Pest + `RefreshDatabase` (PostgreSQL real en CI) | Cada RF; **105 verificaciones de paridad** del legado | ≥ 80 % en `Services/` y controladores |
+| Unitarias | Pest | Normalizadores, `MesasParser`, `GenerarCodigo`, `GenerarClaveTemporal`, `LectorHoja` (CSV/XLSX), `ExcelWriter` (reabrir el archivo), alertas Día E | 100 % de ramas en `Support/` |
+| Arquitectura | Pest (`arch()`) | Convenciones del proyecto (§3) | Siempre en verde |
+| Feature (HTTP) | Pest + `RefreshDatabase` (PostgreSQL real en CI) | Cada RF, por módulo, con el flujo completo petición → respuesta → base de datos | ≥ 80 % en acciones y controladores |
 | Componentes | Vitest + Testing Library | `SelectorLugar`, `EstadoCedula`, indicador de cuadre E-14, cola offline (con `fake-indexeddb`), `TablaInforme` totales | Componentes críticos |
-| E2E móvil | Playwright (viewport 360 × 740, Chromium y WebKit) | Login + cambio de clave, registrar con duplicado, importar Excel, flujo testigo con modo avión, tablero Día E | Flujos críticos |
+| E2E móvil | Playwright (viewport 360 × 740, Chromium y WebKit) | Flujos críticos (§6) | Flujos críticos |
 | Carga | k6 o Playwright paralelo | Día E: N testigos enviando fotos | Antes de cada elección |
 | Accesibilidad | `@axe-core/playwright` | Páginas principales | 0 violaciones serias |
 
-Base de datos de pruebas: **PostgreSQL** (no SQLite) para validar índices parciales, `ILIKE`, `AT TIME ZONE` y agregaciones. Zona horaria congelada con `Carbon::setTestNow()` / `travelTo()` para "hoy" y "últimos 7 días".
+Base de datos de pruebas: **PostgreSQL** (no SQLite) para validar índices parciales, `ILIKE`, `AT TIME ZONE` y agregaciones. El tiempo se controla con `freezeTime()` / `travelTo()` para "hoy" y "últimos 7 días".
 
-## 2. Escenario base compartido (port de `scripts/prueba.js`)
+## 2. Cómo se escriben las pruebas de *feature*
 
-Un `ScenarioSeeder`/helper de Pest reproduce el guion del legado para que las pruebas sean comparables:
+- **Ubicación:** `tests/Feature/<Modulo>/<Accion>Test.php` (por ejemplo `tests/Feature/Acceso/IngresoTest.php`, `tests/Feature/Referidos/RegistrarReferidoTest.php`).
+- **Agrupación por requisito:** cada archivo usa `describe('RF-REF-03 · Registrar', function () { ... })` (o `->group('RF-REF-03')`), de modo que `php artisan test --filter=RF-REF-03` ejecuta todo lo que verifica ese RF. Los nombres de las pruebas describen el comportamiento, en español ("rechaza una cédula repetida del mismo líder").
+- **Independencia:** cada prueba arma sus propios datos con **factories y estados** (`Usuario::factory()->lider()->create()`); ninguna depende del orden ni de datos que dejó otra. No hay un escenario compartido secuencial.
+- **Helpers estándar de Laravel y Pest:** `actingAs`, `withSession`, `assertInvalid` / `assertSessionHasErrors`, `assertInertia`, `assertInertiaFlash`, `assertDatabaseHas`, `assertForbidden` / `assertNotFound`, `Storage::fake`, `Event::fake` + `assertDispatched`, `freezeTime` / `travelTo`, *datasets* (roles × rutas). En Pest no se usa `$this`: se usan las funciones de `Pest\Laravel` (`get`, `post`, `actingAs`…). El helper `ingresarComo($usuario)` de `tests/Pest.php` deja una sesión válida (incluido `login_en`).
+- **Autorización:** cada acción protegida tiene una prueba de rol no permitido (403) y, si hay alcance, de registro fuera de alcance (404).
+- **Auditoría:** una prueba por acción del catálogo RF-AUD-02, con `Event::fake()` para el evento y una prueba de integración que verifica la fila en `auditoria`.
+- **Sesiones múltiples:** basta comprobar las filas de `sessions` o la cadena `AuthenticateSession`; no se simula un navegador.
+- **Archivos:** `Storage::fake('local')` y `UploadedFile::fake()->image(...)`; los Excel exportados se reabren con OpenSpout para verificar hojas, título, encabezado y tipos.
 
-- Admin `admin` (clave inicial `Inicial123`, cambia a `AdminNueva2026`).
-- Puestos: "I.E. Colegio Central", "Escuela La Esperanza", "Coliseo Municipal" (San Martín, Meta). Barrios: "Centro", "El Bosque", "Vereda La Castañeda".
-- Coordinadores C-001 "Coordinadora Uno", C-002 "Coordinador Dos". Líderes por carga masiva: L-001 (C-001), L-002 (C-001, sin teléfono), L-003 (C-002).
-- Persona base: "María Fernanda López", cédula `1.122.334.455`, teléfono `310 555 1234`.
+## 3. Pruebas de arquitectura
 
-Helpers: `ingresar($usuario, $clave, $nueva)` (login + cambio obligatorio), `comoRol()`, `crearXlsx(filas)` (usa `ExcelWriter`), `jpgFalso()` (FF D8 FF E0 + 400 bytes).
+`tests/Feature/ArquitecturaTest.php` hace cumplir con `arch()`: `declare(strict_types=1)` en `app/`; sin `dd`, `dump` ni `ray`; los controladores no usan `DB::` ni consultas Eloquent directas (lo hacen las acciones y los *scopes*); las acciones viven en `App\Actions` con método `handle()`; no hay referencias a archivos del sistema anterior; toda ruta autenticada tiene `can:` o está en la lista de rutas comunes (doc 05 §1).
 
-## 3. Mapeo de paridad (105 verificaciones)
+## 4. Lista de comprobación de comportamientos por requisito
 
-Cada fila es una prueba Pest con el mismo nombre (en español) que el `paso()` del legado. Archivo sugerido: `tests/Feature/Paridad/<Grupo>Test.php`.
+Cada línea es un comportamiento que debe tener al menos una prueba de *feature* (o unitaria, si no depende de HTTP). Está escrita en palabras, sin depender de ningún guion anterior. Las líneas que citan un **escenario** (L, I, C, P o E) usan los datos y las cifras esperadas de §7; cada prueba crea ese escenario desde cero con *factories* (por ejemplo con un helper `escenarioInformes()`), sin depender de otra prueba.
 
-### Acceso y seguridad — `AccesoTest`
-| ID | Verificación | RF |
-|---|---|---|
-| T-001 | sin sesión no hay datos (401 / redirect a login) | RF-AUT-02 |
-| T-002 | clave errada rechazada (401 "Usuario o contraseña incorrectos.") | RF-AUT-01 |
-| T-003 | admin cambia la clave inicial y entra (antes del cambio, `/registros` ⇒ 403/redirect `cambiar_clave`) | RF-AUT-04/05 |
-| T-004 | petición desde otro sitio bloqueada (sin token CSRF / `Origin` ajeno ⇒ 419 o 403) | RNF-04 |
+### Acceso y seguridad (`tests/Feature/Acceso/`)
+- RF-AUT-02: sin sesión no se obtiene ningún dato; se lleva al ingreso.
+- RF-AUT-01: una clave errada se rechaza con el mensaje de credenciales incorrectas, sin revelar si el usuario existe.
+- RF-AUT-04/05: el administrador con clave temporal es llevado a cambiarla y, antes del cambio, cualquier otra pantalla lo redirige a esa; tras cambiarla entra.
+- RNF-04: una petición de otro sitio sin token CSRF no ejecuta la acción (419 con aviso).
 
-### Catálogos — `CatalogosTest`
-| T-005 | 3 puestos y 3 barrios cargados | RF-LIS-02 |
-| T-006 | municipio predeterminado: San Martín (Meta), y los puestos quedan en él | RN-13 |
-| T-007 | responsabilidades de testigo precargadas (≥ 4) | RF-LIS-05 |
+### Catálogos (`tests/Feature/Listas/`)
+- RF-LIS-02: se pueden cargar puestos y barrios; los repetidos del texto se unen y los existentes se cuentan como repetidos (escenario L: 3 + 1 + 1 puestos creados, 2 barrios).
+- RN-13: el municipio predeterminado existe y los puestos nuevos quedan en él.
+- RF-LIS-05: las responsabilidades de testigo vienen precargadas (al menos cuatro).
 
-### Usuarios — `UsuariosTest`
-| T-008 | códigos automáticos de coordinador (C-001, C-002) | RF-USU-01/03 |
-| T-009 | carga masiva de 3 líderes | RF-USU-04 |
-| T-010 | carga masiva rechaza coordinador inexistente (400, 1 error) | RF-USU-04 |
+### Usuarios (`tests/Feature/Usuarios/`)
+- RF-USU-01/03: los códigos de coordinador se asignan en secuencia (`C-001`, `C-002`).
+- RF-USU-04: la carga masiva crea los líderes indicados.
+- RF-USU-04: la carga masiva rechaza un coordinador inexistente y no crea ninguno (todo o nada), indicando la línea.
 
-### Registro y campos obligatorios — `RegistroTest`
-| T-011 | falta teléfono → rechazado | RF-REF-01 |
-| T-012 | falta autorización → rechazado | RF-REF-03 |
-| T-013 | registro sin mesa se permite (`duplicado = false`) | RF-REF-03 |
-| T-014 | mismo líder no puede repetir cédula (`codigo = propio`) | RF-REF-03 |
+### Registro (`tests/Feature/Referidos/`)
+- RF-REF-01: sin teléfono se rechaza.
+- RF-REF-03: sin la autorización de datos se rechaza.
+- RF-REF-03: se permite registrar sin mesa; no queda marcado como duplicado.
+- RF-REF-03: el mismo líder no puede repetir una cédula activa.
 
-### Duplicados — `DuplicadosRegistroTest`
-| T-015 | verificación avisa duplicado sin decir quién (respuesta solo `{estado}`) | RF-REF-04 |
-| T-016 | sin confirmar → pide confirmación (409 `duplicado`, el mensaje no contiene "L-001" ni "Uno") | RF-REF-03 |
-| T-017 | confirmado → se registra marcado como duplicado | RF-REF-03 |
-| T-018 | líder de otro coordinador también puede registrarlo | RF-REF-03 |
-| T-019 | líder ve su registro marcado duplicado, sin datos del otro (`otros` ausente) | RF-REF-05, RN-15 |
+### Duplicados al registrar
+- RF-REF-04: la verificación avisa "duplicado" sin decir con quién (la respuesta solo trae el estado).
+- RF-REF-03: sin confirmar, un duplicado pide confirmación y el mensaje no contiene códigos ni nombres de otros líderes.
+- RF-REF-03: confirmado, se registra marcado como duplicado.
+- RF-REF-03: un líder de otro coordinador también puede registrar esa cédula.
+- RF-REF-05, RN-15: el líder ve su registro marcado como duplicado, sin datos del otro (no se expone `otros`).
 
-### Visibilidad por rol — `VisibilidadTest`
-| T-020 | líder 1 ve solo sus 2 registros | RN-02 |
-| T-021 | líder 2 ve solo el suyo | RN-02 |
-| T-022 | coordinador 1 ve lo de L-001 y L-002 (3) | RN-02 |
-| T-023 | coordinador 2 ve solo lo de L-003 (1) | RN-02 |
-| T-024 | admin ve todo (4) | RN-02 |
-| T-025 | líder no puede editar registro ajeno (404) | RN-05 |
-| T-026 | líder no puede exportar (403) | RF-INF-04 |
-| T-027 | líder no ve informe de cruces (404) | RF-INF-03 |
-| T-028 | coordinador no crea usuarios (403) | RF-USU-03 |
+### Visibilidad por rol (`tests/Feature/Referidos/`)
+- RN-02: un líder ve solo sus propios registros.
+- RN-02: otro líder ve solo los suyos.
+- RN-02: un coordinador ve los de sus líderes y los suyos.
+- RN-02: otro coordinador ve solo los de su equipo.
+- RN-02: el administrador ve todos.
+- RN-05: un líder no puede editar un registro ajeno (404).
+- RF-INF-04: un líder no puede exportar (403).
+- RF-INF-03: un líder no ve el informe de cruces (404).
+- RF-USU-03: un coordinador no crea usuarios (403).
 
-### Edición por coordinador — `EdicionCoordinadorTest`
-| T-029 | coordinador corrige la mesa de su líder | RF-REF-06 |
-| T-030 | coordinador no puede editar lo de otro coordinador (404) | RF-REF-06 |
-| T-031 | el líder ve la corrección | RF-REF-05 |
-| T-032 | coordinador también registra | RF-REF-03 |
+### Edición por coordinador
+- RF-REF-06: un coordinador corrige la mesa de un registro de su líder.
+- RF-REF-06: un coordinador no puede editar lo de otro coordinador (404).
+- RF-REF-05: el líder ve la corrección hecha por su coordinador.
+- RF-REF-03: un coordinador también registra.
 
-### Cruces e informes — `CrucesInformesTest`
-| T-033 | coordinador 1 ve el cruce con los 3 líderes y sus nombres | RF-DUP-01 |
-| T-034 | coordinador 1 no puede resolver (involucra a C-002) | RF-DUP-01 |
-| T-035 | resolución bloqueada para coordinador fuera de alcance (403) | RF-DUP-02 |
-| T-036 | informe de duplicados muestra con quién (veces 3, L-001 y L-003) | RF-INF-03 |
-| T-037 | resumen: 5 registros, 3 personas únicas, 1 duplicada | RF-INF-02 |
-| T-038 | por barrio cuenta personas únicas (Centro = 2) | RF-INF-03 |
-| T-039 | por líder (coord 1) incluye a sus líderes y a él mismo (3 filas, L-001 = 2) | RF-INF-03 |
-| T-040 | por coordinador solo para admin (coord 404; admin 2 filas) | RF-INF-03 |
-| T-041 | admin resuelve el cruce a favor de L-002 | RF-DUP-02 |
-| T-042 | ya no quedan cruces | RF-DUP-01 |
-| T-043 | L-001 ya no ve a esa persona (total 1) | RF-DUP-02 |
+### Cruces e informes (`tests/Feature/Duplicados/`, `tests/Feature/Informes/`)
+- RF-DUP-01: un coordinador ve el cruce con los líderes involucrados y sus nombres.
+- RF-DUP-01: un coordinador no puede resolver un cruce que involucra a otro coordinador.
+- RF-DUP-02: la resolución está bloqueada para un coordinador con algún registro fuera de su alcance.
+- RF-INF-03: el informe de duplicados muestra con quién: una fila, cédula 100, veces 3 y los tres líderes con su coordinador (escenario I).
+- RF-INF-02: el resumen cuenta registros, personas únicas y duplicadas: admin 6 / 4 / 1, coordinador C-001 4 / 3 / 1, líder L-003 2 / 2 / 1 (escenario I).
+- RF-INF-03: el informe por barrio cuenta personas únicas: Centro tiene 3 registros pero 2 personas (escenario I).
+- RF-INF-03: el informe por líder, visto por un coordinador, incluye a sus líderes (también la inactiva, en cero) y a él mismo: 4 filas (escenario I).
+- RF-INF-03: el informe por coordinador es solo del administrador (un coordinador recibe 404); el administrador ve C-001 con 4 registros y C-002 con 2 (escenario I).
+- RF-DUP-02: el administrador resuelve el cruce a favor de un líder.
+- RF-DUP-01: tras resolver ya no quedan cruces.
+- RF-DUP-02: el líder descartado ya no ve a esa persona.
 
-### Exportación a Excel — `ExportacionTest`
-| T-044 | archivo Excel generado (`exportar/completo` por coordinador, empieza por `PK`; además: hojas esperadas y sin "Por coordinador") | RF-INF-04/05 |
-| T-045 | auditoría registra exportación y resolución | RF-AUD-02 |
+### Exportación a Excel (`tests/Feature/Informes/`)
+- RF-INF-04/05: la exportación completa de un coordinador es un archivo Excel válido con las hojas esperadas y sin la hoja "Por coordinador".
+- RF-AUD-02: la auditoría registra la exportación y la resolución de cruces.
 
-### Municipio de inscripción — `MunicipioTest`
-| T-046 | sin municipio → rechazado | RF-REF-02 |
-| T-047 | otro municipio sin puestos cargados → puesto escrito a mano | RF-REF-02 |
-| T-048 | en San Martín el puesto debe ser de la lista | RF-REF-02 |
-| T-049 | puesto de otro municipio rechazado | RF-REF-02 |
-| T-050 | informe por municipio (2 filas, incluye San Martín) | RF-INF-03 |
-| T-051 | catálogo con municipios usados | RF-REF-11 |
+### Municipio de inscripción
+- RF-REF-02: sin municipio se rechaza.
+- RF-REF-02: en un municipio sin puestos cargados, el puesto se escribe a mano.
+- RF-REF-02: en un municipio con puestos cargados, el puesto debe ser de la lista.
+- RF-REF-02: un puesto de otro municipio se rechaza.
+- RF-INF-03: el informe por municipio agrupa por municipio: San Martín 3 personas / 4 registros, Granada 2 / 2 (escenario I).
+- RF-REF-11: el catálogo trae los municipios usados.
 
-### Testigos electorales — `TestigosTest`
-| T-052 | líder no accede a testigos (403) | RF-TES |
-| T-053 | coordinador registra testigo con mesas 1-3 (sin avisos) | RF-TES-04 |
-| T-054 | aviso de mesa ya asignada (`Mesa(s) 3 …`) | RF-TES-02 |
-| T-055 | cédula de testigo repetida bloqueada (409) | RF-TES-01 |
-| T-056 | mesa fuera del rango del puesto bloqueada (400) | RF-TES-02 |
-| T-057 | coordinador ve solo sus testigos (1) y admin todos (2) | RN-04 |
-| T-058 | cobertura: 4 de 6 mesas, faltan 5 y 6, mesa 3 repetida | RF-TES-08 |
-| T-059 | Excel de testigos | RF-TES-09 |
+### Testigos electorales (`tests/Feature/Testigos/`)
+- RF-TES: un líder no accede a testigos (403).
+- RF-TES-04: un coordinador registra un testigo con mesas válidas, sin avisos.
+- RF-TES-02: se avisa cuando una mesa ya está asignada a otro testigo.
+- RF-TES-01: una cédula de testigo repetida se rechaza.
+- RF-TES-02: una mesa fuera del rango del puesto se rechaza.
+- RN-04: un coordinador ve solo sus testigos y el administrador todos.
+- RF-TES-08: la cobertura indica mesas cubiertas, faltantes y repetidas: Colegio Central 4 de 6, faltan "5, 6", repetida "3", 67 % (escenario C).
+- RF-TES-09: la exportación de testigos es un Excel válido.
 
-### Ficha del líder — `FichaTest`
-| T-060 | el líder no puede ver fichas (403) | RF-FIC-01 |
-| T-061 | coordinador de otro equipo no ve la ficha (404) | RF-FIC-01 |
-| T-062 | ficha sin autorización de datos → rechazada | RF-FIC-03 |
-| T-063 | su coordinador completa la ficha (cédula y mesa guardadas) | RF-FIC-03 |
-| T-064 | avisa que la cédula del líder también es referido | RF-FIC-02 |
-| T-065 | foto que no es imagen → rechazada | RF-FIC-04 |
-| T-066 | sube la foto del líder | RF-FIC-04 |
-| T-067 | el administrador ve la foto (primer byte 0xFF) | RF-FIC-04 |
-| T-068 | otro coordinador no puede ver la foto (404) | RF-FIC-04 |
-| T-069 | cédula de ficha repetida en otro usuario → rechazada (409) | RF-FIC-03 |
-| T-070 | Excel de fichas | RF-FIC-05 |
+### Ficha del líder (`tests/Feature/Fichas/`)
+- RF-FIC-01: un líder no puede ver fichas (403).
+- RF-FIC-01: un coordinador de otro equipo no ve la ficha (404).
+- RF-FIC-03: una ficha sin autorización de datos se rechaza.
+- RF-FIC-03: el coordinador del líder completa la ficha (cédula y mesa quedan guardadas).
+- RF-FIC-02: se avisa que la cédula del líder también figura como referido.
+- RF-FIC-04: un archivo que no es imagen se rechaza.
+- RF-FIC-04: se sube la foto del líder.
+- RF-FIC-04: el administrador ve la foto (la respuesta es una imagen con `Cache-Control: private, no-store`).
+- RF-FIC-04: otro coordinador no puede ver la foto (404).
+- RF-FIC-03: una cédula de ficha repetida en otro usuario se rechaza.
+- RF-FIC-05: la exportación de fichas es un Excel válido.
 
-### Carga desde Excel — `ImportacionTest`
-| T-071 | plantilla descargable | RF-IMP-01 |
-| T-072 | vista previa: 2 nuevos, 1 de otro líder, 3 con error | RF-IMP-04/06 |
-| T-073 | los errores dicen fila y motivo (fila 4 barrio; "repetida en el archivo") | RF-IMP-04 |
-| T-074 | sin autorización no guarda | RF-IMP-06 |
-| T-075 | guarda nuevos + duplicado marcado (3) | RF-IMP-06 |
-| T-076 | al repetir el archivo, nada se duplica para el mismo líder (0 nuevos, 3 ya registrados) | RF-IMP-06 |
-| T-077 | también lee CSV (`;`) | RF-IMP-02 |
-| T-078 | coordinador no carga a nombre de líder ajeno | RF-IMP-05 |
-| T-079 | archivo sin columnas obligatorias → error claro ("Faltan columnas") | RF-IMP-03 |
+### Carga desde Excel (`tests/Feature/Importacion/`)
+- RF-IMP-01: la plantilla se descarga.
+- RF-IMP-04/06: la vista previa clasifica las filas: 8 filas, 2 nuevas, 1 de otro líder, 1 ya registrada y 4 con error (escenario P).
+- RF-IMP-04: los errores indican fila y motivo, solo el primero de cada fila: filas 6, 7, 9 y 10 con los motivos de §7 (escenario P).
+- RF-IMP-06: sin autorización de datos no guarda.
+- RF-IMP-06: guarda los nuevos y el duplicado marcado: 3 registros a nombre de L-001 (escenario P).
+- RF-IMP-06: al repetir el mismo archivo no se duplica nada para el mismo líder.
+- RF-IMP-02: también lee CSV con separador `;` (el escenario P guardado como CSV da las mismas cifras).
+- RF-IMP-05: un coordinador no carga a nombre de un líder ajeno.
+- RF-IMP-03: un archivo sin las columnas obligatorias da un error claro.
 
-### Registraduría — `RegistraduriaTest`
-| T-080 | enlace oficial configurado (`registraduria.gov.co` en props) | RF-REF-10 |
+### Registraduría
+- RF-REF-10: el enlace oficial está configurado y llega a la página (prop `app.registraduria_url`).
 
-### E-14 y día de la elección — `DiaETest`
-| T-081 | candidatos del E-14 cargados (2) | RF-LIS-06 |
-| T-082 | el coordinador da acceso a su testigo (usuario `T-nnn`) | RF-TES-06 |
-| T-083 | otro coordinador no puede dar acceso a ese testigo (404) | RF-TES-06 |
-| T-084 | el testigo no ve referidos ni catálogos (403) | RN-16 |
-| T-085 | el testigo no aparece en la lista de usuarios | RF-USU-02 |
-| T-086 | ve solo sus mesas asignadas (1, 2, 3) y 2 candidatos | RF-DIA-02 |
-| T-087 | mesa no asignada → rechazada | RF-DIA-04 |
-| T-088 | sin foto → rechazada | RF-DIA-04 |
-| T-089 | falta un número → rechazada | RF-DIA-04 |
-| T-090 | reporta mesa 1 (cuadra, sin alertas) | RF-DIA-04 |
-| T-091 | reenvío del mismo reporte no lo duplica (`repetido`) | RF-DIA-04 |
-| T-092 | mesa 2 descuadrada → 2 alertas (suma y más votos que sufragantes) | RF-DIA-06 |
-| T-093 | corrige la mesa 2 sin tomar otra foto | RF-DIA-04 |
-| T-094 | tablero: 3 mesas reportadas de 6 | RF-DIA-07 |
-| T-095 | consolidado suma la última versión de cada mesa (120 + 90 + 55 = 265) | RF-DIA-07 |
-| T-096 | alerta cuando dos testigos difieren en la misma mesa | RF-DIA-06 |
-| T-097 | el administrador ve la foto del E-14 | RF-DIA-08 |
-| T-098 | detalle del reporte con votos por candidato (2) | RF-DIA-08 |
-| T-099 | coordinador ve solo reportes de sus testigos; otro coordinador no ve la foto (404) | RN-04 |
-| T-100 | líder no ve el tablero del día E (403) | RF-DIA-07 |
-| T-101 | Excel del día E | RF-DIA-09 |
-| T-102 | testigo con reportes no se puede eliminar | RF-TES-07 |
-| T-103 | testigo retirado pierde el acceso al instante (401) | RF-TES-05 |
+### E-14 y día de la elección (`tests/Feature/DiaE/`)
+- RF-LIS-06: los candidatos del E-14 se cargan y el testigo solo ve los activos.
+- RF-TES-06: el coordinador da acceso a su testigo (usuario `T-nnn`).
+- RF-TES-06: otro coordinador no puede dar acceso a ese testigo (404).
+- RN-16: el testigo no ve referidos ni catálogos (403).
+- RF-USU-02: el testigo no aparece en la lista de usuarios.
+- RF-DIA-02: el testigo ve solo sus mesas asignadas y los candidatos activos.
+- RF-DIA-04: una mesa no asignada se rechaza.
+- RF-DIA-04: sin foto se rechaza (la primera vez).
+- RF-DIA-04: si falta un número se rechaza.
+- RF-DIA-04: una mesa que cuadra se reporta sin alertas.
+- RF-DIA-04: reenviar el mismo reporte no lo duplica (respuesta de reintento).
+- RF-DIA-06: una mesa descuadrada genera las dos alertas (la suma no cuadra y hay más votos que sufragantes).
+- RF-DIA-04: se corrige una mesa sin tomar otra foto.
+- RF-DIA-07: el tablero cuenta mesas reportadas sobre el total: admin 3 / 4 (75 %), coordinador C-001 2 / 4 (50 %) (escenario E).
+- RF-DIA-07: el consolidado suma solo el reporte principal de cada mesa: Lista A 122 (58,9 %), Lista B 75 (36,2 %), urna 215 (escenario E).
+- RF-DIA-07: con la misma hora exacta en dos reportes de una mesa, es principal el de id mayor (variante del escenario E).
+- RF-DIA-06: se alerta cuando dos testigos difieren en la misma mesa.
+- RF-DIA-08: el administrador ve la foto del E-14.
+- RF-DIA-08: el detalle del reporte trae los votos por candidato.
+- RN-04: un coordinador ve solo los reportes de sus testigos y otro coordinador no ve la foto (404).
+- RF-DIA-07: un líder no ve el tablero (403).
+- RF-DIA-09: la exportación del Día E es un Excel válido.
+- RF-TES-07: un testigo con reportes no se puede eliminar.
+- RF-TES-05: un testigo retirado pierde el acceso al instante.
 
-### Cuentas — `CuentasTest`
-| T-104 | coordinador no restablece claves de líderes ajenos (403) | RF-USU-06 |
-| T-105 | usuario desactivado pierde la sesión al instante (401) | RF-USU-05 |
+### Cuentas (`tests/Feature/Usuarios/`)
+- RF-USU-06: un coordinador no restablece claves de líderes ajenos (403).
+- RF-USU-05: un usuario desactivado pierde la sesión al instante.
 
-> Nota sobre T-095: el legado ordena por `COALESCE(actualizado_en, creado_en)` con milisegundos; en la prueba se usa `travel(1)->seconds()` entre envíos para que el orden sea determinista.
-
-## 4. Pruebas adicionales (más allá del legado)
-
+### Comportamientos adicionales
 | Grupo | Casos |
 |---|---|
-| Login | usuario en minúsculas (`l-002`); bloqueo al 5.º intento y mensaje de cuenta bloqueada; límite por IP (31.º intento ⇒ 429); hash de relleno (usuario inexistente audita `login_fallido` con `usuario: …`). |
-| Sesión | expiración por inactividad (> 8 h) y por máximo (> 3 días con `travel`); cambio de clave cierra otras sesiones y conserva la actual; "Cerrar sesiones" del admin. |
-| Ruta *default deny* | recorrer rutas autenticadas y verificar 403/redirect para testigo, salvo lista blanca. |
-| Usuarios | no quitarse admin a sí mismo; último admin activo; coordinador degradado libera líderes; cambio de código con conflicto ⇒ 409. |
-| Referidos | edición de descartado ⇒ 400; reasignación fuera de alcance ⇒ 400; restaurar con conflicto ⇒ 409; búsqueda con `%`/`_` escapados; paginación de 50. |
-| Informes | cada informe con filtros (municipio, barrio, puesto, líder, coordinador) contra cifras esperadas; "hoy" en límite de medianoche Colombia (23:30 local = 04:30 UTC del día siguiente). |
-| Importación | `.xls` rechazado; CSV Latin-1 con tildes; separador tab; municipio homónimo sin departamento; > 5000 filas. |
-| Testigos | parser de mesas (casos inválidos y límites 60); retirar/reactivar sincroniza usuario. |
-| Día E | sin candidatos ⇒ 400; sufragantes opcional; mesa libre cuando el puesto no tiene mesas (> 500 ⇒ 400); testigo inactivo ⇒ 403 con mensaje; consolidado incluye candidato inactivo con votos; porcentaje con 1 decimal. |
-| Seguridad | cabeceras presentes en todas las respuestas; fotos con `Cache-Control: private, no-store`; foto de 2 MB en ficha ⇒ 413; archivo con extensión `.jpg` pero contenido de texto ⇒ 400. |
-| Auditoría | cada acción de RF-AUD-02 + MEJORA-01 se registra con su detalle. |
-| Excel | reabrir cada archivo exportado y verificar: nombres de hoja, título fila 1, encabezado fila 3, tipos numéricos, autofiltro, panel congelado. |
+| Ingreso | Usuario en minúsculas o mayúsculas es la misma cuenta; bloqueo de la cuenta al 5.º fallo (ni la clave correcta entra durante 15 minutos y no se audita de nuevo `cuenta_bloqueada`); límite por conexión (`throttle:login-ip`: el intento 31 vuelve al formulario con el error bajo el campo usuario); usuario inexistente audita `login_fallido`; la contraseña nunca se recorta. |
+| Sesión | Expiración por inactividad y por límite absoluto de 3 días (`travelTo`); cambiar la clave cierra las demás sesiones y conserva la actual; "Cerrar sesiones" del administrador; una sesión terminada con la app abierta lleva al ingreso con el aviso "Su sesión terminó…" y `clearHistory`, y en una visita normal, sin aviso. |
+| Rutas | Recorrido de rutas autenticadas: toda ruta tiene `can:` o es común; un testigo con clave temporal que abre una ruta de administración va a cambiar la clave, no a un 403. |
+| Usuarios | No quitarse el rol de administrador a sí mismo; siempre queda un administrador activo; un coordinador degradado libera a sus líderes; un código en conflicto se rechaza. |
+| Referidos | Editar un descartado se rechaza; reasignar fuera de alcance se rechaza; restaurar con conflicto se rechaza; búsqueda con `%`/`_` escapados; paginación de 50. |
+| Informes | Cada informe del escenario I con sus cifras de §7, también con filtros (municipio, barrio, puesto, líder, coordinador); la exportación completa del coordinador C-001 audita `completo: 18 filas; sin filtros`; "hoy" en el límite de medianoche de Colombia (23:30 local = 04:30 UTC del día siguiente). |
+| Importación | `.xls` rechazado; CSV Latin-1 con tildes; separador tabulación; municipio homónimo sin departamento; más de 5000 filas. |
+| Testigos | Parser de mesas (casos inválidos y límite 60); retirar/reactivar sincroniza el usuario. |
+| Día E | Sin candidatos no se reporta; sufragantes opcional; mesa libre cuando el puesto no tiene mesas definidas (límite 500); testigo inactivo no reporta; el consolidado incluye candidatos inactivos con votos; porcentaje con 1 decimal. |
+| Seguridad | Cabeceras presentes en todas las respuestas; fotos con `Cache-Control: private, no-store`; foto de más de 1,5 MB en ficha se rechaza; archivo `.jpg` con contenido de texto se rechaza. |
+| Auditoría | Cada acción de RF-AUD-02 (+ MEJORA-01) se registra con su detalle. |
+| Excel | Reabrir cada archivo exportado y verificar nombres de hoja, título en la fila 1, encabezado en la fila 3, tipos numéricos, autofiltro y panel congelado. |
 
-## 5. E2E (Playwright, móvil)
+## 5. Cobertura de la lista
+
+La lista de §4 reemplaza a cualquier catálogo numerado: la trazabilidad es por **ID de RF** (`describe('RF-…')`). Al cerrar cada fase se revisa que cada línea de §4 de sus módulos tenga su prueba y que las que citan un escenario comprueben **todas** las cifras de ese escenario en §7 que correspondan a su RF.
+
+## 6. E2E (Playwright, móvil)
 
 1. **Primer ingreso**: admin con clave inicial → cambio obligatorio → inicio en "Registrar".
-2. **Registrar con duplicado**: líder 2 registra cédula de líder 1 → aviso ámbar al salir del campo → modal "Persona ya registrada" → "Registrado (marcado como duplicado)".
-3. **Importar**: descargar plantilla, subir archivo con errores, ver KPIs y tabla de errores, guardar.
-4. **Testigo offline**: login testigo → Mis mesas → mesa 1 con foto (archivo de prueba) y votos → enviada; `setOffline(true)` → mesa 2 → "Pendiente de envío"; recargar página sin red (service worker) → sigue visible; `setOffline(false)` → "Enviada" y tablero muestra 2 mesas.
-5. **Tablero**: admin abre Día E, espera el *polling*, abre "Ver E-14".
+2. **Registrar con duplicado**: el líder 2 registra la cédula del líder 1 → aviso ámbar al salir del campo → diálogo "Persona ya registrada" → "Registrado (marcado como duplicado)".
+3. **Importar**: descargar la plantilla, subir un archivo con errores, ver KPIs y tabla de errores, guardar.
+4. **Testigo offline**: ingreso del testigo → Mis mesas → mesa 1 con foto (archivo de prueba) y votos → enviada; `setOffline(true)` → mesa 2 → "Pendiente de envío"; recargar la página sin red (service worker) → sigue visible; `setOffline(false)` → "Enviada" y el tablero muestra 2 mesas.
+5. **Tablero**: el admin abre Día E, espera el *polling* y abre "Ver E-14".
+6. **Sesión terminada con la app abierta**: se desactiva al usuario desde otro contexto y se navega → ingreso con el aviso "Su sesión terminó…".
 
-## 6. Comparación con el legado (opcional, recomendada en F8/F12)
+## 7. Escenarios de datos con cifras esperadas
 
-Script que levanta el legado (`npm start` con `DATA_DIR` temporal) y la app Laravel, ejecuta el mismo guion de datos en ambos y compara las respuestas de informes, resumen y tablero Día E (normalizando nombres de campos). Útil para detectar diferencias de agregación SQLite/PostgreSQL.
+Cada escenario se crea **desde cero** en cada prueba que lo usa (*factories* y estados; un helper por escenario). Las cifras se calcularon a mano con las reglas de doc 02; al lado de cada una va la cuenta. "Hoy" es la fecha local congelada con `freezeTime()` (por ejemplo, hoy a las 15:00 hora de Colombia).
+
+### Escenario L · Listas (RF-LIS-02)
+
+Datos: municipios San Martín (Meta, predeterminado) y Granada (Meta), sin puestos ni barrios.
+
+| Paso | Catálogo y texto pegado | Creados | Repetidos | Por qué |
+|---|---|---|---|---|
+| 1 | Puestos, San Martín: `Colegio Central` / `Escuela Norte` / *(línea en blanco)* / `  colegio   central ` / `Instituto Sur` | 3 | 0 | La línea en blanco se ignora; `colegio central` normalizado es el mismo nombre que `Colegio Central` dentro del texto, así que se une (no cuenta como repetido). Aviso "3 agregado(s)". Auditoría `lista_agregada` "puestos: 3 nuevos". |
+| 2 | Puestos, San Martín: `Escuela Norte` / `Coliseo` | 1 | 1 | `Escuela Norte` ya existe en San Martín. Aviso "1 agregado(s), 1 ya existían". |
+| 3 | Puestos, Granada: `Escuela Norte` | 1 | 0 | El nombre es único por municipio. |
+| 4 | Barrios: `Centro` / `La Esperanza` / `CENTRO` | 2 | 0 | `CENTRO` es el mismo nombre que `Centro` sin distinguir mayúsculas. |
+
+Al final: 4 puestos en San Martín (Colegio Central, Escuela Norte, Instituto Sur, Coliseo), 1 en Granada y 2 barrios.
+
+### Escenario I · Informes (RF-INF-02, RF-INF-03, RF-INF-04)
+
+Catálogo: municipios San Martín (Meta, predeterminado) y Granada (Meta). Puesto de lista "Colegio Central" en San Martín (Granada no tiene puestos). Barrios "Centro" y "La Esperanza".
+
+Usuarios:
+
+| Código | Nombre | Rol | Coordinador | Activo | Último ingreso |
+|---|---|---|---|---|---|
+| A-001 | Administrador | admin | — | sí | nunca |
+| C-001 | Carla Gómez | coordinador | — | sí | nunca |
+| C-002 | Darío Mora | coordinador | — | sí | nunca |
+| L-001 | Ana Pérez | líder | C-001 | sí | hace 2 horas |
+| L-002 | Beto Ruiz | líder | C-001 | sí | nunca |
+| L-003 | Ciro Díaz | líder | C-002 | sí | hace 30 horas |
+| L-004 | Eva Sáenz | líder | C-001 | **no** | nunca |
+
+Referidos (en este orden de creación):
+
+| # | Líder | Nombre | Cédula | Municipio | Puesto | Mesa | Barrio | Estado | Creado |
+|---|---|---|---|---|---|---|---|---|---|
+| r1 | L-001 | María López | 100 | San Martín | Colegio Central (lista) | 1 | Centro | activo | hoy 08:00 |
+| r2 | L-001 | José Ríos | 200 | San Martín | Colegio Central (lista) | — | Centro | activo | hoy 08:10 |
+| r3 | L-002 | Maria Lopez | 100 | San Martín | Colegio Central (lista) | 10 | Centro | activo | hoy 08:20 |
+| r4 | L-003 | María López | 100 | Granada | `Escuela Rural` (escrito) | 2 | La Esperanza | activo | hoy 08:30 |
+| r5 | L-003 | Luis Gil | 300 | Granada | `escuela rural` (escrito) | — | La Esperanza | activo | hoy 08:40 |
+| r6 | C-001 | Rosa Vega | 400 | San Martín | Colegio Central (lista) | 2 | La Esperanza | activo | hace 10 días |
+| r7 | L-002 | José Ríos | 200 | San Martín | Colegio Central (lista) | 3 | Centro | **descartado** | hoy 08:50 |
+
+Registros contados por el admin: r1–r6 (r7 está descartado). Cédula 100 es duplicada (r1, r3, r4 activos); la 200 no lo es (su otro registro, r7, está descartado).
+
+**Resumen (RF-INF-02)**
+
+| Cifra | Admin | Coordinador C-001 (r1, r2, r3, r6) | Líder L-003 (r4, r5) |
+|---|---|---|---|
+| Registros | 6 | 4 | 2 |
+| Personas | 4 (100, 200, 300, 400) | 3 (100, 200, 400) | 2 (100, 300) |
+| Personas duplicadas | 1 (100) | 1 (100) | 1 (100; también la tienen otros) |
+| Sin mesa | 2 (r2, r5) | 1 (r2) | 1 (r5) |
+| Hoy | 5 (r1–r5) | 3 (r1–r3) | 2 |
+| Últimos 7 días | 5 (r6 tiene 10 días) | 3 | 2 |
+| `por_dia` | 30 días; hoy = 5, hace 10 días = 1, el resto 0 (suma 6) | hoy = 3, hace 10 días = 1 | hoy = 2 |
+| `equipo.total` | 5 (C-001, C-002, L-001, L-002, L-003; L-004 inactiva y A-001 admin no cuentan) | 3 (C-001, L-001, L-002) | — |
+| `equipo.con_registros` | 4 (C-002 no tiene) | 3 | — |
+| `equipo.activos_24h` | 1 (L-001; L-003 ingresó hace 30 h) | 1 | — |
+
+**Por municipio (admin)** — Personas de mayor a menor:
+
+| Departamento | Municipio | Personas | Registros | Sin mesa | Cuenta |
+|---|---|---|---|---|---|
+| Meta | San Martín | 3 | 4 | 1 | r1, r2, r3, r6; cédulas 100, 200, 400; sin mesa r2 |
+| Meta | Granada | 2 | 2 | 1 | r4, r5; cédulas 100, 300; sin mesa r5 |
+
+Fila Total: Registros 6, Sin mesa 2, Personas vacía. Con el filtro municipio = Granada solo queda la fila de Granada.
+
+**Por barrio (admin)**: La Esperanza 3 personas / 3 registros / 1 sin mesa (r4, r5, r6; cédulas 100, 300, 400); Centro 2 / 3 / 1 (r1, r2, r3; cédulas 100, 200, 100). La Esperanza va primero (3 > 2).
+
+**Por puesto (admin)**: San Martín (Meta) · Colegio Central: 3 personas, 4 registros, 3 con mesa (r1, r3, r6), 1 sin mesa. Granada (Meta) · Escuela Rural: 2 personas, 2 registros, 1 con mesa, 1 sin mesa; `Escuela Rural` y `escuela rural` son una sola fila y se muestra la escritura de r4, el más antiguo.
+
+**Por mesa (admin)** — 6 filas, en este orden: Granada (Meta) · Escuela Rural · 2 · 1; Granada (Meta) · Escuela Rural · Sin mesa · 1; San Martín (Meta) · Colegio Central · 1 · 1; · 2 · 1 (r6); · 10 · 1 (r3); · Sin mesa · 1 (r2). La mesa 2 va antes que la 10 (orden numérico).
+
+**Por líder (admin)** — Registros de mayor a menor, empate por código; A-001 no aparece porque no tiene registros:
+
+| Código | Rol | Coordinador | Registros | Duplicados | Sin mesa | Último registro | Estado |
+|---|---|---|---|---|---|---|---|
+| L-001 | Líder | C-001 - Carla Gómez | 2 (r1, r2) | 1 (r1) | 1 (r2) | hoy 08:10 | Activo |
+| L-003 | Líder | C-002 - Darío Mora | 2 (r4, r5) | 1 (r4) | 1 (r5) | hoy 08:40 | Activo |
+| C-001 | Coordinador | | 1 (r6) | 0 | 0 | hace 10 días | Activo |
+| L-002 | Líder | C-001 - Carla Gómez | 1 (r3; r7 descartado no cuenta) | 1 | 0 | hoy 08:20 | Activo |
+| C-002 | Coordinador | | 0 | 0 | 0 | | Activo |
+| L-004 | Líder | C-001 - Carla Gómez | 0 | 0 | 0 | | Inactivo |
+
+Total: Registros 6, Duplicados 3, Sin mesa 2. Con el filtro municipio = Granada siguen las 6 filas, solo L-003 con 2 / 1 / 1 y el resto en 0; orden L-003, C-001, C-002, L-001, L-002, L-004. Visto por el coordinador C-001: 4 filas, L-001 (2), C-001 (1), L-002 (1), L-004 (0).
+
+**Por coordinador (admin)**: C-001 · Líderes (activos) 2 (L-001, L-002; L-004 inactiva) · Registros 4 (r6 + r1, r2 + r3) · Personas 3 (100, 200, 400) · Duplicados 2 (r1, r3) · Sin mesa 1 (r2). C-002 · 1 (L-003) · 2 · 2 · 1 (r4) · 1 (r5). El coordinador y el líder reciben 404.
+
+**Duplicados**: una fila: cédula 100 · María López (r1, el más antiguo) · Veces 3 · "L-001 Ana Pérez (coord. C-001) | L-002 Beto Ruiz (coord. C-001) | L-003 Ciro Díaz (coord. C-002)". El coordinador C-002 ve la misma fila (r4 está en su alcance), con las mismas Veces y los mismos líderes. El líder recibe 404.
+
+**Sin mesa (admin)**: 2 filas, por puesto y nombre: José Ríos (Colegio Central), Luis Gil (`escuela rural`: esta tabla no agrupa, así que muestra el puesto tal como se escribió en r5).
+
+**Exportación completa del coordinador C-001, sin filtros**: hojas Base, Por municipio, Por barrio, Por puesto, Por mesa, Por líder, Duplicados, Sin mesa (sin "Por coordinador"). Filas: Base 4 + Por municipio 1 + Por barrio 2 (Centro, La Esperanza) + Por puesto 1 + Por mesa 4 (1, 2, 10, Sin mesa) + Por líder 4 + Duplicados 1 + Sin mesa 1 = 18. Auditoría `exportacion`: "completo: 18 filas; sin filtros".
+
+### Escenario C · Cobertura de mesas (RF-TES-08)
+
+Puestos: "Colegio Central" (San Martín, 6 mesas, activo), "Escuela Norte" (San Martín, sin mesas definidas, activo), "Coliseo" (San Martín, 4 mesas, **inactivo**).
+
+| Testigo | Registrado por | Puesto | Mesas | Estado |
+|---|---|---|---|---|
+| T1 | C-001 | Colegio Central | 1, 2, 3 | activo |
+| T2 | C-002 | Colegio Central | 3, 4 | activo |
+| T3 | C-002 | Colegio Central | 5, 6 | **retirado** |
+| T4 | C-002 | Colegio Central | — | activo |
+| T5 | C-002 | Escuela Norte | 1, 2 | activo |
+| T6 | C-002 | Coliseo | 1 | activo |
+
+Resultado (igual para el admin y para el coordinador C-001, porque la cobertura no tiene alcance):
+
+| Puesto | Mesas | Testigos | Cubiertas | Sin testigo | Cobertura | Lista sin testigo | Repetidas |
+|---|---|---|---|---|---|---|---|
+| Colegio Central | 6 | 3 (T1, T2, T4) | 4 ({1,2,3} ∪ {3,4}) | 2 | 67 % (4 ÷ 6 = 66,7) | 5, 6 | 3 |
+| Escuela Norte | — | 1 (T5) | 2 (mesas distintas asignadas) | — | — | Defina el número de mesas del puesto | — |
+
+Coliseo no sale (inactivo) y T3 no cuenta (retirado). KPIs: Testigos activos 4 (3 + 1), Mesas definidas 6, Mesas con testigo 4 (solo puestos con mesas definidas), Cobertura 67 % en ámbar (4 < 6).
+
+### Escenario P · Importación (RF-IMP-02 a RF-IMP-06)
+
+Catálogo: San Martín (Meta, predeterminado) con el puesto activo "Colegio Central"; Granada (Meta) sin puestos; barrio activo "Centro". Ya existen: cédula 111 activa de L-001 y cédula 222 activa de L-002. Importa L-001 (a su nombre) el archivo `prueba.xlsx`; su primera hoja tiene el encabezado de la plantilla en la fila 1 y estas filas:
+
+| Fila | Nombre completo | Cédula | Teléfono | Departamento | Municipio | Puesto de votación | Mesa | Barrio o vereda | Resultado esperado |
+|---|---|---|---|---|---|---|---|---|---|
+| 2 | Ana María Ruiz | 333 | 3001112233 | | San Martín | Colegio Central | 1 | Centro | nuevo |
+| 3 | Pedro Gómez Paz | 444 | 3001112234 | Meta | Granada | Escuela Rural | | Centro | nuevo (Granada no tiene puestos: se guarda el texto) |
+| 4 | Luis Torres Mesa | 222 | 3001112235 | | san martin | colegio central | 2 | centro | duplicado (la tiene L-002; municipio, puesto y barrio coinciden al normalizar) |
+| 5 | Rosa Díaz Leal | 111 | 3001112236 | | San Martín | Colegio Central | | Centro | ya registrado (la tiene L-001) |
+| 6 | Juan Paz Ruiz | 12 | 3001112237 | | San Martín | Colegio Central | | Centro | error: la cédula debe tener entre 3 y 11 dígitos |
+| 7 | Marta Ríos Gil | 555 | 3001112238 | | San Martín | Colegio Norte | | Centro | error: `el puesto "Colegio Norte" no está en la lista de puestos de San Martín` |
+| 8 | *(vacía)* | | | | | | | | se ignora |
+| 9 | Ana María Ruiz | 333 | 3001112233 | | San Martín | Colegio Central | 1 | Centro | error: `la cédula 333 está repetida en el archivo (fila 2)` |
+| 10 | Sofía Vega Ruiz | 666 | | | San Martín | Colegio Central | | Barrio Nuevo | error: `falta Teléfono` (solo el primer error; el barrio inexistente no se informa) |
+
+- Vista previa, opción "No cargarlo": total 8 (filas 2–7, 9 y 10; la 8 está vacía), nuevos 2 (filas 2, 3), duplicados 1 (fila 4), ya registrados 1 (fila 5), errores 4 (filas 6, 7, 9, 10); 2 + 1 + 1 + 4 = 8. `a_guardar` = 2. Con "Cargarlo marcado como duplicado": `a_guardar` = 3.
+- Guardar con "marcar" y la autorización: se guardan 3 (cédulas 333, 444 y 222 a nombre de L-001; la 222 queda duplicada con L-002). L-001 queda con 4 registros activos (111, 333, 444, 222). Auditoría `importacion`: "3 registros desde prueba.xlsx a nombre de L-001 (4 con error, 1 duplicados marcados)".
+- Repetir el mismo archivo después de guardar: nuevos 0, duplicados 0, ya registrados 4 (filas 2, 3, 4, 5), errores 4; no hay nada que guardar.
+- El mismo contenido como CSV con `;` (UTF-8 o Windows-1252) da las mismas cifras.
+
+### Escenario E · Tablero del Día E (RF-DIA-06, RF-DIA-07)
+
+Candidatos: "Lista A" (orden 1) y "Lista B" (orden 2), activos. Puestos activos: "Colegio Central" (San Martín, 4 mesas) y "Escuela Norte" (San Martín, sin mesas). Testigos activos: T1 (registrado por C-001, Colegio Central, mesas 1 y 2), T2 (C-001, Colegio Central, mesa 1), T3 (C-002, Colegio Central, mesa 3).
+
+| Reporte | Testigo | Mesa | Hora | Lista A | Lista B | Blanco | Nulos | No marcados | Urna | Suma |
+|---|---|---|---|---|---|---|---|---|---|---|
+| R1 | T1 | 1 | 08:00 | 50 | 30 | 5 | 3 | 2 | 90 | 90 |
+| R2 | T2 | 1 | 09:00 | 52 | 30 | 5 | 1 | 2 | 90 | 90 |
+| R3 | T1 | 2 | 08:30 | 40 | 20 | 3 | 1 | 1 | 65 | 65 |
+| R4 | T3 | 3 | 10:00 | 30 | 25 | 2 | 2 | 1 | 60 | 60 |
+
+Todos cuadran (suma = urna), pero R1 y R2 son de la misma mesa con cifras distintas: ambos llevan la alerta "Otro testigo reportó cifras distintas para esta misma mesa.".
+
+| Cifra | Admin (R1–R4) | Coordinador C-001 (R1–R3) | Coordinador C-002 (R4) |
+|---|---|---|---|
+| Principales | R2 (mesa 1, 09:00 > 08:00), R3, R4 | R2, R3 | R4 |
+| Mesas reportadas | 3 / 4 (75 %) | 2 / 4 (50 %) | 1 / 4 (25 %) |
+| Avance Colegio Central | 3 reportadas, pendientes "4" | 2, pendientes "3, 4" | 1, pendientes "1, 2, 4" |
+| Avance Escuela Norte | 0, "Defina las mesas del puesto" | no sale (no tiene testigos allí) | no sale |
+| Lista A | 122 (52 + 40 + 30); 58,9 % (122 ÷ 207) | 92 (52 + 40); 61,3 % (92 ÷ 150) | 30; 52,6 % (30 ÷ 57) |
+| Lista B | 75 (30 + 20 + 25); 36,2 % (75 ÷ 207) | 50; 33,3 % (50 ÷ 150) | 25; 43,9 % (25 ÷ 57) |
+| Blanco / Nulos / No marcados | 10 / 4 / 4 | 8 / 2 / 3 | 2 / 2 / 1 |
+| Votos en la urna | 215 (90 + 65 + 60) | 155 (90 + 65) | 60 |
+| Reportes con alerta | 2 (R1, R2) | 2 | 0 |
+| Orden de la lista | R4, R2, R3, R1 (R1 con chip "Reemplazado") | R2, R3, R1 | R4 |
+
+Divisor del porcentaje = candidatos + blanco: admin 122 + 75 + 10 = 207; C-001 92 + 50 + 8 = 150; C-002 30 + 25 + 2 = 57. Comprobación de la urna del admin: 122 + 75 + 10 + 4 + 4 = 215.
+
+Variantes:
+- **Desempate**: si R1 y R2 tienen exactamente la misma hora (mismo milisegundo), es principal R2 por tener el id mayor; las cifras del admin no cambian.
+- **Candidato inactivo con votos**: si después de los reportes se desactiva "Lista B", el consolidado la sigue mostrando con 75 votos; un tercer candidato inactivo sin votos no aparece.

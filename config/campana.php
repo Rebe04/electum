@@ -7,63 +7,37 @@ declare(strict_types=1);
 | Configuración de la campaña (doc 03 §6)
 |--------------------------------------------------------------------------
 |
-| Se conservan los nombres de variables del legado para que la operación sea
-| idéntica (legacy/referenciados-app/server/config.js). Como en el legado, una
-| variable vacía o inválida toma el valor por defecto.
+| El nombre de la campaña es APP_NAME (config('app.name')). La inactividad de la
+| sesión es SESSION_LIFETIME (config('session.lifetime')).
 |
 */
 
-$numero = static function (string $clave, int $defecto): int {
-    $valor = env($clave);
-
-    return is_numeric($valor) ? (int) $valor : $defecto;
-};
-
-// config.js:7 — acepta 1/true/si/sí/yes (sin distinguir mayúsculas).
-$booleano = static function (string $clave, bool $defecto): bool {
-    $valor = env($clave);
-
-    if ($valor === null || $valor === '') {
-        return $defecto;
-    }
-
-    if (is_bool($valor)) {
-        return $valor;
-    }
-
-    return in_array(mb_strtolower((string) $valor), ['1', 'true', 'si', 'sí', 'yes'], true);
-};
-
-$texto = static function (string $clave, string $defecto): string {
-    $valor = env($clave);
-
-    return is_string($valor) && $valor !== '' ? $valor : $defecto;
-};
-
+// Los enteros vacíos, no numéricos o menores que 1 toman su valor por defecto.
 return [
 
-    'nombre' => $texto('APP_NOMBRE', 'Referenciados'),
-
-    // Formato "Departamento/Municipio". Se valida contra la tabla municipios al arrancar (db.js:123).
-    'municipio_predeterminado' => $texto('MUNICIPIO_PREDETERMINADO', 'Meta/San Martín'),
+    // Formato "Departamento/Municipio". Se valida contra la tabla municipios al arrancar.
+    'municipio_predeterminado' => env('MUNICIPIO_PREDETERMINADO', 'Meta/San Martín'),
 
     // Casilla obligatoria de autorización de tratamiento de datos (Ley 1581 de 2012, RN-12).
-    'autorizacion_datos' => $booleano('AUTORIZACION_DATOS', true),
+    // Activa por defecto: solo 0/false/no/off la desactivan (vacío o cualquier otro valor la deja activa).
+    // env() ya convierte el texto "false" en false, por eso se compara también con false.
+    'autorizacion_datos' => ! (
+        env('AUTORIZACION_DATOS') === false
+        || in_array(mb_strtolower(trim((string) env('AUTORIZACION_DATOS'))), ['0', 'false', 'no', 'off'], true)
+    ),
 
     // Consulta oficial del lugar de votación (RF-REF-10); la app no consulta por su cuenta.
-    'registraduria_url' => $texto('REGISTRADURIA_URL', 'https://wsp.registraduria.gov.co/censo/consultar/'),
+    'registraduria_url' => env('REGISTRADURIA_URL', 'https://wsp.registraduria.gov.co/censo/consultar/'),
 
-    'sesion_horas_inactividad' => $numero('SESION_HORAS_INACTIVIDAD', 8),
+    'sesion_dias_maximo' => filter_var(env('SESION_DIAS_MAXIMO'), FILTER_VALIDATE_INT, ['options' => ['default' => 3, 'min_range' => 1]]),
 
-    'sesion_dias_maximo' => $numero('SESION_DIAS_MAXIMO', 3),
+    'respaldo_cada_horas' => filter_var(env('RESPALDO_CADA_HORAS'), FILTER_VALIDATE_INT, ['options' => ['default' => 24, 'min_range' => 1]]),
 
-    'respaldo_cada_horas' => $numero('RESPALDO_CADA_HORAS', 24),
+    'respaldos_conservar' => filter_var(env('RESPALDOS_CONSERVAR'), FILTER_VALIDATE_INT, ['options' => ['default' => 30, 'min_range' => 1]]),
 
-    'respaldos_conservar' => $numero('RESPALDOS_CONSERVAR', 30),
+    'admin_clave_inicial' => env('ADMIN_CLAVE_INICIAL', ''),
 
-    'admin_clave_inicial' => $texto('ADMIN_CLAVE_INICIAL', ''),
-
-    // Reemplaza DESFASE_HORAS del legado. Colombia: UTC-5 todo el año.
-    'zona_horaria' => $texto('ZONA_HORARIA_LOCAL', 'America/Bogota'),
+    // Colombia: UTC-5 todo el año.
+    'zona_horaria' => env('ZONA_HORARIA_LOCAL', 'America/Bogota'),
 
 ];

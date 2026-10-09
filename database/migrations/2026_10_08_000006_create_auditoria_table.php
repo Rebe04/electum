@@ -6,7 +6,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// doc 04 §2.6 — legado: db.js:72. Solo inserción.
+// doc 04 §2.6. Solo inserción.
 return new class extends Migration
 {
     public function up(): void

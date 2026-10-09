@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Enums\TipoLista;
 use Database\Factories\MunicipioFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -30,14 +29,14 @@ class Municipio extends Model
 
     protected $fillable = ['departamento', 'nombre'];
 
-    /** @return HasMany<Lista, $this> */
+    /** @return HasMany<Puesto, $this> */
     public function puestos(): HasMany
     {
-        return $this->hasMany(Lista::class)->where('tipo', TipoLista::Puesto->value);
+        return $this->hasMany(Puesto::class);
     }
 
     /**
-     * "{nombre} ({departamento})" — lugar.js:24.
+     * "{nombre} ({departamento})".
      *
      * @return Attribute<non-falsy-string, never>
      */

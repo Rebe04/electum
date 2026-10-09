@@ -5,21 +5,21 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { store } from '@/routes/login';
 
-// Fase 0: solo la pantalla. El ingreso (SesionController@store, RF-AUT-01) llega en la Fase 2.
+// RF-AUT-01 · doc 06 §5.1. Sin conexión y sesión terminada: avisos globales (lib/avisos.ts).
 export default function Login() {
     return (
         <>
             <Head title="Ingresar" />
 
             <Form
-                action="/login"
-                method="post"
-                resetOnSuccess={['clave']}
-                className="flex flex-col gap-6"
+                {...store.form()}
+                resetOnSuccess={['password']}
+                className="grid gap-5"
             >
                 {({ processing, errors }) => (
-                    <div className="grid gap-6">
+                    <>
                         <div className="grid gap-2">
                             <Label htmlFor="usuario">Usuario</Label>
                             <Input
@@ -29,36 +29,56 @@ export default function Login() {
                                 autoFocus
                                 autoComplete="username"
                                 autoCapitalize="none"
+                                autoCorrect="off"
+                                spellCheck={false}
+                                aria-invalid={errors.usuario ? true : undefined}
+                                aria-describedby={
+                                    errors.usuario ? 'usuario-error' : undefined
+                                }
+                                className="h-12 text-base md:text-base"
                             />
-                            <InputError message={errors.usuario} />
+                            <InputError
+                                id="usuario-error"
+                                role="alert"
+                                message={errors.usuario}
+                            />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="clave">Contraseña</Label>
+                            <Label htmlFor="password">Contraseña</Label>
                             <PasswordInput
-                                id="clave"
-                                name="clave"
+                                id="password"
+                                name="password"
                                 required
                                 autoComplete="current-password"
+                                aria-invalid={
+                                    errors.password ? true : undefined
+                                }
+                                aria-describedby={
+                                    errors.password
+                                        ? 'password-error'
+                                        : undefined
+                                }
+                                className="h-12 text-base md:text-base"
                             />
-                            <InputError message={errors.clave} />
+                            <InputError
+                                id="password-error"
+                                role="alert"
+                                message={errors.password}
+                            />
                         </div>
 
                         <Button
                             type="submit"
-                            className="w-full"
+                            className="h-12 w-full text-base"
                             disabled={processing}
                         >
                             {processing && <Spinner />}
                             Ingresar
                         </Button>
-                    </div>
+                    </>
                 )}
             </Form>
         </>
     );
 }
-
-Login.layout = {
-    title: 'Referenciados',
-};

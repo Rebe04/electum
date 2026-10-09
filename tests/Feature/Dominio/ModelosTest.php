@@ -3,9 +3,10 @@
 declare(strict_types=1);
 
 use App\Models\Auditoria;
+use App\Models\Barrio;
 use App\Models\Candidato;
-use App\Models\Lista;
 use App\Models\Municipio;
+use App\Models\Puesto;
 use App\Models\Referido;
 use App\Models\ReporteMesa;
 use App\Models\Testigo;
@@ -67,7 +68,7 @@ it('limita testigos y reportes al coordinador que los registró (RN-04)', functi
     $admin = Usuario::factory()->admin()->create();
     $c1 = Usuario::factory()->coordinador()->create();
     $c2 = Usuario::factory()->coordinador()->create();
-    $testigo = Testigo::factory()->conMesas('1')->registradoPor($c1)->create();
+    $testigo = Testigo::factory()->conMesas([1])->registradoPor($c1)->create();
     Testigo::factory()->registradoPor($c2)->create();
     ReporteMesa::factory()->create(['testigo_id' => $testigo->id, 'puesto_id' => $testigo->puesto_id]);
 
@@ -87,7 +88,7 @@ it('marca duplicados solo con otra persona activa de la misma cédula', function
     Referido::factory()->de($l1)->create(['cedula' => '999888']);
 
     expect(Referido::query()->activos()->duplicados()->pluck('id')->sort()->values()->all())->toBe([$a->id, $b->id])
-        // Como en el legado (referidos.js:68), un descartado cuya cédula sigue activa en otro registro cuenta como duplicado.
+        // Un descartado cuya cédula sigue activa en otro registro cuenta como duplicado.
         ->and(Referido::query()->duplicados()->whereKey($descartado->id)->exists())->toBeTrue();
 });
 
@@ -103,7 +104,7 @@ it('encuentra los registros sin mesa (vacía o nula)', function () {
 
 it('muestra el puesto de la lista o el escrito, y el municipio con su departamento', function () {
     $municipio = Municipio::factory()->create(['departamento' => 'Meta', 'nombre' => 'San Martín']);
-    $puesto = Lista::factory()->puesto()->create(['municipio_id' => $municipio->id, 'nombre' => 'Coliseo Municipal']);
+    $puesto = Puesto::factory()->create(['municipio_id' => $municipio->id, 'nombre' => 'Coliseo Municipal']);
     $deLista = Referido::factory()->create(['municipio_id' => $municipio->id, 'puesto_id' => $puesto->id]);
     $escrito = Referido::factory()->conPuestoEscrito('Escuela La Vereda')->create(['municipio_id' => $municipio->id]);
 
@@ -137,6 +138,35 @@ it('registra auditoría cortando el detalle a 2000 caracteres', function () {
         ->and(Auditoria::query()->whereNotNull('fecha')->count())->toBe(2);
 });
 
+it('normaliza la cédula, el teléfono y el código al asignarlos', function () {
+    $usuario = Usuario::factory()->create(['cedula' => '01.234.567', 'telefono' => '+57 310 555 1234', 'codigo' => ' l-007 ']);
+    $referido = Referido::factory()->create(['cedula' => ' 0012 ', 'telefono' => '57 310 555 1234']);
+    $testigo = Testigo::factory()->create(['cedula' => '1.122.334', 'telefono' => '(57) 300-123.4567']);
+
+    expect($usuario->refresh()->cedula)->toBe('1234567')
+        ->and($usuario->telefono)->toBe('3105551234')
+        ->and($usuario->codigo)->toBe('L-007')
+        ->and($referido->refresh()->cedula)->toBe('12')
+        ->and($referido->telefono)->toBe('3105551234')
+        ->and($testigo->refresh()->cedula)->toBe('1122334')
+        ->and($testigo->telefono)->toBe('3001234567');
+});
+
+it('deja vacíos los datos opcionales del usuario', function () {
+    $usuario = Usuario::factory()->create(['cedula' => ' . ', 'telefono' => '']);
+
+    expect($usuario->refresh()->cedula)->toBeNull()->and($usuario->telefono)->toBeNull();
+});
+
+it('registra la auditoría con la IP de la petición cuando no se indica', function () {
+    request()->server->set('REMOTE_ADDR', '203.0.113.9');
+
+    $conIp = Auditoria::registrar(null, 'x');
+    $explicita = Auditoria::registrar(null, 'y', null, '10.0.0.1');
+
+    expect($conIp->ip)->toBe('203.0.113.9')->and($explicita->ip)->toBe('10.0.0.1');
+});
+
 it('lista los candidatos activos en el orden del tarjetón', function () {
     Candidato::factory()->create(['nombre' => 'Tercero', 'orden' => 3]);
     Candidato::factory()->create(['nombre' => 'Primero', 'orden' => 1]);
@@ -145,8 +175,19 @@ it('lista los candidatos activos en el orden del tarjetón', function () {
     expect(Candidato::query()->activos()->pluck('nombre')->all())->toBe(['Primero', 'Tercero']);
 });
 
-it('lee las mesas del testigo como lista', function () {
-    expect(Testigo::factory()->conMesas('1, 2, 5')->make()->mesas_lista)->toBe([1, 2, 5]);
+it('guarda y lee las mesas del testigo como lista de enteros', function () {
+    $testigo = Testigo::factory()->create(['mesas' => [3, 1]]);
+
+    expect($testigo->refresh()->mesas)->toBe([3, 1])
+        ->and(Testigo::factory()->create()->refresh()->mesas)->toBeNull();
+});
+
+it('relaciona el referido con su puesto y su barrio', function () {
+    $referido = Referido::factory()->create();
+
+    expect($referido->barrio)->toBeInstanceOf(Barrio::class)
+        ->and($referido->puesto)->toBeInstanceOf(Puesto::class)
+        ->and($referido->puesto?->municipio?->id)->toBe($referido->municipio_id);
 });
 
 it('guarda la hora del reporte E-14 con milisegundos', function () {

@@ -34,7 +34,7 @@ return [
     |
     */
 
-    'lifetime' => (int) env('SESSION_LIFETIME', 60 * (int) env('SESION_HORAS_INACTIVIDAD', 8)),
+    'lifetime' => (int) env('SESSION_LIFETIME', 480),
 
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 
@@ -114,9 +114,14 @@ return [
     | rid of old sessions from storage. Here are the chances that it will
     | happen on a given request. By default, the odds are 2 out of 100.
     |
+    | Referenciados: desactivada. La limpieza la hace la tarea programada
+    | `limpiar-sesiones` cada hora (routes/console.php). Con la lotería, la
+    | petición que encuentra su sesión vencida podía borrarla a mitad de camino
+    | y se perdían el aviso "Su sesión terminó." y clearHistory.
+    |
     */
 
-    'lottery' => [2, 100],
+    'lottery' => [0, 100],
 
     /*
     |--------------------------------------------------------------------------

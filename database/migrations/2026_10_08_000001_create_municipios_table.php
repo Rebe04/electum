@@ -6,7 +6,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// doc 04 §2.1 — legado: db.js:114 (migrarV2).
+// doc 04 §2.1.
 return new class extends Migration
 {
     public function up(): void

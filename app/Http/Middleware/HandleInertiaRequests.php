@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Models\Usuario;
+use App\Providers\AppServiceProvider;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -39,11 +42,54 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            'name' => config('app.name'),
+            'app' => ['nombre' => config('app.name')],
             'auth' => [
-                'user' => $request->user(),
+                'user' => fn () => self::usuario($request->user()),
+                'can' => fn () => self::capacidades($request->user()),
             ],
+            // Estado del menú lateral del layout del starter kit (cookie `sidebar_state`).
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+
+    /**
+     * Usuario actual (RF-AUT-06): identidad, rol, coordinador y clave temporal; nunca la
+     * contraseña, la cédula ni el teléfono.
+     *
+     * @return array{id: int, codigo: string, nombre: string, usuario: string, rol: string, cambiar_clave: bool, coordinador: array{codigo: string, nombre: string}|null}|null
+     */
+    private static function usuario(?Usuario $usuario): ?array
+    {
+        if ($usuario === null) {
+            return null;
+        }
+
+        $coordinador = $usuario->coordinador()->first(['codigo', 'nombre']);
+
+        return [
+            'id' => $usuario->id,
+            'codigo' => $usuario->codigo,
+            'nombre' => $usuario->nombre,
+            'usuario' => $usuario->usuario,
+            'rol' => $usuario->rol->value,
+            'cambiar_clave' => $usuario->cambiar_clave,
+            'coordinador' => $coordinador === null ? null : ['codigo' => $coordinador->codigo, 'nombre' => $coordinador->nombre],
+        ];
+    }
+
+    /**
+     * Capacidades del usuario (Gates); vacío para el invitado.
+     *
+     * @return array<string, bool>
+     */
+    private static function capacidades(?Usuario $usuario): array
+    {
+        if ($usuario === null) {
+            return [];
+        }
+
+        return collect(AppServiceProvider::CAPACIDADES)
+            ->mapWithKeys(fn (string $gate): array => [$gate => Gate::forUser($usuario)->allows($gate)])
+            ->all();
     }
 }

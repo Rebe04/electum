@@ -17,6 +17,14 @@ return [
     |
     */
 
+    /*
+    | Duración mínima (microsegundos) de un intento de ingreso fallido: iguala el tiempo
+    | de "usuario inexistente" y "clave errada". Debe superar lo que tarda Argon2id
+    | (Hash::check). Los ingresos correctos no esperan.
+    */
+
+    'timebox_duration' => (int) env('AUTH_TIMEBOX_DURATION', 1000000),
+
     'defaults' => [
         'guard' => 'web',
     ],
@@ -28,9 +36,14 @@ return [
         ],
     ],
 
+    /*
+    | `usuarios_activos` es el provider Eloquent con `activo = true` (AppServiceProvider):
+    | una cuenta desactivada no ingresa y su sesión abierta deja de resolverse.
+    */
+
     'providers' => [
         'usuarios' => [
-            'driver' => 'eloquent',
+            'driver' => 'usuarios_activos',
             'model' => Usuario::class,
         ],
     ],
