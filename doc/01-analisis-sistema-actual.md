@@ -55,7 +55,7 @@ Alcance (reglas completas en doc 02, RN-02 a RN-04):
 11. **Día E**: testigo reporta E-14 (foto cámara trasera + votos por candidato, blanco, nulos, no marcados, sufragantes, urna), validación de cuadre, cola offline con reintento, corrección; tablero con avance por puesto, consolidado, alertas, detalle con foto, exportación; refresco cada 30 s.
 12. **Auditoría**: listado paginado (100) con filtro por acción y usuario.
 13. **Mi cuenta**: datos propios, cambiar contraseña, cerrar sesión.
-14. **Sistema**: admin inicial, respaldos, salud (`/up`), cabeceras de seguridad, `robots.txt`.
+14. **Sistema**: admin inicial, respaldos, salud, cabeceras de seguridad, `robots.txt`.
 
 ## 5. Inventario de capacidades por rol
 

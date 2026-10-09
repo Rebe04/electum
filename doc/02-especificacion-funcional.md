@@ -33,7 +33,7 @@ Fuente de verdad: este documento. El sistema anterior (Node.js + SQLite) solo di
 ### RF-AUT-01 · Iniciar sesión
 - Entrada: `usuario` y `password` (nombres de campo de Laravel). El usuario se recorta y se compara **sin distinguir mayúsculas** (`Admin` y `admin` son la misma cuenta); la contraseña nunca se recorta. Solo entran usuarios **activos**.
 - Límite por conexión: 30 intentos cada 15 minutos por IP. Lo aplica el middleware de ruta `throttle:login-ip`; al superarlo se vuelve al formulario con un error bajo el campo usuario (texto sugerido: "Demasiados intentos desde esta conexión. Espere 15 minutos.").
-- No se revela si el usuario existe: un usuario inexistente, un usuario inactivo y una clave errada muestran **el mismo mensaje** (texto sugerido: "Usuario o contraseña incorrectos.") y tardan lo mismo (lo garantiza `Auth::attempt` de Laravel).
+- No se revela si el usuario existe: un usuario inexistente, un usuario inactivo y una clave errada muestran **el mismo mensaje** (texto sugerido: "Usuario o contraseña incorrectos.") y sin diferencia apreciable de tiempo de respuesta.
 - Bloqueo de cuenta: 5 intentos fallidos seguidos sobre la misma cuenta la bloquean durante 15 minutos; mientras dure, **ni la clave correcta entra**. El contador por cuenta lo lleva el limitador de Laravel (`RateLimiter`) dentro de `LoginRequest`, con la clave del usuario en minúsculas; no hay columnas de bloqueo en la tabla de usuarios. El mensaje indica cuántos minutos faltan.
 - Auditoría: se registran `login_fallido` (con el texto del usuario intentado, máximo 60 caracteres, y usuario nulo), `cuenta_bloqueada` (**una sola vez por bloqueo**: los intentos posteriores mientras dura no la repiten), `inicio_sesion` y `cierre_sesion`. El cambio de contraseña registra `cambio_clave` (RF-AUT-05). La auditoría se hace por eventos (doc 03 ADR-10).
 - Éxito: se limpian los contadores de la cuenta, se actualiza `ultimo_acceso`, se regenera la sesión y se guarda la hora de ingreso (para el máximo de 3 días de RF-AUT-02). Si la cuenta tiene `cambiar_clave`, se lleva a la pantalla de cambio (RF-AUT-04).
@@ -308,12 +308,12 @@ Fuente de verdad: este documento. El sistema anterior (Node.js + SQLite) solo di
 - UI: ayuda "Estas listas alimentan los formularios. Un elemento en uso no se puede borrar, pero sí desactivar para que no aparezca más." Tarjetas: "Puestos de votación ({n})" (ayuda "Elija el municipio y pegue sus puestos. Luego use \"Mesas\" para indicar cuántas mesas tiene cada puesto."; selector Departamento/Municipio), "Barrios y veredas ({n})", "Responsabilidades de testigos ({n})" ("Funciones que se pueden asignar a cada testigo electoral."), "Candidatos del E-14 ({n})". Fila: nombre, chip Activo/Inactivo, municipio y "{n} mesas"/"Mesas sin definir" (puestos), "{n} registro(s)[ · {t} testigo(s)]" o "{t} testigo(s)"; acciones Mesas (puestos), Renombrar, Desactivar/Activar, Eliminar.
 
 ### RF-LIS-02 · Agregar (en bloque)
-- Se agrega en el catálogo elegido (puestos, barrios o responsabilidades). Nombres uno por línea, normalizados, ≤ 100, sin repetidos; al menos uno.
+- Se agrega en el catálogo elegido (puestos, barrios o responsabilidades). Nombres uno por línea, normalizados, ≤ 100, sin repetidos (sin distinguir mayúsculas); al menos uno.
 - Los puestos llevan municipio (por defecto el predeterminado), que debe existir.
 - Ignora existentes. Respuesta `creados`, `repetidos`; aviso "{n} agregado(s)[, {r} ya existían]". Audita `lista_agregada` "`{catálogo}: {n} nuevos`".
 
 ### RF-LIS-03 · Editar
-- Nombre (≤ 100), activo, mesas (solo puestos: vacío o 1–500). El nombre no puede repetirse dentro del mismo catálogo (y municipio, en los puestos): error de validación. Un elemento inexistente es un 404 estándar. Audita `lista_editada` "`{catálogo} "{nombre}"[ → "{nuevo}"][ activado|desactivado]`".
+- Nombre (≤ 100), activo, mesas (solo puestos: vacío o 1–500). El nombre no puede repetirse dentro del mismo catálogo (y municipio, en los puestos), **sin distinguir mayúsculas** ("Centro" y "centro" son el mismo puesto): error de validación. Un elemento inexistente es un 404 estándar. Audita `lista_editada` "`{catálogo} "{nombre}"[ → "{nuevo}"][ activado|desactivado]`".
 - Modal mesas "Mesas de {puesto}": "Número total de mesas del puesto. Sirve para calcular la cobertura de testigos.".
 
 ### RF-LIS-04 · Eliminar

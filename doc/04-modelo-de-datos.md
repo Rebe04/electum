@@ -74,21 +74,23 @@ Tres catálogos separados, cada uno con su modelo (`Puesto`, `Barrio`, `Responsa
 | municipio_id | `integer` null FK `municipios` | |
 | mesas | `smallint` null | check `mesas between 1 and 500` |
 | activo | `boolean` not null default true | |
-| | unique `(municipio_id, nombre)` `NULLS NOT DISTINCT` | `ux_puestos` |
+| | unique `(municipio_id, lower(nombre))` `NULLS NOT DISTINCT` | `ux_puestos`; índice por expresión: la migración lo crea con SQL directo (`DB::statement`) |
 
 **`barrios`**
 | Columna | Tipo | Notas |
 |---|---|---|
 | id | `bigint` PK | |
-| nombre | `varchar(100)` not null | unique |
+| nombre | `varchar(100)` not null | unique `lower(nombre)` (`ux_barrios`, SQL directo en la migración) |
 | activo | `boolean` not null default true | |
 
 **`responsabilidades`**
 | Columna | Tipo | Notas |
 |---|---|---|
 | id | `bigint` PK | |
-| nombre | `varchar(100)` not null | unique |
+| nombre | `varchar(100)` not null | unique `lower(nombre)` (`ux_responsabilidades`, SQL directo en la migración) |
 | activo | `boolean` not null default true | |
+
+Los nombres de los tres catálogos son únicos **sin distinguir mayúsculas** ("Centro" y "centro" son el mismo puesto).
 
 Semilla de responsabilidades (RF-LIS-05).
 
@@ -238,7 +240,7 @@ STRING_AGG(l.codigo || ' ' || l.nombre || COALESCE(' (coord. ' || c.codigo || ')
 ## 6. Orden de migraciones
 
 1. `create_municipios_table`
-2. `create_puestos_table` (+ unique `NULLS NOT DISTINCT`, check de mesas), `create_barrios_table` y `create_responsabilidades_table`
+2. `create_puestos_table` (+ unique por expresión `lower(nombre)` `NULLS NOT DISTINCT` con SQL directo, check de mesas), `create_barrios_table` y `create_responsabilidades_table`
 3. `create_usuarios_table` (+ índices `lower()`; FKs de ficha a `puestos`, `barrios` y `municipios`)
 4. `create_sessions_table` (reemplaza la de `users` del starter kit; eliminar migración/tabla `users`, `password_reset_tokens`)
 5. `create_referidos_table` (+ índice único parcial vía `DB::statement`)
