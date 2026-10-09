@@ -25,10 +25,10 @@ Tipos de respuesta: **P** página Inertia · **A** acción Inertia (redirect bac
 |---|---|---|---|---|---|---|
 | GET | `/login` | `login` | `Auth\SesionController@create` | P | guest | SPA login |
 | POST | `/login` | `login.store` | `Auth\SesionController@store` | A | guest, throttle:login-ip | `POST /api/login` |
-| POST | `/logout` | `logout` | `Auth\SesionController@destroy` | A | auth | `POST /api/logout` |
+| POST | `/logout` | `logout` | `Auth\SesionController@destroy` | A | auth, usuario.activo, limite.sesion | `POST /api/logout` |
 | GET | `/cambiar-clave` | `clave.edit` | `Auth\CambioClaveController@edit` | P | auth, usuario.activo, limite.sesion | pantalla obligatoria |
 | PUT | `/cuenta/clave` | `clave.update` | `Auth\CambioClaveController@update` | A | auth, usuario.activo, limite.sesion | `POST /api/cuenta/clave` |
-| GET | `/salud` | `salud` | closure → `ok` (text/plain) | — | — | `GET /salud` |
+| GET | `/salud` | `salud` | closure → `ok` (text/plain) | — | — (sin el grupo `web`: no abre sesión) | `GET /salud` |
 | GET | `/up` | — | Laravel health | — | — | — |
 
 `GET /api/app` y `GET /api/yo` se reemplazan por las props compartidas `app` y `yo` (doc 03 §7). Se conserva `GET /yo` (J) solo si un cliente externo lo necesita; no es requerido por la UI.
@@ -208,7 +208,7 @@ Para conservar el 404 del legado, la resolución del modelo se hace con el *scop
 ## 6. Esqueleto de `routes/web.php`
 
 ```php
-Route::get('/salud', fn () => response('ok', 200, ['Content-Type' => 'text/plain']));
+Route::get('/salud', fn () => response('ok', 200, ['Content-Type' => 'text/plain']))->withoutMiddleware('web');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [SesionController::class, 'create'])->name('login');

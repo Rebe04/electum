@@ -123,6 +123,19 @@ Tareas:
 7. Página `Cuenta/Show` (RF-CTA-01).
 8. Pruebas: menú por rol (4 roles), redirección de vista no permitida, `Cuenta` para testigo.
 
+### Pendientes heredados de F2
+
+- Título del documento y `<title>` con `APP_NOMBRE` (`config('campana.nombre')`), no `APP_NAME`/`VITE_APP_NAME` (RF-SIS-02).
+- Error de negocio en una visita GET de Inertia: hoy devuelve texto plano (modal de Inertia); hacer una página de error Inertia antes de F4 ("Registro no encontrado." al abrir un registro ajeno).
+- Páginas de error del framework en español (RNF-09).
+- Reintroducir avisos (sonner) de forma compatible con la CSP (F2 quitó `<Toaster />`) y mostrar `flash.exito` ("Contraseña actualizada").
+- `aria-invalid`/`aria-describedby` en los campos de acceso (RNF-06).
+- Tokens de color (`#16324f`, `#0e2238`) en lugar de literales en `AccesoLayout`.
+- Helpers globales de pruebas (`RutasTest`, `claveImpresa`) a un namespace o closures; `esPublica()` solo por nombre (o método+URI).
+- `Tests\Support\Cliente`: reiniciar también `Inertia\ResponseFactory` entre peticiones cuando F3 agregue `Inertia::share`/flash condicional.
+- Retirar `name`, `auth` y `sidebarOpen` de las props compartidas junto con el layout del starter.
+- MEJORA candidata para la spec: el límite de 30 ingresos/15 min por IP cuenta ingresos exitosos; con NAT de operador el Día E podría bloquear testigos.
+
 ---
 
 ## F4 · Listas y candidatos (admin)
