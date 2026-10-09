@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\Cliente;
+use Tests\Support\Entorno;
 
 use function Pest\Laravel\assertAuthenticatedAs;
 use function Pest\Laravel\assertGuest;
@@ -156,6 +157,45 @@ describe('RF-AUT-01 Ingreso', function () {
             ->and(ultimaAuditoria('cuenta_bloqueada')?->usuario_id)->toBe($u->id);
     });
 
+    it('una variante con İ no entra a la cuenta ni esquiva su bloqueo', function () {
+        Usuario::factory()->admin()->create(['usuario' => 'admin']);
+
+        foreach (range(1, 5) as $_) {
+            post(route('login.store'), ['usuario' => 'admin', 'password' => 'mala']);
+        }
+
+        post(route('login.store'), ['usuario' => 'admİn', 'password' => UsuarioFactory::CLAVE])
+            ->assertInvalid('usuario');
+        assertGuest();
+
+        expect(LoginRequest::bloqueada('admin'))->toBeTrue()
+            ->and(LoginRequest::claveLimite('admİn'))->not->toBe(LoginRequest::claveLimite('admin'));
+    });
+
+    it('el bloqueo dura 15 minutos desde el 5.º fallo, no desde el primero', function () {
+        $u = Usuario::factory()->create();
+
+        foreach (range(1, 4) as $_) {
+            post(route('login.store'), ['usuario' => $u->usuario, 'password' => 'mala']);
+        }
+
+        travel(14)->minutes();
+        post(route('login.store'), ['usuario' => $u->usuario, 'password' => 'mala'])
+            ->assertInvalid(['usuario' => __('auth.failed')]);
+
+        travel(14)->minutes(); // t = 28 min
+        post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
+            ->assertInvalid(['usuario' => __('auth.throttle', ['minutes' => 1])]);
+        assertGuest();
+
+        travel(61)->seconds(); // t = 29 min + 1 s
+        post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('inicio'));
+        assertAuthenticatedAs($u);
+        expect(contarAuditoria('cuenta_bloqueada'))->toBe(1);
+    });
+
     it('pasados 15 minutos la clave correcta vuelve a entrar', function () {
         $u = Usuario::factory()->create();
 
@@ -249,6 +289,13 @@ describe('RF-AUT-01 Ingreso', function () {
             ->assertRedirect('/');
 
         expect(Auditoria::query()->count())->toBe(0);
+    });
+
+    it('iguala el tiempo de los fallos con un timebox de al menos 1 s por defecto', function () {
+        $auth = Entorno::config('auth', ['AUTH_TIMEBOX_DURATION' => null]);
+
+        expect($auth['timebox_duration'])->toBeInt()->toBeGreaterThanOrEqual(1_000_000)
+            ->and(Entorno::config('auth', ['AUTH_TIMEBOX_DURATION' => '1000'])['timebox_duration'])->toBe(1000);
     });
 
     it('muestra el formulario de ingreso con la prop mensaje', function () {

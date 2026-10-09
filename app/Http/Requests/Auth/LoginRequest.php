@@ -5,17 +5,18 @@ declare(strict_types=1);
 namespace App\Http\Requests\Auth;
 
 use App\Models\Usuario;
+use App\Support\Normalizador;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Ingreso (RF-AUT-01). El límite por conexión lo aplica la ruta (`throttle:login-ip`);
- * aquí va el bloqueo por cuenta: MAX_INTENTOS fallos la bloquean SEGUNDOS_BLOQUEO segundos.
+ * aquí va el bloqueo por cuenta: MAX_INTENTOS fallos dentro de SEGUNDOS_BLOQUEO bloquean
+ * la cuenta SEGUNDOS_BLOQUEO segundos contados desde el fallo que la bloquea.
  */
 final class LoginRequest extends FormRequest
 {
@@ -37,25 +38,45 @@ final class LoginRequest extends FormRequest
         ];
     }
 
-    /** Clave del limitador de la cuenta: sin distinguir mayúsculas ni espacios sobrantes. */
+    /** Clave del contador de fallos de la cuenta (misma normalización que la búsqueda). */
     public static function claveLimite(string $usuario): string
     {
-        return 'login:cuenta:'.Str::lower(Str::squish($usuario));
+        return 'login:cuenta:'.Normalizador::usuario($usuario);
+    }
+
+    /** Clave del bloqueo de la cuenta: existe durante SEGUNDOS_BLOQUEO desde el fallo que la bloquea. */
+    public static function claveBloqueo(string $usuario): string
+    {
+        return 'login:bloqueo:'.Normalizador::usuario($usuario);
+    }
+
+    /** ¿La cuenta está bloqueada por intentos fallidos? (chip "Bloqueado" de RF-USU-02). */
+    public static function bloqueada(string $usuario): bool
+    {
+        return RateLimiter::tooManyAttempts(self::claveBloqueo($usuario), 1);
+    }
+
+    /** Quita el bloqueo y reinicia el contador (restablecer contraseña). */
+    public static function desbloquear(string $usuario): void
+    {
+        RateLimiter::clear(self::claveBloqueo($usuario));
+        RateLimiter::clear(self::claveLimite($usuario));
     }
 
     /**
      * La cuenta bloqueada se rechaza antes de verificar la contraseña. Lockout se dispara
-     * solo en el fallo que bloquea la cuenta, no en los intentos posteriores.
+     * solo cuando empieza el bloqueo, no en los intentos posteriores.
      *
      * @throws ValidationException
      */
     public function authenticate(): void
     {
-        $clave = self::claveLimite($this->string('usuario')->toString());
+        $usuario = $this->string('usuario')->toString();
+        $bloqueo = self::claveBloqueo($usuario);
 
-        if (RateLimiter::tooManyAttempts($clave, self::MAX_INTENTOS)) {
+        if (RateLimiter::tooManyAttempts($bloqueo, 1)) {
             throw ValidationException::withMessages([
-                'usuario' => __('auth.throttle', ['minutes' => (int) ceil(RateLimiter::availableIn($clave) / 60)]),
+                'usuario' => __('auth.throttle', ['minutes' => (int) ceil(RateLimiter::availableIn($bloqueo) / 60)]),
             ]);
         }
 
@@ -67,15 +88,17 @@ final class LoginRequest extends FormRequest
         ];
 
         if (! Auth::attempt($credenciales)) {
-            // Exactamente el fallo que alcanza el máximo: un bloqueo, un Lockout.
-            if (RateLimiter::hit($clave, self::SEGUNDOS_BLOQUEO) === self::MAX_INTENTOS) {
+            // Exactamente el fallo que alcanza el máximo empieza el bloqueo: un bloqueo, un Lockout.
+            if (RateLimiter::hit(self::claveLimite($usuario), self::SEGUNDOS_BLOQUEO) === self::MAX_INTENTOS) {
+                RateLimiter::clear(self::claveLimite($usuario));
+                RateLimiter::hit($bloqueo, self::SEGUNDOS_BLOQUEO);
                 event(new Lockout($this));
             }
 
             throw ValidationException::withMessages(['usuario' => __('auth.failed')]);
         }
 
-        RateLimiter::clear($clave);
+        RateLimiter::clear(self::claveLimite($usuario));
     }
 
     /**

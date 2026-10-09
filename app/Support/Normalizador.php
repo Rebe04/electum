@@ -42,6 +42,15 @@ final class Normalizador
         return $limpio === '' ? null : $limpio;
     }
 
+    /**
+     * Nombre de usuario para comparar y para las claves del limitador de ingreso:
+     * sin espacios sobrantes y en minúsculas (la base compara contra lower(usuario)).
+     */
+    public static function usuario(string $usuario): string
+    {
+        return Str::lower(Str::squish($usuario));
+    }
+
     /** Texto comparable para encabezados de la importación: sin tildes ni signos, en minúsculas. */
     public static function encabezado(mixed $valor): string
     {

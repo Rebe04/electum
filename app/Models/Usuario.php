@@ -203,13 +203,14 @@ class Usuario extends Authenticatable
     }
 
     /**
-     * Búsqueda por nombre de usuario sin distinguir mayúsculas.
+     * Búsqueda por nombre de usuario sin distinguir mayúsculas. El texto se normaliza en PHP
+     * (Normalizador::usuario), igual que las claves del limitador de ingreso.
      *
      * @param  Builder<Usuario>  $query
      */
     #[Scope]
     protected function porUsuario(Builder $query, string $usuario): void
     {
-        $query->whereRaw('lower(usuarios.usuario) = lower(?)', [trim($usuario)]);
+        $query->whereRaw('lower(usuarios.usuario) = ?', [Normalizador::usuario($usuario)]);
     }
 }

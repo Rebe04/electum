@@ -15,7 +15,6 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * Crea un administrador o restablece su contraseña (RF-AUT-09).
@@ -42,7 +41,7 @@ final class CampanaCrearAdmin extends Command
                     'coordinador_id' => null,
                 ])->save();
                 Sesiones::cerrarDe($existente);
-                RateLimiter::clear(LoginRequest::claveLimite($existente->usuario));
+                LoginRequest::desbloquear($existente->usuario);
                 Auditoria::registrar(null, 'admin_restablecido_consola', $usuario);
             });
 

@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 
+use function Pest\Laravel\post;
+
 function claveImpresa(string $salida): string
 {
     preg_match('/Contraseña temporal: ([A-Za-z0-9]{5}-[A-Za-z0-9]{5})/', $salida, $m);
@@ -42,10 +44,8 @@ it('sin argumentos usa admin y Administrador', function () {
 it('restablece una cuenta existente, la vuelve admin, la desbloquea y cierra sus sesiones', function () {
     $coord = Usuario::factory()->coordinador()->create();
     $u = Usuario::factory()->lider($coord)->inactivo()->create(['usuario' => 'L-001']);
-    $limite = LoginRequest::claveLimite('L-001');
-    foreach (range(1, LoginRequest::MAX_INTENTOS) as $_) {
-        RateLimiter::hit($limite, LoginRequest::SEGUNDOS_BLOQUEO);
-    }
+    RateLimiter::hit(LoginRequest::claveBloqueo('L-001'), LoginRequest::SEGUNDOS_BLOQUEO);
+    RateLimiter::hit(LoginRequest::claveLimite('L-001'), LoginRequest::SEGUNDOS_BLOQUEO);
     DB::table('sessions')->insert(['id' => 'x', 'user_id' => $u->id, 'payload' => '', 'last_activity' => now()->getTimestamp()]);
 
     Artisan::call('campana:crear-admin', ['usuario' => 'l-001']);
@@ -54,9 +54,27 @@ it('restablece una cuenta existente, la vuelve admin, la desbloquea y cierra sus
     expect($salida)->toContain('Contraseña restablecida para "l-001" (ahora es administrador).');
     $u->refresh();
     expect($u->rol)->toBe(Rol::Admin)->and($u->activo)->toBeTrue()->and($u->cambiar_clave)->toBeTrue()
-        ->and(RateLimiter::tooManyAttempts($limite, LoginRequest::MAX_INTENTOS))->toBeFalse()
+        ->and(LoginRequest::bloqueada('L-001'))->toBeFalse()
+        ->and(RateLimiter::attempts(LoginRequest::claveLimite('L-001')))->toBe(0)
         ->and($u->coordinador_id)->toBeNull()
         ->and(Hash::check(claveImpresa($salida), $u->password))->toBeTrue()
         ->and(DB::table('sessions')->count())->toBe(0)
         ->and(Auditoria::query()->where('accion', 'admin_restablecido_consola')->value('detalle'))->toBe('l-001');
+});
+
+it('desbloquea la cuenta que bloqueó el ingreso real', function () {
+    Usuario::factory()->create(['usuario' => 'L-001', 'codigo' => 'L-001']);
+
+    foreach (range(1, LoginRequest::MAX_INTENTOS) as $_) {
+        post(route('login.store'), ['usuario' => 'l-001', 'password' => 'mala']);
+    }
+    expect(LoginRequest::bloqueada('L-001'))->toBeTrue();
+
+    Artisan::call('campana:crear-admin', ['usuario' => 'L-001']);
+    $clave = claveImpresa(Artisan::output());
+
+    expect(LoginRequest::bloqueada('l-001'))->toBeFalse();
+    post(route('login.store'), ['usuario' => 'L-001', 'password' => $clave])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('inicio'));
 });
