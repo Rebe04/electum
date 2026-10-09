@@ -1,4 +1,5 @@
 import type { Auth } from '@/types/auth';
+import type { AppInfo, Yo } from '@/types/compartido';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -12,6 +13,8 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
+            app: AppInfo;
+            yo: Yo | null;
             [key: string]: unknown;
         };
     }
