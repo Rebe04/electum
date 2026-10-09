@@ -115,16 +115,16 @@ class Usuario extends Authenticatable
         return $this->belongsTo(Municipio::class);
     }
 
-    /** @return BelongsTo<Lista, $this> */
+    /** @return BelongsTo<Puesto, $this> */
     public function puesto(): BelongsTo
     {
-        return $this->belongsTo(Lista::class, 'puesto_id');
+        return $this->belongsTo(Puesto::class);
     }
 
-    /** @return BelongsTo<Lista, $this> */
+    /** @return BelongsTo<Barrio, $this> */
     public function barrio(): BelongsTo
     {
-        return $this->belongsTo(Lista::class, 'barrio_id');
+        return $this->belongsTo(Barrio::class);
     }
 
     public function esSupervisor(): bool
@@ -132,7 +132,7 @@ class Usuario extends Authenticatable
         return $this->rol->esSupervisor();
     }
 
-    /** ¿Este usuario está en el alcance de $quien? (RN-03, alcance.js:27 usuarioEnAlcance). */
+    /** ¿Este usuario está en el alcance de $quien? (RN-03). */
     public function enAlcanceDe(Usuario $quien): bool
     {
         return match ($quien->rol) {
@@ -143,7 +143,7 @@ class Usuario extends Authenticatable
     }
 
     /**
-     * RN-03 (alcance.js:21): admin todos; coordinador él y sus líderes; los demás solo él.
+     * RN-03: admin todos; coordinador él y sus líderes; los demás solo él.
      *
      * @param  Builder<Usuario>  $query
      */
@@ -174,7 +174,7 @@ class Usuario extends Authenticatable
     }
 
     /**
-     * Búsqueda por nombre de usuario sin distinguir mayúsculas (COLLATE NOCASE del legado).
+     * Búsqueda por nombre de usuario sin distinguir mayúsculas.
      *
      * @param  Builder<Usuario>  $query
      */

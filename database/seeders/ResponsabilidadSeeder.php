@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Enums\TipoLista;
+use App\Models\Responsabilidad;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 
 /**
- * Responsabilidades de testigos precargadas (RF-LIS-05, db.js:110). Idempotente.
+ * Responsabilidades de testigos precargadas (RF-LIS-05). Idempotente.
  */
 class ResponsabilidadSeeder extends Seeder
 {
@@ -22,9 +21,8 @@ class ResponsabilidadSeeder extends Seeder
 
     public function run(): void
     {
-        DB::table('listas')->insertOrIgnore(array_map(
-            fn (string $nombre) => ['tipo' => TipoLista::Responsabilidad->value, 'nombre' => $nombre],
-            self::RESPONSABILIDADES,
-        ));
+        foreach (self::RESPONSABILIDADES as $nombre) {
+            Responsabilidad::query()->firstOrCreate(['nombre' => $nombre]);
+        }
     }
 }

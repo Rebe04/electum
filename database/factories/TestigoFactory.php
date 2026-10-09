@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
-use App\Models\Lista;
+use App\Models\Puesto;
+use App\Models\Responsabilidad;
 use App\Models\Testigo;
 use App\Models\Usuario;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -19,9 +20,9 @@ class TestigoFactory extends Factory
             'cedula' => fake()->unique()->numerify('1#########'),
             'telefono' => fake()->numerify('3#########'),
             'correo' => null,
-            'puesto_id' => Lista::factory()->puesto(),
+            'puesto_id' => Puesto::factory(),
             'mesas' => null,
-            'responsabilidad_id' => Lista::factory()->responsabilidad(),
+            'responsabilidad_id' => Responsabilidad::factory(),
             'observaciones' => null,
             'registrado_por' => Usuario::factory()->coordinador(),
             'activo' => true,
@@ -29,7 +30,8 @@ class TestigoFactory extends Factory
         ];
     }
 
-    public function conMesas(string $mesas): static
+    /** @param  list<int>  $mesas */
+    public function conMesas(array $mesas): static
     {
         return $this->state(fn () => ['mesas' => $mesas]);
     }

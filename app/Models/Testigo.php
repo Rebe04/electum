@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\Rol;
-use App\Support\MesasParser;
 use Carbon\CarbonImmutable;
 use Database\Factories\TestigoFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $telefono
  * @property string|null $correo
  * @property int $puesto_id
- * @property string|null $mesas
+ * @property list<int>|null $mesas
  * @property int $responsabilidad_id
  * @property string|null $observaciones
  * @property int $registrado_por
@@ -34,7 +32,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable $creado_en
  * @property CarbonImmutable|null $actualizado_en
  * @property int|null $actualizado_por
- * @property-read list<int> $mesas_lista
  */
 class Testigo extends Model
 {
@@ -56,22 +53,23 @@ class Testigo extends Model
     protected function casts(): array
     {
         return [
+            'mesas' => 'array',
             'activo' => 'boolean',
             'creado_en' => 'immutable_datetime',
             'actualizado_en' => 'immutable_datetime',
         ];
     }
 
-    /** @return BelongsTo<Lista, $this> */
+    /** @return BelongsTo<Puesto, $this> */
     public function puesto(): BelongsTo
     {
-        return $this->belongsTo(Lista::class, 'puesto_id');
+        return $this->belongsTo(Puesto::class);
     }
 
-    /** @return BelongsTo<Lista, $this> */
+    /** @return BelongsTo<Responsabilidad, $this> */
     public function responsabilidad(): BelongsTo
     {
-        return $this->belongsTo(Lista::class, 'responsabilidad_id');
+        return $this->belongsTo(Responsabilidad::class);
     }
 
     /** @return BelongsTo<Usuario, $this> */
@@ -93,17 +91,7 @@ class Testigo extends Model
     }
 
     /**
-     * "1, 2, 5" → [1, 2, 5]
-     *
-     * @return Attribute<list<int>, never>
-     */
-    protected function mesasLista(): Attribute
-    {
-        return Attribute::get(fn (): array => MesasParser::leer($this->mesas));
-    }
-
-    /**
-     * RN-04 (testigos.js:12): admin todos; los demás, los testigos que registraron.
+     * RN-04: admin todos; los demás, los testigos que registraron.
      *
      * @param  Builder<Testigo>  $query
      */

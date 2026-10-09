@@ -15,7 +15,7 @@ class ReporteMesaFactory extends Factory
     public function definition(): array
     {
         return [
-            'testigo_id' => Testigo::factory()->conMesas('1'),
+            'testigo_id' => Testigo::factory()->conMesas([1]),
             'puesto_id' => fn (array $atributos) => Testigo::query()->whereKey($atributos['testigo_id'])->value('puesto_id'),
             'mesa' => 1,
             'sufragantes' => 300,

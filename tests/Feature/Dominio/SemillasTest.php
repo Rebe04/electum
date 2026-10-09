@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use App\Exceptions\ConfiguracionInvalida;
-use App\Models\Lista;
 use App\Models\Municipio;
 use App\Models\Referido;
+use App\Models\Responsabilidad;
 use App\Support\MunicipioPredeterminado;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoSeeder;
@@ -29,7 +29,7 @@ it('precarga las 4 responsabilidades de testigos (RF-LIS-05, T-007)', function (
     seed(DatabaseSeeder::class);
     seed(ResponsabilidadSeeder::class);
 
-    expect(Lista::query()->responsabilidades()->orderBy('id')->pluck('nombre')->all())->toBe([
+    expect(Responsabilidad::query()->orderBy('id')->pluck('nombre')->all())->toBe([
         'Testigo de mesa',
         'Testigo de puesto (coordinador de puesto)',
         'Testigo ante comisión escrutadora',
