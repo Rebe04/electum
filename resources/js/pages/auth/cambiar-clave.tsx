@@ -6,12 +6,14 @@ import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useErrorDeRed } from '@/hooks/use-error-de-red';
 
 // RF-AUT-04/05 · doc 06 §5.2 (app.js:193-224).
 export default function CambiarClave() {
     const { errors } = usePage().props;
     const form = useForm({ actual: '', nueva: '', repetir: '' });
     const [noCoinciden, setNoCoinciden] = useState(false);
+    const errorDeRed = useErrorDeRed();
 
     const enviar = (e: FormEvent) => {
         e.preventDefault();
@@ -27,7 +29,7 @@ export default function CambiarClave() {
 
     const error = noCoinciden
         ? 'Las contraseñas nuevas no coinciden.'
-        : errors.error;
+        : (errorDeRed ?? errors.error);
 
     return (
         <>

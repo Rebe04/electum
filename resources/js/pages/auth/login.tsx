@@ -5,18 +5,21 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useErrorDeRed } from '@/hooks/use-error-de-red';
 
 type Props = { mensaje: string | null };
 
 // RF-AUT-01 · doc 06 §5.1 (app.js:170).
 export default function Login({ mensaje }: Props) {
+    const errorDeRed = useErrorDeRed();
+
     return (
         <>
             <Head title="Ingresar" />
 
             <Form action="/login" method="post" className="grid gap-5">
                 {({ processing, errors }) => {
-                    const error = errors.error ?? mensaje;
+                    const error = errorDeRed ?? errors.error ?? mensaje;
 
                     return (
                         <>
