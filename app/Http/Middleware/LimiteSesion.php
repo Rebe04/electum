@@ -4,34 +4,32 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Services\Sesiones;
 use Closure;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Duración máxima de la sesión desde el ingreso: SESION_DIAS_MAXIMO (auth.js:85).
+ * Duración máxima de la sesión desde el ingreso: SESION_DIAS_MAXIMO (RF-AUT-02).
  *
- * Falla cerrado: una sesión autenticada sin `login_en` (que SesionController@store
- * siempre guarda) se termina. Solo en pruebas (`actingAs`) se inicializa con la hora actual.
+ * `login_en` lo guarda App\Listeners\AuditarAcceso al ingresar. Falla cerrado: una sesión
+ * autenticada sin esa hora también se termina.
  */
 final class LimiteSesion
 {
+    /** @throws AuthenticationException */
     public function handle(Request $request, Closure $next): Response
     {
         $inicio = $request->session()->get('login_en');
+        $maximo = (int) config('campana.sesion_dias_maximo') * 86400;
 
-        if (! is_int($inicio)) {
-            if (! app()->runningUnitTests()) {
-                Sesiones::terminar($request);
-            }
+        if (! is_int($inicio) || now()->getTimestamp() - $inicio > $maximo) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
 
-            $inicio = now()->getTimestamp();
-            $request->session()->put('login_en', $inicio);
-        }
-
-        if (now()->getTimestamp() - $inicio > (int) config('campana.sesion_dias_maximo') * 86400) {
-            Sesiones::terminar($request);
+            throw new AuthenticationException;
         }
 
         return $next($request);

@@ -9,7 +9,7 @@ use Tests\Support\Cliente;
 it('T-105 usuario desactivado pierde la sesión al instante', function () {
     $u = Usuario::factory()->create();
     $c = new Cliente;
-    $c->inertia('POST', '/login', ['usuario' => $u->usuario, 'clave' => UsuarioFactory::CLAVE])->assertRedirect('/');
+    $c->inertia('POST', '/login', ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])->assertRedirect('/');
     $c->json('GET', '/')->assertOk();
 
     $u->update(['activo' => false]);

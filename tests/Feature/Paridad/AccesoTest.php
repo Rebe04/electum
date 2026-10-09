@@ -7,18 +7,20 @@ use Database\Factories\UsuarioFactory;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Tests\Support\Cliente;
 
+use function Pest\Laravel\assertGuest;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
-use function Pest\Laravel\postJson;
+use function Pest\Laravel\post;
 
-// Paridad con scripts/prueba.js:58-64 ("Acceso y seguridad").
+// Acceso y seguridad.
 
 it('T-002 clave errada rechazada', function () {
     Usuario::factory()->admin()->create(['usuario' => 'admin']);
 
-    postJson('/login', ['usuario' => 'admin', 'clave' => 'mala'])
-        ->assertUnauthorized()
-        ->assertExactJson(['error' => 'Usuario o contraseña incorrectos.']);
+    post(route('login.store'), ['usuario' => 'admin', 'password' => 'mala'])
+        ->assertInvalid(['usuario' => __('auth.failed')]);
+
+    assertGuest();
 });
 
 it('T-001 sin sesión no hay datos', function () {
@@ -31,7 +33,7 @@ it('T-003 admin cambia la clave inicial y entra', function () {
     $c = new Cliente;
     $c->inertia('GET', '/login');
 
-    $c->inertia('POST', '/login', ['usuario' => 'admin', 'clave' => 'Inicial123'])->assertRedirect('/cambiar-clave');
+    $c->inertia('POST', '/login', ['usuario' => 'admin', 'password' => 'Inicial123'])->assertRedirect('/');
     $c->json('GET', '/')->assertForbidden()
         ->assertExactJson(['error' => 'Debe cambiar su contraseña.', 'codigo' => 'cambiar_clave']);
     $c->inertia('GET', '/')->assertRedirect('/cambiar-clave');

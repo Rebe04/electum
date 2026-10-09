@@ -24,8 +24,6 @@ return new class extends Migration
             $table->foreignId('coordinador_id')->nullable()->index()->constrained('usuarios')->nullOnDelete();
             $table->boolean('activo')->default(true);
             $table->boolean('cambiar_clave')->default(true);
-            $table->smallInteger('intentos_fallidos')->default(0);
-            $table->timestampTz('bloqueado_hasta')->nullable();
             $table->timestampTz('ultimo_acceso')->nullable();
             // Ficha (líderes y coordinadores)
             $table->string('cedula', 11)->nullable()->unique();

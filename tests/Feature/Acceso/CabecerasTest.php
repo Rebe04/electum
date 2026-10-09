@@ -94,9 +94,9 @@ it('envía HSTS en producción', function () {
 
 it('toma la IP real solo detrás del proxy local', function () {
     withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])->withHeader('X-Forwarded-For', '203.0.113.9')
-        ->postJson('/login', ['usuario' => 'nadie', 'clave' => 'x']);
+        ->post('/login', ['usuario' => 'nadie', 'password' => 'x']);
     withServerVariables(['REMOTE_ADDR' => '198.51.100.7'])->withHeader('X-Forwarded-For', '203.0.113.9')
-        ->postJson('/login', ['usuario' => 'nadie', 'clave' => 'x']);
+        ->post('/login', ['usuario' => 'nadie', 'password' => 'x']);
 
     expect(Auditoria::query()->orderBy('id')->pluck('ip')->all())->toBe(['203.0.113.9', '198.51.100.7']);
 });

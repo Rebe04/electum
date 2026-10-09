@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Exceptions\ErrorNegocio;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -31,10 +30,12 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
 
-        // ADR-10 / auth.js:98 — 30 intentos cada 15 minutos por IP.
+        // RF-AUT-01: 30 intentos de ingreso cada 15 minutos por IP; el error vuelve al formulario.
         RateLimiter::for('login-ip', fn (Request $request) => Limit::perMinutes(15, 30)
-            ->by('login:'.$request->ip())
-            ->response(fn () => throw new ErrorNegocio('Demasiados intentos desde esta conexión. Espere 15 minutos.', 429)));
+            ->by('login-ip:'.$request->ip())
+            ->response(fn () => back()
+                ->withErrors(['usuario' => __('auth.throttle', ['minutes' => 15])])
+                ->onlyInput('usuario')));
     }
 
     /**

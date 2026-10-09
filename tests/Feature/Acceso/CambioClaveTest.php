@@ -9,13 +9,11 @@ use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\Cliente;
 
-use function Pest\Laravel\actingAs;
-
 it('rechaza con el mensaje del legado', function (array $datos, string $mensaje) {
     $u = Usuario::factory()->conClaveTemporal()->create();
     $hash = $u->password;
 
-    actingAs($u)->putJson('/cuenta/clave', $datos)
+    ingresarComo($u)->putJson('/cuenta/clave', $datos)
         ->assertStatus(400)->assertExactJson(['error' => $mensaje]);
 
     $u->refresh();
@@ -36,7 +34,7 @@ it('rechaza con el mensaje del legado', function (array $datos, string $mensaje)
 it('guarda la nueva clave, quita la obligación y audita', function () {
     $u = Usuario::factory()->conClaveTemporal()->create();
 
-    actingAs($u)->put('/cuenta/clave', ['actual' => UsuarioFactory::CLAVE, 'nueva' => 'Ñandú2026x'])
+    ingresarComo($u)->put('/cuenta/clave', ['actual' => UsuarioFactory::CLAVE, 'nueva' => 'Ñandú2026x'])
         ->assertRedirect('/')->assertSessionHas('exito', 'Contraseña actualizada');
 
     $u->refresh();
@@ -48,7 +46,7 @@ it('guarda la nueva clave, quita la obligación y audita', function () {
 });
 
 it('desde Mi cuenta vuelve a la misma página', function () {
-    actingAs(Usuario::factory()->create())->from('/cuenta')
+    ingresarComo(Usuario::factory()->create())->from('/cuenta')
         ->put('/cuenta/clave', ['actual' => UsuarioFactory::CLAVE, 'nueva' => 'Nueva2026x'])
         ->assertRedirect('/cuenta');
 });
@@ -65,16 +63,16 @@ it('cierra las demás sesiones y conserva la actual', function () {
 });
 
 it('muestra la pantalla solo si el cambio está pendiente', function () {
-    actingAs(Usuario::factory()->conClaveTemporal()->create())->get('/cambiar-clave')
+    ingresarComo(Usuario::factory()->conClaveTemporal()->create())->get('/cambiar-clave')
         ->assertInertia(fn (Assert $p) => $p->component('auth/cambiar-clave'));
 
-    actingAs(Usuario::factory()->create())->get('/cambiar-clave')->assertRedirect('/');
+    ingresarComo(Usuario::factory()->create())->get('/cambiar-clave')->assertRedirect('/');
 });
 
 it('permite salir con el cambio pendiente', function () {
     $u = Usuario::factory()->conClaveTemporal()->create();
     $c = new Cliente;
-    $c->inertia('POST', '/login', ['usuario' => $u->usuario, 'clave' => UsuarioFactory::CLAVE]);
+    $c->inertia('POST', '/login', ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE]);
 
     $c->inertia('POST', '/logout')->assertRedirect('/login');
 });
@@ -82,7 +80,7 @@ it('permite salir con el cambio pendiente', function () {
 it('con error en Inertia vuelve a la pantalla y muestra el mensaje', function () {
     $u = Usuario::factory()->conClaveTemporal()->create();
     $c = (new Cliente);
-    $c->inertia('POST', '/login', ['usuario' => $u->usuario, 'clave' => UsuarioFactory::CLAVE])->assertRedirect('/cambiar-clave');
+    $c->inertia('POST', '/login', ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])->assertRedirect('/');
     $c->inertia('GET', '/cambiar-clave')->assertOk();
 
     $c->inertia('PUT', '/cuenta/clave', ['actual' => 'mala', 'nueva' => 'Nueva2026x'])->assertRedirect('/cambiar-clave');

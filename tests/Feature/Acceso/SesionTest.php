@@ -7,22 +7,27 @@ use App\Models\Auditoria;
 use App\Models\Usuario;
 use App\Services\Sesiones;
 use Database\Factories\UsuarioFactory;
-use Illuminate\Console\Scheduling\Event;
+use Illuminate\Auth\Events\Lockout;
+use Illuminate\Console\Scheduling\Event as TareaProgramada;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Tests\Support\Cliente;
 use Tests\Support\Entorno;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\assertGuest;
 use function Pest\Laravel\freezeTime;
+use function Pest\Laravel\get;
+use function Pest\Laravel\post;
 use function Pest\Laravel\travel;
 
 function clienteConSesion(Usuario $u): Cliente
 {
     $c = new Cliente;
     $c->inertia('GET', '/login');
-    $c->inertia('POST', '/login', ['usuario' => $u->usuario, 'clave' => UsuarioFactory::CLAVE])->assertRedirect('/');
+    $c->inertia('POST', '/login', ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])->assertRedirect('/');
 
     return $c;
 }
@@ -107,7 +112,7 @@ it('limpia cada hora las sesiones vencidas', function () {
 
     expect(Sesiones::limpiarVencidas())->toBe(1)
         ->and(DB::table('sessions')->pluck('id')->all())->toBe(['viva'])
-        ->and(collect(app(Schedule::class)->events())->first(fn (Event $e) => $e->description === 'limpiar-sesiones')?->expression)->toBe('0 * * * *');
+        ->and(collect(app(Schedule::class)->events())->first(fn (TareaProgramada $e) => $e->description === 'limpiar-sesiones')?->expression)->toBe('0 * * * *');
 });
 
 it('no borra sesiones vencidas a mitad de una petición (sin lotería de Laravel)', function () {
@@ -166,18 +171,49 @@ it('al terminar la sesión por desactivación también limpia el historial', fun
         ->and($login->json('props.mensaje'))->toBe('Su sesión terminó. Ingrese de nuevo.');
 });
 
-it('fuera de pruebas una sesión sin hora de ingreso se cierra (falla cerrado)', function () {
-    $u = Usuario::factory()->create();
-    app()->instance('env', 'local'); // runningUnitTests() === false
+describe('RF-AUT-02 Duración máxima de la sesión', function () {
+    it('a los 3 días y 1 segundo desde el ingreso vuelve al login como invitado', function () {
+        ingresarComo(Usuario::factory()->create());
 
-    actingAs($u)->getJson('/')->assertUnauthorized()->assertJson(['codigo' => 'sesion']);
+        travel(3)->days();
+        travel(1)->seconds();
+
+        get('/')->assertRedirect(route('login'));
+        assertGuest();
+    });
+
+    it('una sesión autenticada sin hora de ingreso se cierra (falla cerrado)', function () {
+        actingAs(Usuario::factory()->create())->get('/')->assertRedirect(route('login'));
+
+        assertGuest();
+    });
+
+    it('el ingreso real deja la hora de ingreso para la petición siguiente', function () {
+        $u = Usuario::factory()->create();
+
+        post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
+            ->assertRedirect(route('inicio'));
+
+        get('/')->assertOk()->assertSessionHas('login_en');
+    });
 });
 
-it('en pruebas una sesión sin hora de ingreso (actingAs) la inicializa', function () {
-    freezeTime();
-    $u = Usuario::factory()->create();
+describe('RF-AUT-01 Evento de bloqueo', function () {
+    it('dispara Lockout una sola vez por bloqueo', function () {
+        Event::fake([Lockout::class]);
+        $u = Usuario::factory()->create();
 
-    actingAs($u)->getJson('/')->assertOk()->assertSessionHas('login_en', now()->getTimestamp());
+        foreach (range(1, 5) as $_) {
+            post(route('login.store'), ['usuario' => $u->usuario, 'password' => 'mala']);
+        }
+
+        Event::assertDispatchedTimes(Lockout::class, 1);
+
+        post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
+            ->assertInvalid('usuario');
+
+        Event::assertDispatchedTimes(Lockout::class, 1);
+    });
 });
 
 it('la inactividad sale de SESSION_LIFETIME (480 minutos por defecto)', function () {

@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Listeners;
+
+use App\Models\Auditoria;
+use App\Models\Usuario;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Lockout;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+/**
+ * Auditoría de acceso por eventos de autenticación (RF-AUT-01, RF-AUT-03).
+ *
+ * Laravel registra cada método `handle*` por descubrimiento de eventos (app/Listeners),
+ * por eso no se usa además Event::subscribe (registraría cada método dos veces).
+ */
+final class AuditarAcceso
+{
+    public function __construct(private readonly Request $request) {}
+
+    /** Guarda el último acceso y la hora de ingreso (para el máximo de días de la sesión). */
+    public function handleLogin(Login $event): void
+    {
+        if (! $event->user instanceof Usuario) {
+            return;
+        }
+
+        $event->user->forceFill(['ultimo_acceso' => now()])->save();
+        $this->request->session()->put('login_en', now()->getTimestamp());
+
+        Auditoria::registrar($event->user, 'inicio_sesion');
+    }
+
+    /** Sin cuenta (inexistente o inactiva) se guarda el texto escrito. */
+    public function handleFailed(Failed $event): void
+    {
+        $usuario = $event->user instanceof Usuario ? $event->user : null;
+
+        Auditoria::registrar($usuario, 'login_fallido', $usuario === null ? $this->usuarioEscrito() : null);
+    }
+
+    /** Solo se dispara en el fallo que bloquea la cuenta (LoginRequest::authenticate). */
+    public function handleLockout(Lockout $event): void
+    {
+        $usuario = Usuario::query()->porUsuario($event->request->string('usuario')->toString())->first();
+
+        Auditoria::registrar($usuario, 'cuenta_bloqueada', $usuario === null ? $this->usuarioEscrito() : null);
+    }
+
+    public function handleLogout(Logout $event): void
+    {
+        if ($event->user instanceof Usuario) {
+            Auditoria::registrar($event->user, 'cierre_sesion');
+        }
+    }
+
+    private function usuarioEscrito(): string
+    {
+        return 'usuario: '.Str::limit($this->request->string('usuario')->toString(), 60, '');
+    }
+}

@@ -14,7 +14,7 @@ use PHPUnit\Framework\Assert;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Navegador simulado con su propia cookie de sesión (port de cliente() en scripts/prueba.js:15).
+ * Navegador simulado con su propia cookie de sesión.
  *
  * Cada petición arranca "en frío", como un proceso PHP-FPM nuevo: sin guard ni sesión en memoria,
  * leyendo la sesión desde la tabla `sessions` con la cookie de este cliente.
@@ -74,17 +74,16 @@ final class Cliente
     }
 
     /**
-     * Ingresa y, si la clave es temporal, verifica el bloqueo y la cambia (scripts/prueba.js:36).
+     * Ingresa y, si la clave es temporal, verifica el bloqueo y la cambia.
      */
     public function ingresar(string $usuario, string $clave, ?string $nueva = null): self
     {
         $this->inertia('GET', '/login');
-        $login = $this->inertia('POST', '/login', ['usuario' => $usuario, 'clave' => $clave]);
-        $destino = (string) parse_url((string) $login->headers->get('Location'), PHP_URL_PATH);
-        $destino = $destino === '' ? '/' : $destino; // «http://host» sin ruta es la raíz
-        Assert::assertContains($destino, ['/', '/cambiar-clave'], "El ingreso de «{$usuario}» falló (redirigió a «{$destino}»).");
+        $login = $this->inertia('POST', '/login', ['usuario' => $usuario, 'password' => $clave]);
+        Assert::assertSame('/', self::ruta($login), "El ingreso de «{$usuario}» falló.");
 
-        if ($destino === '/cambiar-clave') {
+        // Con clave temporal, el inicio lleva a cambiarla.
+        if (self::ruta($this->inertia('GET', '/')) === '/cambiar-clave') {
             Assert::assertNotNull($nueva, "«{$usuario}» tiene contraseña temporal: indique la nueva.");
             $this->json('GET', '/')->assertForbidden();
             $this->inertia('PUT', '/cuenta/clave', ['actual' => $clave, 'nueva' => $nueva])->assertRedirect('/');
@@ -93,6 +92,22 @@ final class Cliente
         $this->json('GET', '/')->assertOk();
 
         return $this;
+    }
+
+    /**
+     * Ruta del redirect («http://host» sin ruta es la raíz); null si la respuesta no redirige.
+     *
+     * @param  TestResponse<Response>  $respuesta
+     */
+    private static function ruta(TestResponse $respuesta): ?string
+    {
+        if (! $respuesta->isRedirect()) {
+            return null;
+        }
+
+        $ruta = (string) parse_url((string) $respuesta->headers->get('Location'), PHP_URL_PATH);
+
+        return $ruta === '' ? '/' : $ruta;
     }
 
     public function idSesion(): ?string

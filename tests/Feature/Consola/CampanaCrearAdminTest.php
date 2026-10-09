@@ -3,11 +3,13 @@
 declare(strict_types=1);
 
 use App\Enums\Rol;
+use App\Http\Requests\Auth\LoginRequest;
 use App\Models\Auditoria;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 
 function claveImpresa(string $salida): string
 {
@@ -37,11 +39,13 @@ it('sin argumentos usa admin y Administrador', function () {
     expect(Usuario::query()->where('usuario', 'admin')->value('nombre'))->toBe('Administrador');
 });
 
-it('restablece una cuenta existente, la vuelve admin y cierra sus sesiones', function () {
+it('restablece una cuenta existente, la vuelve admin, la desbloquea y cierra sus sesiones', function () {
     $coord = Usuario::factory()->coordinador()->create();
-    $u = Usuario::factory()->lider($coord)->inactivo()->create([
-        'usuario' => 'L-001', 'intentos_fallidos' => 3, 'bloqueado_hasta' => now()->addMinutes(10),
-    ]);
+    $u = Usuario::factory()->lider($coord)->inactivo()->create(['usuario' => 'L-001']);
+    $limite = LoginRequest::claveLimite('L-001');
+    foreach (range(1, LoginRequest::MAX_INTENTOS) as $_) {
+        RateLimiter::hit($limite, LoginRequest::SEGUNDOS_BLOQUEO);
+    }
     DB::table('sessions')->insert(['id' => 'x', 'user_id' => $u->id, 'payload' => '', 'last_activity' => now()->getTimestamp()]);
 
     Artisan::call('campana:crear-admin', ['usuario' => 'l-001']);
@@ -50,7 +54,7 @@ it('restablece una cuenta existente, la vuelve admin y cierra sus sesiones', fun
     expect($salida)->toContain('Contraseña restablecida para "l-001" (ahora es administrador).');
     $u->refresh();
     expect($u->rol)->toBe(Rol::Admin)->and($u->activo)->toBeTrue()->and($u->cambiar_clave)->toBeTrue()
-        ->and($u->intentos_fallidos)->toBe(0)->and($u->bloqueado_hasta)->toBeNull()
+        ->and(RateLimiter::tooManyAttempts($limite, LoginRequest::MAX_INTENTOS))->toBeFalse()
         ->and($u->coordinador_id)->toBeNull()
         ->and(Hash::check(claveImpresa($salida), $u->password))->toBeTrue()
         ->and(DB::table('sessions')->count())->toBe(0)

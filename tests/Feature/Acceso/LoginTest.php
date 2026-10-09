@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Requests\Auth\LoginRequest;
 use App\Models\Auditoria;
 use App\Models\Usuario;
 use Database\Factories\UsuarioFactory;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\Cliente;
 
-use function Pest\Laravel\actingAs;
 use function Pest\Laravel\assertAuthenticatedAs;
 use function Pest\Laravel\assertGuest;
 use function Pest\Laravel\freezeTime;
-use function Pest\Laravel\from;
 use function Pest\Laravel\get;
 use function Pest\Laravel\post;
-use function Pest\Laravel\postJson;
 use function Pest\Laravel\travel;
+use function Pest\Laravel\withHeaders;
 use function Pest\Laravel\withServerVariables;
 
 function ultimaAuditoria(string $accion): ?Auditoria
@@ -27,225 +27,264 @@ function ultimaAuditoria(string $accion): ?Auditoria
     return Auditoria::query()->where('accion', $accion)->latest('id')->first();
 }
 
-it('ingresa sin distinguir mayúsculas y recortando espacios', function () {
-    $u = Usuario::factory()->create(['codigo' => 'L-002', 'usuario' => 'L-002']);
+function contarAuditoria(string $accion): int
+{
+    return Auditoria::query()->where('accion', $accion)->count();
+}
 
-    post('/login', ['usuario' => ' l-002 ', 'clave' => UsuarioFactory::CLAVE])->assertRedirect('/');
+describe('RF-AUT-01 Ingreso', function () {
+    it('ingresa, guarda el último acceso y la hora de ingreso, y audita inicio_sesion con la IP', function () {
+        freezeTime();
+        $u = Usuario::factory()->create();
 
-    assertAuthenticatedAs($u);
+        post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('inicio'));
+
+        assertAuthenticatedAs($u);
+        expect($u->refresh()->ultimo_acceso?->getTimestamp())->toBe(now()->getTimestamp())
+            ->and(session('login_en'))->toBe(now()->getTimestamp())
+            ->and(ultimaAuditoria('inicio_sesion')?->usuario_id)->toBe($u->id)
+            ->and(ultimaAuditoria('inicio_sesion')?->ip)->toBe('127.0.0.1')
+            ->and(contarAuditoria('inicio_sesion'))->toBe(1);
+    });
+
+    it('regenera el identificador de sesión al ingresar', function () {
+        $u = Usuario::factory()->create();
+        $c = new Cliente;
+        $c->inertia('GET', route('login'));
+        $antes = $c->idSesion();
+
+        $c->inertia('POST', route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
+            ->assertRedirect(route('inicio'));
+
+        expect($c->idSesion())->not->toBeNull()->and($c->idSesion())->not->toBe($antes);
+    });
+
+    it('no distingue mayúsculas en el usuario: ADMIN entra a la cuenta admin', function () {
+        $u = Usuario::factory()->admin()->create(['usuario' => 'admin']);
+
+        post(route('login.store'), ['usuario' => 'ADMIN', 'password' => UsuarioFactory::CLAVE])
+            ->assertRedirect(route('inicio'));
+
+        assertAuthenticatedAs($u);
+    });
+
+    it('recorta los espacios al borde del usuario', function () {
+        $u = Usuario::factory()->create(['usuario' => 'L-002', 'codigo' => 'L-002']);
+
+        post(route('login.store'), ['usuario' => ' l-002 ', 'password' => UsuarioFactory::CLAVE])
+            ->assertRedirect(route('inicio'));
+
+        assertAuthenticatedAs($u);
+    });
+
+    it('con clave errada responde auth.failed en el campo usuario y audita login_fallido del usuario', function () {
+        $u = Usuario::factory()->create();
+
+        post(route('login.store'), ['usuario' => $u->usuario, 'password' => 'mala'])
+            ->assertInvalid(['usuario' => __('auth.failed')])
+            ->assertSessionHasInput('usuario', $u->usuario)
+            ->assertSessionMissing('_old_input.password');
+
+        assertGuest();
+        expect(ultimaAuditoria('login_fallido')?->usuario_id)->toBe($u->id)
+            ->and(ultimaAuditoria('login_fallido')?->detalle)->toBeNull();
+    });
+
+    it('con usuario inexistente responde el mismo error y audita el texto escrito', function () {
+        post(route('login.store'), ['usuario' => 'noexiste', 'password' => 'x'])
+            ->assertInvalid(['usuario' => __('auth.failed')]);
+
+        assertGuest();
+        $a = ultimaAuditoria('login_fallido');
+        expect($a?->usuario_id)->toBeNull()->and($a?->detalle)->toBe('usuario: noexiste');
+    });
+
+    it('audita como máximo 60 caracteres del usuario escrito', function () {
+        post(route('login.store'), ['usuario' => str_repeat('x', 60), 'password' => 'x'])->assertInvalid('usuario');
+
+        expect(ultimaAuditoria('login_fallido')?->detalle)->toBe('usuario: '.str_repeat('x', 60));
+    });
+
+    it('trata al usuario inactivo igual que a uno inexistente', function () {
+        $u = Usuario::factory()->inactivo()->create();
+
+        post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
+            ->assertInvalid(['usuario' => __('auth.failed')]);
+
+        assertGuest();
+        expect(ultimaAuditoria('login_fallido')?->usuario_id)->toBeNull()
+            ->and(ultimaAuditoria('login_fallido')?->detalle)->toBe('usuario: '.$u->usuario);
+    });
+
+    it('bloquea la cuenta al 5.º fallo: audita cuenta_bloqueada una vez y ni la clave correcta entra', function () {
+        $u = Usuario::factory()->create();
+
+        foreach (range(1, 5) as $_) {
+            post(route('login.store'), ['usuario' => $u->usuario, 'password' => 'mala'])
+                ->assertInvalid(['usuario' => __('auth.failed')]);
+        }
+
+        expect(contarAuditoria('cuenta_bloqueada'))->toBe(1)
+            ->and(ultimaAuditoria('cuenta_bloqueada')?->usuario_id)->toBe($u->id)
+            ->and(contarAuditoria('login_fallido'))->toBe(5);
+
+        $total = Auditoria::query()->count();
+
+        post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
+            ->assertInvalid(['usuario' => __('auth.throttle', ['minutes' => 15])]);
+
+        assertGuest();
+        expect(contarAuditoria('cuenta_bloqueada'))->toBe(1)
+            ->and(Auditoria::query()->count())->toBe($total);
+    });
+
+    it('el bloqueo es de la cuenta sin distinguir mayúsculas ni espacios', function () {
+        $u = Usuario::factory()->admin()->create(['usuario' => 'admin']);
+
+        foreach (['ADMIN', 'Admin', ' admin', 'aDmin ', 'admin'] as $escrito) {
+            post(route('login.store'), ['usuario' => $escrito, 'password' => 'mala']);
+        }
+
+        post(route('login.store'), ['usuario' => 'admin', 'password' => UsuarioFactory::CLAVE])
+            ->assertInvalid(['usuario' => __('auth.throttle', ['minutes' => 15])]);
+
+        assertGuest();
+        expect(LoginRequest::claveLimite('  ADMIN '))->toBe(LoginRequest::claveLimite('admin'))
+            ->and(contarAuditoria('cuenta_bloqueada'))->toBe(1)
+            ->and(ultimaAuditoria('cuenta_bloqueada')?->usuario_id)->toBe($u->id);
+    });
+
+    it('pasados 15 minutos la clave correcta vuelve a entrar', function () {
+        $u = Usuario::factory()->create();
+
+        foreach (range(1, 5) as $_) {
+            post(route('login.store'), ['usuario' => $u->usuario, 'password' => 'mala']);
+        }
+
+        travel(15)->minutes();
+        travel(1)->seconds();
+
+        post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('inicio'));
+
+        assertAuthenticatedAs($u);
+    });
+
+    it('limita a 30 intentos por IP cada 15 minutos sin autenticar ni auditar el intento 31', function () {
+        $u = Usuario::factory()->create();
+
+        foreach (range(1, 30) as $i) {
+            post(route('login.store'), ['usuario' => "nadie{$i}", 'password' => 'x'])
+                ->assertInvalid(['usuario' => __('auth.failed')]);
+        }
+
+        $total = Auditoria::query()->count();
+
+        post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
+            ->assertRedirect()
+            ->assertInvalid(['usuario' => __('auth.throttle', ['minutes' => 15])]);
+
+        assertGuest();
+        expect(Auditoria::query()->count())->toBe($total);
+
+        withServerVariables(['REMOTE_ADDR' => '198.51.100.7'])
+            ->post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
+            ->assertRedirect(route('inicio'));
+
+        assertAuthenticatedAs($u);
+    });
+
+    it('compara la contraseña tal cual, sin recortar los espacios al borde', function () {
+        $u = Usuario::factory()->create(['password' => ' clave1234 ']);
+
+        post(route('login.store'), ['usuario' => $u->usuario, 'password' => 'clave1234'])
+            ->assertInvalid(['usuario' => __('auth.failed')]);
+        assertGuest();
+
+        post(route('login.store'), ['usuario' => $u->usuario, 'password' => ' clave1234 '])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('inicio'));
+        assertAuthenticatedAs($u);
+    });
+
+    it('exige el usuario y la contraseña con los mensajes de validación en español', function () {
+        post(route('login.store'), ['password' => 'x'])
+            ->assertInvalid(['usuario' => __('validation.required', ['attribute' => __('validation.attributes.usuario')])]);
+
+        post(route('login.store'), ['usuario' => 'admin'])
+            ->assertInvalid(['password' => __('validation.required', ['attribute' => __('validation.attributes.password')])]);
+
+        expect(Auditoria::query()->count())->toBe(0);
+    });
+
+    it('con contraseña temporal entra y luego lleva a cambiarla', function () {
+        $u = Usuario::factory()->conClaveTemporal()->create();
+
+        post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
+            ->assertRedirect(route('inicio'));
+
+        get(route('inicio'))->assertRedirect(route('clave.edit'));
+    });
+
+    it('vuelve a calcular el hash al ingresar si cambiaron los parámetros', function () {
+        $u = Usuario::factory()->create();
+        $viejo = Hash::driver('argon2id')->make(UsuarioFactory::CLAVE, ['memory' => 2048, 'time' => 2]);
+        DB::table('usuarios')->where('id', $u->id)->update(['password' => $viejo]);
+
+        post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
+            ->assertRedirect(route('inicio'));
+
+        $nuevo = (string) DB::table('usuarios')->where('id', $u->id)->value('password');
+        expect($nuevo)->not->toBe($viejo)->and(Hash::check(UsuarioFactory::CLAVE, $nuevo))->toBeTrue();
+    });
+
+    it('con sesión abierta, /login y el envío vuelven al inicio sin auditar', function () {
+        $u = Usuario::factory()->create();
+
+        ingresarComo($u)->get(route('login'))->assertRedirect('/');
+        ingresarComo($u)->post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
+            ->assertRedirect('/');
+
+        expect(Auditoria::query()->count())->toBe(0);
+    });
+
+    it('muestra el formulario de ingreso con la prop mensaje', function () {
+        get(route('login'))->assertInertia(fn (Assert $p) => $p->component('auth/login')->where('mensaje', null));
+    });
 });
 
-it('al ingresar reinicia intentos, guarda último acceso, inicio de sesión y audita', function () {
-    freezeTime();
-    $u = Usuario::factory()->create(['intentos_fallidos' => 3]);
+describe('RF-AUT-03 Cerrar sesión', function () {
+    it('deja al usuario como invitado, audita cierre_sesion y vuelve al ingreso', function () {
+        $u = Usuario::factory()->create();
 
-    post('/login', ['usuario' => $u->usuario, 'clave' => UsuarioFactory::CLAVE])->assertRedirect('/');
+        ingresarComo($u)->post(route('logout'))->assertRedirect(route('login'));
 
-    $u->refresh();
-    expect($u->intentos_fallidos)->toBe(0)
-        ->and($u->bloqueado_hasta)->toBeNull()
-        ->and($u->ultimo_acceso?->getTimestamp())->toBe(now()->getTimestamp())
-        ->and(session('login_en'))->toBe(now()->getTimestamp())
-        ->and(ultimaAuditoria('inicio_sesion')?->usuario_id)->toBe($u->id)
-        ->and(ultimaAuditoria('inicio_sesion')?->ip)->toBe('127.0.0.1');
-});
+        assertGuest();
+        expect(ultimaAuditoria('cierre_sesion')?->usuario_id)->toBe($u->id)
+            ->and(contarAuditoria('cierre_sesion'))->toBe(1);
+    });
 
-it('con contraseña temporal lleva a cambiarla', function () {
-    $u = Usuario::factory()->conClaveTemporal()->create();
+    it('en una visita Inertia la página siguiente limpia el historial', function () {
+        $u = Usuario::factory()->create();
+        $inertia = [
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(Request::create('/')),
+        ];
 
-    post('/login', ['usuario' => $u->usuario, 'clave' => UsuarioFactory::CLAVE])->assertRedirect('/cambiar-clave');
-});
+        ingresarComo($u)->withHeaders($inertia)->post(route('logout'))->assertRedirect(route('login'));
 
-it('regenera el identificador de sesión al ingresar', function () {
-    $u = Usuario::factory()->create();
-    $c = new Cliente;
-    $c->inertia('GET', '/login');
-    $antes = $c->idSesion();
+        $pagina = withHeaders($inertia)->get(route('login'))->assertOk()->json();
+        expect($pagina['clearHistory'] ?? null)->toBeTrue();
+    });
 
-    $c->inertia('POST', '/login', ['usuario' => $u->usuario, 'clave' => UsuarioFactory::CLAVE])->assertRedirect('/');
+    it('se permite con la contraseña temporal pendiente', function () {
+        $u = Usuario::factory()->conClaveTemporal()->create();
 
-    expect($c->idSesion())->not->toBeNull()->and($c->idSesion())->not->toBe($antes);
-});
+        ingresarComo($u)->post(route('logout'))->assertRedirect(route('login'));
 
-it('usuario inexistente: 401 y auditoría con el texto escrito', function () {
-    postJson('/login', ['usuario' => 'nadie', 'clave' => 'x'])->assertUnauthorized();
-
-    $a = ultimaAuditoria('login_fallido');
-    expect($a?->usuario_id)->toBeNull()->and($a?->detalle)->toBe('usuario: nadie');
-});
-
-it('recorta a 60 caracteres el usuario auditado', function () {
-    postJson('/login', ['usuario' => str_repeat('x', 80), 'clave' => 'x'])->assertUnauthorized();
-
-    expect(ultimaAuditoria('login_fallido')?->detalle)->toBe('usuario: '.str_repeat('x', 60));
-});
-
-it('campos vacíos: 401 y auditoría con usuario vacío', function () {
-    postJson('/login', [])->assertUnauthorized()
-        ->assertExactJson(['error' => 'Usuario o contraseña incorrectos.']);
-
-    expect(ultimaAuditoria('login_fallido')?->detalle)->toBe('usuario: ');
-});
-
-it('usuario inactivo se trata como inexistente', function () {
-    $u = Usuario::factory()->inactivo()->create();
-
-    postJson('/login', ['usuario' => $u->usuario, 'clave' => UsuarioFactory::CLAVE])->assertUnauthorized()
-        ->assertExactJson(['error' => 'Usuario o contraseña incorrectos.']);
-
-    expect(ultimaAuditoria('login_fallido')?->usuario_id)->toBeNull();
-    assertGuest();
-});
-
-it('clave errada suma un intento y audita login_fallido del usuario', function () {
-    $u = Usuario::factory()->create();
-
-    postJson('/login', ['usuario' => $u->usuario, 'clave' => 'mala'])->assertUnauthorized();
-
-    expect($u->refresh()->intentos_fallidos)->toBe(1)
-        ->and(ultimaAuditoria('login_fallido')?->usuario_id)->toBe($u->id)
-        ->and(ultimaAuditoria('login_fallido')?->detalle)->toBeNull();
-});
-
-it('bloquea la cuenta al 5.º intento por 15 minutos', function () {
-    freezeTime();
-    $u = Usuario::factory()->create();
-
-    foreach (range(1, 4) as $_) {
-        postJson('/login', ['usuario' => $u->usuario, 'clave' => 'mala'])
-            ->assertExactJson(['error' => 'Usuario o contraseña incorrectos.']);
-    }
-
-    postJson('/login', ['usuario' => $u->usuario, 'clave' => 'mala'])
-        ->assertUnauthorized()
-        ->assertExactJson(['error' => 'Demasiados intentos. La cuenta quedó bloqueada 15 minutos.']);
-
-    $u->refresh();
-    expect($u->intentos_fallidos)->toBe(0)
-        ->and($u->bloqueado_hasta?->getTimestamp())->toBe(now()->addMinutes(15)->getTimestamp())
-        ->and(ultimaAuditoria('cuenta_bloqueada')?->usuario_id)->toBe($u->id);
-
-    // Bloqueada: ni con la clave correcta (se evalúa antes de verificar la clave).
-    postJson('/login', ['usuario' => $u->usuario, 'clave' => UsuarioFactory::CLAVE])
-        ->assertStatus(429)
-        ->assertExactJson(['error' => 'La cuenta está bloqueada temporalmente por intentos fallidos. Intente más tarde.']);
-
-    travel(15 * 60 + 1)->seconds();
-
-    post('/login', ['usuario' => $u->usuario, 'clave' => UsuarioFactory::CLAVE])->assertRedirect('/');
-});
-
-it('limita a 30 intentos por IP cada 15 minutos', function () {
-    foreach (range(1, 30) as $_) {
-        postJson('/login', ['usuario' => 'nadie', 'clave' => 'x'])->assertUnauthorized();
-    }
-
-    postJson('/login', ['usuario' => 'nadie', 'clave' => 'x'])
-        ->assertStatus(429)
-        ->assertExactJson(['error' => 'Demasiados intentos desde esta conexión. Espere 15 minutos.']);
-
-    withServerVariables(['REMOTE_ADDR' => '198.51.100.7'])
-        ->postJson('/login', ['usuario' => 'nadie', 'clave' => 'x'])
-        ->assertUnauthorized();
-});
-
-it('en el formulario el error vuelve al login', function () {
-    from('/login')->post('/login', ['usuario' => 'nadie', 'clave' => 'x'])
-        ->assertRedirect('/login')
-        ->assertSessionHasErrors(['error' => 'Usuario o contraseña incorrectos.']);
-});
-
-it('con sesión abierta, /login y POST /login vuelven al inicio sin auditar', function () {
-    $u = Usuario::factory()->create();
-
-    actingAs($u)->get('/login')->assertRedirect('/');
-    actingAs($u)->post('/login', ['usuario' => $u->usuario, 'clave' => UsuarioFactory::CLAVE])->assertRedirect('/');
-
-    expect(Auditoria::query()->count())->toBe(0);
-});
-
-it('muestra el login con la prop mensaje', function () {
-    get('/login')->assertInertia(fn (Assert $p) => $p->component('auth/login')->where('mensaje', null));
-});
-
-it('el usuario inexistente reutiliza un hash de relleno en caché sin recalcularlo', function () {
-    $clave = 'acceso.hash_relleno.'.md5((string) json_encode(config('hashing')));
-    Cache::forget($clave);
-
-    postJson('/login', ['usuario' => 'nadie', 'clave' => 'x'])->assertUnauthorized();
-    expect(Cache::has($clave))->toBeTrue();
-
-    $espia = Hash::spy();
-    postJson('/login', ['usuario' => 'nadie', 'clave' => 'x'])->assertUnauthorized();
-
-    $espia->shouldNotHaveReceived('make');
-});
-
-it('audita el usuario escrito sin recortar', function () {
-    postJson('/login', ['usuario' => ' nadie ', 'clave' => 'x'])->assertUnauthorized();
-
-    expect(ultimaAuditoria('login_fallido')?->detalle)->toBe('usuario:  nadie ');
-});
-
-it('no recorta la contraseña', function () {
-    $u = Usuario::factory()->create(['password' => ' Clave12345 ']);
-
-    postJson('/login', ['usuario' => $u->usuario, 'clave' => 'Clave12345'])->assertUnauthorized();
-    post('/login', ['usuario' => $u->usuario, 'clave' => ' Clave12345 '])
-        ->assertRedirect('/')
-        ->assertSessionHasNoErrors();
-    assertAuthenticatedAs($u);
-});
-
-it('al bloquear escribe el contador en 0 aunque el modelo en memoria no lo refleje', function () {
-    $u = Usuario::factory()->create();
-    DB::table('usuarios')->where('id', $u->id)->update(['intentos_fallidos' => 4]);
-
-    postJson('/login', ['usuario' => $u->usuario, 'clave' => 'mala'])->assertUnauthorized();
-
-    expect(DB::table('usuarios')->where('id', $u->id)->value('intentos_fallidos'))->toBe(0)
-        ->and($u->refresh()->bloqueado_hasta)->not->toBeNull();
-});
-
-it('al ingresar deja el contador en 0 en la base de datos', function () {
-    $u = Usuario::factory()->create(['intentos_fallidos' => 2]);
-
-    post('/login', ['usuario' => $u->usuario, 'clave' => UsuarioFactory::CLAVE])->assertRedirect('/');
-
-    expect(DB::table('usuarios')->where('id', $u->id)->value('intentos_fallidos'))->toBe(0);
-});
-
-it('el 5.º fallo audita 4 login_fallido y 1 cuenta_bloqueada; bloqueada o limitada no audita', function () {
-    $u = Usuario::factory()->create();
-
-    foreach (range(1, 5) as $_) {
-        postJson('/login', ['usuario' => $u->usuario, 'clave' => 'mala'])->assertUnauthorized();
-    }
-
-    expect(Auditoria::query()->where('accion', 'login_fallido')->where('usuario_id', $u->id)->count())->toBe(4)
-        ->and(Auditoria::query()->where('accion', 'cuenta_bloqueada')->count())->toBe(1);
-
-    $total = Auditoria::query()->count();
-    postJson('/login', ['usuario' => $u->usuario, 'clave' => UsuarioFactory::CLAVE])->assertStatus(429);
-    expect(Auditoria::query()->count())->toBe($total);
-});
-
-it('la petición bloqueada por IP no audita', function () {
-    foreach (range(1, 30) as $_) {
-        postJson('/login', ['usuario' => 'nadie', 'clave' => 'x'])->assertUnauthorized();
-    }
-    postJson('/login', ['usuario' => 'nadie', 'clave' => 'x'])->assertStatus(429);
-
-    expect(Auditoria::query()->where('accion', 'login_fallido')->count())->toBe(30);
-});
-
-it('vuelve a calcular el hash al ingresar si los parámetros cambiaron', function () {
-    $u = Usuario::factory()->create();
-    $viejo = Hash::driver('argon2id')->make(UsuarioFactory::CLAVE, ['memory' => 2048, 'time' => 2]);
-    DB::table('usuarios')->where('id', $u->id)->update(['password' => $viejo]);
-
-    post('/login', ['usuario' => $u->usuario, 'clave' => UsuarioFactory::CLAVE])->assertRedirect('/');
-
-    $nuevo = (string) DB::table('usuarios')->where('id', $u->id)->value('password');
-    expect($nuevo)->not->toBe($viejo)->and(Hash::check(UsuarioFactory::CLAVE, $nuevo))->toBeTrue();
+        assertGuest();
+    });
 });

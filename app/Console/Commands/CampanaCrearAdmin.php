@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Actions\Usuarios\GenerarClaveTemporal;
 use App\Actions\Usuarios\GenerarCodigo;
 use App\Enums\Rol;
+use App\Http\Requests\Auth\LoginRequest;
 use App\Models\Auditoria;
 use App\Models\Usuario;
 use App\Services\Sesiones;
@@ -14,6 +15,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * Crea un administrador o restablece su contraseña (RF-AUT-09).
@@ -37,11 +39,10 @@ final class CampanaCrearAdmin extends Command
                     'rol' => Rol::Admin,
                     'activo' => true,
                     'cambiar_clave' => true,
-                    'intentos_fallidos' => 0,
-                    'bloqueado_hasta' => null,
                     'coordinador_id' => null,
                 ])->save();
                 Sesiones::cerrarDe($existente);
+                RateLimiter::clear(LoginRequest::claveLimite($existente->usuario));
                 Auditoria::registrar(null, 'admin_restablecido_consola', $usuario);
             });
 

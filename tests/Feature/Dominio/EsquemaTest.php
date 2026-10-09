@@ -180,3 +180,8 @@ it('deja al líder sin coordinador si se borra el coordinador', function () {
 
     expect(DB::table('usuarios')->where('id', $lider)->value('coordinador_id'))->toBeNull();
 });
+
+it('no guarda el bloqueo de la cuenta en la tabla de usuarios (lo lleva el limitador)', function () {
+    expect(Schema::hasColumn('usuarios', 'intentos_fallidos'))->toBeFalse()
+        ->and(Schema::hasColumn('usuarios', 'bloqueado_hasta'))->toBeFalse();
+});

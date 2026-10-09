@@ -31,8 +31,6 @@ use Illuminate\Support\Str;
  * @property int|null $coordinador_id
  * @property bool $activo
  * @property bool $cambiar_clave
- * @property int $intentos_fallidos
- * @property CarbonImmutable|null $bloqueado_hasta
  * @property CarbonImmutable|null $ultimo_acceso
  * @property string|null $cedula
  * @property int|null $municipio_id
@@ -58,7 +56,7 @@ class Usuario extends Authenticatable
 
     protected $fillable = [
         'codigo', 'nombre', 'usuario', 'telefono', 'password', 'rol', 'coordinador_id', 'activo',
-        'cambiar_clave', 'intentos_fallidos', 'bloqueado_hasta', 'ultimo_acceso',
+        'cambiar_clave', 'ultimo_acceso',
         'cedula', 'municipio_id', 'puesto_id', 'puesto_texto', 'mesa', 'barrio_id', 'foto',
         'autorizacion_datos', 'ficha_actualizada',
     ];
@@ -73,8 +71,6 @@ class Usuario extends Authenticatable
             'rol' => Rol::class,
             'activo' => 'boolean',
             'cambiar_clave' => 'boolean',
-            'intentos_fallidos' => 'integer',
-            'bloqueado_hasta' => 'immutable_datetime',
             'ultimo_acceso' => 'immutable_datetime',
             'autorizacion_datos' => 'boolean',
             'ficha_actualizada' => 'immutable_datetime',
