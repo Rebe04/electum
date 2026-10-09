@@ -23,7 +23,7 @@ El repositorio **es** el proyecto Laravel (instalado en la raíz, se crea en la 
 |---|---|
 | `app/`, `bootstrap/`, `config/`, `database/`, `public/`, `resources/`, `routes/`, `tests/`… | **Proyecto Laravel** (raíz del repositorio = raíz que despliega Forge, *web directory* `/public`). |
 | `doc/` | Especificación (SDD) y plan de desarrollo. **Leer antes de programar.** |
-| `legacy/referenciados-app/` | **Sistema de referencia (legado)** en Node.js 22 puro + SQLite + SPA vanilla JS. Es la **fuente de verdad funcional**. No se modifica; solo se consulta. Excluido de Tailwind, ESLint, Prettier y PHPStan. |
+| `legacy/referenciados-app/` | **Sistema de referencia (legado)** en Node.js 22 puro + SQLite + SPA vanilla JS. Es la **fuente de verdad funcional**. No se modifica; solo se consulta. **No se versiona en git** (se extrae localmente de `legacy/referenciados-app.zip`). Excluido de Tailwind, ESLint, Prettier y PHPStan. |
 | `legacy/referenciados-app.zip` | Copia original del legado (no se versiona en git). |
 
 Objetivo actual: **portar el sistema a Laravel con paridad funcional total** ("no se pierde ni un detalle") y desplegarlo con **Laravel Forge en DigitalOcean**.
