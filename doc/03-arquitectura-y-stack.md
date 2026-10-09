@@ -48,7 +48,7 @@
 
 ### ADR-05 · Lógica en servicios, alcance en scopes y policies
 - `app/Services/*` contienen las reglas portadas 1:1 del legado (duplicados, informes, importación, cobertura, día E, Excel).
-- Alcance en *query scopes* (`visiblePara(Usuario $u)`) reutilizados por listados, informes y exportaciones; *Policies* para acciones sobre una instancia. Fuera de alcance ⇒ `abort(404, 'Registro no encontrado.')`.
+- Alcance en *query scopes* (`visiblePara(Usuario $u)`) reutilizados por listados, informes y exportaciones; *Policies* para acciones sobre una instancia. Fuera de alcance ⇒ `throw new ErrorNegocio('Registro no encontrado.', 404)` (según el recurso: "Testigo no encontrado.", "Ficha no encontrada.", "Reporte no encontrado.").
 
 ### ADR-06 · Fotos por `multipart` con reducción en el cliente (MEJORA-03)
 - El cliente sigue reduciendo la imagen con `<canvas>` (720 px ficha; 1800 px E-14) pero envía un `Blob` JPEG por `FormData` en lugar de base64. El servidor valida tamaño, `mimes:jpg,jpeg,png,webp` y *magic bytes* (`finfo`), guarda en el disco privado `local` (`storage/app/private/{lideres|e14}/{32hex}.{ext}`) y entrega por controlador (`Storage::response` con `Cache-Control: private, no-store`).
