@@ -1,5 +1,4 @@
 import { createInertiaApp } from '@inertiajs/react';
-import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
@@ -7,7 +6,13 @@ import AccesoLayout from '@/layouts/acceso-layout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
+// Nonce de la CSP (doc 06 §7): el navegador oculta el atributo pero lo expone en la propiedad.
+const nonce =
+    document.querySelector<HTMLScriptElement>('script[nonce]')?.nonce ||
+    undefined;
+
 void createInertiaApp({
+    nonce,
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
@@ -19,12 +24,7 @@ void createInertiaApp({
     },
     strictMode: true,
     withApp(app) {
-        return (
-            <TooltipProvider delayDuration={0}>
-                {app}
-                <Toaster />
-            </TooltipProvider>
-        );
+        return <TooltipProvider delayDuration={0}>{app}</TooltipProvider>;
     },
     progress: {
         color: '#4B5563',

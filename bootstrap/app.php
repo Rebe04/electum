@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Exceptions\Respuestas;
+use App\Http\Middleware\CabecerasSeguridad;
 use App\Http\Middleware\CambioClavePendiente;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -14,6 +15,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Spatie\Csp\AddCspHeaders;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -37,6 +39,14 @@ return Application::configure(basePath: dirname(__DIR__))
             'limite.sesion' => LimiteSesion::class,
             'rol' => VerificarRol::class,
             'clave.cambiada' => CambioClavePendiente::class,
+        ]);
+
+        // Forge: Nginx local delante de PHP-FPM (ADR-10). Solo se confía en X-Forwarded-* desde 127.0.0.1.
+        $middleware->trustProxies(at: ['127.0.0.1']);
+
+        $middleware->append([
+            CabecerasSeguridad::class,
+            AddCspHeaders::class,
         ]);
 
         $middleware->web(append: [

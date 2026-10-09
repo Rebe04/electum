@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Models\Usuario;
+use Database\Factories\UsuarioFactory;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Tests\Support\Cliente;
 
 use function Pest\Laravel\get;
@@ -37,4 +39,23 @@ it('T-003 admin cambia la clave inicial y entra', function () {
     $c->inertia('PUT', '/cuenta/clave', ['actual' => 'Inicial123', 'nueva' => 'AdminNueva2026'])->assertRedirect('/');
 
     expect($c->inertia('GET', '/')->json('props.yo.rol'))->toBe('admin');
+});
+
+it('T-004 petición desde otro sitio bloqueada', function () {
+    Usuario::factory()->create(['usuario' => 'L-001']);
+    $c = (new Cliente)->ingresar('L-001', UsuarioFactory::CLAVE);
+
+    // En pruebas Laravel omite la verificación CSRF; aquí se activa la real.
+    app()->bind(PreventRequestForgery::class, fn ($app) => new class($app, $app['encrypter']) extends PreventRequestForgery
+    {
+        protected function runningUnitTests()
+        {
+            return false;
+        }
+    });
+
+    $c->json('POST', '/logout', [], ['Origin' => 'https://malicioso.com', 'Sec-Fetch-Site' => 'cross-site'])
+        ->assertForbidden()->assertExactJson(['error' => 'Origen no permitido.']);
+
+    $c->json('POST', '/logout', [], ['Sec-Fetch-Site' => 'same-origin'])->assertRedirect('/login');
 });

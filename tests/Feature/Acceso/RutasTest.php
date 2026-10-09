@@ -21,8 +21,6 @@ const RUTAS_PUBLICAS = [
     'login',                   // formulario de ingreso (guest)
     'login.store',             // envío del ingreso (guest, con límite por IP)
     'up',                      // health check de Laravel (URI; sin nombre)
-    'storage.local',           // disco local de Laravel (el disco privado no tiene url pública; se sirve por controlador)
-    'storage.local.upload',
     '_inertia/devtools/entries',       // paquete de desarrollo Inertia DevTools (URI; protegido por su middleware Authorize)
     '_inertia/devtools/entries/{id}',
 ];
