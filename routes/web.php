@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Auth\CambioClaveController;
 use App\Http\Controllers\Auth\SesionController;
+use App\Http\Controllers\CuentaController;
+use App\Http\Controllers\InicioController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -19,7 +21,7 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
     Route::put('/cuenta/clave', [CambioClaveController::class, 'update'])->middleware('throttle:6,1')->name('clave.update');
 
     Route::middleware('clave.cambiada')->group(function () {
-        // F3 reemplaza por InicioController (primera vista del menú).
-        Route::inertia('/', 'dashboard')->name('inicio');
+        Route::get('/', InicioController::class)->name('inicio');
+        Route::get('/cuenta', [CuentaController::class, 'show'])->name('cuenta');
     });
 });

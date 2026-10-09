@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\TestCase as FoundationTestCase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -96,4 +97,31 @@ function sesionEnBase(Usuario $usuario, int $minutos): string
     ]);
 
     return $id;
+}
+
+/**
+ * Registra las pantallas del menú (RF-SIS-07) con los nombres y capacidades de doc 05 §2, como
+ * quedarán en F4–F12. Responden "ok"; solo sirven para el menú, el inicio y los 403.
+ */
+function registrarPantallasDelMenu(): void
+{
+    $pantallas = [
+        'referidos.create' => ['/registrar', 'registrar'],
+        'referidos.index' => ['/registros', 'registrar'],
+        'duplicados.index' => ['/duplicados', 'supervisar'],
+        'testigos.index' => ['/testigos', 'supervisar'],
+        'diae.index' => ['/dia-e', 'supervisar'],
+        'informes.index' => ['/informes', 'registrar'],
+        'usuarios.index' => ['/usuarios', 'supervisar'],
+        'listas.index' => ['/listas', 'administrar'],
+        'auditoria.index' => ['/auditoria', 'administrar'],
+        'mesas.index' => ['/mesas', 'reportar-e14'],
+    ];
+
+    foreach ($pantallas as $nombre => [$uri, $gate]) {
+        Route::middleware(['web', 'auth', 'limite.sesion', 'clave.cambiada', "can:{$gate}"])
+            ->get($uri, fn () => 'ok')->name($nombre);
+    }
+
+    Route::getRoutes()->refreshNameLookups();
 }

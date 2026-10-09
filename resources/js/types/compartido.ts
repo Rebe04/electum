@@ -8,9 +8,13 @@ export type Usuario = {
     nombre: string;
     usuario: string;
     rol: Rol;
+    rol_etiqueta: string;
     cambiar_clave: boolean;
     coordinador: { codigo: string; nombre: string } | null;
 };
+
+/** Entrada del menú principal (`menu`, RF-SIS-07). */
+export type EntradaMenu = { id: string; titulo: string; href: string };
 
 export type Capacidad =
     | 'registrar'

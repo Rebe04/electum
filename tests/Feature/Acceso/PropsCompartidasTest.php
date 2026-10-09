@@ -13,24 +13,25 @@ describe('RF-AUT-06 Usuario actual', function () {
         $coord = Usuario::factory()->coordinador()->create(['nombre' => 'Coordinadora Uno']);
         $lider = Usuario::factory()->lider($coord)->create(['nombre' => 'Líder Uno']);
 
-        ingresarComo($lider)->get('/')->assertInertia(fn (Assert $p) => $p->where('auth.user', [
+        ingresarComo($lider)->get(route('cuenta'))->assertInertia(fn (Assert $p) => $p->where('auth.user', [
             'id' => $lider->id,
             'codigo' => $lider->codigo,
             'nombre' => 'Líder Uno',
             'usuario' => $lider->usuario,
             'rol' => 'lider',
+            'rol_etiqueta' => 'Líder',
             'cambiar_clave' => false,
             'coordinador' => ['codigo' => $coord->codigo, 'nombre' => 'Coordinadora Uno'],
         ]));
     });
 
     it('auth.user del administrador no tiene coordinador', function () {
-        ingresarComo(Usuario::factory()->admin()->create())->get('/')
+        ingresarComo(Usuario::factory()->admin()->create())->get(route('cuenta'))
             ->assertInertia(fn (Assert $p) => $p->where('auth.user.rol', 'admin')->where('auth.user.coordinador', null));
     });
 
     it('auth.user no expone contraseña, cédula ni teléfono', function () {
-        ingresarComo(Usuario::factory()->create())->get('/')->assertInertia(fn (Assert $p) => $p
+        ingresarComo(Usuario::factory()->create())->get(route('cuenta'))->assertInertia(fn (Assert $p) => $p
             ->missing('auth.user.password')
             ->missing('auth.user.cedula')
             ->missing('auth.user.telefono')
@@ -42,7 +43,7 @@ describe('RF-AUT-06 Usuario actual', function () {
     });
 
     it('no comparte yo ni los nombres del starter kit', function () {
-        ingresarComo(Usuario::factory()->create())->get('/')->assertInertia(fn (Assert $p) => $p
+        ingresarComo(Usuario::factory()->create())->get(route('cuenta'))->assertInertia(fn (Assert $p) => $p
             ->missing('yo')
             ->missing('name')
             ->missing('quote'));
@@ -65,7 +66,7 @@ describe('RF-SIS-02 Nombre de la campaña', function () {
 
 describe('RN-05 Capacidades', function () {
     it('comparte auth.can con las capacidades del líder', function () {
-        ingresarComo(Usuario::factory()->lider()->create())->get('/')->assertInertia(fn (Assert $p) => $p
+        ingresarComo(Usuario::factory()->lider()->create())->get(route('cuenta'))->assertInertia(fn (Assert $p) => $p
             ->where('auth.can', ['registrar' => true, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => false]));
     });
 

@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+use App\Models\Usuario;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Facades\Route;
+
+/**
+ * Menú principal por rol (RF-SIS-07). Una entrada aparece cuando su pantalla ya existe
+ * (ruta registrada) y el Gate del usuario la concede; el orden es el de la spec.
+ */
+final class MenuPrincipal
+{
+    /** @var list<array{id: string, ruta: string, gate: string|null}> */
+    private const ENTRADAS = [
+        ['id' => 'registrar', 'ruta' => 'referidos.create', 'gate' => 'registrar'],
+        ['id' => 'registros', 'ruta' => 'referidos.index', 'gate' => 'registrar'],
+        ['id' => 'duplicados', 'ruta' => 'duplicados.index', 'gate' => 'supervisar'],
+        ['id' => 'testigos', 'ruta' => 'testigos.index', 'gate' => 'supervisar'],
+        ['id' => 'diae', 'ruta' => 'diae.index', 'gate' => 'supervisar'],
+        ['id' => 'informes', 'ruta' => 'informes.index', 'gate' => 'registrar'],
+        ['id' => 'usuarios', 'ruta' => 'usuarios.index', 'gate' => 'supervisar'],
+        ['id' => 'listas', 'ruta' => 'listas.index', 'gate' => 'administrar'],
+        ['id' => 'auditoria', 'ruta' => 'auditoria.index', 'gate' => 'administrar'],
+        ['id' => 'mesas', 'ruta' => 'mesas.index', 'gate' => 'reportar-e14'],
+        ['id' => 'cuenta', 'ruta' => 'cuenta', 'gate' => null],
+    ];
+
+    /** @return list<array{id: string, titulo: string, href: string}> */
+    public function para(Usuario $usuario): array
+    {
+        $menu = [];
+
+        foreach (self::ENTRADAS as $entrada) {
+            if (! Route::has($entrada['ruta'])) {
+                continue;
+            }
+
+            if ($entrada['gate'] !== null && Gate::forUser($usuario)->denies($entrada['gate'])) {
+                continue;
+            }
+
+            $menu[] = [
+                'id' => $entrada['id'],
+                'titulo' => $this->titulo($entrada['id'], $usuario),
+                'href' => route($entrada['ruta'], absolute: false),
+            ];
+        }
+
+        return $menu;
+    }
+
+    private function titulo(string $id, Usuario $usuario): string
+    {
+        $propio = "menu.{$id}_{$usuario->rol->value}";
+
+        return (string) (Lang::has($propio) ? __($propio) : __("menu.{$id}"));
+    }
+}

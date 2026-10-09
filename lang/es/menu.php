@@ -1,0 +1,21 @@
+<?php
+
+declare(strict_types=1);
+
+// Rótulos del menú principal (RF-SIS-07). `<id>_<rol>` reemplaza el rótulo para ese rol.
+return [
+    'registrar' => 'Registrar',
+    'registros' => 'Registros',
+    'registros_lider' => 'Mis registros',
+    'duplicados' => 'Duplicados',
+    'testigos' => 'Testigos',
+    'diae' => 'Día E',
+    'informes' => 'Informes',
+    'informes_lider' => 'Mi resumen',
+    'usuarios' => 'Usuarios',
+    'usuarios_coordinador' => 'Mis líderes',
+    'listas' => 'Listas',
+    'auditoria' => 'Auditoría',
+    'mesas' => 'Mis mesas',
+    'cuenta' => 'Mi cuenta',
+];

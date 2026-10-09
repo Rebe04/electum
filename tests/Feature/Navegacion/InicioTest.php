@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\Usuario;
+
+describe('RF-SIS-07 Pantalla de inicio', function () {
+    it('lleva a la primera pantalla del menú del rol', function (string $rol, string $destino) {
+        registrarPantallasDelMenu();
+
+        ingresarComo(Usuario::factory()->{$rol}()->create())->get(route('inicio'))->assertRedirect($destino);
+    })->with([
+        'admin' => ['admin', '/registrar'],
+        'coordinador' => ['coordinador', '/registrar'],
+        'lider' => ['lider', '/registrar'],
+        'testigo' => ['testigo', '/mesas'],
+    ]);
+
+    it('sin pantallas construidas lleva a Mi cuenta', function () {
+        ingresarComo(Usuario::factory()->lider()->create())->get(route('inicio'))->assertRedirect('/cuenta');
+    });
+
+    it('con la contraseña temporal pendiente lleva a cambiarla', function () {
+        ingresarComo(Usuario::factory()->conClaveTemporal()->create())->get(route('inicio'))
+            ->assertRedirect(route('clave.edit'));
+    });
+});

@@ -79,7 +79,7 @@ it('desbloquea la cuenta que bloqueó el ingreso real', function () {
 
 it('las sesiones abiertas del administrador restablecido quedan fuera en su siguiente petición', function () {
     $admin = Usuario::factory()->admin()->create(['usuario' => 'admin']);
-    sesionGuardadaDe($admin)->get(route('inicio'))->assertOk();
+    sesionGuardadaDe($admin)->get(route('cuenta'))->assertOk();
     RateLimiter::hit(LoginRequest::claveLimite('admin'), LoginRequest::SEGUNDOS_BLOQUEO);
 
     Artisan::call('campana:crear-admin', ['usuario' => 'admin']);
