@@ -77,7 +77,7 @@ class AppServiceProvider extends ServiceProvider
                 Inertia::flash('toast', ['tipo' => 'aviso', 'mensaje' => __('errores.pagina_vencida')]);
 
                 // 303: el navegador repite con GET aunque el envío fuera PUT o DELETE.
-                return back(303);
+                return redirect()->to(self::paginaAnterior($error->request), 303);
             }
 
             $siempre = in_array($status, [403, 404, 429], true);
@@ -107,6 +107,21 @@ class AppServiceProvider extends ServiceProvider
 
             return $pagina;
         });
+    }
+
+    /**
+     * Página anterior guardada en la sesión, solo si es de esta aplicación; si no, el inicio.
+     * No se usa `back()`: seguiría un `Referer` ajeno.
+     */
+    private static function paginaAnterior(Request $request): string
+    {
+        $anterior = $request->hasSession() ? $request->session()->previousUrl() : null;
+
+        if (is_string($anterior) && str_starts_with($anterior.'/', $request->getSchemeAndHttpHost().'/')) {
+            return $anterior;
+        }
+
+        return route('inicio');
     }
 
     /** Gates de doc 05 §1: las rutas usan `can:<gate>` dentro del grupo `clave.cambiada`. */

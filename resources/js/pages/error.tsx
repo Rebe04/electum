@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { inicio } from '@/routes';
 
@@ -21,8 +21,9 @@ export default function PaginaError({ status, titulo, descripcion }: Props) {
                 <h2 className="text-xl font-semibold">{titulo}</h2>
                 <p className="text-base text-muted-foreground">{descripcion}</p>
 
+                {/* Visita completa, no Inertia: un invitado no debe recibir el aviso "Su sesión terminó". */}
                 <Button asChild className="h-12 w-full text-base">
-                    <Link href={inicio()}>Volver al inicio</Link>
+                    <a href={inicio.url()}>Volver al inicio</a>
                 </Button>
             </div>
         </>

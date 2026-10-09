@@ -27,7 +27,8 @@ class SesionController extends Controller
         $request->authenticate();
         $request->session()->regenerate();
 
-        return redirect()->intended(route('inicio'));
+        // Siempre al inicio, sin URL pretendida (RF-AUT-01: primera vista del menú del rol).
+        return to_route('inicio');
     }
 
     public function destroy(Request $request): RedirectResponse

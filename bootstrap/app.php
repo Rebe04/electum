@@ -76,6 +76,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
             Inertia::clearHistory();
 
-            return redirect()->guest(route('login'));
+            // Sin URL pretendida: tras ingresar se va siempre al inicio (en un celular compartido,
+            // la siguiente persona no debe caer en la página de la anterior).
+            return redirect()->route('login');
         });
     })->create();

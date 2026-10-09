@@ -10,6 +10,7 @@ use Database\Factories\UsuarioFactory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\Cliente;
 use Tests\Support\Entorno;
@@ -22,6 +23,7 @@ use function Pest\Laravel\post;
 use function Pest\Laravel\travel;
 use function Pest\Laravel\withHeaders;
 use function Pest\Laravel\withServerVariables;
+use function Pest\Laravel\withSession;
 
 function ultimaAuditoria(string $accion): ?Auditoria
 {
@@ -34,6 +36,24 @@ function contarAuditoria(string $accion): int
 }
 
 describe('RF-AUT-01 Ingreso', function () {
+    it('tras una sesión terminada en otra página, el ingreso lleva siempre al inicio', function () {
+        Route::middleware(['web', 'auth'])->get('/_prueba/x', fn () => 'ok');
+        $u = Usuario::factory()->create();
+
+        get('/_prueba/x')->assertRedirect(route('login'));
+
+        post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
+            ->assertRedirect(route('inicio'));
+    });
+
+    it('no restaura una URL pretendida de otra persona en el mismo dispositivo', function () {
+        $u = Usuario::factory()->create();
+
+        withSession(['url.intended' => url('/_prueba/de-otro-rol')])
+            ->post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
+            ->assertRedirect(route('inicio'));
+    });
+
     it('ingresa, guarda el último acceso y la hora de ingreso, y audita inicio_sesion con la IP', function () {
         freezeTime();
         $u = Usuario::factory()->create();

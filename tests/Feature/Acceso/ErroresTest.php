@@ -17,12 +17,12 @@ use Symfony\Component\HttpFoundation\Response;
 use function Pest\Laravel\assertGuest;
 use function Pest\Laravel\call;
 use function Pest\Laravel\freezeTime;
-use function Pest\Laravel\from;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\withHeaders;
+use function Pest\Laravel\withSession;
 
 /**
  * Aviso que recibe quien tenía la aplicación abierta cuando su sesión terminó.
@@ -110,20 +110,37 @@ describe('RNF Errores', function () {
     });
 
     it('si la página de error no se puede armar, queda la respuesta estándar sin detalles', function () {
-        // Por ejemplo, con la base de datos caída las props compartidas fallan.
-        app()->bind(HandleInertiaRequests::class, fn () => new class extends HandleInertiaRequests
+        // Las props compartidas funcionan en la petición y fallan al armar la página de error
+        // (por ejemplo, la base de datos se cae a mitad de la petición).
+        $inertia = new class extends HandleInertiaRequests
         {
+            public int $llamadas = 0;
+
             public function share(Request $request): array
             {
-                throw new RuntimeException('props compartidas no disponibles');
+                if (++$this->llamadas > 1) {
+                    throw new RuntimeException('props compartidas no disponibles');
+                }
+
+                return parent::share($request);
             }
+        };
+        app()->instance(HandleInertiaRequests::class, $inertia);
+
+        $llego = false;
+        Route::middleware('web')->get('/_prueba/fallo-sin-pagina', function () use (&$llego) {
+            $llego = true;
+
+            throw new RuntimeException('detalle interno');
         });
 
-        $r = get('/_prueba/fallo')->assertInternalServerError()
+        $r = get('/_prueba/fallo-sin-pagina')->assertInternalServerError()
             ->assertDontSee('detalle interno')
             ->assertDontSee('props compartidas no disponibles');
 
-        expect((string) $r->getContent())->not->toContain('data-page');
+        expect($llego)->toBeTrue()
+            ->and($inertia->llamadas)->toBe(2)
+            ->and((string) $r->getContent())->not->toContain('data-page');
     });
 
     it('con APP_DEBUG=true el error inesperado muestra la página de depuración de Laravel', function () {
@@ -140,7 +157,7 @@ describe('RNF Errores', function () {
             ->and(Lang::has("errores.{$status}.descripcion", 'es', false))->toBeTrue();
     })->with([403, 404, 419, 429, 500, 503]);
 
-    it('un envío desde otro sitio sin token no ejecuta la acción y vuelve con el aviso de página vencida', function () {
+    it('un envío desde otro sitio sin token no ejecuta la acción y vuelve a la página anterior con el aviso', function () {
         $ejecutada = false;
         Route::middleware('web')->post('/_prueba/accion', function () use (&$ejecutada) {
             $ejecutada = true;
@@ -149,13 +166,30 @@ describe('RNF Errores', function () {
         });
         activarCsrf();
 
-        from('/_prueba/formulario')->withHeader('Sec-Fetch-Site', 'cross-site')->post('/_prueba/accion')
-            ->assertRedirect('/_prueba/formulario')
+        withSession(['_previous' => ['url' => url('/_prueba/formulario')]])
+            ->withHeaders(['Sec-Fetch-Site' => 'cross-site', 'Referer' => 'https://evil.example/'])
+            ->post('/_prueba/accion')
             ->assertStatus(303)
+            ->assertRedirect(url('/_prueba/formulario'))
             ->assertInertiaFlash('toast', ['tipo' => 'aviso', 'mensaje' => 'La página venció. Intente de nuevo.']);
 
         expect($ejecutada)->toBeFalse();
     });
+
+    it('la página vencida nunca redirige fuera de la aplicación', function (?string $anterior) {
+        Route::middleware('web')->post('/_prueba/accion', fn () => 'ok');
+        activarCsrf();
+
+        withSession($anterior === null ? [] : ['_previous' => ['url' => $anterior]])
+            ->withHeaders(['Sec-Fetch-Site' => 'cross-site', 'Referer' => 'https://evil.example/'])
+            ->post('/_prueba/accion')
+            ->assertStatus(303)
+            ->assertRedirect(route('inicio'));
+    })->with([
+        'sin página anterior (solo Referer ajeno)' => [null],
+        'página anterior de otro sitio' => ['https://evil.example/x'],
+        'host que solo empieza igual' => ['http://localhost.evil.example/x'],
+    ]);
 
     it('un envío JSON sin token responde 419 estándar', function () {
         Route::middleware('web')->post('/_prueba/accion', fn () => 'ok');
