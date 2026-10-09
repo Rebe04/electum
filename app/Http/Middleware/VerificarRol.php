@@ -26,7 +26,7 @@ final class VerificarRol
             return $next($request);
         }
 
-        $esPagina = $request->isMethod('GET')
+        $esPagina = in_array($request->getMethod(), ['GET', 'HEAD'], true)
             && ($request->hasHeader('X-Inertia') || str_contains((string) $request->header('Accept'), 'text/html'));
 
         if ($esPagina) {

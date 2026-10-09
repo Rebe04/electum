@@ -62,7 +62,8 @@ class HandleInertiaRequests extends Middleware
             return null;
         }
 
-        $coordinador = $usuario->coordinador;
+        // Sin cachear la relación en el usuario compartido (auth.user la serializaría).
+        $coordinador = $usuario->coordinador()->first(['codigo', 'nombre']);
 
         return [
             'id' => $usuario->id,

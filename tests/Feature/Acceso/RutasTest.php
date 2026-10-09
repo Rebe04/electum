@@ -2,58 +2,163 @@
 
 declare(strict_types=1);
 
+use App\Enums\Rol;
+use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Routing\Route as Ruta;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
 
-// doc 05 §1 "Regla de oro": toda ruta autenticada declara roles (default deny).
+// doc 05 §1 "Regla de oro": toda ruta declara roles (default deny).
+// La regla está invertida: lo que no es público, exige autenticación y rol.
 const RUTAS_DE_TODOS = ['logout', 'clave.edit', 'clave.update', 'inicio', 'cuenta', 'candidatos.index'];
 const RUTAS_DEL_TESTIGO = ['mesas.index', 'mesas.datos', 'mesas.show', 'reportes.store'];
 
-/** @return Collection<int, Ruta> */
-function rutasAutenticadas(): Collection
-{
-    return collect(Route::getRoutes()->getRoutes())
-        ->filter(fn (Ruta $r) => in_array('auth', $r->gatherMiddleware(), true))
-        ->values();
-}
+/**
+ * Rutas públicas (por nombre o, si no tienen, por URI). No se amplía sin cambiar antes la spec.
+ */
+const RUTAS_PUBLICAS = [
+    'salud',                   // verificación de vida (legado /salud)
+    'login',                   // formulario de ingreso (guest)
+    'login.store',             // envío del ingreso (guest, con límite por IP)
+    'up',                      // health check de Laravel (URI; sin nombre)
+    'storage.local',           // disco local de Laravel (el disco privado no tiene url pública; se sirve por controlador)
+    'storage.local.upload',
+    '_inertia/devtools/entries',       // paquete de desarrollo Inertia DevTools (URI; protegido por su middleware Authorize)
+    '_inertia/devtools/entries/{id}',
+];
 
-/** @return list<string>|null */
-function rolesDe(Ruta $ruta): ?array
+function esAutenticada(Ruta $ruta): bool
 {
     foreach ($ruta->gatherMiddleware() as $m) {
-        if (is_string($m) && str_starts_with($m, 'rol:')) {
-            return explode(',', substr($m, 4));
+        if (! is_string($m)) {
+            continue;
+        }
+
+        if ($m === 'auth' || str_starts_with($m, 'auth:') || $m === Authenticate::class || str_starts_with($m, Authenticate::class.':')) {
+            return true;
         }
     }
 
-    return null;
+    return false;
 }
 
-it('toda ruta autenticada declara roles o es común a todos', function () {
-    $sinRoles = rutasAutenticadas()
-        ->filter(fn (Ruta $r) => rolesDe($r) === null && ! in_array($r->getName(), RUTAS_DE_TODOS, true))
-        ->map(fn (Ruta $r) => implode('|', $r->methods()).' /'.$r->uri())
-        ->values()->all();
+function esPublica(Ruta $ruta): bool
+{
+    return in_array($ruta->getName(), RUTAS_PUBLICAS, true) || in_array($ruta->uri(), RUTAS_PUBLICAS, true);
+}
 
-    expect($sinRoles)->toBe([]);
+/** @return Collection<int, Ruta> */
+function rutasNoPublicas(): Collection
+{
+    return collect(Route::getRoutes()->getRoutes())->reject(fn (Ruta $r) => esPublica($r))->values();
+}
+
+/**
+ * Roles efectivos: Laravel ejecuta todos los `rol:` apilados, así que se intersectan.
+ *
+ * @return list<string>|null
+ */
+function rolesDe(Ruta $ruta): ?array
+{
+    $efectivos = null;
+
+    foreach ($ruta->gatherMiddleware() as $m) {
+        if (is_string($m) && str_starts_with($m, 'rol:')) {
+            $roles = explode(',', substr($m, 4));
+            $efectivos = $efectivos === null ? $roles : array_values(array_intersect($efectivos, $roles));
+        }
+    }
+
+    return $efectivos;
+}
+
+/** @return list<string> */
+function nombresDeRolesDeclarados(Ruta $ruta): array
+{
+    $nombres = [];
+
+    foreach ($ruta->gatherMiddleware() as $m) {
+        if (is_string($m) && str_starts_with($m, 'rol:')) {
+            array_push($nombres, ...explode(',', substr($m, 4)));
+        }
+    }
+
+    return $nombres;
+}
+
+function descripcion(Ruta $r): string
+{
+    return implode('|', $r->methods()).' /'.$r->uri();
+}
+
+/** @return array<int, string> */
+function rutasSinAutenticacion(): array
+{
+    return rutasNoPublicas()->reject(fn (Ruta $r) => esAutenticada($r))->map(descripcion(...))->values()->all();
+}
+
+/** @return array<int, string> */
+function rutasSinRoles(): array
+{
+    return rutasNoPublicas()
+        ->filter(fn (Ruta $r) => esAutenticada($r) && rolesDe($r) === null && ! in_array($r->getName(), RUTAS_DE_TODOS, true))
+        ->map(descripcion(...))->values()->all();
+}
+
+it('toda ruta no pública exige autenticación', function () {
+    expect(rutasSinAutenticacion())->toBe([]);
+});
+
+it('toda ruta autenticada declara roles o es común a todos', function () {
+    expect(rutasSinRoles())->toBe([]);
 });
 
 it('el testigo solo entra a sus rutas (RN-16)', function () {
-    $abiertas = rutasAutenticadas()
+    $abiertas = rutasNoPublicas()
         ->filter(fn (Ruta $r) => in_array('testigo', rolesDe($r) ?? [], true))
         ->reject(fn (Ruta $r) => in_array($r->getName(), RUTAS_DEL_TESTIGO, true))
-        ->map(fn (Ruta $r) => '/'.$r->uri())
+        ->map(descripcion(...))
         ->values()->all();
 
     expect($abiertas)->toBe([]);
 });
 
 it('las rutas comunes no se bloquean por rol', function () {
-    $conRol = rutasAutenticadas()
+    $conRol = rutasNoPublicas()
         ->filter(fn (Ruta $r) => in_array($r->getName(), RUTAS_DE_TODOS, true) && rolesDe($r) !== null)
         ->map(fn (Ruta $r) => (string) $r->getName())
         ->values()->all();
 
     expect($conRol)->toBe([]);
+});
+
+it('los roles declarados existen', function () {
+    $validos = array_column(Rol::cases(), 'value');
+    $invalidos = collect(Route::getRoutes()->getRoutes())
+        ->flatMap(fn (Ruta $r) => nombresDeRolesDeclarados($r))
+        ->reject(fn (string $n) => in_array($n, $validos, true))
+        ->unique()->values()->all();
+
+    expect($invalidos)->toBe([]);
+});
+
+it('detecta una ruta sin autenticación', function () {
+    Route::get('/_x', fn () => 'x')->middleware('web');
+
+    expect(rutasSinAutenticacion())->toContain('GET|HEAD /_x');
+});
+
+it('detecta una ruta autenticada sin rol, con auth:web o Authenticate::class', function () {
+    Route::get('/_y', fn () => 'y')->middleware(['web', 'auth:web']);
+    Route::get('/_z', fn () => 'z')->middleware(['web', Authenticate::class]);
+
+    expect(rutasSinRoles())->toContain('GET|HEAD /_y')->toContain('GET|HEAD /_z');
+});
+
+it('intersecta los roles apilados', function () {
+    Route::get('/_w', fn () => 'w')->middleware(['web', 'auth', 'rol:admin,testigo', 'rol:admin']);
+
+    $ruta = collect(Route::getRoutes()->getRoutes())->first(fn (Ruta $r) => $r->uri() === '_w');
+
+    expect(rolesDe($ruta))->toBe(['admin']);
 });
