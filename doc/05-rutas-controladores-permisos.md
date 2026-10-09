@@ -9,7 +9,7 @@
 | `limite.sesion` | `LimiteSesion` | `now - session('login_en') > SESION_DIAS_MAXIMO` ⇒ termina la sesión igual que `auth`. |
 | `clave.cambiada` | `CambioClavePendiente` | Con `cambiar_clave` ⇒ página: redirect a `clave.edit`; JSON: 403. Va **antes** que `can:`: un testigo con clave temporal que abre una ruta de administración va a cambiar la clave, no a un 403. |
 | `can:<gate>` | Laravel (Gates) | `registrar` (admin, coordinador, líder), `supervisar` (admin, coordinador), `administrar` (admin) y `reportar-e14` (testigo). No permitido ⇒ 403 (página de error Inertia). Las Policies afinan por registro (§4). |
-| `throttle:login-ip` | RateLimiter | 30 / 15 min por IP en el ingreso. El límite por cuenta (5 fallos / 15 min) vive en `LoginRequest` (doc 03 ADR-10). |
+| `throttle:login-ip` | RateLimiter | 30 / 15 min por IP en el ingreso (`RateLimiter::for('login-ip')`); su respuesta es `back()->withErrors(['usuario' => __('auth.throttle')])`, sin página 429. El límite por cuenta (5 fallos / 900 s) vive en `LoginRequest::authenticate()` (doc 03 ADR-10). |
 | `throttle:verificar-cedula` | RateLimiter | 120 / min por usuario ⇒ 429 estándar. |
 | (global) | `CabecerasSeguridad` + CSP | Cabeceras RNF-04 y `X-Robots-Tag: noindex, nofollow` en todas las respuestas. |
 

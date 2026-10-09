@@ -93,8 +93,8 @@ DoD extra: `php artisan migrate:fresh --seed` < 10 s; 1.105 municipios y 4 respo
 RF: RF-AUT-01…09, RN-05, RN-16, RNF-04. Pruebas: *feature* de RF-AUT-01…09 (ingreso, bloqueo de cuenta, límite por conexión, expiración por inactividad y por límite absoluto, cambio de clave obligatorio y voluntario, administrador inicial). La restablecida de clave por un administrador y la desactivación inmediata se repiten en F5.
 
 Tareas (estado después de F2-bis):
-1. `config/auth.php` con *user provider* `usuarios` registrado con `withQuery(activo)`; `HASH_DRIVER=argon2id`.
-2. `SesionController` (create/store/destroy) y `Auth\LoginRequest::authenticate()` + `ensureIsNotRateLimited()` (patrón del starter kit): usuario sin distinguir mayúsculas, bloqueo de cuenta con `RateLimiter` (5 fallos en 15 min) y límite por IP; `session()->regenerate()`. El evento `Login` guarda `login_en` y `ultimo_acceso`.
+1. *User provider* propio `usuarios_activos` registrado en `AppServiceProvider::boot()` con `Auth::provider(...)` y `withQuery(activo)`; `config/auth.php` apunta `providers.usuarios.driver` a él; `HASH_DRIVER=argon2id`.
+2. `SesionController` (create/store/destroy) y `Auth\LoginRequest::authenticate()` + `ensureIsNotRateLimited()` (patrón del starter kit): usuario sin distinguir mayúsculas, bloqueo de cuenta con `RateLimiter` dentro de `LoginRequest` (5 fallos en 900 s) y límite por IP como middleware de ruta `throttle:login-ip` (30 en 15 min; su respuesta vuelve al formulario con el error bajo el campo `usuario`); `session()->regenerate()`. El evento `Login` guarda `login_en` y `ultimo_acceso`.
 3. Auditoría por eventos: suscriptor `AuditarAcceso` para `Login`, `Failed`, `Lockout`, `Logout` y `ClaveCambiada` (`inicio_sesion`, `login_fallido`, `cuenta_bloqueada`, `cierre_sesion`, `cambio_clave`).
 4. Middleware `LimiteSesion` y `CambioClavePendiente`; `AuthenticateSession` (`auth.session`); registro en `bootstrap/app.php`.
 5. `CambioClaveController` + `PasswordUpdateRequest` (reglas de RF-AUT-05 con `Password::defaults()`); `Auth::logoutOtherDevices()` y evento `ClaveCambiada`.
@@ -145,7 +145,7 @@ Tareas:
 5. Componentes: `Campo`, `Modal` (Drawer/Dialog), `Confirmar`, `MostrarClave`, `Chip`, `Kpi`, `Barrita`, `Paginacion`, avisos (sonner, máx. 2, duraciones).
 6. `lib/formato.ts` (`num()` es-CO, `fechaCorta`, `horaCorta`). Los pocos endpoints JSON (doc 05 §2) se consumen con `useHttp` de Inertia o `fetch`, interpretando códigos estándar (401 ⇒ ingreso, 419 ⇒ recargar, 422 ⇒ errores); no hay librería HTTP aparte.
 7. Página `Cuenta/Show` (RF-CTA-01).
-8. Pruebas: menú por rol (4 roles), redirección de vista no permitida, `Cuenta` para testigo.
+8. Pruebas: menú por rol (4 roles), 403 en vista no permitida, `Cuenta` para testigo.
 
 ### Pendientes heredados de F2
 

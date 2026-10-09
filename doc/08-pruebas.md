@@ -173,7 +173,7 @@ Cada línea es un comportamiento que debe tener al menos una prueba de *feature*
 ### Comportamientos adicionales
 | Grupo | Casos |
 |---|---|
-| Ingreso | Usuario en minúsculas o mayúsculas es la misma cuenta; bloqueo de la cuenta al 5.º fallo (ni la clave correcta entra durante 15 minutos y no se audita de nuevo `cuenta_bloqueada`); límite por conexión (el intento 31 recibe el error de límite); usuario inexistente audita `login_fallido`; la contraseña nunca se recorta. |
+| Ingreso | Usuario en minúsculas o mayúsculas es la misma cuenta; bloqueo de la cuenta al 5.º fallo (ni la clave correcta entra durante 15 minutos y no se audita de nuevo `cuenta_bloqueada`); límite por conexión (`throttle:login-ip`: el intento 31 vuelve al formulario con el error bajo el campo usuario); usuario inexistente audita `login_fallido`; la contraseña nunca se recorta. |
 | Sesión | Expiración por inactividad y por límite absoluto de 3 días (`travelTo`); cambiar la clave cierra las demás sesiones y conserva la actual; "Cerrar sesiones" del administrador; una sesión terminada con la app abierta lleva al ingreso con el aviso "Su sesión terminó…" y `clearHistory`, y en una visita normal, sin aviso. |
 | Rutas | Recorrido de rutas autenticadas: toda ruta tiene `can:` o es común; un testigo con clave temporal que abre una ruta de administración va a cambiar la clave, no a un 403. |
 | Usuarios | No quitarse el rol de administrador a sí mismo; siempre queda un administrador activo; un coordinador degradado libera a sus líderes; un código en conflicto se rechaza. |
