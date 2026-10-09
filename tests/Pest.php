@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Models\Auditoria;
+use App\Models\Municipio;
 use App\Models\Usuario;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -136,4 +138,26 @@ function registrarPantallasDelMenu(): void
     }
 
     Route::getRoutes()->refreshNameLookups();
+}
+
+/**
+ * Detalles auditados con la acción $accion, en orden.
+ *
+ * @return list<string|null>
+ */
+function detallesDeAuditoria(string $accion): array
+{
+    return array_values(Auditoria::query()->where('accion', $accion)->orderBy('id')->get()
+        ->map(fn (Auditoria $fila): ?string => $fila->detalle)->all());
+}
+
+/** Municipio predeterminado de la configuración de pruebas (RN-13). */
+function sanMartin(): Municipio
+{
+    return Municipio::query()->firstOrCreate(['departamento' => 'Meta', 'nombre' => 'San Martín']);
+}
+
+function granada(): Municipio
+{
+    return Municipio::query()->firstOrCreate(['departamento' => 'Meta', 'nombre' => 'Granada']);
 }

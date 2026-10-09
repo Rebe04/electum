@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Listas;
 
 use App\Models\Barrio;
+use App\Models\Candidato;
 use App\Models\Puesto;
 use App\Models\Responsabilidad;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,7 +22,7 @@ final class ActualizarPuestoRequest extends ActualizarElementoRequest
         ];
     }
 
-    /** @return Builder<covariant Puesto|Barrio|Responsabilidad> */
+    /** @return Builder<covariant Puesto|Barrio|Responsabilidad|Candidato> */
     protected function otros(): Builder
     {
         $puesto = $this->elemento();

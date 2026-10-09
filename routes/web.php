@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Auth\CambioClaveController;
 use App\Http\Controllers\Auth\SesionController;
 use App\Http\Controllers\BarrioController;
+use App\Http\Controllers\CandidatoController;
 use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\ListaController;
@@ -35,6 +36,7 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::resource('barrios', BarrioController::class)->only(['store', 'update', 'destroy']);
             Route::resource('responsabilidades', ResponsabilidadController::class)->only(['store', 'update', 'destroy'])
                 ->parameters(['responsabilidades' => 'responsabilidad']);
+            Route::resource('candidatos', CandidatoController::class)->only(['store', 'update', 'destroy']);
         });
     });
 });

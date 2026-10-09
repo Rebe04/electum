@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Models\Auditoria;
 use App\Models\Barrio;
-use App\Models\Municipio;
 use App\Models\Puesto;
 use App\Models\Referido;
 use App\Models\ReporteMesa;
@@ -13,24 +12,6 @@ use App\Models\Testigo;
 use App\Models\Usuario;
 use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia as Assert;
-
-/** Municipio predeterminado de la configuración de pruebas (RN-13). */
-function sanMartin(): Municipio
-{
-    return Municipio::query()->firstOrCreate(['departamento' => 'Meta', 'nombre' => 'San Martín']);
-}
-
-function granada(): Municipio
-{
-    return Municipio::query()->firstOrCreate(['departamento' => 'Meta', 'nombre' => 'Granada']);
-}
-
-/** @return list<string|null> */
-function detallesDeAuditoria(string $accion): array
-{
-    return array_values(Auditoria::query()->where('accion', $accion)->orderBy('id')->get()
-        ->map(fn (Auditoria $fila): ?string => $fila->detalle)->all());
-}
 
 describe('RF-LIS-01 Listar', function () {
     it('el admin ve los tres catálogos con sus usos', function () {

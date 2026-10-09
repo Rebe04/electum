@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Barrio;
+use App\Models\Candidato;
 use App\Models\Municipio;
 use App\Models\Puesto;
 use App\Models\Responsabilidad;
@@ -14,7 +15,7 @@ use Inertia\Response;
 
 final class ListaController extends Controller
 {
-    /** RF-LIS-01: los tres catálogos con sus usos y los municipios para cargar puestos. */
+    /** RF-LIS-01: los tres catálogos y los candidatos (RF-LIS-06) con sus usos, y los municipios para cargar puestos. */
     public function index(): Response
     {
         return Inertia::render('Listas/Index', [
@@ -39,6 +40,12 @@ final class ListaController extends Controller
                 'nombre' => $responsabilidad->nombre,
                 'activo' => $responsabilidad->activo,
                 'testigos' => $responsabilidad->testigos_activos,
+            ]),
+            'candidatos' => Candidato::query()->paraListas()->get()->map(fn (Candidato $candidato): array => [
+                'id' => $candidato->id,
+                'nombre' => $candidato->nombre,
+                'activo' => $candidato->activo,
+                'usos' => $candidato->usos,
             ]),
             // La lista completa no cambia: el navegador la conserva entre visitas.
             'municipios' => Inertia::once(fn () => Municipio::query()->orderBy('departamento')->orderBy('nombre')->get(['id', 'departamento', 'nombre'])),

@@ -215,7 +215,7 @@ enum EstadoReferido: string { case Activo = 'activo'; case Descartado = 'descart
 | `Responsabilidad` | `testigos()` | `activos()`, `paraListas()` (testigos activos), `enUso()` |
 | `Municipio` | `puestos()` | `etiqueta = "{nombre} ({departamento})"` |
 | `Testigo` | `puesto()`, `responsabilidad()`, `registradoPor()`, `usuario()`, `reportes()` | `visiblePara(Usuario)` (RN-04), `activos()`, cast `mesas` → `array` (lista de enteros) |
-| `Candidato` | `votos()` | `activos()->orderBy('orden')->orderBy('id')` |
+| `Candidato` | `votos()` | `activos()->orderBy('orden')->orderBy('id')`, `paraListas()` (usos = votos registrados), `enUso()` |
 | `ReporteMesa` | `testigo()`, `puesto()`, `votos()`, `enviadoPor()` | `visiblePara(Usuario)` vía testigo |
 | `ReporteVoto` | `reporte()`, `candidato()` | PK compuesta (sin `id`, `$incrementing = false`) |
 | `Auditoria` | `usuario()` | `registrar(?Usuario, string, ?string, ?string)` |
@@ -249,7 +249,8 @@ STRING_AGG(l.codigo || ' ' || l.nombre || COALESCE(' (coord. ' || c.codigo || ')
 8. `create_candidatos_table`
 9. `create_reportes_mesa_table`
 10. `create_reporte_votos_table`
-11. Seeders: `MunicipioSeeder`, `ResponsabilidadSeeder` (idempotentes, `insertOrIgnore`)
+11. `candidatos_nombre_sin_mayusculas` (cambia el `unique (nombre)` de 8 por `ux_candidatos` sobre `lower(nombre)`, RF-LIS-06)
+12. Seeders: `MunicipioSeeder`, `ResponsabilidadSeeder` (idempotentes, `insertOrIgnore`)
 
 Los índices parciales/por expresión se crean con `DB::statement(...)` dentro de la migración y se prueban en una prueba de esquema.
 

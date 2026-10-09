@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Listas;
 
 use App\Models\Barrio;
+use App\Models\Candidato;
 use App\Models\Puesto;
 use App\Models\Responsabilidad;
 use App\Rules\NombreLibre;
@@ -16,8 +17,9 @@ use Illuminate\Support\Str;
 use LogicException;
 
 /**
- * Edición de un elemento de barrios o responsabilidades (RF-LIS-03). Cada campo es opcional:
- * los modales Renombrar y Mesas y el botón Desactivar envían solo el suyo.
+ * Edición de un elemento de barrios o responsabilidades (RF-LIS-03); base de puestos y
+ * candidatos. Cada campo es opcional: los modales Renombrar y Mesas y los botones Desactivar y
+ * ↑ ↓ envían solo el suyo.
  */
 class ActualizarElementoRequest extends FormRequest
 {
@@ -45,7 +47,7 @@ class ActualizarElementoRequest extends FormRequest
     /**
      * Elementos del mismo catálogo con los que el nombre no puede coincidir.
      *
-     * @return Builder<covariant Puesto|Barrio|Responsabilidad>
+     * @return Builder<covariant Puesto|Barrio|Responsabilidad|Candidato>
      */
     protected function otros(): Builder
     {
@@ -55,11 +57,11 @@ class ActualizarElementoRequest extends FormRequest
     }
 
     /** El elemento de la URL (`/barrios/{barrio}`…), ya resuelto por el *binding*. */
-    protected function elemento(): Puesto|Barrio|Responsabilidad
+    protected function elemento(): Puesto|Barrio|Responsabilidad|Candidato
     {
         $elemento = Arr::first($this->route()?->parameters() ?? []);
 
-        if (! $elemento instanceof Puesto && ! $elemento instanceof Barrio && ! $elemento instanceof Responsabilidad) {
+        if (! $elemento instanceof Puesto && ! $elemento instanceof Barrio && ! $elemento instanceof Responsabilidad && ! $elemento instanceof Candidato) {
             throw new LogicException('La ruta no tiene un elemento de lista.');
         }
 
