@@ -129,3 +129,31 @@ it('cerrarDe conserva la sesión indicada y cierra las demás reales', function 
     $a->json('GET', '/')->assertOk();
     $b->json('GET', '/')->assertUnauthorized()->assertJson(['codigo' => 'sesion']);
 });
+
+// Botón Atrás tras salir: Inertia cifra el historial y lo descarta al cerrar la sesión.
+it('cifra el historial del navegador en las páginas autenticadas', function () {
+    $c = clienteConSesion(Usuario::factory()->create());
+
+    expect($c->inertia('GET', '/')->assertOk()->json('encryptHistory'))->toBeTrue();
+});
+
+it('al salir la página de ingreso ordena limpiar el historial', function () {
+    $c = clienteConSesion(Usuario::factory()->create());
+
+    $c->inertia('POST', '/logout')->assertRedirect('/login');
+
+    expect($c->inertia('GET', '/login')->json('clearHistory'))->toBeTrue()
+        ->and($c->inertia('GET', '/login')->json('clearHistory'))->toBeNull();
+});
+
+it('al terminar la sesión por desactivación también limpia el historial', function () {
+    $u = Usuario::factory()->create();
+    $c = clienteConSesion($u);
+    $u->update(['activo' => false]);
+
+    $c->inertia('GET', '/')->assertRedirect('/login');
+    $login = $c->inertia('GET', '/login');
+
+    expect($login->json('clearHistory'))->toBeTrue()
+        ->and($login->json('props.mensaje'))->toBe('Su sesión terminó. Ingrese de nuevo.');
+});

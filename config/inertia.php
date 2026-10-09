@@ -75,4 +75,13 @@ return [
     */
     'store_previous_url' => true,
 
+    /*
+    | Cifrar las props guardadas en history.state: tras salir, el botón Atrás
+    | no muestra datos de la sesión anterior (se descartan con clearHistory()).
+    | Requiere contexto seguro (HTTPS, localhost o 127.0.0.1): ver doc 03 §8.
+    */
+    'history' => [
+        'encrypt' => true,
+    ],
+
 ];

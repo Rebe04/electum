@@ -44,6 +44,7 @@ class SesionController extends Controller
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+        Inertia::clearHistory(); // el botón Atrás no muestra páginas de la sesión cerrada
 
         return redirect()->route('login');
     }
