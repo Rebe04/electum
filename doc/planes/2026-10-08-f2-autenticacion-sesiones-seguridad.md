@@ -1,5 +1,7 @@
 # F2 · Autenticación, sesiones y seguridad — Plan de implementación
 
+> **Histórico.** Este plan se ejecutó bajo el principio de paridad literal con el sistema anterior, sustituido el 2026-10-08. Lo que contradice el principio nuevo lo rehace `doc/planes/2026-10-08-f2b-laravel-idiomatico.md`.
+
 > **Para agentes:** SUB-SKILL REQUERIDA: usar superpowers:subagent-driven-development (recomendado) o superpowers:executing-plans para ejecutar este plan tarea por tarea. Los pasos usan casillas (`- [ ]`) para el seguimiento.
 
 **Objetivo:** que una persona pueda ingresar, quedar obligada a cambiar su contraseña temporal, trabajar con una sesión que vence por inactividad (8 h) y por duración máxima (3 días), y salir; con bloqueo de cuenta, límite por IP, cabeceras/CSP estrictas, CSRF por origen, roles *default deny* y los comandos de consola del administrador.
