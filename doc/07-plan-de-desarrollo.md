@@ -20,7 +20,7 @@ Método **SDD**: cada fase toma requisitos de la spec (doc 02), escribe primero 
 | F1 | Base de datos y dominio | F0 | 2 | M1 |
 | F2 | Autenticación, sesiones y seguridad | F1 | 3 | M1 |
 | F2-bis | Rehacer F0–F2 a la manera de Laravel (completada) | F2 | 3 | M1 |
-| F3 | Layout, navegación y componentes base | F2-bis | 2,5 | M1 |
+| F3 | Layout, navegación y componentes base (completada) | F2-bis | 2,5 | M1 |
 | F4 | Listas y candidatos | F3 | 1,5 | M2 |
 | F5 | Usuarios | F3 | 2,5 | M2 |
 | F6 | Referenciados (registrar, listar, editar) | F4, F5 | 4 | M2 |
@@ -133,7 +133,7 @@ DoD: `pint --test`, `phpstan`, `npm run lint`, `npm run types`, `npm run build` 
 
 ---
 
-## F3 · Layout, navegación y componentes base
+## F3 · Layout, navegación y componentes base (completada)
 
 RF: doc 06 §1–4, RF-SIS-06, RF-SIS-07, RF-CTA-01, RNF-01, RNF-06, RNF-09.
 
@@ -148,7 +148,11 @@ Tareas:
 8. Higiene de pruebas heredada de F2-bis.
 9. Verificación en vivo y cierre de la fase.
 
-Plan: `doc/planes/2026-10-09-f3-layout-navegacion.md`.
+Plan: `doc/planes/2026-10-09-f3-layout-navegacion.md` (tareas 1–6). Desde la tarea 7 se trabajó con la forma de trabajo de CLAUDE.md §4: tareas pequeñas con plan corto en el chat.
+
+Cierre: verificación en un navegador real a 360 × 740 y 1280 × 800 con los cuatro roles y el cambio obligatorio de contraseña (148/148 comprobaciones): ingreso → Mi cuenta, barra y menú, nombres de 60 caracteres sin desplazamiento horizontal, cambio de contraseña con clave errada y correcta, cerrar sesión y botón Atrás, página 404, cero violaciones de CSP y cero errores de consola.
+
+Queda para F4–F12: cada pantalla aparece sola en el menú al registrar su ruta con el nombre de doc 05 §2 (`MenuPrincipal`); la primera fase que use `Modal` en una página comprueba la CSP en vivo con un modal abierto.
 
 ### Pendientes heredados de F2
 
