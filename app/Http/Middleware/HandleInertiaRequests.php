@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Models\Usuario;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -44,6 +45,33 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            // doc 03 §7 (F3 completa app, menu y flash).
+            'app' => ['nombre' => config('campana.nombre')],
+            'yo' => fn () => self::yo($request->user()),
+        ];
+    }
+
+    /**
+     * RF-AUT-06 (routes/usuarios.js:62).
+     *
+     * @return array{id: int, codigo: string, nombre: string, usuario: string, rol: string, cambiar_clave: bool, coordinador: array{codigo: string, nombre: string}|null}|null
+     */
+    private static function yo(?Usuario $usuario): ?array
+    {
+        if ($usuario === null) {
+            return null;
+        }
+
+        $coordinador = $usuario->coordinador;
+
+        return [
+            'id' => $usuario->id,
+            'codigo' => $usuario->codigo,
+            'nombre' => $usuario->nombre,
+            'usuario' => $usuario->usuario,
+            'rol' => $usuario->rol->value,
+            'cambiar_clave' => $usuario->cambiar_clave,
+            'coordinador' => $coordinador === null ? null : ['codigo' => $coordinador->codigo, 'nombre' => $coordinador->nombre],
         ];
     }
 }
