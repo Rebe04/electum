@@ -19,7 +19,7 @@ Método **SDD**: cada fase toma requisitos de la spec (doc 02), escribe primero 
 | F0 | Preparación del proyecto | — | 1,5 | M1 |
 | F1 | Base de datos y dominio | F0 | 2 | M1 |
 | F2 | Autenticación, sesiones y seguridad | F1 | 3 | M1 |
-| F2-bis | Rehacer F0–F2 a la manera de Laravel | F2 | 3 | M1 |
+| F2-bis | Rehacer F0–F2 a la manera de Laravel (completada) | F2 | 3 | M1 |
 | F3 | Layout, navegación y componentes base | F2-bis | 2,5 | M1 |
 | F4 | Listas y candidatos | F3 | 1,5 | M2 |
 | F5 | Usuarios | F3 | 2,5 | M2 |
@@ -110,7 +110,7 @@ DoD extra: probar en móvil real el flujo login → cambio obligatorio → inici
 
 ---
 
-## F2-bis · Rehacer F0–F2 a la manera de Laravel
+## F2-bis · Rehacer F0–F2 a la manera de Laravel (completada)
 
 **Objetivo**: que lo construido en F0–F2 siga el principio nuevo (el sistema anterior define **qué**; Laravel define **cómo**) antes de que F3 construya encima. Plan: `doc/planes/2026-10-08-f2b-laravel-idiomatico.md` (decisiones D1–D13). No cambia ninguna función ni regla de negocio.
 
@@ -127,7 +127,7 @@ Tareas (una por commit, con la suite en verde):
 10. Errores estándar y página de error Inertia (`error`).
 11. Frontend: props compartidas (`app`, `auth.user`, `auth.can`, flash `toast`), avisos sonner compatibles con la CSP y tipos.
 12. Pruebas estándar (sin `Cliente` ni `Paridad`), pruebas de arquitectura y limpieza de referencias al sistema anterior.
-13. Verificación en vivo (navegador a 360 px y escritorio) y cierre.
+13. Verificación en vivo (navegador a 360 px y escritorio) y cierre. Hecha: 53/53 comprobaciones, cero violaciones de CSP (ingreso, cambio de clave, inicio con aviso, menú lateral y página 404) y cero errores de consola.
 
 DoD: `pint --test`, `phpstan`, `npm run lint`, `npm run types`, `npm run build` y `php artisan test` en verde; cero violaciones de CSP al mostrar un aviso.
 
@@ -155,6 +155,13 @@ Siguen pendientes:
 
 - Tokens de color (`#16324f`, `#0e2238`) en lugar de literales en `AccesoLayout`.
 - MEJORA candidata para la spec: el límite de 30 ingresos/15 min por IP cuenta ingresos exitosos; con NAT de operador el Día E podría bloquear testigos.
+
+### Pendientes de F2-bis que se resuelven en F5
+
+- Restringir el juego de caracteres del usuario (por ejemplo `[a-z0-9._-]`) y guardarlo en minúsculas al crear (evita diferencias entre `lower()` de PostgreSQL y PHP con no ASCII y espacios internos).
+- La acción «desactivar usuario» / «retirar testigo» borra las filas de `sessions` de ese usuario (una cuenta reactivada no debe revivir dispositivos antiguos).
+- Quienes llaman a `GenerarCodigo` (crear usuario, carga masiva) lo hacen dentro de una transacción con reintento ante `UniqueConstraintViolationException`.
+- El chip «Bloqueado» usa `LoginRequest::bloqueada()`; restablecer una contraseña llama a `LoginRequest::desbloquear()`.
 
 ---
 
