@@ -40,15 +40,29 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            // R23: `name`, `auth` y `sidebarOpen` son del layout provisional del starter kit;
+            // F3 los elimina junto con él. `auth.user` es mínimo (no se serializa el modelo).
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => self::usuarioLayout($request->user()),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             // doc 03 §7 (F3 completa app, menu y flash).
             'app' => ['nombre' => config('campana.nombre')],
             'yo' => fn () => self::yo($request->user()),
         ];
+    }
+
+    /**
+     * @return array{id: int, name: string, email: string, avatar: null}|null
+     */
+    private static function usuarioLayout(?Usuario $usuario): ?array
+    {
+        if ($usuario === null) {
+            return null;
+        }
+
+        return ['id' => $usuario->id, 'name' => $usuario->nombre, 'email' => $usuario->usuario, 'avatar' => null];
     }
 
     /**
