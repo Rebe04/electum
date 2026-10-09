@@ -31,7 +31,7 @@ export default function Login({ mensaje }: Props) {
                                     autoCapitalize="none"
                                     autoCorrect="off"
                                     spellCheck={false}
-                                    className="h-12 text-base"
+                                    className="h-12 text-base md:text-base"
                                 />
                             </div>
 
@@ -42,7 +42,7 @@ export default function Login({ mensaje }: Props) {
                                     name="clave"
                                     required
                                     autoComplete="current-password"
-                                    className="h-12 text-base"
+                                    className="h-12 text-base md:text-base"
                                 />
                             </div>
 

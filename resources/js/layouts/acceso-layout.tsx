@@ -12,9 +12,9 @@ export default function AccesoLayout({ children, titulo }: Props) {
             <main className="w-full max-w-[380px] rounded-2xl bg-card p-6 text-card-foreground shadow-xl">
                 <div className="mb-6 flex items-center gap-3">
                     <img src="/icono.svg" alt="" className="size-9" />
-                    <span className="text-lg font-semibold">
+                    <h1 className="text-lg font-semibold">
                         {titulo ?? app.nombre}
-                    </span>
+                    </h1>
                 </div>
                 {children}
             </main>
