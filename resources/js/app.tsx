@@ -19,14 +19,20 @@ if (nonce) {
 escucharAvisos();
 
 function tieneApp(props: object): props is { app: AppInfo } {
-    return 'app' in props;
+    return (
+        'app' in props &&
+        typeof props.app === 'object' &&
+        props.app !== null &&
+        'nombre' in props.app &&
+        typeof props.app.nombre === 'string'
+    );
 }
 
 void createInertiaApp({
     nonce,
     // El mismo nombre que el <title> de Blade: config('app.name').
     title: (title, page) => {
-        // `title` recibe la página sin las props compartidas tipadas: se comprueba, no se fuerza.
+        // `title` recibe la página sin las props compartidas tipadas: se comprueba la forma, no se fuerza.
         const nombre = tieneApp(page.props) ? page.props.app.nombre : '';
 
         return title && nombre ? `${title} - ${nombre}` : title || nombre;

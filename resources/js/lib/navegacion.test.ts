@@ -16,6 +16,12 @@ describe('RF-SIS-07 pantalla actual', () => {
         expect(esActual('/mesas', '/mesas-x')).toBe(false);
     });
 
+    it('ignora la barra final en el enlace y en la URL', () => {
+        expect(esActual('/registros/', '/registros')).toBe(true);
+        expect(esActual('/registros/', '/registros/12')).toBe(true);
+        expect(esActual('/registros', '/registros/')).toBe(true);
+    });
+
     it('acepta href absoluto', () => {
         expect(esActual('http://localhost/cuenta', '/cuenta')).toBe(true);
     });

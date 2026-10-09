@@ -20,7 +20,7 @@ export default function MenuPildoras({ entradas, url }: Props) {
 
     return (
         <nav aria-label="Menú principal">
-            <ul className="mx-auto sin-barra flex max-w-[1180px] gap-2 overflow-x-auto px-4 pb-2.5">
+            <ul className="mx-auto sin-barra flex max-w-[1180px] gap-2 overflow-x-auto pt-1 pr-[max(1rem,env(safe-area-inset-right))] pb-2.5 pl-[max(1rem,env(safe-area-inset-left))]">
                 {entradas.map((entrada) => {
                     const activa = esActual(entrada.href, url);
 

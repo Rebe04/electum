@@ -60,7 +60,7 @@ Otras reglas: `viewport-fit=cover`, `meta theme-color #16324f`, sin zoom forzado
 Fondo degradado `linear-gradient(160deg, primario, #0e2238)`, tarjeta centrada `max-w 380px`, marca (icono 36 px + nombre de la app). Usado por **Login** y **Cambiar contraseña (obligatorio)**.
 
 ### `AppLayout`
-- `<header>` sticky: marca (icono 28 px + `app.nombre` con elipsis) · bloque derecho "`{código} · {nombre}`" en negrita y el rol debajo. La barra muestra `auth.user.rol_etiqueta` debajo de `{código} · {nombre}`.
+- `<header>` sticky: marca (icono 28 px + `app.nombre` con elipsis) · bloque derecho "`{código} · {nombre}`" en negrita y, debajo, el rol (`auth.user.rol_etiqueta`).
 - `<nav>` con `menu` (prop compartida, doc 03 §7); el `<nav>` es `MenuPildoras`. Etiquetas por rol: líder "Mis registros", "Mi resumen"; coordinador "Mis líderes".
 - `<main>` `max-w-[1180px] mx-auto p-4`.
 - `flash.credenciales` abre `MostrarClave` desde el layout.
