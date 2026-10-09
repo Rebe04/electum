@@ -129,6 +129,7 @@ npm run build
 $FORGE_PHP artisan down --retry=15 --refresh=15 || true
 $FORGE_PHP artisan migrate --force
 $FORGE_PHP artisan optimize
+$FORGE_PHP artisan campana:verificar   # municipio y SESSION_DRIVER=database; si falla, el sitio queda en mantenimiento
 $FORGE_PHP artisan storage:link || true
 $FORGE_PHP artisan queue:restart || true
 $FORGE_PHP artisan up
