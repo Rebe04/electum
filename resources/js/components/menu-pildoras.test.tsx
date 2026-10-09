@@ -52,10 +52,13 @@ describe('RF-SIS-07 menú de píldoras', () => {
         expect(
             screen.getByRole('link', { name: 'Registrar' }),
         ).not.toHaveAttribute('aria-current');
+        expect(scrollIntoView).toHaveBeenCalledTimes(1);
         expect(scrollIntoView).toHaveBeenCalledWith({
             inline: 'center',
             block: 'nearest',
         });
+        // Se desplaza la píldora activa, no otra.
+        expect(scrollIntoView.mock.contexts[0]).toBe(actual);
     });
 
     it('sin entradas no dibuja nada', () => {

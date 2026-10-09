@@ -41,7 +41,15 @@ describe('RF-AUT-03 Cerrar sesión', function () {
         assertGuest();
         expect(session()->getId())->not->toBe($antes)
             ->and(session()->has('login_en'))->toBeFalse()
-            ->and(Auditoria::query()->where('accion', 'cierre_sesion')->value('usuario_id'))->toBe($u->id);
+            ->and(Auditoria::query()->where('accion', 'cierre_sesion')->pluck('usuario_id')->all())->toBe([$u->id]);
+    });
+
+    it('se permite con la contraseña temporal pendiente', function () {
+        ingresarComo(Usuario::factory()->conClaveTemporal()->create())
+            ->post(route('logout'))
+            ->assertRedirect(route('login'));
+
+        assertGuest();
     });
 
     it('un envío de salir con la sesión vencida vuelve al login con el aviso', function () {
@@ -130,7 +138,7 @@ describe('RF-AUT-02 Límite de 3 días desde el ingreso', function () {
         assertGuest();
     });
 
-    it('exactamente a los 3 días sigue válida y 1 segundo después se expulsa', function () {
+    it('exactamente a los 3 días sigue válida y 1 segundo después vuelve al ingreso como invitado', function () {
         freezeTime();
         ingresarComo(Usuario::factory()->create());
 
@@ -138,21 +146,12 @@ describe('RF-AUT-02 Límite de 3 días desde el ingreso', function () {
         get(route('cuenta'))->assertOk();
 
         travel(1)->seconds();
-        get('/')->assertRedirect(route('login'));
+        get(route('cuenta'))->assertRedirect(route('login'));
+        assertGuest();
     });
 });
 
 describe('RF-AUT-02 Duración máxima de la sesión', function () {
-    it('a los 3 días y 1 segundo desde el ingreso vuelve al login como invitado', function () {
-        ingresarComo(Usuario::factory()->create());
-
-        travel(3)->days();
-        travel(1)->seconds();
-
-        get('/')->assertRedirect(route('login'));
-        assertGuest();
-    });
-
     it('una sesión autenticada sin hora de ingreso se cierra (falla cerrado)', function () {
         actingAs(Usuario::factory()->create())->get('/')->assertRedirect(route('login'));
 

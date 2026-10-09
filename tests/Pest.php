@@ -23,9 +23,22 @@ pest()->extend(TestCase::class)
     ->in('Feature');
 
 /** Sesión autenticada como la deja un ingreso real (incluye el inicio para el límite de 3 días). */
-function ingresarComo(Usuario $usuario): FoundationTestCase
+function ingresarComo(Usuario $usuario): TestCase
 {
-    return actingAs($usuario)->withSession(['login_en' => now()->getTimestamp()]);
+    return casoActual(actingAs($usuario)->withSession(['login_en' => now()->getTimestamp()]));
+}
+
+/**
+ * Las funciones de Pest\Laravel declaran el TestCase del framework; las pruebas de Feature
+ * extienden Tests\TestCase (arriba), así que se comprueba y se devuelve con ese tipo.
+ */
+function casoActual(FoundationTestCase $caso): TestCase
+{
+    if (! $caso instanceof TestCase) {
+        throw new LogicException('La prueba debe extender Tests\\TestCase.');
+    }
+
+    return $caso;
 }
 
 /** Guard de sesión de la aplicación (`web`). */
@@ -40,15 +53,15 @@ function guardWeb(): SessionGuard
  *
  * @param  array<string, mixed>  $datos  claves adicionales de la sesión (p. ej. `password_hash_web`)
  */
-function sesionGuardadaDe(Usuario $usuario, array $datos = []): FoundationTestCase
+function sesionGuardadaDe(Usuario $usuario, array $datos = []): TestCase
 {
     Auth::forgetGuards();
 
-    return withSession([
+    return casoActual(withSession([
         guardWeb()->getName() => $usuario->getKey(),
         'login_en' => now()->getTimestamp(),
         ...$datos,
-    ]);
+    ]));
 }
 
 /**

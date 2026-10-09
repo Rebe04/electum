@@ -23,6 +23,7 @@ class SesionController extends Controller
     public function store(LoginRequest $request): RedirectResponse
     {
         $request->authenticate();
+        // Como el starter kit; Auth::attempt ya regeneró el id y el token CSRF, esto lo repite sin efecto.
         $request->session()->regenerate();
 
         // Siempre al inicio, sin URL pretendida (RF-AUT-01: primera vista del menú del rol).

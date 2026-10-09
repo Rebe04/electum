@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-use App\Concerns\ReglasDeClave;
-use App\Concerns\ReglasDePersona;
 use App\Rules\Mesas;
 use Illuminate\Support\Facades\Validator;
+use Tests\Support\ReglasDePrueba;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -22,36 +21,6 @@ function erroresDe(string $campo, mixed $valor, array $reglas): array
 function conReglas(): ReglasDePrueba
 {
     return new ReglasDePrueba;
-}
-
-final class ReglasDePrueba
-{
-    use ReglasDeClave;
-    use ReglasDePersona;
-
-    /** @return array<int, mixed> */
-    public function cedula(): array
-    {
-        return $this->reglasCedula();
-    }
-
-    /** @return array<int, mixed> */
-    public function telefono(bool $requerido = true): array
-    {
-        return $this->reglasTelefono($requerido);
-    }
-
-    /** @return array<int, mixed> */
-    public function nombre(): array
-    {
-        return $this->reglasNombre();
-    }
-
-    /** @return array<int, mixed> */
-    public function clave(): array
-    {
-        return $this->reglasClave();
-    }
 }
 
 it('valida la cédula con reglas nativas (RN-06)', function (mixed $valor, bool $valida) {
