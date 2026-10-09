@@ -1,5 +1,37 @@
+import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import MenuPildoras from '@/components/menu-pildoras';
 
+/** Marco de las pantallas con menú (doc 06 §3, RF-SIS-07). Persistente entre visitas. */
 export default function AppLayout({ children }: { children: ReactNode }) {
-    return <main className="mx-auto max-w-[1180px] p-4">{children}</main>;
+    const { props, url } = usePage();
+    const { app, auth, menu } = props;
+    const usuario = auth.user;
+
+    return (
+        <div className="min-h-svh bg-fondo">
+            <header className="sticky top-0 z-40 bg-primario pt-[env(safe-area-inset-top)] text-white shadow-tarjeta">
+                <div className="mx-auto flex max-w-[1180px] items-center gap-3 px-4 py-2.5">
+                    <img src="/icono.svg" alt="" className="size-7 shrink-0" />
+                    <p className="min-w-0 flex-1 truncate font-semibold">
+                        {app.nombre}
+                    </p>
+                    {usuario && (
+                        <div className="max-w-[55%] min-w-0 text-right text-sm leading-tight">
+                            <p className="truncate font-semibold">
+                                {usuario.codigo} · {usuario.nombre}
+                            </p>
+                            <p className="truncate text-white/80">
+                                {usuario.rol_etiqueta}
+                            </p>
+                        </div>
+                    )}
+                </div>
+                <MenuPildoras entradas={menu} url={url} />
+            </header>
+            <main className="mx-auto max-w-[1180px] p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                {children}
+            </main>
+        </div>
+    );
 }
