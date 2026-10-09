@@ -31,7 +31,7 @@ Base de datos de pruebas: **PostgreSQL** (no SQLite) para validar índices parci
 
 ## 4. Lista de comprobación de comportamientos por requisito
 
-Cada línea es un comportamiento que debe tener al menos una prueba de *feature* (o unitaria, si no depende de HTTP). Está escrita en palabras, sin depender de ningún guion anterior. Las líneas marcadas **"escenario propio pendiente (Tarea 3)"** necesitan una cifra o un archivo que la spec todavía debe definir (doc 02, reglas de informes, importación y Día E); su prueba trae su propio escenario de datos con las cifras calculadas a mano.
+Cada línea es un comportamiento que debe tener al menos una prueba de *feature* (o unitaria, si no depende de HTTP). Está escrita en palabras, sin depender de ningún guion anterior. Las líneas que citan un **escenario** (L, I, C, P o E) usan los datos y las cifras esperadas de §7; cada prueba crea ese escenario desde cero con *factories* (por ejemplo con un helper `escenarioInformes()`), sin depender de otra prueba.
 
 ### Acceso y seguridad (`tests/Feature/Acceso/`)
 - RF-AUT-02: sin sesión no se obtiene ningún dato; se lleva al ingreso.
@@ -40,7 +40,7 @@ Cada línea es un comportamiento que debe tener al menos una prueba de *feature*
 - RNF-04: una petición de otro sitio sin token CSRF no ejecuta la acción (419 con aviso).
 
 ### Catálogos (`tests/Feature/Listas/`)
-- RF-LIS-02: se pueden cargar puestos y barrios (escenario propio pendiente (Tarea 3): cantidades de un conjunto de datos de ejemplo).
+- RF-LIS-02: se pueden cargar puestos y barrios; los repetidos del texto se unen y los existentes se cuentan como repetidos (escenario L: 3 + 1 + 1 puestos creados, 2 barrios).
 - RN-13: el municipio predeterminado existe y los puestos nuevos quedan en él.
 - RF-LIS-05: las responsabilidades de testigo vienen precargadas (al menos cuatro).
 
@@ -83,11 +83,11 @@ Cada línea es un comportamiento que debe tener al menos una prueba de *feature*
 - RF-DUP-01: un coordinador ve el cruce con los líderes involucrados y sus nombres.
 - RF-DUP-01: un coordinador no puede resolver un cruce que involucra a otro coordinador.
 - RF-DUP-02: la resolución está bloqueada para un coordinador con algún registro fuera de su alcance.
-- RF-INF-03: el informe de duplicados muestra con quién (veces y líderes) — escenario propio pendiente (Tarea 3).
-- RF-INF-02: el resumen cuenta registros, personas únicas y duplicadas — escenario propio pendiente (Tarea 3).
-- RF-INF-03: el informe por barrio cuenta personas únicas — escenario propio pendiente (Tarea 3).
-- RF-INF-03: el informe por líder, visto por un coordinador, incluye a sus líderes y a él mismo — escenario propio pendiente (Tarea 3).
-- RF-INF-03: el informe por coordinador es solo del administrador (un coordinador recibe 404) — escenario propio pendiente (Tarea 3).
+- RF-INF-03: el informe de duplicados muestra con quién: una fila, cédula 100, veces 3 y los tres líderes con su coordinador (escenario I).
+- RF-INF-02: el resumen cuenta registros, personas únicas y duplicadas: admin 6 / 4 / 1, coordinador C-001 4 / 3 / 1, líder L-003 2 / 2 / 1 (escenario I).
+- RF-INF-03: el informe por barrio cuenta personas únicas: Centro tiene 3 registros pero 2 personas (escenario I).
+- RF-INF-03: el informe por líder, visto por un coordinador, incluye a sus líderes (también la inactiva, en cero) y a él mismo: 4 filas (escenario I).
+- RF-INF-03: el informe por coordinador es solo del administrador (un coordinador recibe 404); el administrador ve C-001 con 4 registros y C-002 con 2 (escenario I).
 - RF-DUP-02: el administrador resuelve el cruce a favor de un líder.
 - RF-DUP-01: tras resolver ya no quedan cruces.
 - RF-DUP-02: el líder descartado ya no ve a esa persona.
@@ -101,7 +101,7 @@ Cada línea es un comportamiento que debe tener al menos una prueba de *feature*
 - RF-REF-02: en un municipio sin puestos cargados, el puesto se escribe a mano.
 - RF-REF-02: en un municipio con puestos cargados, el puesto debe ser de la lista.
 - RF-REF-02: un puesto de otro municipio se rechaza.
-- RF-INF-03: el informe por municipio agrupa por municipio — escenario propio pendiente (Tarea 3).
+- RF-INF-03: el informe por municipio agrupa por municipio: San Martín 3 personas / 4 registros, Granada 2 / 2 (escenario I).
 - RF-REF-11: el catálogo trae los municipios usados.
 
 ### Testigos electorales (`tests/Feature/Testigos/`)
@@ -111,7 +111,7 @@ Cada línea es un comportamiento que debe tener al menos una prueba de *feature*
 - RF-TES-01: una cédula de testigo repetida se rechaza.
 - RF-TES-02: una mesa fuera del rango del puesto se rechaza.
 - RN-04: un coordinador ve solo sus testigos y el administrador todos.
-- RF-TES-08: la cobertura indica mesas cubiertas, faltantes y repetidas — escenario propio pendiente (Tarea 3).
+- RF-TES-08: la cobertura indica mesas cubiertas, faltantes y repetidas: Colegio Central 4 de 6, faltan "5, 6", repetida "3", 67 % (escenario C).
 - RF-TES-09: la exportación de testigos es un Excel válido.
 
 ### Ficha del líder (`tests/Feature/Fichas/`)
@@ -129,12 +129,12 @@ Cada línea es un comportamiento que debe tener al menos una prueba de *feature*
 
 ### Carga desde Excel (`tests/Feature/Importacion/`)
 - RF-IMP-01: la plantilla se descarga.
-- RF-IMP-04/06: la vista previa clasifica filas nuevas, de otro líder y con error — escenario propio pendiente (Tarea 3).
-- RF-IMP-04: los errores indican fila y motivo — escenario propio pendiente (Tarea 3).
+- RF-IMP-04/06: la vista previa clasifica las filas: 8 filas, 2 nuevas, 1 de otro líder, 1 ya registrada y 4 con error (escenario P).
+- RF-IMP-04: los errores indican fila y motivo, solo el primero de cada fila: filas 6, 7, 9 y 10 con los motivos de §7 (escenario P).
 - RF-IMP-06: sin autorización de datos no guarda.
-- RF-IMP-06: guarda los nuevos y el duplicado marcado — escenario propio pendiente (Tarea 3).
+- RF-IMP-06: guarda los nuevos y el duplicado marcado: 3 registros a nombre de L-001 (escenario P).
 - RF-IMP-06: al repetir el mismo archivo no se duplica nada para el mismo líder.
-- RF-IMP-02: también lee CSV con separador `;`.
+- RF-IMP-02: también lee CSV con separador `;` (el escenario P guardado como CSV da las mismas cifras).
 - RF-IMP-05: un coordinador no carga a nombre de un líder ajeno.
 - RF-IMP-03: un archivo sin las columnas obligatorias da un error claro.
 
@@ -155,8 +155,9 @@ Cada línea es un comportamiento que debe tener al menos una prueba de *feature*
 - RF-DIA-04: reenviar el mismo reporte no lo duplica (respuesta de reintento).
 - RF-DIA-06: una mesa descuadrada genera las dos alertas (la suma no cuadra y hay más votos que sufragantes).
 - RF-DIA-04: se corrige una mesa sin tomar otra foto.
-- RF-DIA-07: el tablero cuenta mesas reportadas sobre el total — escenario propio pendiente (Tarea 3).
-- RF-DIA-07: el consolidado suma la última versión de cada mesa — escenario propio pendiente (Tarea 3).
+- RF-DIA-07: el tablero cuenta mesas reportadas sobre el total: admin 3 / 4 (75 %), coordinador C-001 2 / 4 (50 %) (escenario E).
+- RF-DIA-07: el consolidado suma solo el reporte principal de cada mesa: Lista A 122 (58,9 %), Lista B 75 (36,2 %), urna 215 (escenario E).
+- RF-DIA-07: con la misma hora exacta en dos reportes de una mesa, es principal el de id mayor (variante del escenario E).
 - RF-DIA-06: se alerta cuando dos testigos difieren en la misma mesa.
 - RF-DIA-08: el administrador ve la foto del E-14.
 - RF-DIA-08: el detalle del reporte trae los votos por candidato.
@@ -178,7 +179,7 @@ Cada línea es un comportamiento que debe tener al menos una prueba de *feature*
 | Rutas | Recorrido de rutas autenticadas: toda ruta tiene `can:` o es común; un testigo con clave temporal que abre una ruta de administración va a cambiar la clave, no a un 403. |
 | Usuarios | No quitarse el rol de administrador a sí mismo; siempre queda un administrador activo; un coordinador degradado libera a sus líderes; un código en conflicto se rechaza. |
 | Referidos | Editar un descartado se rechaza; reasignar fuera de alcance se rechaza; restaurar con conflicto se rechaza; búsqueda con `%`/`_` escapados; paginación de 50. |
-| Informes | Cada informe con sus filtros (municipio, barrio, puesto, líder, coordinador) contra cifras esperadas; "hoy" en el límite de medianoche de Colombia (23:30 local = 04:30 UTC del día siguiente). |
+| Informes | Cada informe del escenario I con sus cifras de §7, también con filtros (municipio, barrio, puesto, líder, coordinador); la exportación completa del coordinador C-001 audita `completo: 18 filas; sin filtros`; "hoy" en el límite de medianoche de Colombia (23:30 local = 04:30 UTC del día siguiente). |
 | Importación | `.xls` rechazado; CSV Latin-1 con tildes; separador tabulación; municipio homónimo sin departamento; más de 5000 filas. |
 | Testigos | Parser de mesas (casos inválidos y límite 60); retirar/reactivar sincroniza el usuario. |
 | Día E | Sin candidatos no se reporta; sufragantes opcional; mesa libre cuando el puesto no tiene mesas definidas (límite 500); testigo inactivo no reporta; el consolidado incluye candidatos inactivos con votos; porcentaje con 1 decimal. |
@@ -188,7 +189,7 @@ Cada línea es un comportamiento que debe tener al menos una prueba de *feature*
 
 ## 5. Cobertura de la lista
 
-La lista de §4 reemplaza a cualquier catálogo numerado: la trazabilidad es por **ID de RF** (`describe('RF-…')`). Al cerrar cada fase se revisa que cada línea de §4 de sus módulos tenga su prueba; las líneas "escenario propio pendiente (Tarea 3)" se completan cuando doc 02 defina la cifra.
+La lista de §4 reemplaza a cualquier catálogo numerado: la trazabilidad es por **ID de RF** (`describe('RF-…')`). Al cerrar cada fase se revisa que cada línea de §4 de sus módulos tenga su prueba y que las que citan un escenario comprueben **todas** las cifras de ese escenario en §7 que correspondan a su RF.
 
 ## 6. E2E (Playwright, móvil)
 
@@ -198,3 +199,176 @@ La lista de §4 reemplaza a cualquier catálogo numerado: la trazabilidad es por
 4. **Testigo offline**: ingreso del testigo → Mis mesas → mesa 1 con foto (archivo de prueba) y votos → enviada; `setOffline(true)` → mesa 2 → "Pendiente de envío"; recargar la página sin red (service worker) → sigue visible; `setOffline(false)` → "Enviada" y el tablero muestra 2 mesas.
 5. **Tablero**: el admin abre Día E, espera el *polling* y abre "Ver E-14".
 6. **Sesión terminada con la app abierta**: se desactiva al usuario desde otro contexto y se navega → ingreso con el aviso "Su sesión terminó…".
+
+## 7. Escenarios de datos con cifras esperadas
+
+Cada escenario se crea **desde cero** en cada prueba que lo usa (*factories* y estados; un helper por escenario). Las cifras se calcularon a mano con las reglas de doc 02; al lado de cada una va la cuenta. "Hoy" es la fecha local congelada con `freezeTime()` (por ejemplo, hoy a las 15:00 hora de Colombia).
+
+### Escenario L · Listas (RF-LIS-02)
+
+Datos: municipios San Martín (Meta, predeterminado) y Granada (Meta), sin puestos ni barrios.
+
+| Paso | Catálogo y texto pegado | Creados | Repetidos | Por qué |
+|---|---|---|---|---|
+| 1 | Puestos, San Martín: `Colegio Central` / `Escuela Norte` / *(línea en blanco)* / `  colegio   central ` / `Instituto Sur` | 3 | 0 | La línea en blanco se ignora; `colegio central` normalizado es el mismo nombre que `Colegio Central` dentro del texto, así que se une (no cuenta como repetido). Aviso "3 agregado(s)". Auditoría `lista_agregada` "puestos: 3 nuevos". |
+| 2 | Puestos, San Martín: `Escuela Norte` / `Coliseo` | 1 | 1 | `Escuela Norte` ya existe en San Martín. Aviso "1 agregado(s), 1 ya existían". |
+| 3 | Puestos, Granada: `Escuela Norte` | 1 | 0 | El nombre es único por municipio. |
+| 4 | Barrios: `Centro` / `La Esperanza` / `CENTRO` | 2 | 0 | `CENTRO` es el mismo nombre que `Centro` sin distinguir mayúsculas. |
+
+Al final: 4 puestos en San Martín (Colegio Central, Escuela Norte, Instituto Sur, Coliseo), 1 en Granada y 2 barrios.
+
+### Escenario I · Informes (RF-INF-02, RF-INF-03, RF-INF-04)
+
+Catálogo: municipios San Martín (Meta, predeterminado) y Granada (Meta). Puesto de lista "Colegio Central" en San Martín (Granada no tiene puestos). Barrios "Centro" y "La Esperanza".
+
+Usuarios:
+
+| Código | Nombre | Rol | Coordinador | Activo | Último ingreso |
+|---|---|---|---|---|---|
+| A-001 | Administrador | admin | — | sí | nunca |
+| C-001 | Carla Gómez | coordinador | — | sí | nunca |
+| C-002 | Darío Mora | coordinador | — | sí | nunca |
+| L-001 | Ana Pérez | líder | C-001 | sí | hace 2 horas |
+| L-002 | Beto Ruiz | líder | C-001 | sí | nunca |
+| L-003 | Ciro Díaz | líder | C-002 | sí | hace 30 horas |
+| L-004 | Eva Sáenz | líder | C-001 | **no** | nunca |
+
+Referidos (en este orden de creación):
+
+| # | Líder | Nombre | Cédula | Municipio | Puesto | Mesa | Barrio | Estado | Creado |
+|---|---|---|---|---|---|---|---|---|---|
+| r1 | L-001 | María López | 100 | San Martín | Colegio Central (lista) | 1 | Centro | activo | hoy 08:00 |
+| r2 | L-001 | José Ríos | 200 | San Martín | Colegio Central (lista) | — | Centro | activo | hoy 08:10 |
+| r3 | L-002 | Maria Lopez | 100 | San Martín | Colegio Central (lista) | 10 | Centro | activo | hoy 08:20 |
+| r4 | L-003 | María López | 100 | Granada | `Escuela Rural` (escrito) | 2 | La Esperanza | activo | hoy 08:30 |
+| r5 | L-003 | Luis Gil | 300 | Granada | `escuela rural` (escrito) | — | La Esperanza | activo | hoy 08:40 |
+| r6 | C-001 | Rosa Vega | 400 | San Martín | Colegio Central (lista) | 2 | La Esperanza | activo | hace 10 días |
+| r7 | L-002 | José Ríos | 200 | San Martín | Colegio Central (lista) | 3 | Centro | **descartado** | hoy 08:50 |
+
+Registros contados por el admin: r1–r6 (r7 está descartado). Cédula 100 es duplicada (r1, r3, r4 activos); la 200 no lo es (su otro registro, r7, está descartado).
+
+**Resumen (RF-INF-02)**
+
+| Cifra | Admin | Coordinador C-001 (r1, r2, r3, r6) | Líder L-003 (r4, r5) |
+|---|---|---|---|
+| Registros | 6 | 4 | 2 |
+| Personas | 4 (100, 200, 300, 400) | 3 (100, 200, 400) | 2 (100, 300) |
+| Personas duplicadas | 1 (100) | 1 (100) | 1 (100; también la tienen otros) |
+| Sin mesa | 2 (r2, r5) | 1 (r2) | 1 (r5) |
+| Hoy | 5 (r1–r5) | 3 (r1–r3) | 2 |
+| Últimos 7 días | 5 (r6 tiene 10 días) | 3 | 2 |
+| `por_dia` | 30 días; hoy = 5, hace 10 días = 1, el resto 0 (suma 6) | hoy = 3, hace 10 días = 1 | hoy = 2 |
+| `equipo.total` | 5 (C-001, C-002, L-001, L-002, L-003; L-004 inactiva y A-001 admin no cuentan) | 3 (C-001, L-001, L-002) | — |
+| `equipo.con_registros` | 4 (C-002 no tiene) | 3 | — |
+| `equipo.activos_24h` | 1 (L-001; L-003 ingresó hace 30 h) | 1 | — |
+
+**Por municipio (admin)** — Personas de mayor a menor:
+
+| Departamento | Municipio | Personas | Registros | Sin mesa | Cuenta |
+|---|---|---|---|---|---|
+| Meta | San Martín | 3 | 4 | 1 | r1, r2, r3, r6; cédulas 100, 200, 400; sin mesa r2 |
+| Meta | Granada | 2 | 2 | 1 | r4, r5; cédulas 100, 300; sin mesa r5 |
+
+Fila Total: Registros 6, Sin mesa 2, Personas vacía. Con el filtro municipio = Granada solo queda la fila de Granada.
+
+**Por barrio (admin)**: La Esperanza 3 personas / 3 registros / 1 sin mesa (r4, r5, r6; cédulas 100, 300, 400); Centro 2 / 3 / 1 (r1, r2, r3; cédulas 100, 200, 100). La Esperanza va primero (3 > 2).
+
+**Por puesto (admin)**: San Martín (Meta) · Colegio Central: 3 personas, 4 registros, 3 con mesa (r1, r3, r6), 1 sin mesa. Granada (Meta) · Escuela Rural: 2 personas, 2 registros, 1 con mesa, 1 sin mesa; `Escuela Rural` y `escuela rural` son una sola fila y se muestra la escritura de r4, el más antiguo.
+
+**Por mesa (admin)** — 6 filas, en este orden: Granada (Meta) · Escuela Rural · 2 · 1; Granada (Meta) · Escuela Rural · Sin mesa · 1; San Martín (Meta) · Colegio Central · 1 · 1; · 2 · 1 (r6); · 10 · 1 (r3); · Sin mesa · 1 (r2). La mesa 2 va antes que la 10 (orden numérico).
+
+**Por líder (admin)** — Registros de mayor a menor, empate por código; A-001 no aparece porque no tiene registros:
+
+| Código | Rol | Coordinador | Registros | Duplicados | Sin mesa | Último registro | Estado |
+|---|---|---|---|---|---|---|---|
+| L-001 | Líder | C-001 - Carla Gómez | 2 (r1, r2) | 1 (r1) | 1 (r2) | hoy 08:10 | Activo |
+| L-003 | Líder | C-002 - Darío Mora | 2 (r4, r5) | 1 (r4) | 1 (r5) | hoy 08:40 | Activo |
+| C-001 | Coordinador | | 1 (r6) | 0 | 0 | hace 10 días | Activo |
+| L-002 | Líder | C-001 - Carla Gómez | 1 (r3; r7 descartado no cuenta) | 1 | 0 | hoy 08:20 | Activo |
+| C-002 | Coordinador | | 0 | 0 | 0 | | Activo |
+| L-004 | Líder | C-001 - Carla Gómez | 0 | 0 | 0 | | Inactivo |
+
+Total: Registros 6, Duplicados 3, Sin mesa 2. Con el filtro municipio = Granada siguen las 6 filas, solo L-003 con 2 / 1 / 1 y el resto en 0; orden L-003, C-001, C-002, L-001, L-002, L-004. Visto por el coordinador C-001: 4 filas, L-001 (2), C-001 (1), L-002 (1), L-004 (0).
+
+**Por coordinador (admin)**: C-001 · Líderes (activos) 2 (L-001, L-002; L-004 inactiva) · Registros 4 (r6 + r1, r2 + r3) · Personas 3 (100, 200, 400) · Duplicados 2 (r1, r3) · Sin mesa 1 (r2). C-002 · 1 (L-003) · 2 · 2 · 1 (r4) · 1 (r5). El coordinador y el líder reciben 404.
+
+**Duplicados**: una fila: cédula 100 · María López (r1, el más antiguo) · Veces 3 · "L-001 Ana Pérez (coord. C-001) | L-002 Beto Ruiz (coord. C-001) | L-003 Ciro Díaz (coord. C-002)". El coordinador C-002 ve la misma fila (r4 está en su alcance), con las mismas Veces y los mismos líderes. El líder recibe 404.
+
+**Sin mesa (admin)**: 2 filas, por puesto y nombre: José Ríos (Colegio Central), Luis Gil (Escuela Rural).
+
+**Exportación completa del coordinador C-001, sin filtros**: hojas Base, Por municipio, Por barrio, Por puesto, Por mesa, Por líder, Duplicados, Sin mesa (sin "Por coordinador"). Filas: Base 4 + Por municipio 1 + Por barrio 2 (Centro, La Esperanza) + Por puesto 1 + Por mesa 4 (1, 2, 10, Sin mesa) + Por líder 4 + Duplicados 1 + Sin mesa 1 = 18. Auditoría `exportacion`: "completo: 18 filas; sin filtros".
+
+### Escenario C · Cobertura de mesas (RF-TES-08)
+
+Puestos: "Colegio Central" (San Martín, 6 mesas, activo), "Escuela Norte" (San Martín, sin mesas definidas, activo), "Coliseo" (San Martín, 4 mesas, **inactivo**).
+
+| Testigo | Registrado por | Puesto | Mesas | Estado |
+|---|---|---|---|---|
+| T1 | C-001 | Colegio Central | 1, 2, 3 | activo |
+| T2 | C-002 | Colegio Central | 3, 4 | activo |
+| T3 | C-002 | Colegio Central | 5, 6 | **retirado** |
+| T4 | C-002 | Colegio Central | — | activo |
+| T5 | C-002 | Escuela Norte | 1, 2 | activo |
+| T6 | C-002 | Coliseo | 1 | activo |
+
+Resultado (igual para el admin y para el coordinador C-001, porque la cobertura no tiene alcance):
+
+| Puesto | Mesas | Testigos | Cubiertas | Sin testigo | Cobertura | Lista sin testigo | Repetidas |
+|---|---|---|---|---|---|---|---|
+| Colegio Central | 6 | 3 (T1, T2, T4) | 4 ({1,2,3} ∪ {3,4}) | 2 | 67 % (4 ÷ 6 = 66,7) | 5, 6 | 3 |
+| Escuela Norte | — | 1 (T5) | 2 (mesas distintas asignadas) | — | — | Defina el número de mesas del puesto | — |
+
+Coliseo no sale (inactivo) y T3 no cuenta (retirado). KPIs: Testigos activos 4 (3 + 1), Mesas definidas 6, Mesas con testigo 4 (solo puestos con mesas definidas), Cobertura 67 % en ámbar (4 < 6).
+
+### Escenario P · Importación (RF-IMP-02 a RF-IMP-06)
+
+Catálogo: San Martín (Meta, predeterminado) con el puesto activo "Colegio Central"; Granada (Meta) sin puestos; barrio activo "Centro". Ya existen: cédula 111 activa de L-001 y cédula 222 activa de L-002. Importa L-001 (a su nombre) el archivo `prueba.xlsx`; su primera hoja tiene el encabezado de la plantilla en la fila 1 y estas filas:
+
+| Fila | Nombre completo | Cédula | Teléfono | Departamento | Municipio | Puesto de votación | Mesa | Barrio o vereda | Resultado esperado |
+|---|---|---|---|---|---|---|---|---|---|
+| 2 | Ana María Ruiz | 333 | 3001112233 | | San Martín | Colegio Central | 1 | Centro | nuevo |
+| 3 | Pedro Gómez Paz | 444 | 3001112234 | Meta | Granada | Escuela Rural | | Centro | nuevo (Granada no tiene puestos: se guarda el texto) |
+| 4 | Luis Torres Mesa | 222 | 3001112235 | | san martin | colegio central | 2 | centro | duplicado (la tiene L-002; municipio, puesto y barrio coinciden al normalizar) |
+| 5 | Rosa Díaz Leal | 111 | 3001112236 | | San Martín | Colegio Central | | Centro | ya registrado (la tiene L-001) |
+| 6 | Juan Paz Ruiz | 12 | 3001112237 | | San Martín | Colegio Central | | Centro | error: la cédula debe tener entre 3 y 11 dígitos |
+| 7 | Marta Ríos Gil | 555 | 3001112238 | | San Martín | Colegio Norte | | Centro | error: `el puesto "Colegio Norte" no está en la lista de puestos de San Martín` |
+| 8 | *(vacía)* | | | | | | | | se ignora |
+| 9 | Ana María Ruiz | 333 | 3001112233 | | San Martín | Colegio Central | 1 | Centro | error: `la cédula 333 está repetida en el archivo (fila 2)` |
+| 10 | Sofía Vega Ruiz | 666 | | | San Martín | Colegio Central | | Barrio Nuevo | error: `falta Teléfono` (solo el primer error; el barrio inexistente no se informa) |
+
+- Vista previa, opción "No cargarlo": total 8 (filas 2–7, 9 y 10; la 8 está vacía), nuevos 2 (filas 2, 3), duplicados 1 (fila 4), ya registrados 1 (fila 5), errores 4 (filas 6, 7, 9, 10); 2 + 1 + 1 + 4 = 8. `a_guardar` = 2. Con "Cargarlo marcado como duplicado": `a_guardar` = 3.
+- Guardar con "marcar" y la autorización: se guardan 3 (cédulas 333, 444 y 222 a nombre de L-001; la 222 queda duplicada con L-002). L-001 queda con 4 registros activos (111, 333, 444, 222). Auditoría `importacion`: "3 registros desde prueba.xlsx a nombre de L-001 (4 con error, 1 duplicados marcados)".
+- Repetir el mismo archivo después de guardar: nuevos 0, duplicados 0, ya registrados 4 (filas 2, 3, 4, 5), errores 4; no hay nada que guardar.
+- El mismo contenido como CSV con `;` (UTF-8 o Windows-1252) da las mismas cifras.
+
+### Escenario E · Tablero del Día E (RF-DIA-06, RF-DIA-07)
+
+Candidatos: "Lista A" (orden 1) y "Lista B" (orden 2), activos. Puestos activos: "Colegio Central" (San Martín, 4 mesas) y "Escuela Norte" (San Martín, sin mesas). Testigos activos: T1 (registrado por C-001, Colegio Central, mesas 1 y 2), T2 (C-001, Colegio Central, mesa 1), T3 (C-002, Colegio Central, mesa 3).
+
+| Reporte | Testigo | Mesa | Hora | Lista A | Lista B | Blanco | Nulos | No marcados | Urna | Suma |
+|---|---|---|---|---|---|---|---|---|---|---|
+| R1 | T1 | 1 | 08:00 | 50 | 30 | 5 | 3 | 2 | 90 | 90 |
+| R2 | T2 | 1 | 09:00 | 52 | 30 | 5 | 1 | 2 | 90 | 90 |
+| R3 | T1 | 2 | 08:30 | 40 | 20 | 3 | 1 | 1 | 65 | 65 |
+| R4 | T3 | 3 | 10:00 | 30 | 25 | 2 | 2 | 1 | 60 | 60 |
+
+Todos cuadran (suma = urna), pero R1 y R2 son de la misma mesa con cifras distintas: ambos llevan la alerta "Otro testigo reportó cifras distintas para esta misma mesa.".
+
+| Cifra | Admin (R1–R4) | Coordinador C-001 (R1–R3) | Coordinador C-002 (R4) |
+|---|---|---|---|
+| Principales | R2 (mesa 1, 09:00 > 08:00), R3, R4 | R2, R3 | R4 |
+| Mesas reportadas | 3 / 4 (75 %) | 2 / 4 (50 %) | 1 / 4 (25 %) |
+| Avance Colegio Central | 3 reportadas, pendientes "4" | 2, pendientes "3, 4" | 1, pendientes "1, 2, 4" |
+| Avance Escuela Norte | 0, "Defina las mesas del puesto" | no sale (no tiene testigos allí) | no sale |
+| Lista A | 122 (52 + 40 + 30); 58,9 % (122 ÷ 207) | 92 (52 + 40); 61,3 % (92 ÷ 150) | 30; 52,6 % (30 ÷ 57) |
+| Lista B | 75 (30 + 20 + 25); 36,2 % (75 ÷ 207) | 50; 33,3 % (50 ÷ 150) | 25; 43,9 % (25 ÷ 57) |
+| Blanco / Nulos / No marcados | 10 / 4 / 4 | 8 / 2 / 3 | 2 / 2 / 1 |
+| Votos en la urna | 215 (90 + 65 + 60) | 155 (90 + 65) | 60 |
+| Reportes con alerta | 2 (R1, R2) | 2 | 0 |
+| Orden de la lista | R4, R2, R3, R1 (R1 con chip "Reemplazado") | R2, R3, R1 | R4 |
+
+Divisor del porcentaje = candidatos + blanco: admin 122 + 75 + 10 = 207; C-001 92 + 50 + 8 = 150; C-002 30 + 25 + 2 = 57. Comprobación de la urna del admin: 122 + 75 + 10 + 4 + 4 = 215.
+
+Variantes:
+- **Desempate**: si R1 y R2 tienen exactamente la misma hora (mismo milisegundo), es principal R2 por tener el id mayor; las cifras del admin no cambian.
+- **Candidato inactivo con votos**: si después de los reportes se desactiva "Lista B", el consolidado la sigue mostrando con 75 votos; un tercer candidato inactivo sin votos no aparece.

@@ -1,6 +1,6 @@
 # 02 · Especificación funcional
 
-Fuente de verdad: este documento. El sistema anterior (Node.js + SQLite) solo dio origen a estas reglas; no es norma y no está en el repositorio. Los textos entre comillas son **texto sugerido** (contenido y tono): se redactan en español, tono "usted", en `lang/es/*.php`; los mensajes de validación salen de `lang/es/validation.php` con los nombres de campo de `attributes`. Los códigos HTTP que aparezcan son orientativos: la forma de responder la fija doc 03 §8 (estándar Laravel/Inertia). "Sup." = supervisor = admin o coordinador.
+Fuente de verdad: este documento. El sistema anterior (Node y SQLite) solo dio origen a estas reglas; no es norma y no está en el repositorio. Los textos entre comillas son **texto sugerido** (contenido y tono): se redactan en español, tono "usted", en `lang/es/*.php`; los mensajes de validación salen de `lang/es/validation.php` con los nombres de campo de `attributes`. Los códigos HTTP que aparezcan son orientativos: la forma de responder la fija doc 03 §8 (estándar Laravel/Inertia). "Sup." = supervisor = admin o coordinador.
 
 ---
 
@@ -99,11 +99,18 @@ Fuente de verdad: este documento. El sistema anterior (Node.js + SQLite) solo di
 - Formulario: Rol, Nombre completo, Código "(vacío = automático)" con nota "El código también será el usuario para ingresar." (al editar: "El usuario para ingresar no cambia."), Teléfono "(opcional)", Coordinador asignado (solo líder, opción "Sin coordinador"), "Usuario activo (desmarque para bloquear el acceso)" (solo al editar).
 
 ### RF-USU-04 · Carga masiva de usuarios (admin)
-- Texto pegado, una persona por línea; separador `;`, tabulación o `,` (respetando comillas). Columnas: `código; nombre; teléfono; código del coordinador; rol`.
-- Línea 1 se ignora si contiene "nombre" y "código/codigo".
-- Máximo 1000 líneas ("Máximo 1000 líneas por carga."); mínimo 1 ("Pegue al menos una línea.").
-- Rol por defecto `lider`; acepta `líder`; solo lider/coordinador (otro valor es un error de esa línea).
-- Código vacío ⇒ automático; código repetido ⇒ error de esa línea; coordinador inexistente o inactivo ⇒ error de esa línea.
+- Texto pegado, una persona por línea. Columnas, en este orden: `código; nombre; teléfono; código del coordinador; rol`. Las columnas que falten al final se toman vacías.
+- Líneas: se aceptan saltos de línea de Windows o de Unix; cada línea se recorta y las líneas en blanco se ignoran (no cuentan para los límites). "Línea {n}" en los errores es el número de línea dentro del texto pegado, contando también las líneas en blanco, para que la persona la encuentre.
+- Separador, **línea por línea**: en cada línea se cuentan `;`, tabulación y `,` que estén fuera de comillas; gana el que más aparece; en empate gana `;`, luego tabulación, luego `,`. Así una línea copiada de Excel (tabulación) y otra escrita a mano con `;` pueden ir en la misma carga.
+- Comillas (estilo CSV): un valor puede ir entre comillas dobles; dentro de ellas el separador es parte del valor (`"Pérez, Ana"` es un solo valor) y `""` representa una comilla. Una comilla en medio de un valor sin comillas es un carácter normal. Cada valor se recorta.
+- La primera línea con contenido se ignora si es un encabezado: contiene la palabra "nombre" y la palabra "código" o "codigo" (sin distinguir mayúsculas).
+- Máximo 1000 líneas con contenido, incluido el encabezado ("Máximo 1000 líneas por carga."); mínimo 1 ("Pegue al menos una línea.").
+- Validación de cada línea, en este orden; la línea recibe solo el **primer** error:
+  1. Rol: vacío ⇒ `lider`; se compara sin distinguir mayúsculas y acepta `líder`; cualquier valor distinto de líder o coordinador es un error (texto sugerido: `el rol debe ser "lider" o "coordinador"`).
+  2. Código: vacío ⇒ automático (RF-USU-01, contando los códigos ya asignados en la misma carga); si viene, se pasa a mayúsculas y debe cumplir el formato de RF-USU-01. Si ya existe como código o como usuario (sin distinguir mayúsculas), o si otra línea anterior de la misma carga ya lo usa, es un error (texto sugerido: "el código {c} ya existe").
+  3. Nombre obligatorio, 3–100 (RN-08).
+  4. Teléfono opcional (RN-07).
+  5. Coordinador: solo se lee si el rol es líder y la columna trae algo; se busca por código, sin distinguir mayúsculas, entre los coordinadores **ya existentes y activos** (un coordinador creado en la misma carga no sirve); si no se encuentra es un error (texto sugerido: "no existe el coordinador {c}"). Para un coordinador la columna se ignora.
 - **Todo o nada**: si alguna línea tiene error no se crea ningún usuario y se muestra la lista de errores por línea (texto sugerido: "No se creó ningún usuario. Corrija estas líneas:" + "Línea {n}: {motivo}"). Los errores vuelven como errores de validación por línea.
 - Éxito: crea todos en una transacción, audita `usuarios_importados` "`{n} usuarios`", devuelve lista con clave temporal. La UI muestra "{n} usuario(s) creados", advertencia "Descargue las credenciales ahora: las contraseñas temporales no se volverán a mostrar. Entréguelas de forma privada.", tabla y botón "⬇ Descargar credenciales (Excel/CSV)" (CSV `credenciales-usuarios.csv`: BOM, `;`, comillas, protección de fórmulas).
 
@@ -116,7 +123,7 @@ Fuente de verdad: este documento. El sistema anterior (Node.js + SQLite) solo di
 - Cambio de código: debe ser único; **el usuario de ingreso no cambia**.
 - Si un coordinador deja de serlo, sus líderes quedan sin coordinador.
 - Si se desactiva ⇒ pierde el acceso en su siguiente petición y sus sesiones dejan de ser válidas.
-- Audita `usuario_editado` "`{código anterior}: {cambios}`" (código A→B, rol A→B, coordinador A→B, activado/desactivado, nombre, teléfono; o "sin cambios"). Aviso "Usuario actualizado".
+- Audita `usuario_editado` con el detalle "`{código anterior}: {cambios}`". Cada cambio se escribe `campo: antes → después` y los cambios se separan con `; `, en este orden: `código`, `rol` (etiqueta: Líder, Coordinador, Administrador), `coordinador` (código del coordinador), `estado` (`activo`/`inactivo`), `nombre`, `teléfono`. Un valor vacío se escribe `—`. Si nada cambió: "`{código}: sin cambios`". Ejemplo: `L-004: rol: Líder → Coordinador; coordinador: C-001 → —; teléfono: — → 3001234567`. Aviso "Usuario actualizado".
 
 ### RF-USU-06 · Restablecer contraseña (admin; coordinador solo de sus líderes)
 - Un coordinador solo puede restablecer claves de sus propios líderes (Policy).
@@ -196,7 +203,7 @@ Fuente de verdad: este documento. El sistema anterior (Node.js + SQLite) solo di
 - Alcance (fuera de alcance ⇒ inexistente). Un registro descartado no se edita: debe restaurarse antes.
 - Sup. puede reasignar `lider_id` a un usuario activo dentro de su alcance; otro destino es un error de validación. En la UI el selector "Líder responsable" excluye admins salvo el actual/él mismo; nota "Cambie el líder para reasignar esta persona.".
 - Si cambia cédula o líder: control de duplicados (error en la cédula si el mismo líder ya la tiene o si el líder destino ya tiene a esa persona) y confirmación de duplicado como en RF-REF-03.
-- `actualizado_en`, `actualizado_por`. Audita `edicion` "`referido #{id}: {campos cambiados}[, líder A→B]`" o "sin cambios". Aviso "Cambios guardados". Modal "Editar registro" con "Cancelar" / "Guardar cambios".
+- `actualizado_en`, `actualizado_por`. Audita `edicion` con el detalle "`referido #{id}: {cambios}`". Cada cambio se escribe `campo: antes → después` y los cambios se separan con `; `, en este orden: `nombre`, `cédula`, `teléfono`, `municipio` ("Nombre (Departamento)"), `puesto` (nombre de la lista o texto escrito), `mesa`, `barrio`, `líder` (código del líder). Un valor vacío se escribe `—`. Si nada cambió: "`referido #{id}: sin cambios`". Ejemplo: `referido #12: mesa: — → 4; líder: L-001 → L-002`. Aviso "Cambios guardados". Modal "Editar registro" con "Cancelar" / "Guardar cambios".
 - La autorización de datos no se pide al editar.
 
 ### RF-REF-07 · Descartar (sup.)
@@ -233,10 +240,22 @@ Fuente de verdad: este documento. El sistema anterior (Node.js + SQLite) solo di
 ## 6. Informes y exportación (INF)
 
 ### RF-INF-01 · Filtros comunes
-- Alcance RN-02; siempre `estado = activo`; ignora `q`. Filtros: municipio, barrio, puesto; sup.: líder; admin: coordinador. Selects: "Todos los coordinadores", "Todos los líderes", "Todos los municipios", "Todos los barrios", "Todos los puestos".
+- Alcance RN-02; siempre `estado = activo` (los descartados nunca cuentan); solo admite los filtros de esta lista (la búsqueda `q` y las casillas del listado de registros no aplican). Filtros: municipio, barrio, puesto; sup.: líder; admin: coordinador. Selects: "Todos los coordinadores", "Todos los líderes", "Todos los municipios", "Todos los barrios", "Todos los puestos". Solo los supervisores ven los selects; el líder ve sus informes sin filtros.
+- Qué hace cada filtro sobre los registros contados: `municipio` = municipio de votación del registro; `barrio` = barrio del registro; `puesto` = puesto de la lista elegido (los puestos escritos a mano no se filtran por este select); `lider` = registros cuyo líder responsable es ese usuario; `coordinador` = registros del coordinador y de los líderes que hoy tiene asignados. Los filtros se combinan (todos deben cumplirse). Un valor que no sea un número entero positivo se ignora.
 
 ### RF-INF-02 · Resumen ("Mi resumen" para líder)
-- `registros`, `personas` (cédulas distintas), `personas_duplicadas`, `sin_mesa`, `hoy` (fecha local), `ultimos_7_dias`; sup.: `equipo` {total de líderes+coordinadores activos en alcance, con registros, activos en 24 h}; `por_dia`: 30 días hasta hoy (local), con ceros.
+- Cifras sobre los registros contados (RF-INF-01, con alcance y filtros):
+  - `registros`: número de registros.
+  - `personas`: cédulas distintas.
+  - `personas_duplicadas`: cédulas distintas, entre las contadas, que tienen otro registro activo en **toda la campaña** (aunque ese otro esté fuera del alcance o de los filtros). Así un líder ve cuántas de sus personas también registró otro líder, sin saber quién.
+  - `sin_mesa`: registros sin mesa.
+  - `hoy`: registros creados en la fecha local de hoy (RN-10).
+  - `ultimos_7_dias`: registros creados en las últimas 7 × 24 horas, contadas hacia atrás desde este momento.
+  - `por_dia`: 30 entradas, de la más antigua a la más reciente: hoy (fecha local) y los 29 días anteriores; cada una con la fecha `AAAA-MM-DD` y los registros creados ese día local; los días sin registros van con 0.
+- `equipo` (solo sup.): se calcula sobre los usuarios del alcance RN-03 que están **activos** y tienen rol líder o coordinador (el coordinador se cuenta a sí mismo; el admin cuenta a todos los líderes y coordinadores; los admins y testigos no cuentan). **No** aplica los filtros del informe.
+  - `total`: número de esos usuarios.
+  - `con_registros`: de ellos, cuántos tienen al menos un registro activo.
+  - `activos_24h`: de ellos, cuántos **iniciaron sesión** (su `ultimo_acceso`) en las últimas 24 horas. No depende de cuándo registraron.
 - UI: KPIs "Personas únicas", "Registros", "Registrados hoy", "Últimos 7 días", "Personas duplicadas" (ámbar si > 0), "Sin mesa", sup.: "Líderes con registros" (`x / y`), "Líderes activos (24 h)"; gráfica de barras "Registros por día (últimos 30 días)" (hoy en color acento, etiqueta cada 5 días `dd/mm`, valor en máximos/último, tooltip `AAAA-MM-DD: n`).
 
 ### RF-INF-03 · Informes tabulares
@@ -253,14 +272,33 @@ Fuente de verdad: este documento. El sistema anterior (Node.js + SQLite) solo di
 | `sin_mesa` | Personas sin mesa de votación | todos | Nombre completo, Cédula, Teléfono, Municipio, Puesto de votación, Barrio / vereda, Líder |
 | `base` | Base de referenciados | solo exportar, sup. | Nombre completo, Cédula, Teléfono, Departamento, Municipio de votación, Puesto de votación, Mesa, Barrio / vereda, Código líder, Líder, Coordinador, Duplicado (Sí/vacío), Fecha de registro |
 
-- Cada informe agrupa y ordena así: `puestos` se agrupan por municipio + nombre de puesto sin distinguir mayúsculas; `mesas` se ordenan numéricamente con "Sin mesa" al final; el resto se ordena por personas/registros de mayor a menor. Informe "Por líder": líderes y coordinadores del alcance + admins con registros; los filtros líder/coordinador se aplican a los usuarios. (Claves de agrupación exactas, desempates, definición de cada columna calculada y filas con cero se detallan en la Tarea 3 de F2-bis.)
+**Definiciones comunes** (todas sobre los "registros contados" de RF-INF-01):
+- **Registros** = número de registros. **Personas** = cédulas distintas. **Sin mesa** = registros con la mesa vacía. **Con mesa** = registros con mesa.
+- Un registro es **duplicado** si existe **otro registro activo con la misma cédula en toda la campaña**, sin importar el alcance ni los filtros. **Duplicados** = registros duplicados (no personas).
+- **Municipio** se muestra "Nombre (Departamento)", salvo en `municipios`, que lo separa en dos columnas. **Puesto** = nombre del puesto de la lista o, si se escribió a mano, ese texto. **Líder** o **Coordinador** como texto = "`{código} - {nombre}`" (vacío si no hay). **Rol** = etiqueta (Líder, Coordinador, Administrador). Fechas en hora local `AAAA-MM-DD HH:MM:SS` (RN-10), vacías si no hay.
+- Los textos se ordenan alfabéticamente sin distinguir mayúsculas; los empates que no se mencionan se resuelven por el identificador (el más antiguo primero), para que el orden sea estable.
+
+**Cada informe:**
+1. `municipios`: una fila por municipio con al menos un registro contado (no salen municipios en cero). Orden: Personas de mayor a menor; empate por nombre del municipio y luego por departamento.
+2. `barrios`: una fila por barrio con al menos un registro contado. Orden: Personas de mayor a menor; empate por nombre del barrio.
+3. `puestos`: una fila por **municipio + nombre de puesto sin distinguir mayúsculas**; un puesto de la lista y un puesto escrito a mano con el mismo nombre en el mismo municipio son la misma fila (`Escuela Rural` y `escuela rural` también). Se muestra la escritura del registro más antiguo del grupo. Solo filas con registros. Orden: Personas de mayor a menor; empate por nombre del puesto y luego por municipio.
+4. `mesas`: una fila por municipio + puesto (agrupado como en `puestos`) + mesa (el texto de la mesa tal como quedó guardado; vacía ⇒ "Sin mesa"). Personas = cédulas distintas de la fila. Orden: municipio, luego puesto, luego mesa, por el número que forman sus dígitos de menor a mayor (`2` antes que `10`; `12A` va justo después de `12`, empate resuelto por el texto), después las mesas sin ningún dígito en orden alfabético y al final "Sin mesa".
+5. `lideres`: una fila por usuario del alcance RN-03 con rol **líder o coordinador** (activos e inactivos, **incluso con cero registros**), más los **administradores que tengan al menos un registro contado**. Nunca testigos. Columnas calculadas sobre los registros contados cuyo líder responsable es ese usuario: Registros, Duplicados, Sin mesa, Último registro (fecha de creación más reciente entre ellos). Coordinador = el coordinador asignado al usuario. Último acceso = último inicio de sesión. Estado = Activo / Inactivo. Filtros: municipio, barrio y puesto solo cambian lo que se cuenta (las filas en cero siguen apareciendo); `lider` deja solo la fila de ese usuario; `coordinador` (admin) deja solo las filas del coordinador y de sus líderes. Orden: Registros de mayor a menor; empate por código.
+6. `coordinadores` (admin): una fila por cada usuario con rol coordinador (activo o inactivo, **incluso con cero**). Líderes (activos) = líderes activos que hoy tienen a ese coordinador (no depende de los filtros). Registros, Personas, Duplicados y Sin mesa se calculan sobre los registros contados cuyo líder responsable es el coordinador o uno de sus líderes actuales. Filtros: municipio, barrio y puesto solo cambian lo que se cuenta; `coordinador` deja solo la fila de ese coordinador; `lider` deja solo la fila del coordinador de ese usuario (o la del propio usuario si es coordinador), contando solo los registros de ese usuario; si el usuario no tiene coordinador, el informe sale vacío. Orden: Registros de mayor a menor; empate por código.
+7. `duplicados` (sup.): una fila por cédula que tiene al menos un registro contado (alcance y filtros) y que tiene **dos o más registros activos en toda la campaña**. Nombre = nombre del registro contado más antiguo de esa cédula. Veces = registros activos de esa cédula en toda la campaña. Registrado por = todos esos registros activos, del más antiguo al más reciente, cada uno como "`{código líder} {nombre líder}`" más " (coord. `{código coordinador}`)" si el líder tiene coordinador, separados por " | ". Orden: Veces de mayor a menor; empate por cédula de menor a mayor (valor numérico).
+8. `sin_mesa`: una fila por registro contado sin mesa. Orden: puesto y luego nombre completo.
+9. `base` (solo exportación): una fila por registro contado. Coordinador = el del líder responsable. Duplicado = "Sí" o vacío. Fecha de registro = fecha de creación local. Orden: código del líder y luego nombre completo.
+
+- La fila **Total** (solo en la tabla de la pantalla, no en el Excel) suma cada columna numérica de las filas mostradas, excepto Personas, que queda vacía porque una persona puede estar en varias filas.
+- La columna con barra es Personas si el informe la tiene; si no, Registros. El largo de cada barra es proporcional al mayor valor de la tabla.
 - Un informe no permitido para el rol (o un tipo inexistente) se trata como inexistente.
 - UI: pestañas Resumen, Por municipio, Por barrio, Por puesto, Por mesa, [Por líder], [Por coordinador], [Duplicados], Sin mesa. Tabla con columna-barra (Personas o Registros), fila **Total** en municipios/barrios/puestos/coordinadores/líderes (sin total de "Personas"). Encabezado "{título} · {n} fila(s)". Vacío "No hay datos para este informe.".
 
 ### RF-INF-04 · Exportar a Excel (sup.)
 - `exportar/{tipo}` un informe o `completo`: hojas Base, Por municipio, Por barrio, Por puesto, Por mesa, Por líder, [Por coordinador (admin)], Duplicados, Sin mesa.
 - Título de hoja: "{título} — {APP_NAME} — generado {AAAA-MM-DD HH:MM} por {código}". Archivo `referenciados-{tipo}-{AAAA-MM-DD}.xlsx`.
-- El líder no exporta (Gate `supervisar`). Audita `exportacion` "`{tipo} ({total filas} filas) {querystring}`".
+- Cada hoja usa las mismas filas y el mismo orden que el informe en pantalla (RF-INF-03), con los filtros aplicados. Para `completo`, todas las hojas comparten los filtros.
+- El líder no exporta (Gate `supervisar`). Audita `exportacion` con el detalle "`{tipo}: {n} filas; filtros: {lista}`", donde `{n}` es la suma de filas de todas las hojas y `{lista}` son los filtros aplicados, separados por coma, con valores legibles: `municipio=Nombre (Departamento)`, `barrio=Nombre`, `puesto=Nombre`, `líder=Código`, `coordinador=Código`. Sin filtros: "`{tipo}: {n} filas; sin filtros`". Ejemplo: `completo: 57 filas; filtros: municipio=Granada (Meta), líder=L-003`.
 - UI: "⬇ Este informe (Excel)" (no en resumen) y "⬇ Todo en Excel"; respetan los filtros.
 
 ### RF-INF-05 · Formato Excel (común a todas las exportaciones)
@@ -271,25 +309,47 @@ Fuente de verdad: este documento. El sistema anterior (Node.js + SQLite) solo di
 ## 7. Importación desde Excel/CSV (IMP)
 
 ### RF-IMP-01 · Plantilla
-- `plantilla-referidos.xlsx` con hojas: **Referidos** (encabezados: Nombre completo, Cédula, Teléfono, Departamento, Municipio, Puesto de votación, Mesa, Barrio o vereda), **Instrucciones** (6 instrucciones numeradas, con el municipio predeterminado; su redacción se detalla en la Tarea 3 de F2-bis), **Puestos** (puestos activos: Puesto de votación, Municipio, Departamento, Mesas), **Barrios** (activos). Disponible para todos los roles excepto testigo.
+- `plantilla-referidos.xlsx`, disponible para todos los roles excepto testigo. Ninguna hoja de la plantilla lleva título: el encabezado va en la fila 1 (resto del formato según RF-INF-05). Cuatro hojas, en este orden:
+  1. **Referidos**: solo el encabezado, sin filas: Nombre completo, Cédula, Teléfono, Departamento, Municipio, Puesto de votación, Mesa, Barrio o vereda.
+  2. **Instrucciones**: columnas `#` (número) e `Instrucción`, con estas seis filas (texto sugerido; `{municipio}` y `{departamento}` son los del municipio predeterminado, RN-13):
+     1. "Escriba una persona por fila en la hoja "Referidos", debajo del encabezado. No cambie los nombres de las columnas."
+     2. "Son obligatorios: nombre completo, cédula, teléfono, municipio, puesto de votación y barrio o vereda. La mesa es opcional."
+     3. "Departamento: solo hace falta si el municipio no es {municipio} ({departamento}) y su nombre se repite en otro departamento."
+     4. "Puesto de votación: si el municipio tiene puestos cargados en la aplicación, escríbalo igual que en la hoja "Puestos". Si no, escriba el nombre del puesto."
+     5. "Barrio o vereda: escríbalo igual que en la hoja "Barrios"."
+     6. "Escriba la cédula sin puntos. Si una cédula ya está registrada, la aplicación se lo indicará antes de guardar."
+  3. **Puestos**: los puestos **activos**, ordenados por municipio y luego por nombre del puesto. Columnas: Puesto de votación, Municipio (nombre), Departamento, Mesas (número; vacío si no está definido).
+  4. **Barrios**: los barrios **activos**, en orden alfabético. Columna: Barrio o vereda.
 
 ### RF-IMP-02 · Lectura de archivo
-- Admite .xlsx (primera hoja) y CSV (UTF-8 o Latin-1, con o sin BOM, separador detectado entre `;`, tabulación y `,` según la primera línea, comillas dobles). La lectura la hace OpenSpout en *streaming*. (Reglas de interpretación de celdas —números tipo `1.0`, notación científica— y de detección de codificación se detallan en la Tarea 3 de F2-bis.)
+- Admite .xlsx y CSV. La lectura la hace OpenSpout en *streaming*. El tipo se reconoce por el **contenido**, no por la extensión: un archivo .xlsx (ZIP) se lee como Excel; un Excel antiguo (.xls, por su contenido o por su extensión) se rechaza (ver abajo); cualquier otro archivo se lee como CSV.
+- **Excel (.xlsx)**:
+  - Se lee la **primera hoja según el orden de las pestañas** del libro (no la hoja activa ni una por nombre).
+  - Cada celda se toma como texto recortado. Un texto se toma tal cual. Una fórmula se toma por su valor calculado guardado.
+  - Un número cuyo valor es entero se toma **sin decimales ni notación científica**: `1.0` ⇒ `1`, `25.00` ⇒ `25`, `1.0123456789E+9` ⇒ `1012345678`. Así una cédula o un teléfono que Excel guardó como número llega con todos sus dígitos. Un número con decimales reales se deja como está.
+  - El número de fila de cada fila es el número de fila de Excel (las filas vacías intermedias cuentan).
+- **CSV**:
+  - Codificación: si el contenido es UTF-8 válido se lee como UTF-8; si no, se lee como Windows-1252 (el "ANSI" con que Excel en español guarda los CSV, que incluye Latin-1). La marca BOM de UTF-8 al inicio se ignora.
+  - Separador: se toma la **primera línea con contenido**; se cuenta cuántas veces aparecen `;`, tabulación y `,` fuera de comillas; gana el que más aparece; en empate gana `;`, luego tabulación, luego `,`; si no aparece ninguno se usa `;` (el archivo tiene una sola columna). Ese separador vale para todo el archivo.
+  - Comillas (estilo CSV estándar): un valor puede ir entre comillas dobles; dentro de ellas el separador y los saltos de línea son parte del valor y `""` representa una comilla. Una comilla en medio de un valor sin comillas es un carácter normal.
+  - Saltos de línea de Windows, Unix o Mac antiguo (`\r\n`, `\n`, `\r`). Cada valor se recorta. El número de fila es la posición de la fila en el archivo (la primera es la 1; una fila con un valor de varias líneas cuenta como una sola).
 - Un `.xls` antiguo se rechaza indicando que se guarde como "Libro de Excel (.xlsx)" o como CSV. También se rechazan con mensaje claro: sin archivo, archivo vacío, archivo no válido, archivo dañado, formato no compatible, sin hoja de datos y archivo demasiado grande (límite descomprimido 60 MB).
 - Tamaño máximo 6 MB en la interfaz (texto sugerido: "El archivo pesa más de 6 MB. Divídalo en varios."); el servidor acepta hasta 9 MB por la solicitud completa.
 
 ### RF-IMP-03 · Mapeo de encabezados
-- Encabezado = primera fila no vacía. Normalización: NFD sin tildes, minúsculas, no alfanumérico (salvo ñ) → espacio, colapsar.
+- Encabezado = primera fila con alguna celda no vacía. Normalización: NFD sin tildes, minúsculas, no alfanumérico (salvo ñ) → espacio, colapsar. Si dos columnas corresponden al mismo campo, se usa la primera (la de más a la izquierda); las columnas que no corresponden a ningún campo se ignoran.
 - Alias: nombre {nombre, nombres, nombre completo, nombres y apellidos, nombre y apellidos}; cédula {cedula, documento, cc, c c, numero de documento, numero de cedula, identificacion}; teléfono {telefono, celular, tel, movil, numero de telefono, numero de celular}; departamento {departamento, depto}; municipio {municipio, municipio de votacion, municipio donde vota, municipio donde tiene inscrita la cedula, ciudad}; puesto {puesto, puesto de votacion, lugar de votacion}; mesa {mesa, mesa de votacion, numero de mesa}; barrio {barrio, vereda, barrio o vereda, barrio vereda, sector}.
 - Obligatorias: nombre, cédula, teléfono, municipio, puesto, barrio; si falta alguna, se lista cuáles faltan y se indica usar la plantilla.
 - Sin filas debajo del encabezado, o sin datos ⇒ se rechaza con mensaje claro; más de 5000 filas ⇒ se rechaza pidiendo dividirlo. Las filas vacías se ignoran; el número de fila reportado es el de Excel.
 
 ### RF-IMP-04 · Validación por fila
-- Nombre 5–120, cédula, teléfono, municipio (por nombre normalizado; con departamento si viene; si hay homónimos sin departamento, se prefiere el predeterminado; si no ⇒ `hay varios municipios llamados "{x}"; agregue la columna Departamento`; inexistente ⇒ `el municipio "{x}" no existe` / `el municipio "{x}" no existe en el departamento "{d}"`).
+- Cada fila se valida en este orden y recibe solo el **primer** error: nombre, cédula, teléfono, municipio, puesto, mesa, barrio y, al final, cédula repetida en el archivo. Un campo obligatorio vacío da el motivo "falta {campo}" (por ejemplo `falta Teléfono`); los demás motivos son los de RN-06 a RN-08 y los de esta lista.
+- Nombre 5–120, cédula (RN-06), teléfono (RN-07), municipio (por nombre normalizado como en RF-IMP-03; con departamento si viene; si hay homónimos sin departamento, se prefiere el predeterminado; si no ⇒ `hay varios municipios llamados "{x}"; agregue la columna Departamento`; inexistente ⇒ `el municipio "{x}" no existe` / `el municipio "{x}" no existe en el departamento "{d}"`).
 - Puesto 2–120: si el municipio tiene puestos activos debe coincidir (normalizado) ⇒ `el puesto "{x}" no está en la lista de puestos de {municipio}`; si no, texto libre.
-- Mesa opcional ≤ 10. Barrio debe existir activo (normalizado) ⇒ `el barrio o vereda "{x}" no está en la lista de la campaña`.
-- Cédula repetida en el archivo ⇒ `la cédula {c} está repetida en el archivo (fila {n})`.
-- Clasificación: **nuevos**, **duplicados** (la tiene otro líder), **ya_registrados** (la tiene el líder destino), **errores** {fila, cédula, nombre, mensaje}. Cada error indica fila y motivo.
+- Mesa opcional ≤ 10 (se guarda como texto, RN-08). Barrio obligatorio ≤ 120, debe existir activo (comparado normalizado) ⇒ `el barrio o vereda "{x}" no está en la lista de la campaña`.
+- Cédula repetida en el archivo ⇒ `la cédula {c} está repetida en el archivo (fila {n})`, donde `{n}` es la primera fila **válida** con esa cédula, que se conserva; las siguientes son errores. Una fila con otro error no "ocupa" la cédula.
+- La comparación con lo ya registrado (nuevos / duplicados / ya registrados) usa los registros **activos** y la regla de RF-REF-03 frente al líder destino (RF-IMP-05).
+- Clasificación: **nuevos**, **duplicados** (la tiene otro líder), **ya_registrados** (la tiene el líder destino), **errores** {fila, cédula, nombre, mensaje}, con la cédula y el nombre tal como venían en el archivo. Cada error indica fila y motivo. Las filas aparecen en el orden del archivo.
 
 ### RF-IMP-05 · Líder destino
 - Líder: siempre él mismo. Sup.: `lider_id` del selector "Cargar a nombre de" (activos de su alcance; por defecto él mismo); otro destino es un error de validación.
@@ -310,7 +370,7 @@ Fuente de verdad: este documento. El sistema anterior (Node.js + SQLite) solo di
 ### RF-LIS-02 · Agregar (en bloque)
 - Se agrega en el catálogo elegido (puestos, barrios o responsabilidades). Nombres uno por línea, normalizados, ≤ 100, sin repetidos (sin distinguir mayúsculas); al menos uno.
 - Los puestos llevan municipio (por defecto el predeterminado), que debe existir.
-- Ignora existentes. Respuesta `creados`, `repetidos`; aviso "{n} agregado(s)[, {r} ya existían]". Audita `lista_agregada` "`{catálogo}: {n} nuevos`".
+- Las líneas en blanco se ignoran. Los nombres repetidos dentro del mismo texto (sin distinguir mayúsculas, tras normalizar) se toman una sola vez, con la escritura de la primera aparición, y no se cuentan como repetidos. Ignora los que ya existen en ese catálogo (y municipio, en los puestos). Respuesta `creados` (nombres nuevos guardados) y `repetidos` (nombres distintos del texto que ya existían); aviso "{n} agregado(s)[, {r} ya existían]". Audita `lista_agregada` "`{catálogo}: {n} nuevos`".
 
 ### RF-LIS-03 · Editar
 - Nombre (≤ 100), activo, mesas (solo puestos: vacío o 1–500). El nombre no puede repetirse dentro del mismo catálogo (y municipio, en los puestos), **sin distinguir mayúsculas** ("Centro" y "centro" son el mismo puesto): error de validación. Un elemento inexistente es un 404 estándar. Audita `lista_editada` "`{catálogo} "{nombre}"[ → "{nuevo}"][ activado|desactivado]`".
@@ -368,7 +428,8 @@ Fuente de verdad: este documento. El sistema anterior (Node.js + SQLite) solo di
 - Un testigo con reportes no se elimina: se retira. Borra el testigo; su usuario queda inactivo y sin sesiones. Audita `testigo_eliminado` "`testigo #{id}, cédula {c}`". Confirmación "Se borrará definitivamente a {nombre}.". Aviso "Testigo eliminado".
 
 ### RF-TES-08 · Cobertura de mesas
-- Por cada puesto activo (orden municipio, nombre), con **todos** los testigos activos: municipio, puesto, mesas, testigos, mesas cubiertas, mesas sin testigo, cobertura % (redondeada), lista sin testigo ("—" si ninguna; "Defina el número de mesas del puesto" si no hay mesas), mesas repetidas (con > 1 testigo). Sin mesas definidas: cubiertas = mesas distintas asignadas. La cobertura es una *prop* de la página de testigos (`?vista=cobertura`), calculada en PostgreSQL.
+- Por cada puesto activo (orden municipio, nombre), con **todos** los testigos activos (los retirados no cuentan): municipio, puesto, mesas, testigos (testigos activos del puesto, tengan o no mesas), mesas cubiertas (números de mesa entre 1 y las mesas del puesto asignados a al menos un testigo), mesas sin testigo, cobertura % (cubiertas ÷ mesas × 100, redondeada al entero), lista sin testigo (números ascendentes separados por coma; "—" si ninguna; "Defina el número de mesas del puesto" si no hay mesas), mesas repetidas (asignadas a más de un testigo, números ascendentes separados por coma; "—" si ninguna). Sin mesas definidas: cubiertas = mesas distintas asignadas; mesas sin testigo y cobertura quedan vacías ("—").
+- KPIs: "Testigos activos" = suma de la columna testigos; "Mesas definidas" = suma de las mesas de los puestos que las tienen definidas; "Mesas con testigo" = suma de las cubiertas **solo** de esos puestos; "Cobertura" = mesas con testigo ÷ mesas definidas × 100, redondeada al entero ("—" si no hay mesas definidas). La cobertura es una *prop* de la página de testigos (`?vista=cobertura`), calculada en PostgreSQL.
 - UI: KPIs "Testigos activos", "Mesas definidas", "Mesas con testigo", "Cobertura" (ámbar si < 100 %); tabla Puesto/Mesas/Testigos/Cobertura/Mesas sin testigo/Mesas repetidas; vacío "No hay puestos de votación cargados."; nota "Para calcular la cobertura, el administrador define cuántas mesas tiene cada puesto en Listas → Puestos de votación → Mesas.".
 
 ### RF-TES-09 · Exportar testigos
@@ -411,16 +472,20 @@ Fuente de verdad: este documento. El sistema anterior (Node.js + SQLite) solo di
 - (c) Varios reportes de la misma (puesto, mesa) con cifras distintas (urna, blanco, nulos, no marcados y votos por candidato) ⇒ en todos "Otro testigo reportó cifras distintas para esta misma mesa.".
 
 ### RF-DIA-07 · Tablero Día E (sup.)
-- Alcance RN-04. Reportes con puesto, municipio, mesa, sufragantes, urna, blanco, nulos, no marcados, observaciones, hora local, testigo y teléfono, votos, alertas, `principal`, total candidatos. Orden hora desc. Máx. 400 en la respuesta.
-- **Principal**: el más reciente por (puesto, mesa). Consolidado = suma de principales por candidato (incluye inactivos con votos), blanco, nulos, no marcados, urna; porcentaje sobre (candidatos + blanco) con 1 decimal; orden por votos desc.
-- **Avance por puesto**: admin todos los puestos activos; coordinador los puestos donde tiene testigos. Por puesto: mesas, reportadas (mesas distintas con principal), pendientes ("—" o "Defina las mesas del puesto"). `mesas_total` = suma de mesas definidas; `mesas_reportadas` = número de principales; `candidatos` activos; `alertas` = reportes con alertas.
+- Alcance RN-04: todo el tablero (lista, principal, alertas, consolidado y avance) se calcula **solo con los reportes que el usuario puede ver**; por eso el tablero de un coordinador puede diferir del del administrador.
+- Reportes con puesto, municipio, mesa, sufragantes, urna, blanco, nulos, no marcados, observaciones, hora local, testigo y teléfono, votos, alertas, `principal`, total candidatos (suma de sus votos por candidato). La **hora** de un reporte es su última modificación: la de la última corrección o, si nunca se corrigió, la del envío. Orden: hora de la más reciente a la más antigua; empate por id descendente. Máx. 400 en la respuesta (los más recientes).
+- **Principal**: para cada (puesto, mesa), entre los reportes visibles, es principal el de **hora más reciente**, comparada con precisión de milisegundos; si dos tienen exactamente la misma hora, gana el de **id mayor** (el creado después). Solo los principales cuentan en el consolidado, en las mesas reportadas y en el avance. Los demás se muestran con el chip "Reemplazado" y en el Excel con "No (hay un reporte más reciente)".
+- **Consolidado** = suma de los principales por candidato, más blanco, nulos, no marcados y urna. Lista los candidatos activos (aunque sumen 0) y los inactivos que tengan votos (> 0) en algún principal. Porcentaje de cada candidato = sus votos ÷ (votos de todos los candidatos + votos en blanco) × 100, redondeado a 1 decimal (0 si el divisor es 0). Orden: votos de mayor a menor; empate por el orden del tarjetón.
+- **Avance por puesto**: admin, todos los puestos activos; coordinador, los puestos activos donde está asignado alguno de los testigos que él registró (activo o retirado). Orden: municipio y luego puesto. Por puesto: mesas (definidas o vacío), reportadas (mesas distintas del puesto con un principal), pendientes (números de 1 a las mesas del puesto sin principal, ascendentes y separados por coma; "—" si no falta ninguna; "Defina las mesas del puesto" si no tiene mesas definidas).
+- Cifras: `mesas_total` = suma de las mesas definidas de los puestos del avance; `mesas_reportadas` = número de principales; KPI "Mesas reportadas (p %)" con p = mesas_reportadas ÷ mesas_total × 100 redondeado al entero (sin porcentaje ni "/ total" si `mesas_total` es 0); `votos_urna`, `blanco`, `nulos`, `no_marcados` = sumas de los principales; `candidatos` = número de candidatos activos; `alertas` = número de reportes visibles (principales o no) con al menos una alerta.
+- La alerta (c) de RF-DIA-06 compara solo reportes visibles para el usuario.
 - UI: título "Día de la elección", botones "Actualizar" y "⬇ Excel"; ayuda "Reportes del E-14 enviados por los testigos desde las mesas. Se actualiza solo cada 30 segundos."; KPIs "Mesas reportadas[ (p %)]" (`x / y`), "Votos en la urna", "Votos en blanco", "Reportes con alerta"; tarjeta "Conteo consolidado" con nota "Suma de los E-14 reportados. Es un conteo de la campaña, no un resultado oficial.", barras por candidato "{votos} · {p} %", "Nulos: …", "No marcados: …", vacío "Aún no hay reportes."; tabla "Avance por puesto"; lista "Reportes recibidos ({n})" con "{puesto} · Mesa {n}", chips "Cuadra"/"Revisar"/"Reemplazado", testigo, "Hora HH:MM", "Urna {n}", alertas en rojo y botón "Ver E-14"; vacío "Todavía no han llegado reportes.". Sin candidatos: "Cargue los candidatos del E-14 en Listas para que los testigos puedan reportar." (admin) o "El administrador aún no ha cargado los candidatos del E-14.". **Refresco automático cada 30 s** (`usePoll`, recarga de la página) mientras la vista está abierta (se detiene al salir).
 
 ### RF-DIA-08 · Detalle y foto del reporte (sup.)
 - Detalle con votos por nombre de candidato y alertas (recarga parcial de la página del tablero, `?reporte={id}`); foto con alcance (fuera de alcance ⇒ inexistente). Modal "{puesto} · Mesa {n}" con municipio, "Testigo: {n}", "Tel. {t}", hora, alertas, foto (enlace a tamaño completo, "Toque la foto para verla en tamaño completo."), tabla Sufragantes (E-11), Votos en la urna, candidatos, En blanco, Nulos, No marcados ("—" si nulo), observaciones.
 
 ### RF-DIA-09 · Exportar Día E (sup.)
-- Hojas: **Consolidado** ("Consolidado E-14 — {r} de {t|?} mesas — {fecha}": Candidato o lista, Votos, % de votos válidos + filas Votos en blanco, Votos nulos, No marcados, Total votos en la urna); **Mesas** ("Reportes por mesa — {fecha}": Municipio, Puesto, Mesa, Testigo, Teléfono, Hora, Sufragantes E-11, Votos en la urna, una columna por candidato, Blanco, Nulos, No marcados, Cuenta en consolidado "Sí"/"No (hay un reporte más reciente)", Alertas, Observaciones); **Avance por puesto** (Municipio, Puesto, Mesas, Reportadas, Mesas pendientes). Archivo `dia-e-{AAAA-MM-DD}.xlsx`. Audita `exportacion` "`día E ({n} reportes)`".
+- Hojas: **Consolidado** ("Consolidado E-14 — {r} de {t|?} mesas — {fecha}": Candidato o lista, Votos, % de votos válidos + filas Votos en blanco, Votos nulos, No marcados, Total votos en la urna); **Mesas** ("Reportes por mesa — {fecha}": Municipio, Puesto, Mesa, Testigo, Teléfono, Hora, Sufragantes E-11, Votos en la urna, una columna por candidato, Blanco, Nulos, No marcados, Cuenta en consolidado "Sí"/"No (hay un reporte más reciente)", Alertas, Observaciones); **Avance por puesto** (Municipio, Puesto, Mesas, Reportadas, Mesas pendientes). La hoja Mesas trae **todos** los reportes visibles (sin el límite de 400), en el orden del tablero. Archivo `dia-e-{AAAA-MM-DD}.xlsx`. Audita `exportacion` "`día E ({n} reportes)`".
 
 ---
 
@@ -468,6 +533,30 @@ Fuente de verdad: este documento. El sistema anterior (Node.js + SQLite) solo di
 | RF-SIS-04 | Manifest PWA: nombre "Referenciados" (o APP_NAME), `display: standalone`, `start_url: /`, `background_color #f4f6f9`, `theme_color #16324f`, icono SVG (cuadro `#16324f` redondeado con check `#f2b544`). |
 | RF-SIS-05 | Respaldos automáticos cada `RESPALDO_CADA_HORAS` (24) conservando `RESPALDOS_CONSERVAR` (30), incluyendo fotos; respaldo manual por comando. **MEJORA-05**: copia fuera del servidor (Spaces). |
 | RF-SIS-06 | Al cambiar de pantalla se cierran los modales abiertos y se detienen temporizadores (Día E). |
+
+### RF-SIS-07 · Menú por rol
+
+El menú principal muestra, **en este orden**, solo las pantallas del rol:
+
+| Pantalla (rótulo) | Admin | Coordinador | Líder | Testigo | Requisitos |
+|---|---|---|---|---|---|
+| Registrar | ✓ | ✓ | ✓ | | RF-REF-01 a RF-REF-04, RF-REF-10 |
+| Registros (líder: **Mis registros**) | ✓ | ✓ | ✓ | | RF-REF-05 a RF-REF-09, RF-IMP |
+| Duplicados | ✓ | ✓ | | | RF-DUP |
+| Testigos | ✓ | ✓ | | | RF-TES |
+| Día E | ✓ | ✓ | | | RF-DIA-07 a RF-DIA-09 |
+| Informes (líder: **Mi resumen**) | ✓ | ✓ | ✓ | | RF-INF |
+| Usuarios (coordinador: **Mis líderes**) | ✓ | ✓ | | | RF-USU, RF-FIC |
+| Listas | ✓ | | | | RF-LIS |
+| Auditoría | ✓ | | | | RF-AUD |
+| Mis mesas | | | | ✓ | RF-DIA-01 a RF-DIA-05 |
+| Mi cuenta | ✓ | ✓ | ✓ | ✓ | RF-CTA |
+
+- Pantalla de inicio tras ingresar: la primera del menú del rol (Registrar; para el testigo, Mis mesas).
+- La pantalla actual se marca en el menú. Arriba se ven el nombre de la campaña (`APP_NAME`), "{código} · {nombre}" del usuario y la etiqueta de su rol.
+- Fuera del marco con menú: el ingreso (RF-AUT-01) y el cambio de contraseña obligatorio (RF-AUT-04).
+- Abrir la dirección de una pantalla que no está en el menú del rol se rechaza por permisos (403, página de error estándar; doc 03 §8), no con una redirección silenciosa. Con clave temporal pendiente, primero se lleva a cambiarla (RF-AUT-04).
+- Cada capacidad por rol del inventario de doc 01 §5 tiene su requisito en este documento; la columna "Requisitos" indica dónde.
 
 ---
 
