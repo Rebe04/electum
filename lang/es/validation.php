@@ -164,6 +164,12 @@ return [
     | Solo reglas que el ingreso no usa (allí `password` es solo obligatoria).
     */
     'custom' => [
+        'codigo' => [
+            'regex' => 'El código solo admite letras, números y guiones, y empieza por letra o número (máximo 20).',
+        ],
+        'coordinador_id' => [
+            'exists' => 'Elija un coordinador activo.',
+        ],
         'current_password' => [
             'current_password' => 'La contraseña actual no es correcta.',
         ],
@@ -185,6 +191,8 @@ return [
         'telefono' => 'teléfono',
         'nombre_completo' => 'nombre completo',
         'codigo' => 'código',
+        'coordinador_id' => 'coordinador',
+        'rol' => 'rol',
         'puesto_id' => 'puesto',
         'barrio_id' => 'barrio',
         'municipio_id' => 'municipio',

@@ -37,6 +37,10 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
 
         // doc 05 §2.5 · Administrador.
         Route::middleware('can:administrar')->group(function () {
+            Route::post('/usuarios', [UsuarioController::class, 'store'])->name('usuarios.store');
+            Route::put('/usuarios/{usuario}', [UsuarioController::class, 'update'])->name('usuarios.update')
+                ->whereNumber('usuario')->can('update', 'usuario');
+
             Route::get('/listas', [ListaController::class, 'index'])->name('listas.index');
             Route::resource('puestos', PuestoController::class)->only(['store', 'update', 'destroy']);
             Route::resource('barrios', BarrioController::class)->only(['store', 'update', 'destroy']);

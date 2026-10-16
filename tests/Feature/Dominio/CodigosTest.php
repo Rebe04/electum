@@ -34,6 +34,13 @@ it('numera a los encuestadores con su propio prefijo E (RF-USU-03)', function ()
     expect(app(GenerarCodigo::class)->handle(Rol::Encuestador))->toBe('E-002');
 });
 
+it('no repite un usuario de ingreso que conserva un código anterior', function () {
+    // L-001 cambió su código a ZONA-1, pero sigue ingresando como "L-001" (RF-USU-05).
+    Usuario::factory()->lider()->create(['codigo' => 'ZONA-1', 'usuario' => 'l-001']);
+
+    expect(app(GenerarCodigo::class)->handle(Rol::Lider))->toBe('L-002');
+});
+
 it('considera los códigos reservados del mismo lote', function () {
     Usuario::factory()->lider()->create(['codigo' => 'L-001']);
     Usuario::factory()->lider()->create(['codigo' => 'L-009']);

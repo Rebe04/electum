@@ -86,7 +86,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 ## 2. Usuarios (USU)
 
 ### RF-USU-01 · Códigos
-- Prefijos: líder `L`, coordinador `C`, admin `A`, testigo `T`, encuestador `E`. Siguiente código = máximo sufijo numérico existente con ese prefijo + 1, con 3 dígitos (`L-001`). En cargas masivas considera también los códigos del mismo lote.
+- Prefijos: líder `L`, coordinador `C`, admin `A`, testigo `T`, encuestador `E`. Siguiente código = máximo sufijo numérico existente con ese prefijo + 1, con 3 dígitos (`L-001`); cuenta también los usuarios de ingreso, que conservan el código original aunque el código cambie (RF-USU-05). En cargas masivas considera también los códigos del mismo lote.
 - Código o usuario ingresado: se pasa a mayúsculas y debe cumplir `^[A-Z0-9][A-Z0-9-]{0,19}$` (letras, números y guiones, máximo 20).
 
 ### RF-USU-02 · Listar usuarios (admin, coordinador)

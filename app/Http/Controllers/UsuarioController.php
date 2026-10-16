@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Usuarios\ActualizarUsuario;
+use App\Actions\Usuarios\CrearUsuario;
 use App\Actions\Usuarios\GenerarCodigo;
 use App\Enums\Rol;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Usuarios\ActualizarUsuarioRequest;
+use App\Http\Requests\Usuarios\CrearUsuarioRequest;
 use App\Models\Usuario;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -62,6 +67,34 @@ final class UsuarioController extends Controller
                 ? Usuario::query()->deRol(Rol::Coordinador)->orderByRaw('lower(codigo)')->get(['id', 'codigo', 'nombre', 'activo'])
                 : [],
         ]);
+    }
+
+    /** RF-USU-03: las credenciales se muestran una sola vez (flash). */
+    public function store(CrearUsuarioRequest $request, CrearUsuario $crear): RedirectResponse
+    {
+        /** @var Usuario $quien */
+        $quien = $request->user();
+        ['usuario' => $usuario, 'clave' => $clave] = $crear->handle($quien, $request->datos());
+
+        Inertia::flash('credenciales', [
+            'titulo' => __('usuarios.creado', ['codigo' => $usuario->codigo]),
+            'usuario' => $usuario->usuario,
+            'clave' => $clave,
+        ]);
+
+        return back();
+    }
+
+    /** RF-USU-05 (la ruta exige `can:update,usuario`: testigos y soporte 404, otro admin 403). */
+    public function update(ActualizarUsuarioRequest $request, Usuario $usuario, ActualizarUsuario $actualizar): RedirectResponse
+    {
+        /** @var Usuario $quien */
+        $quien = $request->user();
+        $actualizar->handle($quien, $usuario, $request->datos());
+
+        Inertia::flash('toast', ['tipo' => 'exito', 'mensaje' => __('usuarios.actualizado')]);
+
+        return back();
     }
 
     /**

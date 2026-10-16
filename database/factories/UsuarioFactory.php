@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Enums\Rol;
 use App\Models\Usuario;
+use Closure;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 
@@ -81,13 +82,14 @@ class UsuarioFactory extends Factory
     /**
      * Código consecutivo por prefijo ("L-001"…); el usuario de ingreso es el mismo código.
      *
-     * @return array{codigo: string, usuario: string}
+     * @return array{codigo: string, usuario: Closure(array<string, mixed>): string}
      */
     private function conCodigo(Rol $rol): array
     {
         $numero = self::$consecutivos[$rol->prefijo()] = (self::$consecutivos[$rol->prefijo()] ?? 0) + 1;
         $codigo = sprintf('%s-%03d', $rol->prefijo(), $numero);
 
-        return ['codigo' => $codigo, 'usuario' => $codigo];
+        // El usuario sigue al código aunque la prueba fije otro código (como en un alta real).
+        return ['codigo' => $codigo, 'usuario' => fn (array $atributos): string => (string) $atributos['codigo']];
     }
 }

@@ -21,8 +21,12 @@ final class GenerarCodigo
     {
         $prefijo = $rol->prefijo();
 
+        // También el usuario de ingreso: conserva el código original aunque el código cambie (RF-USU-05).
         $maximo = (int) Usuario::query()
-            ->selectRaw("max((regexp_match(upper(codigo), '^' || ? || '-(\\d+)'))[1]::bigint) as maximo", [$prefijo])
+            ->selectRaw(
+                "max(greatest((regexp_match(upper(codigo), '^' || ? || '-(\\d+)'))[1]::bigint, (regexp_match(upper(usuario), '^' || ? || '-(\\d+)'))[1]::bigint)) as maximo",
+                [$prefijo, $prefijo],
+            )
             ->value('maximo');
 
         foreach ($reservados as $codigo) {
