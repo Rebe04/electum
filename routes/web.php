@@ -11,6 +11,7 @@ use App\Http\Controllers\InicioController;
 use App\Http\Controllers\ListaController;
 use App\Http\Controllers\PuestoController;
 use App\Http\Controllers\ResponsabilidadController;
+use App\Http\Controllers\UsuarioController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -28,6 +29,11 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
     Route::middleware('clave.cambiada')->group(function () {
         Route::get('/', InicioController::class)->name('inicio');
         Route::get('/cuenta', [CuentaController::class, 'show'])->name('cuenta');
+
+        // doc 05 §2.4 · Supervisores.
+        Route::middleware('can:supervisar')->group(function () {
+            Route::get('/usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
+        });
 
         // doc 05 §2.5 · Administrador.
         Route::middleware('can:administrar')->group(function () {

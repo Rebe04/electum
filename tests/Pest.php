@@ -127,7 +127,6 @@ function registrarPantallasDelMenu(): void
         'testigos.index' => ['/testigos', 'supervisar'],
         'diae.index' => ['/dia-e', 'supervisar'],
         'informes.index' => ['/informes', 'registrar'],
-        'usuarios.index' => ['/usuarios', 'supervisar'],
         'auditoria.index' => ['/auditoria', 'administrar'],
         'mesas.index' => ['/mesas', 'reportar-e14'],
     ];
