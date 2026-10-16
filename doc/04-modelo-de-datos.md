@@ -403,4 +403,52 @@ Los mapas no van en la base de datos: son archivos estáticos en `public/geo/`. 
 Una prueba automática ejecuta la validación sobre todos los archivos del repositorio, así que un mapa con errores no llega a producción.
 
 ### 7.5 Cómo se produce un mapa nuevo
-Cualquier herramienta sirve si el resultado cumple este formato: vectorizar el plano oficial del municipio (así se hizo San Martín) o exportar desde un SIG (por ejemplo, QGIS con capas de veredas y barrios), proyectar y escalar al lienzo, simplificar y escribir el JSON. Lo que se entrega por municipio es el JSON y, si existe, el plano de fondo. Antes de subirlos se ejecuta `mapas:validar`.
+La aplicación siempre lee el JSON de §7.3, pero casi nunca es lo que se recibe. Lo que hay que entregar depende de la fuente:
+
+| Fuente | Qué se entrega | Cómo se convierte | Exactitud |
+|---|---|---|---|
+| **Datos geográficos** (Shapefile, GeoJSON o KML) de la alcaldía, el IGAC o el DANE | Una capa de veredas y otra de barrios, cada una con una columna con el nombre de la zona, y el límite del municipio. Para un departamento, la capa de municipios del Marco Geoestadístico Nacional del DANE. | `mapas:importar` (§7.6) | Alta: son los límites oficiales. |
+| **Plano oficial en PDF o imagen** (lo común en municipios pequeños; así se hizo San Martín) | El PDF del plano de veredas y el del plano de barrios en la mejor calidad posible (el PDF original de ArcMap o AutoCAD si existe; si no, escaneado a 300 ppp o más) y la lista oficial de nombres, si existe. | Vectorización asistida (§7.7) | Aproximada: sirve para colorear zonas, no para medir distancias ni áreas. |
+
+Si se tienen las dos fuentes, se prefieren los datos geográficos. Antes de importar, el Shapefile o el KML se convierte a GeoJSON con QGIS ("Exportar → Guardar objetos como", formato GeoJSON, sistema de referencia EPSG:4326) o con `ogr2ogr -f GeoJSON -t_srs EPSG:4326 salida.geojson entrada.shp`.
+
+### 7.6 Importador de GeoJSON
+```
+php artisan mapas:importar Meta "San Martín" --veredas=veredas.geojson --barrios=barrios.geojson \
+    --borde=limite.geojson --nombre=NOMBRE_VER --casco="Zona urbana" --fuente="IGAC, cartografía 1:25.000"
+php artisan mapas:importar Meta --municipios=mgn_meta.geojson --nombre=MPIO_CNMBR --fuente="DANE — MGN"
+```
+- **Entrada:** GeoJSON en longitud y latitud (WGS 84), con geometrías `Polygon` o `MultiPolygon`. `--nombre` indica qué propiedad trae el nombre de la zona.
+- **Proyección:** proyecta las coordenadas con la latitud media del mapa (a escala de un municipio la deformación no se nota) y las escala al lienzo.
+  - El lado mayor mide 1600 por defecto (se cambia con `--lado`), se conserva la proporción y se deja un margen del 2 %.
+  - Veredas, borde y casco comparten el mismo lienzo. Los barrios tienen el suyo, ajustado al casco urbano.
+- **Limpieza:**
+  - Simplifica los contornos con una tolerancia de 1 unidad del lienzo y redondea a un decimal.
+  - Une en una sola zona las geometrías que tienen el mismo nombre, como partes separadas.
+  - Calcula el punto del rótulo dentro de la parte más grande de cada zona.
+  - Copia el nombre tal como viene en la capa. Los alias y la `nota` se agregan después, a mano.
+- **Casco urbano y borde:**
+  - `--casco` dice qué zona de la capa de veredas es el casco urbano. Esa zona se separa de las veredas.
+  - `--borde` es el límite del municipio y es obligatorio si hay veredas. También puede salir de la capa de municipios del Marco Geoestadístico Nacional.
+  - Sin un fondo georreferenciado, los barrios importados se dibujan sobre un fondo neutro.
+- **Salida:** escribe el archivo en `public/geo/` con el nombre de §7.1 (`--forzar` para reemplazar uno existente), ejecuta `mapas:validar` y muestra un resumen: zonas, partes unidas y geometrías sin nombre o descartadas.
+- Está hecho en PHP puro, sin librerías de SIG, porque solo necesita leer JSON, proyectar, simplificar y calcular el rótulo.
+
+### 7.7 Vectorización asistida desde un plano en PDF o imagen
+Es un trabajo de una sola vez, fuera de la aplicación, con ayuda de Claude Code y Python (por ejemplo, PyMuPDF, Pillow y OpenCV):
+1. **Preparar:** si el PDF es vectorial (exportado de ArcMap o AutoCAD), se extraen directamente las líneas de los límites y los textos, que es lo más exacto. Si no, la página se convierte en una imagen de 300 ppp o más.
+2. **Separar las zonas:**
+   - En el plano de veredas, por color, comparando con la leyenda.
+   - En el de barrios, por el color de la línea de los límites (en San Martín, rojo).
+   - Después se limpia el ruido y se cierran los huecos de las líneas.
+3. **Trazar y nombrar:** se sacan los contornos, se simplifican y cada zona recibe el nombre que se lee en el plano, comparándolo con la lista oficial. Las zonas sin nombre o con nombre dudoso se anotan.
+4. **Escribir el JSON** de §7.3:
+   - El lienzo tiene las medidas de la imagen trabajada (o una escala de ella).
+   - El fondo puede ser el mismo plano aclarado y en gris, de máximo 1 MB.
+   - En `nota` se anotan las limitaciones, por ejemplo barrios sin forma propia o zonas que quedaron unidas.
+5. **Revisar:**
+   - `mapas:validar`.
+   - Una persona superpone el dibujo sobre el plano y comprueba zona por zona el nombre y el límite.
+   - Se comparan los nombres con la lista oficial, para que no falte ni sobre ninguno.
+
+Los programas que se usen para convertir no forman parte de la aplicación. Si se guardan, van fuera de `app/`, en una carpeta de herramientas. Lo que entra al proyecto es el JSON, el fondo y la `nota`.
