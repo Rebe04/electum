@@ -66,7 +66,7 @@
 - **Auditoría del cierre:** solo el límite de días (o la falta de `login_en`) audita `cierre_sesion`, porque `LimiteSesion` cierra la sesión con la cuenta todavía resuelta (evento `Logout`). Una cuenta desactivada o una contraseña cambiada en otro dispositivo terminan la sesión sin auditar `cierre_sesion`: el guard ya no resuelve la cuenta (o `AuthenticateSession` sale con `logoutCurrentDevice()`).
 - **Prioridad:** `LimiteSesion` y `CambioClavePendiente` se agregan a la lista de prioridad antes de `SubstituteBindings` (`prependToPriorityList` en `bootstrap/app.php`): con la sesión vencida o la contraseña temporal, un id inexistente en la URL no responde 404 sino el redirect que corresponde.
 - **Aviso de sesión terminada:** `AuthenticationException` en una visita Inertia ⇒ redirect al ingreso con el aviso "Su sesión terminó. Ingrese de nuevo." y `Inertia::clearHistory()`; en una visita normal ⇒ redirect al ingreso sin aviso (§8). Para que la fila vencida no se borre a mitad de la petición y se pierda el aviso, la lotería de sesiones queda en `[0, 100]` (desactivada) y la limpieza vencida corre cada hora en el *scheduler* (`limpiar-sesiones`) con `app('session')->driver()->getHandler()->gc(config('session.lifetime') * 60)`.
-- "Cerrar sesiones" (administrador) borra las filas de `sessions` por `user_id` dentro de una acción inyectable (`CerrarSesionesDeUsuario`): el driver `database` no ofrece otra API.
+- "Cerrar sesiones" (administrador) borra las filas de `sessions` por `user_id` dentro de una acción inyectable (`Actions/Usuarios/CerrarSesiones`): el driver `database` no ofrece otra API.
 
 ### ADR-09 · Contraseñas Argon2id
 - `HASH_DRIVER=argon2id`. Para migración de datos desde el sistema anterior (scrypt), ver doc 10.

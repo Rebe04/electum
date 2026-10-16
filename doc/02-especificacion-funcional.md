@@ -146,7 +146,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - Nueva temporal, `cambiar_clave = true`, **desbloquea la cuenta** (limpia el contador del limitador), cierra sus sesiones, audita `clave_restablecida` (código). Confirmación previa: "Se generará una contraseña temporal para {código} · {nombre} y se cerrarán sus sesiones abiertas.". Las credenciales se muestran una sola vez (dato flash en la página).
 
 ### RF-USU-07 · Cerrar sesiones de un usuario (admin)
-- Borra sus sesiones excepto la del admin actual (acción inyectable que borra las filas de `sessions` del usuario). Audita `sesiones_cerradas`. Aviso "Sesiones cerradas".
+- Borra sus sesiones excepto la del admin actual (acción inyectable que borra las filas de `sessions` del usuario). Audita `sesiones_cerradas` (código). Aviso "Sesiones cerradas".
 - Un admin puede cerrar sus propias sesiones de otros dispositivos, pero no las de otro administrador: eso solo lo hace el soporte (RN-20).
 
 ### RF-USU-08 · Bloquear a un líder
