@@ -34,6 +34,8 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
         // doc 05 §2.4 · Supervisores.
         Route::middleware('can:supervisar')->group(function () {
             Route::get('/usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
+            Route::post('/usuarios/{usuario}/restablecer-clave', [UsuarioController::class, 'restablecerClave'])->name('usuarios.restablecer')
+                ->whereNumber('usuario')->can('restablecerClave', 'usuario');
         });
 
         // doc 05 §2.5 · Administrador.
@@ -42,6 +44,8 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::post('/usuarios/importar', CargaMasivaUsuarioController::class)->name('usuarios.importar');
             Route::put('/usuarios/{usuario}', [UsuarioController::class, 'update'])->name('usuarios.update')
                 ->whereNumber('usuario')->can('update', 'usuario');
+            Route::post('/usuarios/{usuario}/cerrar-sesiones', [UsuarioController::class, 'cerrarSesiones'])->name('usuarios.cerrar-sesiones')
+                ->whereNumber('usuario')->can('cerrarSesiones', 'usuario');
 
             Route::get('/listas', [ListaController::class, 'index'])->name('listas.index');
             Route::resource('puestos', PuestoController::class)->only(['store', 'update', 'destroy']);

@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\Usuarios\ActualizarUsuario;
+use App\Actions\Usuarios\CerrarSesiones;
 use App\Actions\Usuarios\CrearUsuario;
 use App\Actions\Usuarios\GenerarCodigo;
+use App\Actions\Usuarios\RestablecerClave;
 use App\Enums\Rol;
+use App\Events\SesionesCerradas;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Usuarios\ActualizarUsuarioRequest;
 use App\Http\Requests\Usuarios\CrearUsuarioRequest;
@@ -93,6 +96,35 @@ final class UsuarioController extends Controller
         $actualizar->handle($quien, $usuario, $request->datos());
 
         Inertia::flash('toast', ['tipo' => 'exito', 'mensaje' => __('usuarios.actualizado')]);
+
+        return back();
+    }
+
+    /** RF-USU-06 (la ruta exige `can:restablecerClave,usuario`): la clave se muestra una sola vez (flash). */
+    public function restablecerClave(Request $request, Usuario $usuario, RestablecerClave $restablecer): RedirectResponse
+    {
+        /** @var Usuario $quien */
+        $quien = $request->user();
+        $clave = $restablecer->handle($quien, $usuario);
+
+        Inertia::flash('credenciales', [
+            'titulo' => __('usuarios.clave_restablecida', ['codigo' => $usuario->codigo]),
+            'usuario' => $usuario->usuario,
+            'clave' => $clave,
+        ]);
+
+        return back();
+    }
+
+    /** RF-USU-07 (la ruta exige `can:cerrarSesiones,usuario`): conserva la sesión actual de quien cierra. */
+    public function cerrarSesiones(Request $request, Usuario $usuario, CerrarSesiones $cerrar): RedirectResponse
+    {
+        /** @var Usuario $quien */
+        $quien = $request->user();
+        $cerrar->handle($usuario, $request->session()->getId());
+
+        SesionesCerradas::dispatch($quien, $usuario);
+        Inertia::flash('toast', ['tipo' => 'exito', 'mensaje' => __('usuarios.sesiones_cerradas')]);
 
         return back();
     }
