@@ -1,6 +1,6 @@
-# Documentación — Migración de Referenciados a Laravel
+# Documentación — Migración de ELECTUM DATA a Laravel
 
-Especificación y plan de desarrollo bajo **SDD (Spec-Driven Development)**: primero se especifica, luego se planifica, luego se prueba y se implementa. La **especificación (doc 02) es la fuente de verdad**. El sistema anterior (Node.js) solo dio origen a las reglas: no es norma ni está en el repositorio. Principio: el sistema anterior define **qué** hace la aplicación; Laravel define **cómo** se construye.
+Especificación y plan de desarrollo bajo **SDD (Spec-Driven Development)**: primero se especifica, luego se planifica, luego se prueba y se implementa. La **especificación (doc 02) es la fuente de verdad**. El sistema anterior (Node.js; versión de referencia **ELECTUM DATA 2.0.0**, antes "Referenciados") solo dio origen a las reglas: no es norma ni está en el repositorio. Principio: el sistema anterior define **qué** hace la aplicación; Laravel define **cómo** se construye.
 
 | # | Documento | Contenido |
 |---|---|---|
@@ -18,9 +18,10 @@ Especificación y plan de desarrollo bajo **SDD (Spec-Driven Development)**: pri
 
 ## Convenciones de IDs
 
-- `RF-MOD-nn` requisito funcional (MOD = AUT, USU, REF, DUP, INF, IMP, FIC, LIS, TES, DIA, AUD, CTA, SIS).
+- `RF-MOD-nn` requisito funcional (MOD = AUT, USU, REF, DUP, INF, IMP, FIC, LIS, TES, DIA, AUD, CTA, SIS, MAP, CON).
 - `RN-nn` regla de negocio transversal.
 - `RNF-nn` requisito no funcional.
+- `D-n` decisión pendiente del dueño, marcada en la spec como **(decidir D-n)** con la opción recomendada; al decidirse se quita la marca.
 - `MEJORA-nn` cambio de **qué** hace el sistema (una función o regla de negocio) respecto al sistema anterior, aprobado explícitamente. Los cambios de **cómo** (implementación idiomática de Laravel, textos de la interfaz, formatos de error, códigos HTTP) no son MEJORA.
 - Las pruebas se identifican por el RF que verifican (ver doc 08).
 

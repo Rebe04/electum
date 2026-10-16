@@ -1,16 +1,18 @@
-# CLAUDE.md — Referenciados (Electo)
+# CLAUDE.md — ELECTUM DATA (Electo)
 
 Guía para Claude Code y para cualquier desarrollador que trabaje en este repositorio.
 
 ## 1. Qué es este proyecto
 
-**Referenciados** es una aplicación web *mobile first* para campañas políticas en Colombia. Permite:
+**ELECTUM DATA** (*inteligencia electoral basada en datos*; antes "Referenciados") es una aplicación web *mobile first* para campañas políticas en Colombia. Permite:
 
 - Registrar **referenciados** (votantes) desde el celular, con control de **cédulas duplicadas** entre líderes.
-- Gestionar la jerarquía **Administrador → Coordinador → Líder**, más el rol **Testigo** electoral.
+- Gestionar la jerarquía **Administrador → Coordinador → Líder**, más los roles **Testigo** electoral y **Encuestador**.
 - Cargar personas desde **Excel/CSV** con revisión previa, generar **informes** y **exportar a Excel**.
 - Gestionar **testigos electorales** (puesto, mesas, responsabilidad) y su **cobertura de mesas**.
 - El **día de la elección (Día E)**: los testigos reportan el **formulario E-14** (foto + votos) desde el celular, **incluso sin señal** (cola offline), y la campaña ve un **tablero consolidado** con alertas.
+- Ver el **mapa de la campaña**: el departamento por municipios, el municipio por veredas y el casco urbano por barrios, coloreados por referidos.
+- Hacer **consultas internas de intención de voto**: los encuestadores las capturan en la calle, anónimas y sin señal; solo el administrador ve los resultados (uso interno, Ley 2494 de 2025).
 - **Auditoría** completa de acciones y **respaldos** automáticos.
 
 Regla de negocio de despliegue: **una instalación por campaña** (servidor, dominio, base de datos y administrador propios). Los datos de campañas distintas nunca se mezclan.
@@ -23,10 +25,11 @@ El repositorio **es** el proyecto Laravel (instalado en la raíz, se crea en la 
 |---|---|
 | `app/`, `bootstrap/`, `config/`, `database/`, `public/`, `resources/`, `routes/`, `tests/`… | **Proyecto Laravel** (raíz del repositorio = raíz que despliega Forge, *web directory* `/public`). |
 | `doc/` | Especificación (SDD) y plan de desarrollo. **Leer antes de programar.** |
-| `legacy/referenciados-app/` | **Sistema anterior** (Node.js 22 + SQLite + SPA vanilla JS), **conservado solo en copia local y fuera de git** (se extrae de `legacy/referenciados-app.zip`). Sirve de consulta opcional para entender **qué** hacía una función; **no** es norma. La fuente de verdad es `doc/02` (spec). Excluido de Tailwind, Oxlint/Oxfmt y PHPStan. |
-| `legacy/referenciados-app.zip` | Copia original del sistema anterior (no se versiona en git). |
+| `legacy/electum-data/` | **Sistema de referencia vigente: ELECTUM DATA 2.0.0** (Node.js 22 + SQLite + SPA vanilla JS), **solo en copia local y fuera de git** (se extrae de `legacy/ELECTUM-DATA-app-v2.0.0.zip`; su `DOCUMENTO-TECNICO.md` resume la versión). Sirve de consulta opcional para entender **qué** hace una función; **no** es norma. La fuente de verdad es `doc/02` (spec). Excluido de Tailwind, Oxlint/Oxfmt y PHPStan. |
+| `legacy/referenciados-app/` | Versión 1.x anterior (histórica, ya no se consulta). Fuera de git. |
+| `legacy/*.zip` | Copias originales (no se versionan en git; todo `legacy/` está en `.gitignore`). |
 
-Objetivo actual: reconstruir en Laravel **todas las funciones y reglas de negocio** del sistema anterior (roles, permisos, datos y flujos de `doc/02`), implementadas **como lo haría Laravel**; la paridad es de comportamiento de negocio, no de textos, formatos de respuesta ni estructura de código. Se despliega con **Laravel Forge en DigitalOcean**.
+Objetivo actual: reconstruir en Laravel **todas las funciones y reglas de negocio** del sistema anterior, en su versión **ELECTUM DATA 2.0.0** (roles, permisos, datos y flujos de `doc/02`), implementadas **como lo haría Laravel**; la paridad es de comportamiento de negocio, no de textos, formatos de respuesta ni estructura de código. Se despliega con **Laravel Forge en DigitalOcean**.
 
 ### Entorno de desarrollo
 - Se trabaja en **WSL 2 (Ubuntu)**, con el proyecto en el sistema de archivos de Linux: `~/electo`. **Nunca** en `/mnt/c` o `/mnt/d` (muy lento y rompe la recarga de Vite).
@@ -70,13 +73,13 @@ Objetivo actual: reconstruir en Laravel **todas las funciones y reglas de negoci
 - **Textos al usuario:** redactados en español, tono "usted", claros y breves; no tienen que coincidir con el sistema anterior. Van en `lang/es/*.php` (`__()`), no como literales en el código. Los mensajes de validación son los de `lang/es/validation.php`, con los nombres de campo en `attributes`.
 - **Zona horaria:** se guarda todo en **UTC** (`timestamptz`); se muestra en **America/Bogota**. Agrupaciones por día con `AT TIME ZONE 'America/Bogota'`.
 - **Configuración:** el nombre de la campaña es `APP_NAME` (único); la inactividad de la sesión es `SESSION_LIFETIME`; la salud del servidor es `/up`. Variables propias de la campaña en `config/campana.php`.
-- **Autorización:** Gates `registrar`, `supervisar`, `administrar` y `reportar-e14` (middleware `can:` en los grupos de rutas) y Policies por modelo (`Gate::authorize`, `->can()`). Toda ruta autenticada declara su autorización (*default deny*). Un registro fuera del alcance del usuario responde 404 (`Response::denyAsNotFound()` o *binding* acotado). El alcance de listados se aplica siempre con *scopes* Eloquent (`Referido::visiblePara($usuario)`), nunca solo en el frontend. Las capacidades se comparten con el frontend en `auth.can` (junto a `auth.user`).
+- **Autorización:** Gates `registrar`, `supervisar`, `administrar`, `reportar-e14` y `encuestar` (middleware `can:` en los grupos de rutas) y Policies por modelo (`Gate::authorize`, `->can()`). Toda ruta autenticada declara su autorización (*default deny*). Un registro fuera del alcance del usuario responde 404 (`Response::denyAsNotFound()` o *binding* acotado). El alcance de listados se aplica siempre con *scopes* Eloquent (`Referido::visiblePara($usuario)`), nunca solo en el frontend. Las capacidades se comparten con el frontend en `auth.can` (junto a `auth.user`).
 - **Validación:** `FormRequest` con reglas estándar de Laravel (`required`, `digits_between`, `Rule::unique`, `Rule::exists`, `File::image()`, `Password::defaults()`, `current_password`, `confirmed`…). La entrada se normaliza en `prepareForValidation()` (cédula sin separadores ni ceros a la izquierda, teléfono sin `57`, espacios colapsados). Reglas propias solo cuando no exista una estándar (p. ej. `Mesas`). Las reglas de negocio que rechazan una operación se expresan como errores de validación en el campo afectado.
 - **Errores:** manejo estándar de Laravel e Inertia: validación ⇒ `errors` del formulario (JSON: 422 `{message, errors}`); sin permiso ⇒ 403; no encontrado ⇒ 404; sesión expirada (CSRF) ⇒ 419 con *redirect back*; *throttle* ⇒ 429. Hay una sola página de error Inertia (`pages/error.tsx`), registrada con `Inertia::handleExceptionsUsing` en `AppServiceProvider::boot()`; ese mismo *callback* convierte el 419 en un *redirect back* a la URL anterior de la aplicación (nunca a un Referer ajeno) con aviso, porque Laravel mantiene un único callback `respond`. En `bootstrap/app.php` (`withExceptions`) solo vive el `render` de `AuthenticationException` (aviso + `clearHistory` + sesión invalidada, y después al login). Tras iniciar sesión, el usuario siempre va a `inicio`. Los avisos al usuario llegan en el *flash* `toast`. No se inventan formatos de error propios.
 - **Autenticación y sesiones:** patrón del starter kit (`LoginRequest::authenticate()` con `Auth::attempt` y `RateLimiter`, evento `Lockout`), un *user provider* con `withQuery(activo)` (un usuario inactivo no se autentica ni conserva la sesión), `AuthenticateSession` (`auth.session`): al cambiar la contraseña, las demás sesiones quedan fuera en su siguiente petición porque el hash guardado ya no coincide, y la actual se conserva porque el middleware guarda el hash nuevo al responder (no se usa `Auth::logoutOtherDevices()`). Desactivar un usuario o retirar un testigo corta su acceso en la siguiente petición.
 - **Auditoría:** por eventos: eventos de autenticación del framework, *observers* para altas/cambios/bajas y eventos de dominio para el resto (`CruceResuelto`, `ExportacionGenerada`…). Un único listener escribe en `auditoria` (detalle cortado a 2000 caracteres). El catálogo de acciones está en la spec (RF-AUD-02).
 - **Lógica de negocio:** controladores delgados; operaciones en **acciones inyectables** en `app/Actions/<Modulo>/<Verbo>.php` (método `handle()`), consultas complejas (informes, cobertura, tablero Día E) en clases de consulta o *scopes*; utilidades puras en `app/Support/`. Nada de servicios con estado estático.
-- **Inertia primero:** las páginas reciben sus datos como *props* y mutan con formularios Inertia (*redirect back* + *flash*). Datos bajo demanda con recargas parciales o props diferidas. Endpoints JSON solo cuando Inertia no sirve (verificación de cédula en vivo, cola *offline* del E-14), con API Resources y respuestas estándar.
+- **Inertia primero:** las páginas reciben sus datos como *props* y mutan con formularios Inertia (*redirect back* + *flash*). Datos bajo demanda con recargas parciales o props diferidas. Endpoints JSON solo cuando Inertia no sirve (verificación de cédula en vivo, colas *offline* del E-14 y de las consultas), con API Resources y respuestas estándar.
 - **Frontend:** páginas en `resources/js/pages/<Modulo>/`, componentes en `resources/js/components/` construidos sobre las primitivas shadcn del starter kit, tipos en `resources/js/types/`. Mobile first: diseñar a 360 px y ampliar con `sm:`/`md:`/`lg:`. Objetivos táctiles ≥ 44 px, inputs ≥ 46 px y fuente 16 px.
 - **Sin estilos en línea en HTML** (CSP estricta con nonce). Anchos dinámicos de barras: vía `style` de React (CSSOM, permitido).
 - **Pruebas:** helpers estándar (`actingAs`, `assertInertia`, `assertSessionHasErrors`, `assertDatabaseHas`, `Storage::fake`, `Event::fake`, `freezeTime`); PostgreSQL real; pruebas de arquitectura de Pest para estas convenciones.
@@ -100,12 +103,14 @@ php artisan campana:crear-admin admin "Nombre"   # crear/restablecer administrad
 php artisan backup:run                # respaldo manual
 ```
 
-Opcional, solo si se tiene la copia local del sistema anterior: `cd legacy/referenciados-app && npm test && PORT=3100 npm start` (Node 22+; puerto 3100 para no chocar con Laravel). No forma parte del flujo de trabajo.
+Opcional, solo si se tiene la copia local del sistema de referencia: `cd legacy/electum-data && npm test && PORT=3100 npm start` (Node 22+; puerto 3100 para no chocar con Laravel). No forma parte del flujo de trabajo.
 
 ## 7. Reglas que nunca se rompen
 
 - Los **líderes no exportan** ni ven con quién está un duplicado; nunca exponer `otros`, nombres de otros líderes ni fichas a un líder.
 - El **testigo** solo accede a: Mis mesas, reporte E-14, candidatos activos, Mi cuenta, salir.
+- El **encuestador** solo accede a: Mis barrios, registrar respuestas de consulta, Mi cuenta, salir.
+- Las **consultas de intención de voto** son anónimas (sin nombre, cédula, teléfono ni ubicación de quien responde) y de **uso interno**: resultados solo para el administrador, marca "USO INTERNO — NO PUBLICAR" y cada descarga auditada.
 - Contraseña temporal obligatoria de cambiar; mientras `cambiar_clave = true` toda ruta, salvo cambiar la contraseña y salir, **lleva a la pantalla de cambio de contraseña**.
 - Desactivar un usuario o retirar un testigo **cierra sus sesiones al instante**.
 - Nada se borra si tiene registros asociados (se desactiva); los descartes no borran.

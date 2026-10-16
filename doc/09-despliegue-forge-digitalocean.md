@@ -59,7 +59,7 @@ La raíz del repositorio **es** el proyecto Laravel (con `doc/` como carpeta adi
 ## 5. Variables de entorno (producción)
 
 ```dotenv
-APP_NAME="Referenciados San Martín"   # único nombre de la campaña (título, Excel, manifest)
+APP_NAME="ELECTUM DATA"   # nombre visible (título, Excel, manifest)
 APP_ENV=production
 APP_KEY=base64:...
 APP_DEBUG=false
@@ -150,7 +150,7 @@ $FORGE_PHP artisan up
 | Ajuste | Valor | Dónde |
 |---|---|---|
 | `upload_max_filesize` | 10M | Forge → Server → PHP → Max file upload size |
-| `post_max_size` | 12M | Ídem (importación ≤ 9 MB, reporte E-14 ≤ 6 MB) |
+| `post_max_size` | 12M | Ídem (importación ≤ 9 MB, reporte E-14 ≤ 2,5 MB con foto ≤ 1,5 MB) |
 | `client_max_body_size` (Nginx) | 12M | Forge → Site → Nginx config |
 | `memory_limit` | 256M | PHP (exportaciones/importación de 5.000 filas) |
 | `max_execution_time` | 60 | PHP (tiempo máximo por petición) |

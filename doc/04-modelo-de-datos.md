@@ -16,6 +16,8 @@ barrios ──┬─< referidos.barrio_id                       ├─< auditori
           └─< usuarios.barrio_id (ficha)                └─< sessions.user_id
 responsabilidades ─< testigos.responsabilidad_id
 testigos ─< reportes_mesa ─< reporte_votos >─ candidatos
+consultas ─┬─< consulta_asignaciones >─ usuarios (encuestador), barrios
+          └─< consulta_respuestas  >─ usuarios (encuestador), barrios   (sin datos personales)
 ```
 
 ## 2. Tablas
@@ -39,7 +41,7 @@ Semilla: `database/data/municipios.json` (formato `[["Departamento", ["Municipio
 | usuario | `varchar(60)` not null | unique `lower(usuario)`; login insensible a mayúsculas |
 | telefono | `varchar(10)` null | |
 | password | `varchar(255)` not null | Argon2id |
-| rol | `varchar(12)` not null | check in (`admin`,`coordinador`,`lider`,`testigo`) — enum PHP `Rol` |
+| rol | `varchar(12)` not null | check in (`admin`,`coordinador`,`lider`,`testigo`,`encuestador`) — enum PHP `Rol` |
 | coordinador_id | `bigint` null FK `usuarios.id` ON DELETE SET NULL | index |
 | activo | `boolean` not null default true | |
 | cambiar_clave | `boolean` not null default true | |
@@ -93,6 +95,10 @@ Tres catálogos separados, cada uno con su modelo (`Puesto`, `Barrio`, `Responsa
 Los nombres de los tres catálogos son únicos **sin distinguir mayúsculas** ("Centro" y "centro" son el mismo puesto).
 
 Semilla de responsabilidades (RF-LIS-05).
+
+**Barrios y veredas oficiales** (RF-LIS-07): salen de los archivos de mapa (RF-MAP-04), no de una semilla. Para Meta/San Martín son 73:
+- 45 barrios (sin prefijo): Once de Noviembre, El Libertador, Fundadores, Polo Club, Camoa, El Prado, Félix María Durán, El Caney, Girasoles, Portales del Caney, Genezaret I, Genezaret III, Genezaret IV, La Martina, San José, Los Andes, San José II, Algarrobo, El Edén, Manantial, Multifamiliares Portales del Llano, Olímpico, Las Ferias, Maiporé, La Campiña, Ciudadela San Martín, La Primavera, Los Cafuches, Los Molinos, San Jorge I, Pedro Daza, San Jorge II, La Floresta, Canaima I, Madrigal, Club Norte, Villa Luz, Multifamiliares Torres del Polo, Canaima, Villa del Pilar, Medina de las Torres, Multifamiliares la Morena, Marbachare, IV Centenario, La Ceiba.
+- 28 veredas (se guardan como "Vereda {nombre}"): Altamira, Alto Iraca, Alto Rubiano, Aribas, Bajo Camoa, Brisas del Manacacías, Cumaralito, El Carmen, El Gran Chaparral, El Merey, Fundo Nuevo, Gabanes, Gualas-Bajo Humadea, La Bañadera, La Camachera, La Castañeda, La Cristalina, La Guardiana, La Pascualera, La Reforma, La Unión, Llano Grande, Puerto Castro, Rincón de Bolívar, Santa Helena, Santa Teresa del Camoa, Siberia, Viso Colorado.
 
 ### 2.5 `referidos`
 | Columna | Tipo | Notas |
@@ -191,17 +197,57 @@ Solo inserción (sin `updated_at`). Modelo `Auditoria` con `public $timestamps =
 | candidato_id | `bigint` FK `candidatos` | PK compuesta |
 | votos | `integer` not null | 0–5000 |
 
+### 2.12 `consultas` (RF-CON)
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | `bigint` PK | |
+| nombre | `varchar(80)` not null | |
+| candidatos | `jsonb` not null | lista de textos (2–15, ≤ 60 c/u), cast `array`; opciones de las preguntas 1 y 2 |
+| problemas | `jsonb` not null | lista de textos (2–15, ≤ 60 c/u), cast `array`; opciones de la pregunta 4 |
+| candidato_propio | `varchar(60)` null | debe estar en `candidatos` |
+| estado | `varchar(10)` not null default `abierta` | check in (`abierta`,`cerrada`) — enum PHP `EstadoConsulta` |
+| creada_por | `bigint` not null FK `usuarios` | |
+| creada_en | `timestamptz` not null | |
+| cerrada_en | `timestamptz` null | |
+
+### 2.13 `consulta_asignaciones`
+| Columna | Tipo | Notas |
+|---|---|---|
+| consulta_id | `bigint` FK `consultas` cascade on delete | PK compuesta |
+| encuestador_id | `bigint` FK `usuarios` | PK compuesta; usuario con rol encuestador |
+| barrio_id | `bigint` FK `barrios` | PK compuesta |
+| meta | `integer` not null default 0 | check 0–5000 |
+
+### 2.14 `consulta_respuestas` (anónimas: **sin** nombre, cédula, teléfono, dirección ni ubicación de quien responde)
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | `bigint` PK | |
+| consulta_id | `bigint` not null FK `consultas` | la consulta con respuestas no se borra (RF-CON-04) |
+| encuestador_id | `bigint` not null FK `usuarios` | |
+| barrio_id | `bigint` not null FK `barrios` | |
+| intencion, segunda, problema | `varchar(60)` not null | opciones de la consulta (`segunda` admite "Ninguna") |
+| decision | `varchar(20)` not null | check in (`Totalmente decidido`,`Puede cambiar`,`No ha decidido`) |
+| edad | `varchar(10)` not null | check in (`18–29`,`30–44`,`45–59`,`60 o más`) |
+| cliente_id | `varchar(64)` not null unique | idempotencia de la cola sin señal |
+| capturada_en | `timestamptz` not null | hora del celular (RF-CON-12) |
+| recibida_en | `timestamptz` not null | hora del servidor |
+| anulada | `boolean` not null default false | |
+| motivo_anulacion | `varchar(200)` null | |
+| anulada_por | `bigint` null FK `usuarios` | |
+| | index `(consulta_id, anulada)`, `(encuestador_id, capturada_en)` | |
+
 ### 2.11 Tablas de plataforma
 `migrations`, `cache`/`cache_locks` (si `CACHE_STORE=database`), `jobs`/`failed_jobs` (si se usa cola `database`). Con Redis no se requieren las de caché.
 
 ## 3. Enums PHP
 
 ```php
-enum Rol: string { case Admin = 'admin'; case Coordinador = 'coordinador'; case Lider = 'lider'; case Testigo = 'testigo';
-  public function prefijo(): string { return match($this) { self::Lider => 'L', self::Coordinador => 'C', self::Admin => 'A', self::Testigo => 'T' }; }
-  public function etiqueta(): string { return match($this) { self::Admin => 'Administrador', self::Coordinador => 'Coordinador', self::Lider => 'Líder', self::Testigo => 'Testigo' }; }
+enum Rol: string { case Admin = 'admin'; case Coordinador = 'coordinador'; case Lider = 'lider'; case Testigo = 'testigo'; case Encuestador = 'encuestador';
+  public function prefijo(): string { return match($this) { self::Lider => 'L', self::Coordinador => 'C', self::Admin => 'A', self::Testigo => 'T', self::Encuestador => 'E' }; }
+  public function etiqueta(): string { return match($this) { self::Admin => 'Administrador', self::Coordinador => 'Coordinador', self::Lider => 'Líder', self::Testigo => 'Testigo', self::Encuestador => 'Encuestador' }; }
   public function esSupervisor(): bool { return $this === self::Admin || $this === self::Coordinador; } }
 enum EstadoReferido: string { case Activo = 'activo'; case Descartado = 'descartado'; }
+enum EstadoConsulta: string { case Abierta = 'abierta'; case Cerrada = 'cerrada'; }
 ```
 
 ## 4. Modelos y relaciones (resumen)
@@ -211,7 +257,7 @@ enum EstadoReferido: string { case Activo = 'activo'; case Descartado = 'descart
 | `Usuario` | `coordinador()` belongsTo self; `lideres()` hasMany; `referidos()` (lider_id); `testigo()` hasOne (usuario_id); `municipio()`, `puesto()`, `barrio()` (ficha) | `visiblePara(Usuario)` (RN-03), `enAlcanceDe(Usuario)`, `deRol(Rol)`, `activos()`, `porUsuario(string)` (lower) |
 | `Referido` | `lider()`, `registradoPor()`, `actualizadoPor()`, `municipio()`, `puesto()`, `barrio()` | `visiblePara(Usuario)` (RN-02), `activos()`, `sinMesa()`, `duplicados()` (EXISTS otra activa misma cédula), accessor `puesto_nombre = puesto?->nombre ?? puesto_texto`, `municipio_nombre = "{nombre} ({departamento})"` |
 | `Puesto` | `municipio()`, `referidos()`, `testigos()`, `usuarios()` (fichas), `reportes()` | `activos()`, `paraListas()` (usos), `enUso()`; unicidad `(municipio_id, lower(nombre))` |
-| `Barrio` | `referidos()`, `usuarios()` (fichas) | `activos()`, `paraListas()` (usos), `enUso()` |
+| `Barrio` | `referidos()`, `usuarios()` (fichas), `asignaciones()`, `respuestas()` (consultas) | `activos()`, `paraListas()` (usos), `enUso()` (incluye consultas) |
 | `Responsabilidad` | `testigos()` | `activos()`, `paraListas()` (testigos activos), `enUso()` |
 | `Municipio` | `puestos()` | `etiqueta = "{nombre} ({departamento})"` |
 | `Testigo` | `puesto()`, `responsabilidad()`, `registradoPor()`, `usuario()`, `reportes()` | `visiblePara(Usuario)` (RN-04), `activos()`, cast `mesas` → `array` (lista de enteros) |
@@ -219,6 +265,9 @@ enum EstadoReferido: string { case Activo = 'activo'; case Descartado = 'descart
 | `ReporteMesa` | `testigo()`, `puesto()`, `votos()`, `enviadoPor()` | `visiblePara(Usuario)` vía testigo |
 | `ReporteVoto` | `reporte()`, `candidato()` | PK compuesta (sin `id`, `$incrementing = false`) |
 | `Auditoria` | `usuario()` | `registrar(?Usuario, string, ?string, ?string)` |
+| `Consulta` | `creadaPor()`, `asignaciones()`, `respuestas()` | casts `candidatos`/`problemas` → `array`, `estado` → `EstadoConsulta`; `abiertas()`, `tieneRespuestas()` |
+| `ConsultaAsignacion` | `consulta()`, `encuestador()`, `barrio()` | PK compuesta (sin `id`) |
+| `ConsultaRespuesta` | `consulta()`, `encuestador()`, `barrio()`, `anuladaPor()` | `validas()` (no anuladas), `entreFechas(desde, hasta)` (fecha local de `capturada_en`) |
 
 ## 5. SQL de referencia para scopes
 
@@ -250,8 +299,106 @@ STRING_AGG(l.codigo || ' ' || l.nombre || COALESCE(' (coord. ' || c.codigo || ')
 9. `create_reportes_mesa_table`
 10. `create_reporte_votos_table`
 11. `candidatos_nombre_sin_mayusculas` (cambia el `unique (nombre)` de 8 por `ux_candidatos` sobre `lower(nombre)`, RF-LIS-06)
-12. Seeders: `MunicipioSeeder`, `ResponsabilidadSeeder` (idempotentes, `insertOrIgnore`)
+12. `agregar_rol_encuestador` (amplía el check de `usuarios.rol` con `encuestador`; valores literales, no leídos del enum)
+13. `create_consultas_tables` (`consultas`, `consulta_asignaciones`, `consulta_respuestas`, con sus checks)
+14. Seeders: `MunicipioSeeder`, `ResponsabilidadSeeder` (idempotentes, `insertOrIgnore`)
 
 Los índices parciales/por expresión se crean con `DB::statement(...)` dentro de la migración y se prueban en una prueba de esquema.
 
 Las equivalencias con el esquema del sistema anterior (SQLite) están en `doc/10-migracion-de-datos.md`.
+
+## 7. Formato de los archivos de mapa (RF-MAP-04, D-6)
+
+Los mapas no van en la base de datos: son archivos estáticos en `public/geo/`. Este formato toma como base el de San Martín (Meta). **Todo municipio nuevo debe llegar en este mismo formato**; agregarlo no cambia código.
+
+### 7.1 Archivos y nombres
+| Archivo | Contenido | Ejemplo |
+|---|---|---|
+| `public/geo/{departamento}.json` | Límites de los municipios del departamento (nivel 1 del mapa) | `public/geo/meta.json` |
+| `public/geo/{departamento}/{municipio}.json` | Veredas, casco urbano y barrios de un municipio (niveles 2 y 3) | `public/geo/meta/san-martin.json` |
+| `public/geo/{departamento}/{archivo de fondo}` | Plano del casco urbano, opcional | `public/geo/meta/san-martin-barrios.jpg` |
+
+`{departamento}` y `{municipio}` se escriben como en la tabla `municipios`, pero sin tildes, en minúsculas y con guiones en lugar de espacios y signos ("San Martín" → `san-martin`, "Bogotá D.C." → `bogota-d-c`). JSON en UTF-8.
+
+### 7.2 Reglas comunes
+- **`formato`**: siempre `1`. Si el formato cambia, sube el número y la aplicación rechaza versiones que no conoce.
+- **`lienzo`**: `[ancho, alto]` en enteros. Todas las coordenadas del archivo están en esas unidades. El origen está arriba a la izquierda, x crece hacia la derecha, y crece hacia abajo y el norte queda arriba. Se recomienda un lado mayor entre 900 y 3000.
+- **`trazado`**: contorno de la zona como datos de trazado SVG (el atributo `d` de un `<path>`). Solo admite comandos absolutos de líneas rectas: `M`, `L`, `H`, `V` y `Z`, o pares de coordenadas seguidos después de un `M`. No admite curvas ni comandos relativos.
+  - Coordenadas con un decimal como máximo, siempre dentro del lienzo.
+  - Cada contorno se cierra con `Z`.
+  - Una zona con **varias partes** (dos manzanas separadas con el mismo nombre) o con un **hueco** lleva varios contornos en el mismo trazado. Se dibuja con `fill-rule: evenodd`. **Nunca** se repite el nombre en dos zonas.
+- **`rotulo`**: `[x, y]` es el punto donde se escribe el nombre. Debe caer dentro de la parte más grande de la zona.
+- **`nombre`**: nombre oficial con mayúsculas y tildes, como debe aparecer en Listas ("Brisas del Manacacías", "IV Centenario"). Las veredas van sin la palabra "Vereda" (la aplicación la agrega al cargarlas como oficiales, RF-LIS-07).
+  - Dentro de un mismo nivel no se pueden repetir los nombres, una vez normalizados según RF-MAP-03.
+- **`alias`** (opcional): otros nombres con que la gente escribe la zona. Ejemplo: `["Cuarto Centenario", "4 Centenario"]`. Sirven para encontrar la zona, pero no se cargan como oficiales. Un alias no puede coincidir con el nombre ni con el alias de otra zona del mismo nivel.
+- **`fuente`**: obligatoria. Es la entidad y el documento de donde salió el plano; se muestra bajo el mapa.
+- **`nota`** (opcional): describe las limitaciones del plano y se muestra en la ayuda. Ejemplo: "Barrios muy pequeños sin forma propia: Julio Díaz, Villa Natalia, Genezaret II. San Nicolás quedó dentro de Camoa."
+- **Tamaño**: cada JSON pesa como máximo 300 KB (San Martín ≈ 50 KB). Los trazados se simplifican a una precisión de 1 unidad del lienzo. El tamaño de cada zona, que decide qué rótulos se muestran primero, lo calcula la aplicación a partir del trazado; no va en el archivo.
+
+### 7.3 Contenido de cada archivo
+
+**Departamento** (`meta.json`). Cada zona es un municipio y su `nombre` debe existir en `municipios` para ese departamento:
+```json
+{
+  "formato": 1,
+  "departamento": "Meta",
+  "fuente": "DANE — Marco Geoestadístico Nacional (MGN)",
+  "lienzo": [900, 900],
+  "zonas": [
+    { "nombre": "Villavicencio", "trazado": "M302.6,211.7L311.6,233.5L355.3,247.8…Z", "rotulo": [332.1, 256.1] }
+  ]
+}
+```
+
+**Municipio** (`meta/san-martin.json`). El archivo trae `veredas`, `barrios` o ambos.
+- Sin `veredas` no hay nivel 2.
+- Sin `barrios` no hay nivel 3.
+- Los barrios oficiales que se cargan en Listas (RF-LIS-07) son los nombres de `veredas.zonas` y `barrios.zonas`.
+
+```json
+{
+  "formato": 1,
+  "departamento": "Meta",
+  "municipio": "San Martín",
+  "veredas": {
+    "fuente": "División Político Administrativa — Secretaría de Planeación Municipal de San Martín",
+    "lienzo": [1995, 756],
+    "borde": "M72,10 76,10 79,12 …Z",
+    "casco": { "trazado": "M126.0,123.5 128.0,123.5 …Z", "rotulo": [127.5, 147.8] },
+    "zonas": [
+      { "nombre": "Altamira", "trazado": "M774,202 776,205 770,215 …Z", "rotulo": [599, 275] }
+    ]
+  },
+  "barrios": {
+    "fuente": "Mapa de barrios y urbanizaciones de San Martín",
+    "nota": "Barrios muy pequeños sin forma propia: Julio Díaz, Villa Natalia, Genezaret II. San Nicolás quedó dentro de Camoa.",
+    "lienzo": [2756, 2290],
+    "fondo": "san-martin-barrios.jpg",
+    "zonas": [
+      { "nombre": "IV Centenario", "alias": ["Cuarto Centenario", "4 Centenario"], "trazado": "M…Z", "rotulo": [1210, 980] },
+      { "nombre": "Los Molinos", "trazado": "M…Z M…Z", "rotulo": [1460, 1320] }
+    ]
+  }
+}
+```
+- **`veredas.borde`**: contorno del municipio, solo para dibujar. Obligatorio si hay veredas.
+- **`veredas.casco`**: área del casco urbano en el nivel 2, con `trazado` y `rotulo`. Obligatorio si hay veredas. En el nivel 2 el casco suma los registros de todos los barrios.
+- **`barrios.fondo`** (opcional): plano oficial en gris, guardado junto al JSON.
+  - Formato JPG, PNG o WebP, con las medidas exactas del `lienzo` y un peso máximo de 1 MB.
+  - Solo se descarga al abrir el nivel 3.
+  - Si no hay fondo, los barrios se dibujan sobre un fondo neutro.
+
+### 7.4 Validación
+`php artisan mapas:validar [archivo]` revisa un archivo, o todos los de `public/geo/` si no se indica ninguno. Lista los problemas por zona y termina con error si encuentra alguno:
+- El nombre del archivo coincide con `departamento` y `municipio`, y estos existen en `municipios`.
+- Todos los campos obligatorios están presentes y `formato` es una versión conocida.
+- Cada trazado es válido: solo usa los comandos permitidos, sus contornos están cerrados y sus coordenadas caen dentro del lienzo.
+- Cada rótulo cae dentro de su zona.
+- No hay nombres ni alias repetidos dentro de un mismo nivel.
+- En el archivo de departamento, informa qué municipios de la tabla no tienen zona y qué zonas no corresponden a ningún municipio.
+- El fondo existe, tiene las medidas del lienzo y no supera el peso máximo.
+
+Una prueba automática ejecuta la validación sobre todos los archivos del repositorio, así que un mapa con errores no llega a producción.
+
+### 7.5 Cómo se produce un mapa nuevo
+Cualquier herramienta sirve si el resultado cumple este formato: vectorizar el plano oficial del municipio (así se hizo San Martín) o exportar desde un SIG (por ejemplo, QGIS con capas de veredas y barrios), proyectar y escalar al lienzo, simplificar y escribir el JSON. Lo que se entrega por municipio es el JSON y, si existe, el plano de fondo. Antes de subirlos se ejecuta `mapas:validar`.
