@@ -6,7 +6,7 @@ const VARIANTES = {
     sinmesa: 'bg-neutro-fondo text-suave',
     ok: 'bg-ok-fondo text-ok',
     mal: 'bg-peligro-fondo text-peligro',
-    rol: 'bg-chip-rol text-primario',
+    rol: 'bg-info-fondo text-info',
 } as const;
 
 type Props = { variante: keyof typeof VARIANTES; children: ReactNode };

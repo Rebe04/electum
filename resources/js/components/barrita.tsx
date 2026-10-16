@@ -13,7 +13,7 @@ export default function Barrita({ valor, maximo, etiqueta }: Props) {
         >
             <div
                 data-testid="barrita-relleno"
-                className="h-full rounded-full bg-primario-2"
+                className="h-full rounded-full bg-primario"
                 style={{ width: `${porcentaje}%` }}
             />
         </div>

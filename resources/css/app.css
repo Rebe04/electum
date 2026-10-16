@@ -11,31 +11,69 @@
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 
+/* Fuentes de la marca servidas por la propia app (doc 06 §1): solo el subconjunto latino,
+   que cubre el español. Variables: un archivo por familia para todos los pesos. */
+@font-face {
+    font-family: 'Lexend Variable';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url('../../node_modules/@fontsource-variable/lexend/files/lexend-latin-wght-normal.woff2')
+        format('woff2-variations');
+}
+
+@font-face {
+    font-family: 'Source Sans 3 Variable';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 200 900;
+    src: url('../../node_modules/@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2')
+        format('woff2-variations');
+}
+
 @theme {
-    --color-fondo: #f4f6f9;
+    /* Marca (salen del ícono, D-9) */
+    --color-noche: #0a0f2c;
+    --color-noche-2: #131b47;
+    --color-noche-3: #1d2760;
+    --color-primario: #1e5bff;
+    --color-primario-hover: #1648d6;
+    --color-indigo: #3b3fe0;
+    --color-cian: #27c4ff;
+    --color-consulta: #7c3aed;
+    --color-consulta-fondo: #f1eafe;
+
+    /* Neutros con tono azul */
+    --color-fondo: #f4f6fb;
     --color-superficie: #ffffff;
-    --color-borde: #dde3ea;
-    --color-borde-input: #c5ced9;
-    --color-texto: #1b2430;
-    --color-suave: #5b6878;
-    --color-primario: #16324f;
-    --color-primario-2: #24507d;
-    --color-primario-oscuro: #0e2238;
-    --color-acento: #f2b544;
-    --color-ok: #1e7b4d;
-    --color-ok-fondo: #e3f4ea;
-    --color-alerta: #9a5b00;
-    --color-alerta-fondo: #fff2d6;
-    --color-peligro: #b3261e;
-    --color-peligro-fondo: #fde8e6;
-    --color-neutro-fondo: #f0f3f7;
-    --color-chip-rol: #e6eef7;
-    --radius-tarjeta: 12px;
+    --color-neutro-fondo: #eef2f9;
+    --color-borde: #dce2ee;
+    --color-borde-input: #c3ccdb;
+    --color-texto: #0e1530;
+    --color-suave: #55607a;
+    --color-sobre-noche: #aeb8d8;
+    --color-menu: #c9d2ec;
+    --color-menu-grupo: #7f8bb3;
+
+    /* Estados */
+    --color-ok: #0f7a55;
+    --color-ok-fondo: #e2f5ec;
+    --color-alerta: #9a5300;
+    --color-alerta-fondo: #fff1db;
+    --color-peligro: #c0263a;
+    --color-peligro-fondo: #fde7ea;
+    --color-info: #1840b8;
+    --color-info-fondo: #e7eeff;
+
     --radius-control: 10px;
+    --radius-tarjeta: 14px;
+    --radius-hoja: 20px;
     --shadow-tarjeta:
-        0 1px 2px rgb(16 24 40 / 0.06), 0 1px 3px rgb(16 24 40 / 0.08);
+        0 1px 2px rgb(10 15 44 / 0.06), 0 1px 3px rgb(10 15 44 / 0.08);
+    --font-display: 'Lexend Variable', 'Segoe UI', system-ui, sans-serif;
     --font-sans:
-        system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, sans-serif;
+        'Source Sans 3 Variable', 'Segoe UI', system-ui, -apple-system,
+        sans-serif;
     --font-mono: ui-monospace, Menlo, Consolas, monospace;
 
     --radius-lg: var(--radius);
@@ -63,7 +101,7 @@
     --color-ring: var(--ring);
 }
 
-/* Variables de shadcn apuntando a los tokens de la campaña (doc 06 §1). Solo tema claro. */
+/* Variables de shadcn apuntando a los tokens de la marca (doc 06 §1). Solo tema claro. */
 :root {
     color-scheme: light;
     --background: var(--color-fondo);
@@ -78,13 +116,13 @@
     --secondary-foreground: var(--color-texto);
     --muted: var(--color-neutro-fondo);
     --muted-foreground: var(--color-suave);
-    --accent: var(--color-chip-rol);
-    --accent-foreground: var(--color-primario);
+    --accent: var(--color-info-fondo);
+    --accent-foreground: var(--color-info);
     --destructive: var(--color-peligro);
     --destructive-foreground: #ffffff;
     --border: var(--color-borde);
     --input: var(--color-borde-input);
-    --ring: var(--color-primario-2);
+    --ring: var(--color-primario);
     --radius: var(--radius-control);
 }
 
@@ -107,20 +145,28 @@
     }
 
     body {
-        @apply bg-background text-foreground;
+        @apply bg-background font-sans text-foreground;
         font-size: 16px;
         line-height: 1.45;
     }
 
+    /* Títulos y cifras en Lexend; escala celular / computador (doc 06 §1). */
+    h1,
+    h2,
+    h3 {
+        @apply font-display font-semibold text-texto;
+        line-height: 1.25;
+    }
+
     h1 {
-        font-size: 1.35rem;
+        @apply text-[1.375rem] lg:text-[1.75rem];
     }
 
     h2 {
-        font-size: 1.15rem;
+        @apply text-lg lg:text-xl;
     }
 
     h3 {
-        font-size: 1rem;
+        @apply text-base;
     }
 }

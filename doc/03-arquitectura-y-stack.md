@@ -8,7 +8,7 @@
 | Framework | Laravel | 13.x (13.35 instalado) |
 | Puente SPA | Inertia.js (servidor `inertiajs/inertia-laravel`, cliente `@inertiajs/react`) | 3.x |
 | UI | React + TypeScript | React 19, TS 5 |
-| Estilos | Tailwind CSS (configuración CSS-first con `@theme`); solo tema claro; fuente del sistema | 4.x |
+| Estilos | Tailwind CSS (configuración CSS-first con `@theme`); solo tema claro; identidad ELECTUM DATA (D-9, doc 06 §1) con Lexend y Source Sans 3 servidas por la app (`@fontsource-variable/*`) | 4.x |
 | Componentes | shadcn/ui (Radix) del React starter kit + `sonner` (avisos) + `vaul` (bottom sheet) | — |
 | Iconos | `lucide-react` | — |
 | Rutas tipadas en el cliente | Wayfinder (incluido en el starter kit) | — |

@@ -1,14 +1,21 @@
 import { router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import MenuPildoras from '@/components/menu-pildoras';
+import MenuInferior from '@/components/menu-inferior';
+import MenuLateral from '@/components/menu-lateral';
 import MostrarClave from '@/components/mostrar-clave';
+import { cn } from '@/lib/utils';
 import type { Credenciales } from '@/types';
 
-/** Marco de las pantallas con menú (doc 06 §3, RF-SIS-07). Persistente entre visitas. */
+/**
+ * Marco de las pantallas con menú (doc 06 §3, RF-SIS-07). Persistente entre visitas. En el
+ * celular: barra superior en azul noche y menú abajo; desde 1024 px, menú lateral.
+ */
 export default function AppLayout({ children }: { children: ReactNode }) {
     const { props, url } = usePage();
     const { app, auth, menu } = props;
+    // El panel de quienes supervisan aprovecha pantallas anchas (doc 06 §2).
+    const panelAncho = auth.can.supervisar === true;
     const usuario = auth.user;
     const [credenciales, setCredenciales] = useState<Credenciales | null>(null);
 
@@ -34,11 +41,21 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     }, []);
 
     return (
-        <div className="min-h-svh bg-fondo">
-            <header className="sticky top-0 z-40 bg-primario pt-[env(safe-area-inset-top)] text-white shadow-tarjeta">
+        <div className="min-h-svh bg-fondo lg:pl-[232px] print:pl-0">
+            <MenuLateral
+                entradas={menu}
+                url={url}
+                campana={app.nombre}
+                usuario={usuario}
+            />
+            <header className="sticky top-0 z-30 bg-noche pt-[env(safe-area-inset-top)] text-white lg:hidden print:hidden">
                 <div className="mx-auto flex max-w-[1180px] items-center gap-3 py-2.5 pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]">
-                    <img src="/icono.svg" alt="" className="size-7 shrink-0" />
-                    <p className="min-w-0 flex-1 truncate font-semibold">
+                    <img
+                        src="/marca.svg"
+                        alt=""
+                        className="h-7 w-auto shrink-0"
+                    />
+                    <p className="min-w-0 flex-1 truncate font-display font-semibold">
                         {app.nombre}
                     </p>
                     {usuario && (
@@ -46,17 +63,22 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                             <p className="truncate font-semibold">
                                 {usuario.codigo} · {usuario.nombre}
                             </p>
-                            <p className="truncate text-white/80">
+                            <p className="truncate text-sobre-noche">
                                 {usuario.rol_etiqueta}
                             </p>
                         </div>
                     )}
                 </div>
-                <MenuPildoras entradas={menu} url={url} />
             </header>
-            <main className="mx-auto max-w-[1180px] p-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))]">
+            <main
+                className={cn(
+                    'mx-auto max-w-[1180px] p-4 pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(env(safe-area-inset-bottom)+5.5rem)] pl-[max(1rem,env(safe-area-inset-left))] lg:p-8',
+                    panelAncho && 'lg:max-w-[1440px]',
+                )}
+            >
                 {children}
             </main>
+            <MenuInferior entradas={menu} url={url} />
             <MostrarClave
                 credenciales={credenciales}
                 onCerrar={() => setCredenciales(null)}

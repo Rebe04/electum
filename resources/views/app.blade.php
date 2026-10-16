@@ -4,7 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="robots" content="noindex, nofollow">
-        <meta name="theme-color" content="#16324f">
+        <meta name="theme-color" content="#0a0f2c">
 
         <link rel="icon" href="/icono.svg" type="image/svg+xml">
 

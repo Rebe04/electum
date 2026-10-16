@@ -40,6 +40,7 @@ Cada línea es un comportamiento que debe tener al menos una prueba de *feature*
 - RF-AUT-04/05: el administrador con clave temporal es llevado a cambiarla y, antes del cambio, cualquier otra pantalla lo redirige a esa; tras cambiarla entra.
 - RNF-04: una petición de otro sitio sin token CSRF no ejecuta la acción (419 con aviso).
 - RF-SIS-07: el menú de cada rol tiene exactamente sus pantallas en el orden de la spec; `/` lleva a la primera; una pantalla fuera del menú responde 403.
+- RF-SIS-07 (D-9, Vitest): con cuatro pantallas o menos, la barra inferior las muestra todas y marca la actual; con más, tres fijas y "Menú" con todas agrupadas, marcado si la actual está dentro; el menú lateral agrupa en Operación, Equipo, Inteligencia y Sistema con "Mi cuenta" al final, y no muestra títulos de grupo en un menú corto.
 - RF-CTA-01: Mi cuenta para los cuatro roles; cambiar la contraseña desde allí deja al usuario en Mi cuenta con el aviso.
 
 ### Catálogos (`tests/Feature/Listas/`)

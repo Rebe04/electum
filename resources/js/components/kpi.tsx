@@ -3,14 +3,14 @@ import { cn } from '@/lib/utils';
 
 type Props = { valor: number; texto: string; alerta?: boolean };
 
-/** Cifra grande + texto (doc 06 §4); la variante alerta usa el ámbar oscuro (contraste AA). */
+/** Cifra grande en Lexend + texto (doc 06 §4); la variante alerta usa el ámbar oscuro (AA). */
 export default function Kpi({ valor, texto, alerta = false }: Props) {
     return (
-        <div className="rounded-tarjeta bg-superficie p-3 shadow-tarjeta">
+        <div className="rounded-tarjeta border border-borde bg-superficie p-3 lg:p-4">
             <p
                 className={cn(
-                    'text-2xl font-bold tabular-nums',
-                    alerta ? 'text-alerta' : 'text-primario',
+                    'font-display text-[1.75rem] leading-tight font-semibold tabular-nums lg:text-[2rem]',
+                    alerta ? 'text-alerta' : 'text-texto',
                 )}
             >
                 {num(valor)}

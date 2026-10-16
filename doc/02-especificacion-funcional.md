@@ -262,7 +262,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
   - `total`: número de esos usuarios.
   - `con_registros`: de ellos, cuántos tienen al menos un registro activo.
   - `activos_24h`: de ellos, cuántos **iniciaron sesión** (su `ultimo_acceso`) en las últimas 24 horas. No depende de cuándo registraron.
-- UI: KPIs "Personas únicas", "Registros", "Registrados hoy", "Últimos 7 días", "Personas duplicadas" (ámbar si > 0), "Sin mesa", sup.: "Líderes con registros" (`x / y`), "Líderes activos (24 h)"; gráfica de barras "Registros por día (últimos 30 días)" (hoy en color acento, etiqueta cada 5 días `dd/mm`, valor en máximos/último, tooltip `AAAA-MM-DD: n`).
+- UI: KPIs "Personas únicas", "Registros", "Registrados hoy", "Últimos 7 días", "Personas duplicadas" (ámbar si > 0), "Sin mesa", sup.: "Líderes con registros" (`x / y`), "Líderes activos (24 h)"; gráfica de barras "Registros por día (últimos 30 días)" (barras en azul y hoy en índigo, etiqueta cada 5 días `dd/mm`, valor en máximos/último, tooltip `AAAA-MM-DD: n`).
 
 ### RF-INF-03 · Informes tabulares
 
@@ -308,7 +308,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - UI: "⬇ Este informe (Excel)" (no en resumen) y "⬇ Todo en Excel"; respetan los filtros.
 
 ### RF-INF-05 · Formato Excel (común a todas las exportaciones)
-- Fila 1 título (negrita 14) si hay título; fila 3 encabezados (blanco negrita, fondo `#1F4E79`); datos desde la fila siguiente; panel congelado bajo encabezado; autofiltro sobre el rango; anchos por columna; columnas numéricas como número; celdas vacías omitidas; caracteres de control eliminados; nombres de hoja ≤ 31 sin `\ / ? * [ ] :`.
+- Fila 1 título (negrita 14) si hay título; fila 3 encabezados (blanco negrita, fondo `#0A0F2C`, el azul noche de la marca); datos desde la fila siguiente; panel congelado bajo encabezado; autofiltro sobre el rango; anchos por columna; columnas numéricas como número; celdas vacías omitidas; caracteres de control eliminados; nombres de hoja ≤ 31 sin `\ / ? * [ ] :`.
 
 ---
 
@@ -547,7 +547,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 | RF-SIS-01 | Endpoint de salud público estándar `/up` de Laravel (lo usa el monitor de Forge). No existe `/salud`. |
 | RF-SIS-02 | Nombre de la aplicación (`APP_NAME`, por defecto **ELECTUM DATA**) público para el título del login y del documento. |
 | RF-SIS-03 | `robots.txt` `Disallow: /`, meta y cabecera `noindex, nofollow`. |
-| RF-SIS-04 | Manifest PWA: nombre y nombre corto `APP_NAME` (por defecto "ELECTUM DATA"), `display: standalone`, `start_url: /`, `background_color #f4f6f9`, `theme_color #16324f`, icono SVG de la marca ELECTUM DATA (cuadro redondeado `#0A0F2C` con la "E" en degradado azul y tres barras en degradado azul–violeta; archivo de la marca en `public/`). Los colores de la interfaz (doc 06 §1) siguen iguales mientras se define la identidad visual **(decidir D-9)**. |
+| RF-SIS-04 | Manifest PWA: nombre y nombre corto `APP_NAME` (por defecto "ELECTUM DATA"), `display: standalone`, `start_url: /`, `background_color #0A0F2C`, `theme_color #0A0F2C`, icono SVG de la marca ELECTUM DATA (cuadro redondeado `#0A0F2C` con la "E" en degradado azul y tres barras en degradado azul–violeta; archivo de la marca en `public/`). La interfaz usa la identidad visual que sale de ese ícono (D-9): colores, fuentes y navegación en doc 06 §1–3. |
 | RF-SIS-05 | Respaldos automáticos cada `RESPALDO_CADA_HORAS` (24) conservando `RESPALDOS_CONSERVAR` (30), incluyendo fotos; respaldo manual por comando. **MEJORA-05**: copia fuera del servidor (Spaces). |
 | RF-SIS-06 | Al cambiar de pantalla se cierran los modales abiertos y se detienen temporizadores (Día E). |
 | RF-SIS-08 | **App sin señal**: un *service worker* guarda los archivos de la app (HTML, CSS, JS, iconos y datos geográficos estáticos) para que testigos y encuestadores la abran sin señal, si la abrieron antes con conexión y por HTTPS. Estrategia: primero la red; si falla, la copia. **Nunca guarda datos** (respuestas del servidor con datos de la campaña). |
@@ -574,7 +574,8 @@ El menú principal muestra, **en este orden**, solo las pantallas del rol:
 | Mi cuenta | ✓ | ✓ | ✓ | ✓ | ✓ | RF-CTA |
 
 - Pantalla de inicio tras ingresar: la primera del menú del rol (Registrar; para el testigo, Mis mesas; para el encuestador, Mis barrios).
-- La pantalla actual se marca en el menú. Arriba se ven el nombre de la campaña (`APP_NAME`), "{código} · {nombre}" del usuario y la etiqueta de su rol.
+- La pantalla actual se marca en el menú. Siempre se ven el nombre de la campaña (`APP_NAME`), "{código} · {nombre}" del usuario y la etiqueta de su rol.
+- Presentación (D-9, doc 06 §3): en el celular, el menú es una barra inferior con hasta cuatro destinos; si el rol tiene más, van las tres primeras pantallas y "Menú", que muestra todas. Desde 1024 px es un menú lateral agrupado (Operación, Equipo, Inteligencia, Sistema; "Mi cuenta" al final) que conserva este orden dentro de cada grupo.
 - Fuera del marco con menú: el ingreso (RF-AUT-01) y el cambio de contraseña obligatorio (RF-AUT-04).
 - Abrir la dirección de una pantalla que no está en el menú del rol se rechaza por permisos (403, página de error estándar; doc 03 §8), no con una redirección silenciosa. Con clave temporal pendiente, primero se lleva a cambiarla (RF-AUT-04).
 - Cada capacidad por rol del inventario de doc 01 §5 tiene su requisito en este documento; la columna "Requisitos" indica dónde.
@@ -616,7 +617,7 @@ El menú principal muestra, **en este orden**, solo las pantallas del rol:
   1. **"{Departamento} por municipios"** (departamento del municipio predeterminado; hoy solo hay geometría del Meta: 29 municipios, DANE). Color por municipio. Ficha al tocar: nombre y "{n} referidos votan aquí" / "Sin referidos". Cifras: "Referidos" y "Municipios con gente". Ranking "Dónde votan (municipio)" (10 primeros; los de otro departamento como "Nombre (Departamento)") con barra proporcional al primero. Nota "{n} referido(s) votan fuera del {Departamento}." si hay. Leyenda "Referidos por municipio". Fuente: "Límites municipales: DANE (Marco Geoestadístico Nacional)".
   2. **"{Municipio} por veredas"** (solo si el municipio predeterminado tiene mapa, RF-MAP-04): veredas + zona "Casco urbano" + borde del municipio. Ficha: "Vereda {nombre}" con "{n} referidos" y "{n} líder(es)", o "Sin referidos"; casco: "Casco urbano", "{n} referidos en barrios", "Vea el detalle en la pestaña del casco urbano". Cifras "Referidos en {Municipio}" y "Veredas con gente". Ranking "Casco urbano y veredas" (10 primeros, siempre incluye el casco). Leyenda "Referidos por vereda". Fuente del plano.
   3. **"{Municipio}: casco urbano"**: barrios sobre el plano oficial en gris. Ficha "Barrio {nombre}" con "{n} referidos" y "{n} líder(es)", o "Sin referidos". Cifras "Referidos en el casco" y "Barrios con gente". Rankings "Barrios" (10) y "Puestos donde más votan ({Municipio})" (10; se oculta si no hay). Leyenda "Referidos por barrio". Fuente del plano.
-- **Escala de color** (los tres niveles): sin dato o 0 ⇒ gris `#E6EAF0`; con n > 0, intensidad = 0,08 + 0,92 × (n / máximo)^0,55 (tope 1; máximo ≥ 1), interpolada entre `rgb(246,236,212)` (0), `rgb(242,190,92)` (0,35), `rgb(214,128,32)` (0,70) y `rgb(128,62,14)` (1). Leyenda con degradado y extremos "1" y el máximo (es-CO). En el nivel 2 el casco se colorea con el mayor entre su total y la vereda más alta.
+- **Escala de color** (los tres niveles): sin dato o 0 ⇒ gris `#E6EAF2`; con n > 0, intensidad = 0,08 + 0,92 × (n / máximo)^0,55 (tope 1; máximo ≥ 1), interpolada en azules de la marca (D-9) entre `#DCE7FF` (0), `#A9C6FF` (0,25), `#6E9EFF` (0,50), `#3D6BF0` (0,75) y `#2B2FB8` (1). Leyenda con degradado y extremos "1" y el máximo (es-CO). En el nivel 2 el casco se colorea con el mayor entre su total y la vereda más alta.
 - **Rótulos**: el nombre de la zona solo si cabe y no se encima con otro; prioridad a las zonas con más referidos (el casco siempre primero); en zonas con varias formas, en la más grande; tamaño constante en pantalla con cualquier zoom.
 - **Interacción**: botones "+" ("Acercar", 60 %), "−" ("Alejar") y "Todo" ("Ver todo el mapa"); rueda centrada en el puntero; arrastre con ratón o un dedo (umbral ~3 px; soltar tras arrastrar no abre la ficha); **pellizco con dos dedos** para acercar/alejar (D-5). Zoom máximo 8×, nunca más lejos que la vista inicial. Tocar una zona la resalta y abre la ficha; tocar fuera la cierra.
 - **Accesibilidad**: el mapa tiene texto alternativo descriptivo; los rankings son la alternativa textual completa; los controles tienen etiqueta accesible.
@@ -694,7 +695,7 @@ Reglas generales: RN-18 y RN-19. Una consulta es un sondeo interno con **5 pregu
 
 ### RF-CON-09 · Mapa de resultados (admin)
 - Usa el mapa del municipio predeterminado (RF-MAP-04) y la coincidencia de nombres de RF-MAP-03; si no hay: "El municipio de la campaña aún no tiene mapa de barrios y veredas.". Mismos filtros que Resultados.
-- Color por zona: sin respuestas `#E6EAF0` ("Sin consultas"); menos de 30 `#C9CFD8` ("{n} consultas (mínimo 30)"); si no, el color fijo del candidato que va adelante (paleta por posición en la lista) mezclado con gris claro, intensidad 0,35 + 0,65 × mín(1, ventaja ÷ 25). Ficha: "Adelante: {x} ({p} %)", "Ventaja: {v} pts · margen ± {m}", "{n} consultas · voto blando {b} %". El casco urbano en el mapa de veredas se titula "Casco urbano".
+- Color por zona: sin respuestas `#E6EAF2` ("Sin consultas"); menos de 30 `#C3CCDB` ("{n} consultas (mínimo 30)"); si no, el color fijo del candidato que va adelante (paleta por posición en la lista, doc 06 §1: `#1E5BFF`, `#E0582B`, `#0E9F8E`, `#8A4DFF`, `#D69A00`, `#D63C8A`, `#2F8F3A`, y vuelve a empezar; "Ninguno" y "No sabe / No responde" en `#8A94AA`) mezclado con gris claro, intensidad 0,35 + 0,65 × mín(1, ventaja ÷ 25). Ficha: "Adelante: {x} ({p} %)", "Ventaja: {v} pts · margen ± {m}", "{n} consultas · voto blando {b} %". El casco urbano en el mapa de veredas se titula "Casco urbano".
 - Leyenda "Quién va adelante" (solo candidatos que lideran algún barrio) + "Menos de 30 consultas"; nota "Entre más fuerte el color, mayor la ventaja.". Barrios: siempre; veredas: solo si alguna tiene consultas. Tarjeta "Para reforzar" y lista "No están en el plano: …".
 
 ### RF-CON-10 · Exportar a Excel (admin)

@@ -15,6 +15,8 @@
         "test": "vp test run"
     },
     "dependencies": {
+        "@fontsource-variable/lexend": "^5.3.0",
+        "@fontsource-variable/source-sans-3": "^5.3.1",
         "@inertiajs/core": "^3.8.0",
         "@inertiajs/react": "^3.0.0",
         "@inertiajs/vite": "^3.0.0",
