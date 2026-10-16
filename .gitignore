@@ -43,7 +43,5 @@ yarn-error.log
 /opencode.jsonc
 
 # Sistema legado (solo referencia)
-/legacy/*.zip
-/legacy/referenciados-app/
-/legacy/referenciados-app/datos
-/legacy/**/node_modules
+# Sistema anterior (referenciados-app y electum-data): solo copia local, nunca en git.
+/legacy/

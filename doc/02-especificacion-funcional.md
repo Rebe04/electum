@@ -1,6 +1,6 @@
 # 02 · Especificación funcional
 
-Fuente de verdad: este documento. El sistema anterior (Node y SQLite) solo dio origen a estas reglas; no es norma y no está en el repositorio. Los textos entre comillas son **texto sugerido** (contenido y tono): se redactan en español, tono "usted", en `lang/es/*.php`; los mensajes de validación salen de `lang/es/validation.php` con los nombres de campo de `attributes`. Los códigos HTTP que aparezcan son orientativos: la forma de responder la fija doc 03 §8 (estándar Laravel/Inertia). "Sup." = supervisor = admin o coordinador.
+Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión de referencia: **ELECTUM DATA 2.0.0**) solo dio origen a estas reglas; no es norma y no está en el repositorio. Los textos entre comillas son **texto sugerido** (contenido y tono): se redactan en español, tono "usted", en `lang/es/*.php`; los mensajes de validación salen de `lang/es/validation.php` con los nombres de campo de `attributes`. Los códigos HTTP que aparezcan son orientativos: la forma de responder la fija doc 03 §8 (estándar Laravel/Inertia). "Sup." = supervisor = admin o coordinador.
 
 ---
 
@@ -10,7 +10,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite) solo dio o
 |---|---|
 | RN-01 | **Una instalación por campaña.** No hay multi-tenencia; cada despliegue tiene su BD, dominio y admin. |
 | RN-02 | **Alcance de referidos**: admin todo; coordinador registros cuyo `lider_id` ∈ {él} ∪ {usuarios con `coordinador_id` = él}; líder solo `lider_id` = él. |
-| RN-03 | **Alcance de usuarios**: admin todos; coordinador él y sus líderes; líder solo él. |
+| RN-03 | **Alcance de usuarios**: admin todos; coordinador él y sus líderes; líder solo él. Testigos y encuestadores no están en el alcance de ningún coordinador. |
 | RN-04 | **Alcance de testigos y reportes E-14**: admin todos; coordinador los testigos con `registrado_por` = él. Cobertura de mesas: sin alcance (todos). |
 | RN-05 | Un recurso fuera del alcance del usuario se trata como **inexistente** (no encontrado), para no revelar que existe. Una acción no permitida para el rol se rechaza (sin permiso). Se muestran las páginas de error estándar (doc 03 §8). |
 | RN-06 | **Cédula** normalizada: se eliminan espacios, puntos, comas y guiones; es obligatoria; solo dígitos, entre 3 y 11; se quitan los ceros a la izquierda. |
@@ -22,8 +22,10 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite) solo dio o
 | RN-12 | **Autorización de datos** (`AUTORIZACION_DATOS=1`, por defecto): obligatoria al registrar referidos, al importar y al guardar la ficha de un líder. |
 | RN-13 | **Municipio predeterminado** (`MUNICIPIO_PREDETERMINADO`, formato `Departamento/Municipio`, por defecto `Meta/San Martín`). Si el municipio configurado no existe, `campana:verificar` falla con un mensaje claro que indica el formato esperado (por ejemplo `Meta/San Martín`). |
 | RN-14 | **Nada con registros asociados se borra**: listas, candidatos y testigos con uso se desactivan/retiran. Los referidos descartados no se borran (solo el admin elimina definitivamente). |
-| RN-15 | Los **líderes** nunca ven: con quién está un duplicado, cuántos otros lo tienen, fichas, exportaciones, testigos, Día E. |
+| RN-15 | Los **líderes** nunca ven: con quién está un duplicado, cuántos otros lo tienen, fichas, exportaciones, testigos, Día E, mapa ni consultas. |
 | RN-16 | Los **testigos** solo acceden a: Mis mesas, detalle de su mesa, enviar reporte, candidatos activos, Mi cuenta (cambio de clave) y salir. |
+| RN-18 | Los **encuestadores** solo acceden a: Mis barrios (sus consultas abiertas y su propio avance), registrar una respuesta, Mi cuenta (cambio de clave) y salir. No ven resultados, referidos, catálogos ni nada más. |
+| RN-19 | **Consultas de intención de voto: uso interno** (Ley 2494 de 2025). Los resultados solo los ve el administrador; nunca se publican. La marca "USO INTERNO — NO PUBLICAR" aparece en las pantallas de resultados, en cada hoja y en el nombre de cada Excel; cada descarga queda en la auditoría. Las respuestas son **anónimas por diseño**: no existe ningún campo para nombre, cédula, teléfono, dirección ni ubicación de quien responde. |
 | RN-17 | Los errores inesperados muestran la página de error estándar (Inertia) sin detalles internos en producción y se registran en el log del servidor. |
 
 ---
@@ -80,20 +82,20 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite) solo dio o
 ## 2. Usuarios (USU)
 
 ### RF-USU-01 · Códigos
-- Prefijos: líder `L`, coordinador `C`, admin `A`, testigo `T`. Siguiente código = máximo sufijo numérico existente con ese prefijo + 1, con 3 dígitos (`L-001`). En cargas masivas considera también los códigos del mismo lote.
+- Prefijos: líder `L`, coordinador `C`, admin `A`, testigo `T`, encuestador `E`. Siguiente código = máximo sufijo numérico existente con ese prefijo + 1, con 3 dígitos (`L-001`). En cargas masivas considera también los códigos del mismo lote.
 - Código o usuario ingresado: se pasa a mayúsculas y debe cumplir `^[A-Z0-9][A-Z0-9-]{0,19}$` (letras, números y guiones, máximo 20).
 
 ### RF-USU-02 · Listar usuarios (admin, coordinador)
-- Alcance RN-03. Nunca incluye testigos.
-- Filtros (admin): `q` (código, nombre o usuario), `rol` (lider/coordinador/admin), `coordinador` (id o `ninguno` = líderes sin coordinador), `activo=1`.
+- Alcance RN-03. Nunca incluye testigos. Los encuestadores solo los ve el admin.
+- Filtros (admin): `q` (código, nombre o usuario), `rol` (lider/coordinador/encuestador/admin), `coordinador` (id o `ninguno` = líderes sin coordinador), `activo=1`.
 - Campos: id, código, nombre, usuario, teléfono, rol, activo, coordinador (código, nombre), último acceso (local), `cambiar_clave`, bloqueado (la cuenta está bloqueada según el limitador de la cuenta, RF-AUT-01; no es una columna), registros activos, líderes asignados, tiene ficha (cédula no nula), tiene foto.
-- Orden: admin, coordinador, resto; luego código (insensible a mayúsculas).
+- Orden: admin, coordinador, líder, encuestador; luego código (insensible a mayúsculas).
 - Para admin incluye los **siguientes códigos** sugeridos por rol (placeholder del campo Código).
 - El coordinador no se ve a sí mismo en "Mis líderes" (filtro en UI). Vacío: "Aún no tiene líderes asignados." / admin: "No hay usuarios con estos filtros.".
 - Fila UI: "{código} · {nombre}", chip de rol, chip "Inactivo" / "Bloqueado" / "Sin primer ingreso"; "Usuario: {u}", "Tel. {t}", "Coord. {c} · {n}" / "Sin coordinador", "{n} líder(es) asignados", "{n} registro(s)", "Último acceso: {f|nunca}". Acciones: Editar (admin), Ficha / Completar ficha, Restablecer contraseña, Cerrar sesiones (admin).
 
 ### RF-USU-03 · Crear usuario (admin)
-- Rol ∈ {lider, coordinador, admin}.
+- Rol ∈ {lider, coordinador, encuestador, admin}. El encuestador se crea solo de forma individual (no por carga masiva) y nunca tiene coordinador.
 - Código opcional (vacío ⇒ automático). Usuario = código.
 - Nombre 3–100. Teléfono opcional (RN-07).
 - Coordinador solo para líder; debe ser un coordinador activo.
@@ -126,7 +128,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite) solo dio o
 - Cambio de código: debe ser único; **el usuario de ingreso no cambia**.
 - Si un coordinador deja de serlo, sus líderes quedan sin coordinador.
 - Si se desactiva ⇒ pierde el acceso en su siguiente petición y sus sesiones dejan de ser válidas.
-- Audita `usuario_editado` con el detalle "`{código anterior}: {cambios}`". Cada cambio se escribe `campo: antes → después` y los cambios se separan con `; `, en este orden: `código`, `rol` (etiqueta: Líder, Coordinador, Administrador), `coordinador` (código del coordinador), `estado` (`activo`/`inactivo`), `nombre`, `teléfono`. Un valor vacío se escribe `—`. Si nada cambió: "`{código}: sin cambios`". Ejemplo: `L-004: rol: Líder → Coordinador; coordinador: C-001 → —; teléfono: — → 3001234567`. Aviso "Usuario actualizado".
+- Audita `usuario_editado` con el detalle "`{código anterior}: {cambios}`". Cada cambio se escribe `campo: antes → después` y los cambios se separan con `; `, en este orden: `código`, `rol` (etiqueta: Líder, Coordinador, Encuestador, Administrador), `coordinador` (código del coordinador), `estado` (`activo`/`inactivo`), `nombre`, `teléfono`. Un valor vacío se escribe `—`. Si nada cambió: "`{código}: sin cambios`". Ejemplo: `L-004: rol: Líder → Coordinador; coordinador: C-001 → —; teléfono: — → 3001234567`. Aviso "Usuario actualizado".
 
 ### RF-USU-06 · Restablecer contraseña (admin; coordinador solo de sus líderes)
 - Un coordinador solo puede restablecer claves de sus propios líderes (Policy).
@@ -204,7 +206,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite) solo dio o
 
 ### RF-REF-06 · Editar
 - Alcance (fuera de alcance ⇒ inexistente). Un registro descartado no se edita: debe restaurarse antes.
-- Sup. puede reasignar `lider_id` a un usuario activo dentro de su alcance; otro destino es un error de validación. En la UI el selector "Líder responsable" excluye admins salvo el actual/él mismo; nota "Cambie el líder para reasignar esta persona.".
+- Sup. puede reasignar `lider_id` a un usuario activo dentro de su alcance con rol líder, coordinador o admin (nunca testigo ni encuestador); otro destino es un error de validación. En la UI el selector "Líder responsable" excluye admins salvo el actual/él mismo; nota "Cambie el líder para reasignar esta persona.".
 - Si cambia cédula o líder: control de duplicados (error en la cédula si el mismo líder ya la tiene o si el líder destino ya tiene a esa persona) y confirmación de duplicado como en RF-REF-03.
 - `actualizado_en`, `actualizado_por`. Audita `edicion` con el detalle "`referido #{id}: {cambios}`". Cada cambio se escribe `campo: antes → después` y los cambios se separan con `; `, en este orden: `nombre`, `cédula`, `teléfono`, `municipio` ("Nombre (Departamento)"), `puesto` (nombre de la lista o texto escrito), `mesa`, `barrio`, `líder` (código del líder). Un valor vacío se escribe `—`. Si nada cambió: "`referido #{id}: sin cambios`". Ejemplo: `referido #12: mesa: — → 4; líder: L-001 → L-002`. Aviso "Cambios guardados". Modal "Editar registro" con "Cancelar" / "Guardar cambios".
 - La autorización de datos no se pide al editar.
@@ -222,7 +224,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite) solo dio o
 - "Consultar puesto y mesa en la Registraduría ↗" abre `REGISTRADURIA_URL` en pestaña nueva (`noopener noreferrer`) y copia la cédula (solo dígitos) al portapapeles: aviso "Cédula copiada: péguela en la página de la Registraduría". Nota: "Abre la consulta oficial en otra pestaña. Copie allí la cédula de la persona y anote el puesto y la mesa." La app no consulta ni guarda nada de esa página.
 
 ### RF-REF-11 · Catálogos (datos de formulario)
-- Los formularios reciben como *props* de su página (no hay rutas JSON aparte): nombre de la app, URL Registraduría, autorización requerida, puestos (id, nombre, activo, municipio, mesas), barrios, responsabilidades, municipio predeterminado, municipios usados (en referidos o puestos), líderes (sup.: usuarios no testigo de su alcance) y coordinadores (admin). El testigo no accede a estas páginas.
+- Los formularios reciben como *props* de su página (no hay rutas JSON aparte): nombre de la app, URL Registraduría, autorización requerida, puestos (id, nombre, activo, municipio, mesas), barrios, responsabilidades, municipio predeterminado, municipios usados (en referidos o puestos), líderes (sup.: usuarios de su alcance que no son testigos ni encuestadores) y coordinadores (admin). El testigo no accede a estas páginas.
 - Municipios: lista completa agrupada por departamento, ordenada alfabéticamente con colación española.
 
 ---
@@ -356,7 +358,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite) solo dio o
 - Clasificación: **nuevos**, **duplicados** (la tiene otro líder), **ya_registrados** (la tiene el líder destino), **errores** {fila, cédula, nombre, mensaje}, con la cédula y el nombre tal como venían en el archivo. Cada error indica fila y motivo. Las filas aparecen en el orden del archivo.
 
 ### RF-IMP-05 · Líder destino
-- Líder: siempre él mismo. Sup.: `lider_id` del selector "Cargar a nombre de" (activos de su alcance; por defecto él mismo); otro destino es un error de validación.
+- Líder: siempre él mismo. Sup.: `lider_id` del selector "Cargar a nombre de" (activos de su alcance que no son testigos ni encuestadores; por defecto él mismo); otro destino es un error de validación.
 
 ### RF-IMP-06 · Vista previa y guardado
 - Vista previa (sin `guardar`): vuelve como *prop* de la misma página (formulario Inertia multipart): total, nuevos, duplicados, ya_registrados, errores (máx. 300) + total_errores, `a_guardar` = nuevos + (duplicados si "marcar"), muestra (8 nuevos), listas de duplicados y ya registrados (máx. 100).
@@ -381,7 +383,13 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite) solo dio o
 - Modal mesas "Mesas de {puesto}": "Número total de mesas del puesto. Sirve para calcular la cobertura de testigos.".
 
 ### RF-LIS-04 · Eliminar
-- Si algún registro lo usa, no se elimina y no cambia nada: la respuesta es un error de validación que aconseja desactivarlo (texto sugerido: "\"{nombre}\" está en uso: desactívelo para que no aparezca más."). Cuentan los registros en cualquier estado: referidos y testigos (activos, descartados o retirados), fichas de líderes (puesto y barrio) y reportes E-14 (puesto). Audita `lista_eliminada` "`{catálogo} "{nombre}"`". Confirmación "¿Eliminar \"{nombre}\"?". Las claves foráneas reales de doc 04 respaldan la regla.
+- Si algún registro lo usa, no se elimina y no cambia nada: la respuesta es un error de validación que aconseja desactivarlo (texto sugerido: "\"{nombre}\" está en uso: desactívelo para que no aparezca más."). Cuentan los registros en cualquier estado: referidos y testigos (activos, descartados o retirados), fichas de líderes (puesto y barrio), reportes E-14 (puesto) y, para los barrios, asignaciones y respuestas de consultas (RF-CON). Audita `lista_eliminada` "`{catálogo} "{nombre}"`". Confirmación "¿Eliminar \"{nombre}\"?". Las claves foráneas reales de doc 04 respaldan la regla.
+
+### RF-LIS-07 · Barrios y veredas oficiales del municipio
+- Para cada municipio que tenga mapa de barrios y veredas (RF-MAP-04; hoy solo Meta/San Martín), la tarjeta "Barrios y veredas" muestra la ayuda "Use los nombres del mapa para que cada registro aparezca en su barrio o vereda." y un botón "Cargar los oficiales de {municipio}". Solo admin.
+- Confirmación "Cargar barrios y veredas oficiales": "Se agregarán los {b} barrios y las {v} veredas de {municipio} con los mismos nombres del mapa. Los que ya existan no se repiten.".
+- Agrega al catálogo de barrios los nombres del mapa: los barrios sin prefijo y las veredas como "Vereda {nombre}" (San Martín: 45 barrios y 28 veredas, 73 en total, lista literal en doc 04 §2.4). Activos. Los que ya existen (sin distinguir mayúsculas, como en RF-LIS-02) no se repiten ni cambian de estado (un inactivo sigue inactivo).
+- Aviso "{n} agregado(s) de {total}". Audita `lista_agregada` "`barrios y veredas oficiales de {Departamento/Municipio}: {n} nuevos`". Un municipio sin mapa es un error de validación ("No hay mapa oficial para ese municipio.").
 
 ### RF-LIS-05 · Responsabilidades precargadas
 - "Testigo de mesa", "Testigo de puesto (coordinador de puesto)", "Testigo ante comisión escrutadora", "Testigo suplente".
@@ -460,16 +468,18 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite) solo dio o
 - `cliente_id` válido `^[a-z0-9-]{8,64}$` (insensible a mayúsculas). Si existe un reporte previo con el mismo `cliente_id` ⇒ responde OK con `repetido: true` y sin cambios (idempotencia). Esta ruta es JSON (doc 05).
 - Sin candidatos activos no se puede reportar (texto sugerido: "La coordinación aún no ha cargado los candidatos del E-14.").
 - Votos de **cada** candidato activo, `votos_urna`, `blanco`, `nulos`, `no_marcados` obligatorios, enteros entre 0 y 5000; `sufragantes` opcional (mismo rango). Se validan con reglas estándar (`required|integer|between:0,5000`) y nombres de campo dinámicos por candidato (`attributes`): "los votos de {candidato}", "el total de sufragantes (E-11)", "el total de votos en la urna", "los votos en blanco", "los votos nulos", "los votos no marcados".
-- Observaciones ≤ 500. Primera vez exige foto; foto ≤ 4,5 MB (error de validación en el campo foto).
+- Observaciones ≤ 500. Primera vez exige foto; foto JPG, PNG o WEBP verificada por contenido, de hasta **1,5 MB** (error de validación en el campo foto).
 - Inserta o reemplaza (único por testigo+puesto+mesa), reemplaza los votos, actualiza `actualizado_en` (precisión de milisegundos), borra la foto anterior si se cambió (y la nueva si falla la transacción). Audita `e14_reportado` / `e14_corregido` "`{puesto} mesa {n}`".
 - Respuesta `alertas` (RF-DIA-06 a y b).
-- UI: encabezado "Mesa {n}" con "‹ Volver"; pasos "1. Foto del formulario E-14" (cámara trasera `capture="environment"`, reducción 1800 px JPEG 0,8; "Aún no ha tomado la foto"; botón "Tomar foto del E-14"/"Tomar otra foto"; "Que se vea completo, derecho y legible, con las firmas. Solo el formulario E-14: no fotografíe tarjetones.") y "2. Votos según el E-14" (Total sufragantes (formulario E-11) opcional, Total votos en la urna, un campo por candidato, Votos en blanco, Votos nulos, Votos no marcados, Observaciones con placeholder "Reclamaciones, novedades en la mesa…"). Indicador de cuadre en vivo: "Suma de votos: {s}" / "✓ La suma ({s}) coincide con los votos en la urna." / "✕ La suma ({s}) no coincide con los votos en la urna ({u}). Revise antes de enviar.". Validación previa en cliente: foto ("Tome la foto del formulario E-14.") y "Escriba {campo} (si no hubo, escriba 0).". Botón "Enviar reporte" / "Enviar corrección"; aviso de ya enviada "Esta mesa ya fue enviada a las HH:MM. Si corrige algo, se reemplaza el reporte anterior."; foto previa: "Ya hay una foto enviada. Tome otra solo si necesita reemplazarla.". Éxito: "✓ Mesa {n} enviada" o "Mesa {n} enviada. Atención: {alertas}" y vuelve a Mis mesas.
+- UI: encabezado "Mesa {n}" con "‹ Volver"; pasos "1. Foto del formulario E-14" (dos botones: "Tomar foto del E-14"/"Tomar otra foto" con la cámara trasera `capture="environment"`, y "Subir desde la galería" para una foto tomada antes, JPG/PNG/WEBP/HEIC; "Aún no ha tomado la foto"; ver **foto del E-14** abajo; "Que se vea completo, derecho y legible, con las firmas. Solo el formulario E-14: no fotografíe tarjetones.") y "2. Votos según el E-14" (Total sufragantes (formulario E-11) opcional, Total votos en la urna, un campo por candidato, Votos en blanco, Votos nulos, Votos no marcados, Observaciones con placeholder "Reclamaciones, novedades en la mesa…"). Indicador de cuadre en vivo: "Suma de votos: {s}" / "✓ La suma ({s}) coincide con los votos en la urna." / "✕ La suma ({s}) no coincide con los votos en la urna ({u}). Revise antes de enviar.". Validación previa en cliente: foto ("Tome la foto del formulario E-14.") y "Escriba {campo} (si no hubo, escriba 0).". Botón "Enviar reporte" / "Enviar corrección"; aviso de ya enviada "Esta mesa ya fue enviada a las HH:MM. Si corrige algo, se reemplaza el reporte anterior."; foto previa: "Ya hay una foto enviada. Tome otra solo si necesita reemplazarla.". Éxito: "✓ Mesa {n} enviada" o "Mesa {n} enviada. Atención: {alertas}" y vuelve a Mis mesas.
+
+- **Foto del E-14** (cliente): se reduce antes de enviarla a **2.000 px** en el lado largo, **JPEG al 80 %**, a color (peso esperado 300–500 KB). Si pasa de 1,5 MB se reintenta al 70 % y al 60 %; si aún pesa más: "La foto quedó demasiado pesada. Tómela de nuevo, más cerca del formulario.". Al pasar por el lienzo se eliminan los metadatos (ubicación GPS, modelo del celular). Antes de enviar se ve la foto con la nota "Revise que se lean los números y las firmas. Si sale borrosa, tómela de nuevo. ({n} KB)". Espacio estimado: 1.000 mesas ≈ 400 MB.
 
 ### RF-DIA-05 · Cola offline (cliente)
 - Si el envío falla por red: se guarda en IndexedDB (BD `referenciados`, almacén `pendientes`, clave `cliente_id`, con `usuario` y `guardado_en`; si IndexedDB no está disponible, en memoria) y se avisa "Sin señal: el reporte quedó guardado en este celular y se enviará solo cuando vuelva la conexión."; si tampoco carga Mis mesas: "Sin señal. Sus reportes guardados se enviarán cuando vuelva la conexión." + "Volver a mis mesas".
 - Sincroniza al evento `online`, cada 20 s y al iniciar sesión como testigo; solo los del usuario actual; sin concurrencia; se detiene ante falta de red o cuando la sesión terminó; ante otro error descarta y avisa "No se pudo enviar la mesa {n}: {error} Vuelva a llenar ese reporte."; al terminar "{n} reporte(s) pendiente(s) enviado(s)" y refresca Mis mesas.
 - Al abrir una mesa con reporte en cola, se precarga desde la cola ("Este reporte está guardado en el celular esperando señal.").
-- **MEJORA-02**: *service worker* que cachea el *shell* para abrir la app sin señal.
+- La app se abre sin señal gracias al *service worker* (RF-SIS-08).
 
 ### RF-DIA-06 · Alertas
 - (a) "La suma de votos ({s}) no coincide con los votos en la urna ({u})." — suma = candidatos + blanco + nulos + no marcados.
@@ -519,6 +529,8 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite) solo dio o
 
 **MEJORA-01** (nuevas etiquetas): ficha_actualizada "Ficha actualizada", foto_lider "Foto de líder", foto_lider_eliminada "Foto de líder eliminada", importacion "Importación de Excel", acceso_testigo_creado "Acceso de testigo creado", candidatos_agregados "Candidatos: agregar", candidato_editado "Candidato editado", candidato_eliminado "Candidato eliminado", e14_reportado "E-14 reportado", e14_corregido "E-14 corregido", admin_restablecido_consola "Admin restablecido (consola)", admin_creado_consola "Admin creado (consola)".
 
+**Consultas** (RF-CON): consulta_creada "Consulta: crear", consulta_editada "Consulta: editar", consulta_cerrada "Consulta: cerrar", consulta_reabierta "Consulta: reabrir", consulta_eliminada "Consulta: eliminar", consulta_asignaciones "Consulta: asignar barrios", consulta_resultados_vistos "Consulta: ver resultados", consulta_respuesta_anulada "Consulta: anular respuesta", consulta_respuesta_restaurada "Consulta: restaurar respuesta", consulta_exportada "Consulta: descarga en Excel".
+
 ---
 
 ## 12. Mi cuenta (CTA)
@@ -533,31 +545,35 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite) solo dio o
 | ID | Requisito |
 |---|---|
 | RF-SIS-01 | Endpoint de salud público estándar `/up` de Laravel (lo usa el monitor de Forge). No existe `/salud`. |
-| RF-SIS-02 | Nombre de la campaña (`APP_NAME`) público para el título del login y del documento. |
+| RF-SIS-02 | Nombre de la aplicación (`APP_NAME`, por defecto **ELECTUM DATA**) público para el título del login y del documento. |
 | RF-SIS-03 | `robots.txt` `Disallow: /`, meta y cabecera `noindex, nofollow`. |
-| RF-SIS-04 | Manifest PWA: nombre "Referenciados" (o APP_NAME), `display: standalone`, `start_url: /`, `background_color #f4f6f9`, `theme_color #16324f`, icono SVG (cuadro `#16324f` redondeado con check `#f2b544`). |
+| RF-SIS-04 | Manifest PWA: nombre y nombre corto `APP_NAME` (por defecto "ELECTUM DATA"), `display: standalone`, `start_url: /`, `background_color #f4f6f9`, `theme_color #16324f`, icono SVG de la marca ELECTUM DATA (cuadro redondeado `#0A0F2C` con la "E" en degradado azul y tres barras en degradado azul–violeta; archivo de la marca en `public/`). Los colores de la interfaz (doc 06 §1) siguen iguales mientras se define la identidad visual **(decidir D-9)**. |
 | RF-SIS-05 | Respaldos automáticos cada `RESPALDO_CADA_HORAS` (24) conservando `RESPALDOS_CONSERVAR` (30), incluyendo fotos; respaldo manual por comando. **MEJORA-05**: copia fuera del servidor (Spaces). |
 | RF-SIS-06 | Al cambiar de pantalla se cierran los modales abiertos y se detienen temporizadores (Día E). |
+| RF-SIS-08 | **App sin señal**: un *service worker* guarda los archivos de la app (HTML, CSS, JS, iconos y datos geográficos estáticos) para que testigos y encuestadores la abran sin señal, si la abrieron antes con conexión y por HTTPS. Estrategia: primero la red; si falla, la copia. **Nunca guarda datos** (respuestas del servidor con datos de la campaña). |
 
 ### RF-SIS-07 · Menú por rol
 
 El menú principal muestra, **en este orden**, solo las pantallas del rol:
 
-| Pantalla (rótulo) | Admin | Coordinador | Líder | Testigo | Requisitos |
-|---|---|---|---|---|---|
-| Registrar | ✓ | ✓ | ✓ | | RF-REF-01 a RF-REF-04, RF-REF-10 |
-| Registros (líder: **Mis registros**) | ✓ | ✓ | ✓ | | RF-REF-05 a RF-REF-09, RF-IMP |
-| Duplicados | ✓ | ✓ | | | RF-DUP |
-| Testigos | ✓ | ✓ | | | RF-TES |
-| Día E | ✓ | ✓ | | | RF-DIA-07 a RF-DIA-09 |
-| Informes (líder: **Mi resumen**) | ✓ | ✓ | ✓ | | RF-INF |
-| Usuarios (coordinador: **Mis líderes**) | ✓ | ✓ | | | RF-USU, RF-FIC |
-| Listas | ✓ | | | | RF-LIS |
-| Auditoría | ✓ | | | | RF-AUD |
-| Mis mesas | | | | ✓ | RF-DIA-01 a RF-DIA-05 |
-| Mi cuenta | ✓ | ✓ | ✓ | ✓ | RF-CTA |
+| Pantalla (rótulo) | Admin | Coordinador | Líder | Testigo | Encuestador | Requisitos |
+|---|---|---|---|---|---|---|
+| Registrar | ✓ | ✓ | ✓ | | | RF-REF-01 a RF-REF-04, RF-REF-10 |
+| Registros (líder: **Mis registros**) | ✓ | ✓ | ✓ | | | RF-REF-05 a RF-REF-09, RF-IMP |
+| Duplicados | ✓ | ✓ | | | | RF-DUP |
+| Testigos | ✓ | ✓ | | | | RF-TES |
+| Día E | ✓ | ✓ | | | | RF-DIA-07 a RF-DIA-09 |
+| Informes (líder: **Mi resumen**) | ✓ | ✓ | ✓ | | | RF-INF |
+| Mapa | ✓ | ✓ | | | | RF-MAP |
+| Consultas | ✓ | | | | | RF-CON-01 a RF-CON-10 |
+| Usuarios (coordinador: **Mis líderes**) | ✓ | ✓ | | | | RF-USU, RF-FIC |
+| Listas | ✓ | | | | | RF-LIS |
+| Auditoría | ✓ | | | | | RF-AUD |
+| Mis mesas | | | | ✓ | | RF-DIA-01 a RF-DIA-05 |
+| Mis barrios | | | | | ✓ | RF-CON-11, RF-CON-12 |
+| Mi cuenta | ✓ | ✓ | ✓ | ✓ | ✓ | RF-CTA |
 
-- Pantalla de inicio tras ingresar: la primera del menú del rol (Registrar; para el testigo, Mis mesas).
+- Pantalla de inicio tras ingresar: la primera del menú del rol (Registrar; para el testigo, Mis mesas; para el encuestador, Mis barrios).
 - La pantalla actual se marca en el menú. Arriba se ven el nombre de la campaña (`APP_NAME`), "{código} · {nombre}" del usuario y la etiqueta de su rol.
 - Fuera del marco con menú: el ingreso (RF-AUT-01) y el cambio de contraseña obligatorio (RF-AUT-04).
 - Abrir la dirección de una pantalla que no está en el menú del rol se rechaza por permisos (403, página de error estándar; doc 03 §8), no con una redirección silenciosa. Con clave temporal pendiente, primero se lleva a cambiarla (RF-AUT-04).
@@ -571,11 +587,129 @@ El menú principal muestra, **en este orden**, solo las pantallas del rol:
 |---|---|
 | RNF-01 | **Mobile first**: usable a 360 px de ancho con una mano; objetivos táctiles ≥ 44 px; inputs ≥ 46 px y 16 px de fuente (evita zoom de iOS); `inputmode` numérico/teléfono; respeta `safe-area-inset`; modales como *bottom sheet* en móvil. |
 | RNF-02 | **Rendimiento**: listado de registros < 300 ms con 100.000 referidos; tablero Día E < 1 s con 2.000 reportes; exportaciones en *streaming*. |
-| RNF-03 | **Carga Día E**: soportar cientos de testigos enviando fotos (≤ 4,5 MB) en minutos; subir el servidor a 4 GB ese día. |
+| RNF-03 | **Carga Día E**: soportar cientos de testigos enviando fotos (300–500 KB, máximo 1,5 MB) en minutos; subir el servidor a 4 GB ese día. |
 | RNF-04 | **Seguridad**: CSRF, cabeceras (CSP sin `unsafe-inline`, HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy` sin micrófono/geolocalización/pago, COOP/CORP `same-origin`), contraseñas Argon2id, permisos verificados en servidor, fotos privadas, límites de tamaño. |
-| RNF-05 | **Privacidad** (Ley 1581 de 2012): autorización registrada por referido; datos mínimos; borrado al cerrar campaña. |
+| RNF-05 | **Privacidad** (Ley 1581 de 2012): autorización registrada por referido; datos mínimos; borrado al cerrar campaña. Fotos del E-14 sin metadatos. Consultas anónimas y de uso interno (RN-19). El mapa solo muestra totales por zona: no se guardan direcciones ni coordenadas de personas. |
 | RNF-06 | **Accesibilidad** WCAG 2.2 AA: etiquetas asociadas, `aria-live` en avisos y estado de cédula, foco en primer campo de modales, `Escape` y clic fuera cierran modales, contraste AA. |
 | RNF-07 | **Disponibilidad**: respaldos diarios verificados; restauración documentada; despliegues sin caída. |
 | RNF-08 | **Calidad**: todas las pruebas de *feature* de cada RF en verde; cobertura ≥ 80 % en acciones y servicios; PHPStan nivel 7 (incluye `tests/`); sin errores de TypeScript. |
 | RNF-09 | **Idioma**: es-CO; números con separador de miles colombiano (`toLocaleString('es-CO')`). |
 | RNF-10 | **Impresión**: al imprimir se ocultan barra, acciones, filtros, pestañas y avisos; fondo blanco. |
+
+---
+
+## 15. Mapa de la campaña (MAP) — admin y coordinador
+
+### RF-MAP-01 · Acceso, alcance y filtros
+- Lo ven admin y coordinador (Gate `supervisar`); el líder, el testigo y el encuestador no (403). Ver el mapa no se audita.
+- Cuenta **referidos activos** del alcance RN-02 (registros, no personas: una cédula con dos líderes cuenta dos veces). Los descartados no cuentan.
+- Filtros (se combinan): `coordinador` (solo admin; "Todos los coordinadores"; cualquier coordinador, activo o no; cuenta los registros del coordinador y de sus líderes) y `lider` ("Todos los líderes"; líderes de su alcance, activos o no; si hay coordinador elegido, solo los suyos). Al cambiar de coordinador se limpia el líder. Un valor fuera del alcance responde como inexistente (RN-05); un valor que no sea entero positivo se ignora.
+- Encabezado "Mapa de la campaña" y ayuda "Cada zona se colorea según cuántos referidos tiene. Toque una zona para ver el detalle. Solo se muestran totales: la app no guarda direcciones.".
+
+### RF-MAP-02 · Datos
+- **Por municipio** de votación (todo el país): departamento, municipio y cantidad, de mayor a menor. **Total** = suma.
+- **Por barrio o vereda** (elemento del catálogo de barrios, activo o no, con al menos un registro): nombre, cantidad y número de **líderes distintos** responsables en esa zona del plano (D-7): si varias entradas de la lista caen en la misma zona (p. ej. "El Prado" y "Barrio El Prado"), sus registros se suman y un líder con registros en ambas cuenta una sola vez. Por eso la coincidencia de nombres con las zonas la hace el servidor.
+- **Puestos donde más votan** del municipio predeterminado: los 10 primeros (nombre de la lista o texto escrito), de mayor a menor, comparando el municipio por id (no por nombre).
+
+### RF-MAP-03 · Niveles y presentación
+- Pestañas (el nivel y los filtros se recuerdan mientras la página esté abierta; si el nivel guardado ya no existe, vuelve al primero):
+  1. **"{Departamento} por municipios"** (departamento del municipio predeterminado; hoy solo hay geometría del Meta: 29 municipios, DANE). Color por municipio. Ficha al tocar: nombre y "{n} referidos votan aquí" / "Sin referidos". Cifras: "Referidos" y "Municipios con gente". Ranking "Dónde votan (municipio)" (10 primeros; los de otro departamento como "Nombre (Departamento)") con barra proporcional al primero. Nota "{n} referido(s) votan fuera del {Departamento}." si hay. Leyenda "Referidos por municipio". Fuente: "Límites municipales: DANE (Marco Geoestadístico Nacional)".
+  2. **"{Municipio} por veredas"** (solo si el municipio predeterminado tiene mapa, RF-MAP-04): veredas + zona "Casco urbano" + borde del municipio. Ficha: "Vereda {nombre}" con "{n} referidos" y "{n} líder(es)", o "Sin referidos"; casco: "Casco urbano", "{n} referidos en barrios", "Vea el detalle en la pestaña del casco urbano". Cifras "Referidos en {Municipio}" y "Veredas con gente". Ranking "Casco urbano y veredas" (10 primeros, siempre incluye el casco). Leyenda "Referidos por vereda". Fuente del plano.
+  3. **"{Municipio}: casco urbano"**: barrios sobre el plano oficial en gris. Ficha "Barrio {nombre}" con "{n} referidos" y "{n} líder(es)", o "Sin referidos". Cifras "Referidos en el casco" y "Barrios con gente". Rankings "Barrios" (10) y "Puestos donde más votan ({Municipio})" (10; se oculta si no hay). Leyenda "Referidos por barrio". Fuente del plano.
+- **Escala de color** (los tres niveles): sin dato o 0 ⇒ gris `#E6EAF0`; con n > 0, intensidad = 0,08 + 0,92 × (n / máximo)^0,55 (tope 1; máximo ≥ 1), interpolada entre `rgb(246,236,212)` (0), `rgb(242,190,92)` (0,35), `rgb(214,128,32)` (0,70) y `rgb(128,62,14)` (1). Leyenda con degradado y extremos "1" y el máximo (es-CO). En el nivel 2 el casco se colorea con el mayor entre su total y la vereda más alta.
+- **Rótulos**: el nombre de la zona solo si cabe y no se encima con otro; prioridad a las zonas con más referidos (el casco siempre primero); en zonas con varias formas, en la más grande; tamaño constante en pantalla con cualquier zoom.
+- **Interacción**: botones "+" ("Acercar", 60 %), "−" ("Alejar") y "Todo" ("Ver todo el mapa"); rueda centrada en el puntero; arrastre con ratón o un dedo (umbral ~3 px; soltar tras arrastrar no abre la ficha); **pellizco con dos dedos** para acercar/alejar (D-5). Zoom máximo 8×, nunca más lejos que la vista inicial. Tocar una zona la resalta y abre la ficha; tocar fuera la cierra.
+- **Accesibilidad**: el mapa tiene texto alternativo descriptivo; los rankings son la alternativa textual completa; los controles tienen etiqueta accesible.
+- **Diseño**: < 960 px una columna (mapa y debajo el panel); ≥ 960 px mapa + columna lateral de 320 px. Altura del mapa fija (casco urbano más alto).
+- Errores: "No se pudo cargar el mapa. Revise la conexión.".
+- **Coincidencia de nombres** barrio ↔ zona del plano (niveles 2 y 3): se normalizan ambos (1) sin tildes ni diacríticos ("ñ" → "n"), (2) minúsculas, (3) todo lo que no sea letra o número pasa a espacio, espacios colapsados y recortados, (4) se quita **un** prefijo inicial: barrio, vereda, urbanizacion, urb, conjunto, b, br, vda; (5) se quita **un** artículo inicial: el, la, los, las; (6) equivalencias: los alias que declara cada zona en su archivo de mapa (doc 04 §7; San Martín: "Cuarto Centenario" y "4 Centenario" = "IV Centenario", "11 de Noviembre" = "Once de Noviembre"). Si el nombre de la lista empieza por "Vereda " o "Vda"/"Vda." + espacio se busca primero entre las veredas y luego entre los barrios; si no, al revés. Varias entradas de la lista que caen en la misma zona se suman. Aviso de no ubicados (solo zonas con referidos): "{n} barrio(s) o vereda(s) de la lista no se encontraron en el plano: {hasta 12 nombres}{…}. Revise que el nombre en Listas sea igual al del mapa.".
+- **Privacidad**: solo totales por zona; no hay capa de testigos ni de puestos (no tienen coordenadas).
+
+### RF-MAP-04 · Datos geográficos
+- Recursos estáticos de la aplicación (no datos de la campaña), en el **formato de mapas de doc 04 §7**, tomado de San Martín: un archivo por departamento (límites municipales) y un archivo por municipio (veredas con casco urbano y borde; barrios del casco con plano de fondo opcional). Se sirven como archivos estáticos (cacheables, RF-SIS-08).
+- **Todo depende del municipio predeterminado** (RN-13) y de los archivos presentes, nunca de nombres fijos en el código (D-6): el nivel 1 existe si hay archivo de su departamento; los niveles 2 y 3 si hay archivo del municipio (el 3 solo si trae barrios). Sin ningún archivo, la página muestra solo los rankings y el aviso "No hay mapa cargado para {Municipio}.".
+- **Agregar un municipio** = agregar sus archivos en ese formato, sin cambiar código. Antes de publicarlos se validan con `php artisan mapas:validar` (doc 04 §7.4); una prueba automática valida todos los archivos del repositorio.
+- Hoy hay: Meta (29 municipios, DANE, lienzo 900 × 900) y San Martín (28 veredas más casco y borde; 45 barrios sobre el plano oficial).
+- Fuentes y limitaciones (texto de ayuda): Meta — DANE, Marco Geoestadístico Nacional; veredas — "División Político Administrativa", Secretaría de Planeación Municipal de San Martín; barrios — "Mapa de barrios y urbanizaciones" de San Martín. Barrios muy pequeños sin forma propia (p. ej. Julio Díaz, Villa Natalia, Genezaret II); San Nicolás quedó dentro de Camoa; los límites de veredas no son exactos al metro.
+
+---
+
+## 16. Consultas de intención de voto (CON) — admin; encuestador en campo
+
+Reglas generales: RN-18 y RN-19. Una consulta es un sondeo interno con **5 preguntas fijas**; el administrador solo define las opciones. Todas las pantallas de administración llevan el sello "USO INTERNO — NO PUBLICAR", con ese mismo texto en pantalla y en el Excel (D-4).
+
+### RF-CON-01 · Preguntas fijas
+1. "Si las elecciones fueran hoy, ¿por quién votaría?" — opciones: los candidatos de la consulta.
+2. "¿Y su segunda opción?" — los candidatos, sin "No sabe / No responde", más "Ninguna". El servidor acepta exactamente estas opciones (D-3).
+3. "¿Qué tan decidido está?" — Totalmente decidido · Puede cambiar · No ha decidido.
+4. "¿Cuál es el problema más importante del municipio?" — los problemas de la consulta.
+5. "Rango de edad" — 18–29 · 30–44 · 45–59 · 60 o más.
+
+### RF-CON-02 · Listar (admin)
+- Título "Consultas de intención de voto", botón "+ Nueva consulta". Aviso: "Consultas internas de la campaña: anónimas (sin nombre, cédula, teléfono ni GPS), con rango de edad. Solo el administrador ve los resultados. Uso interno: no se publican.". Sin encuestadores: "Aún no hay encuestadores. Créelos en Usuarios con el rol \"Encuestador\".".
+- Fila: nombre, chip "Abierta"/"Cerrada", "{recibidas} de {meta} consultas", "{n} encuestador(es)", "Creada AAAA-MM-DD", botón "Abrir". Vacío: "Todavía no hay consultas.".
+- Detalle: enlace "‹ Todas las consultas", sello, pestañas **Trabajo de campo · Resultados · Mapa · Barrios y metas · Configuración** (la pestaña se recuerda al cambiar de consulta; los filtros se reinician).
+
+### RF-CON-03 · Crear y editar (admin)
+- Campos: **nombre** 1–80 (RN-08; ejemplo "Ej.: Sondeo octubre — San Martín"); **candidatos** (uno por línea; 2 a 15, cada uno ≤ 60, sin vacíos ni repetidos; nota "Incluya \"En blanco\" y \"No sabe / No responde\". La pregunta 2 agrega la opción \"Ninguna\"." — no son obligatorios); **candidato de la campaña** (opcional, "Sin definir"; debe estar entre los candidatos; nota "Sirve para calcular el voto blando y los barrios para reforzar."); **problemas** (pregunta 4; mismas reglas que candidatos). Texto informativo de las preguntas 3 y 5.
+- Valores iniciales al crear: candidatos = candidatos activos del E-14 (en su orden) + "En blanco" + "No sabe / No responde"; problemas = Empleo, Vías, Seguridad, Salud, Educación, Servicios públicos, Otro.
+- Errores (de validación): "Escriba al menos 2 opciones en \"{lista}\".", "Máximo 15 opciones en \"{lista}\".", "El candidato de la campaña debe estar en la lista de candidatos.".
+- Si la consulta **tiene respuestas** (incluidas las anuladas): las listas nuevas deben contener todas las opciones anteriores (se pueden agregar y reordenar, no quitar ni renombrar): "La consulta ya tiene respuestas: puede agregar opciones, pero no quitar ni renombrar las existentes." (también como aviso sobre el formulario). El candidato de la campaña se puede cambiar siempre (recalcula los resultados).
+- Crear: modal "Nueva consulta" ("Cancelar"/"Crear"); al crear abre la pestaña "Barrios y metas". Audita `consulta_creada` (detalle: nombre). Editar: pestaña Configuración, "Guardar cambios", aviso "Consulta guardada", audita `consulta_editada` (nombre nuevo).
+
+### RF-CON-04 · Cerrar, reabrir y eliminar (admin)
+- Cerrar: confirmación "Cerrar consulta" / "Los encuestadores ya no podrán enviar respuestas. Los resultados se conservan."; fija `cerrada_en` (conserva la primera). Reabrir: "Reabrir consulta" / "Los encuestadores podrán volver a enviar respuestas."; borra `cerrada_en`. Auditan `consulta_cerrada` / `consulta_reabierta` (nombre). Una consulta cerrada se puede editar y reasignar.
+- Eliminar: solo sin respuestas (el botón no aparece si hay); si no, error "La consulta ya tiene respuestas. Ciérrela en lugar de eliminarla.". Confirmación "¿Eliminar \"{nombre}\"?". Borra sus asignaciones. Audita `consulta_eliminada` (nombre).
+
+### RF-CON-05 · Barrios y metas (admin)
+- Ayuda: "Cada encuestador solo puede consultar en los barrios que tenga asignados, y ve su propio avance frente a la meta.". Sin barrios: "No hay barrios ni veredas en Listas. Cárguelos en Listas.".
+- Tabla editable: Encuestador · Barrio o vereda · Meta (entero 0–5.000; fila nueva con 30) · Quitar. "+ Agregar fila"; "+ Varios barrios a un encuestador" (modal "Asignar varios barrios": encuestador, "Meta por barrio" 30, casillas de barrios activos). "Meta total: {n} consultas". Botón "Guardar asignaciones".
+- Guardar **reemplaza** todas las asignaciones de la consulta; un par encuestador–barrio repetido queda una vez (gana el último). Solo encuestadores (activos en la pantalla) y barrios existentes (activos en la pantalla). Máximo 2.000 filas. Errores: "Complete el encuestador y el barrio de cada fila, o quite las filas vacías.", "Uno de los usuarios asignados no es encuestador.", "Uno de los barrios no existe.", "La meta debe ser un número entre 0 y 5.000.".
+- Aviso "{n} asignaciones guardadas". Audita `consulta_asignaciones` "`{nombre}: {n} asignaciones`". Quitar una asignación no borra sus respuestas (siguen contando en resultados).
+
+### RF-CON-06 · Trabajo de campo (admin)
+- KPIs: "Consultas recibidas" (no anuladas, de todos los barrios), "Meta total", "Avance" (recibidas ÷ meta × 100, entero; "—" si meta 0), "Encuestadores con alertas". Nota "{n} respuesta(s) anulada(s) no cuentan.".
+- "Avance por barrio frente a la meta": por barrio asignado, meta = suma de sus metas; hechas = no anuladas de los pares encuestador–barrio asignados; porcentaje con 1 decimal; barra verde ≥ 100, ámbar ≥ 60, roja < 60. Vacío "Asigne barrios en \"Barrios y metas\".".
+- "Encuestadores": Encuestador (código · nombre y sus barrios), Hoy, Total, Meta, Alerta ("⚠ {motivos}" o "Normal"). "Hoy" = capturadas en la fecha local de hoy (RN-10). No usa los filtros de Resultados. No se audita.
+- **Alertas de calidad** (RF-CON-07) y tabla "Respuestas anuladas" con Hora, Barrio, Encuestador, Respuestas, Motivo y botón "Restaurar" (D-1).
+
+### RF-CON-07 · Alertas de calidad y anulación (admin)
+- Se calculan al consultar (no se guardan), por encuestador, en toda la consulta, solo con respuestas no anuladas, ordenadas por hora de captura e id:
+  - **Muchas en poco tiempo**: si en [hora − 10 min, hora] (ambos incluidos) hay 6 o más respuestas, se marcan todas las de la ventana: "6 o más consultas en 10 minutos".
+  - **Idénticas seguidas**: 4 o más respuestas consecutivas con igual barrio y las 5 respuestas iguales, sin límite de tiempo: "{k} respuestas idénticas seguidas".
+- Tarjeta "Alertas de calidad para revisar" (nota "Se marcan 6 o más consultas en 10 minutos, o 4 o más respuestas idénticas seguidas del mismo encuestador. Revise y anule si no son reales."), agrupada por encuestador con "Anular las marcadas"; columnas Hora (MM-DD HH:MM) · Barrio · Respuestas (" · ") · Motivo · "Anular". Vacío "Sin alertas. ✓".
+- **Anular** (una o varias respuestas no anuladas de esa consulta): motivo obligatorio ≤ 200 (ejemplo "Ej.: consultas inventadas, se repiten las respuestas"); texto "Las respuestas anuladas no cuentan en los resultados. Se pueden restaurar."; aviso "Respuestas anuladas". Audita `consulta_respuesta_anulada` "`{nombre}: {n} respuestas. {motivo}`". **Restaurar** borra motivo y quién anuló; audita `consulta_respuesta_restaurada` "`{nombre}: respuesta {id}`".
+
+### RF-CON-08 · Resultados (admin)
+- Excluyen siempre las anuladas. Filtros: barrio ("Todos los barrios", incluidos inactivos) y fechas "Desde"/"Hasta" (AAAA-MM-DD, ambas incluidas, sobre la fecha local de captura). Un valor inválido es un error de validación.
+- Ver resultados (o el mapa) audita `consulta_resultados_vistos` "`{nombre} ({filtros})`": cada consulta de resultados queda auditada con sus filtros (D-8).
+- Fórmulas: porcentaje = a ÷ b × 100 redondeado a 1 decimal (0 si b = 0); **margen de error** (95 %) = 1,96 × √(0,25 ÷ n) × 100, en puntos, 1 decimal (vacío si n = 0; n = 42 ⇒ 15,1).
+- KPIs: "Consultas válidas", "Margen de error (puntos)", "Nivel de confianza" (95 %), "Barrios para reforzar". Si 0 < n < 100: "Con menos de 100 consultas el margen de error es muy alto. Tome los resultados como una señal, no como una medición.". Aviso: "USO INTERNO — NO PUBLICAR. Resultados para uso interno de la campaña. No se publican ni se comparten fuera del equipo (Ley 2494 de 2025). Cada descarga queda registrada en Auditoría.".
+- Distribuciones (porcentaje sobre n, de mayor a menor; empate en el orden de las opciones): intención, decisión y problema con todas las opciones (incluso 0); segunda opción solo opciones con respuestas; edad: los 4 rangos con su porcentaje y los 3 primeros en intención dentro de cada rango.
+- **Voto blando** por candidato con votantes: blandos ("Puede cambiar" + "No ha decidido") ÷ votantes de ese candidato (nota "De quienes votarían por cada opción, cuántos \"pueden cambiar\" o \"no han decidido\".").
+- **Segunda opción del voto blando de los rivales**: respuestas blandas cuya intención no es el candidato de la campaña (si no hay candidato de la campaña: todas las blandas, título "Segunda opción del voto blando"); distribución de la segunda opción.
+- **Por barrio** (solo con respuestas, de mayor a menor): n, margen, "Va adelante" solo si n ≥ 30 (si no: "Pocas consultas"), ventaja = % del primero − % del segundo (1 decimal, "{x} pts"), % de voto blando, % del candidato de la campaña. Nota "Quién va adelante solo se muestra en barrios con 30 consultas o más.".
+- **Para reforzar** (solo con candidato de la campaña): barrios con n ≥ 30 donde la campaña no va adelante ("{líder} adelante por {x} puntos") o va adelante con ventaja ≤ margen ("empate técnico (ventaja dentro del margen)"). Sin candidato de la campaña: "Defina el candidato de la campaña en Configuración para ver dónde reforzar."; vacío: "Ningún barrio con datos suficientes requiere refuerzo.".
+- Cifras con coma decimal (es-CO), "n · p %".
+
+### RF-CON-09 · Mapa de resultados (admin)
+- Usa el mapa del municipio predeterminado (RF-MAP-04) y la coincidencia de nombres de RF-MAP-03; si no hay: "El municipio de la campaña aún no tiene mapa de barrios y veredas.". Mismos filtros que Resultados.
+- Color por zona: sin respuestas `#E6EAF0` ("Sin consultas"); menos de 30 `#C9CFD8` ("{n} consultas (mínimo 30)"); si no, el color fijo del candidato que va adelante (paleta por posición en la lista) mezclado con gris claro, intensidad 0,35 + 0,65 × mín(1, ventaja ÷ 25). Ficha: "Adelante: {x} ({p} %)", "Ventaja: {v} pts · margen ± {m}", "{n} consultas · voto blando {b} %". El casco urbano en el mapa de veredas se titula "Casco urbano".
+- Leyenda "Quién va adelante" (solo candidatos que lideran algún barrio) + "Menos de 30 consultas"; nota "Entre más fuerte el color, mayor la ventaja.". Barrios: siempre; veredas: solo si alguna tiene consultas. Tarjeta "Para reforzar" y lista "No están en el plano: …".
+
+### RF-CON-10 · Exportar a Excel (admin)
+- Archivo `USO-INTERNO-NO-PUBLICAR-consulta-{id}-{AAAA-MM-DD}.xlsx` (fecha local). Cada hoja: fila 1 "USO INTERNO — NO PUBLICAR · {título} · {consulta} ({filtros}) · {APP_NAME} · generado {AAAA-MM-DD HH:MM} por {código}" ({filtros} = "barrio: X" o "todos los barrios", más ", desde …", ", hasta …"); encabezado en la fila 3, fijo y con autofiltro (RF-INF-05).
+- **Respuestas** ("Respuestas (anónimas)"; con filtros, **incluye anuladas**): N.º · Fecha y hora · Barrio / vereda · Encuestador (código · nombre) · 1. Intención de voto · 2. Segunda opción · 3. Decisión · 4. Problema principal · 5. Rango de edad · Anulada (Sí/No) · Motivo de anulación · Alerta de calidad (motivos separados por "; ").
+- **Resumen** ("Resumen (sin anuladas)"): Pregunta · Opción · Cantidad · Porcentaje · Quién va adelante. Filas "Consultas válidas", "Margen de error (95 % de confianza)" ("± x,x puntos" o "—"), bloques de las 5 preguntas y "Voto blando (puede cambiar o no ha decidido)" separados por una fila vacía, y "Por barrio" ("{líder} (ventaja v pts, margen ± m)" o "Pocas consultas (mínimo 30)").
+- **Avance** ("Avance del trabajo de campo", sin filtros): Tipo · Nombre · Barrios asignados · Meta · Hechas · Avance % · Alertas; filas por encuestador, una vacía y filas por barrio.
+- Audita `consulta_exportada` "`{nombre} ({filtros}): {n} filas`" (n = filas de la hoja Respuestas).
+
+### RF-CON-11 · Mis barrios (encuestador)
+- Por cada consulta **abierta** con asignaciones suyas: "Consulta: {nombre}" y, por barrio, "Mi avance: {x} de {meta}" (x = sus respuestas no anuladas + las que tiene en cola) con " ({n} sin enviar)" y barra; botón "+ Nueva consulta". Vacío: "No tiene consultas abiertas asignadas. Comuníquese con el administrador.". Nota "Usted solo ve su propio avance. Los resultados los ve el administrador.".
+- Cola pendiente: "{n} consulta(s) guardada(s) en este celular esperando señal. Se enviarán solas." + "Reintentar ahora". Sin señal muestra la última información descargada con "Sin señal: está viendo la última información descargada.".
+- **Flujo** (pantalla completa, botones grandes de un toque): (1) "Antes de preguntar" — "Lea esto a la persona: Es una consulta anónima: no le pedimos nombre, cédula ni teléfono. Sus respuestas son solo para uso interno de la campaña." (botón "Cancelar"); (2) "Barrio de la consulta" (preseleccionado si tiene uno solo; "Iniciar consulta" se habilita al elegir); (3) "Pregunta {i} de 5" con barra de progreso, tocar una opción avanza, "‹ Pregunta anterior" ("‹ Cambiar barrio" en la primera); (4) "Revise y guarde" (barrio y las 5 respuestas) con "Guardar consulta" y "‹ Corregir". Éxito: "✓ Consulta guardada · {barrio}" y vuelve a Mis barrios.
+
+### RF-CON-12 · Registrar respuesta (encuestador) y cola sin señal
+- Validación, en este orden: límite **40 envíos por minuto por usuario** (limitador con nombre; "Demasiados envíos seguidos. Espere un momento.", 429); `cliente_id` obligatorio (`^[a-z0-9-]{8,64}$`); si ya existe ⇒ OK con `repetida: true` sin más validaciones (idempotencia); la consulta existe y está **abierta** ("Esta consulta ya fue cerrada por el administrador."); el barrio está **asignado** a él en esa consulta ("Ese barrio no está asignado a usted en esta consulta."); cada respuesta está entre las opciones de RF-CON-01 ('Respuesta no válida en "{pregunta}"'). La segunda opción puede ser igual a la primera.
+- `capturada_en` = hora del celular; si es inválida, más de 10 minutos en el futuro o de hace más de 15 días, se usa la hora del servidor. `recibida_en` = hora del servidor. Responde el número de sus respuestas válidas en ese barrio. No se audita. Ruta JSON (como el E-14).
+- **Cola sin señal** (cliente): si el envío falla por red se guarda en el celular (IndexedDB, por usuario, como RF-DIA-05) con `cliente_id` UUID y se avisa "Sin señal: la consulta quedó guardada en este celular y se enviará sola.". Reintenta al iniciar, al volver la conexión, cada 60 s con conexión y con "Reintentar ahora"; en orden; se detiene ante falta de red, sesión terminada o 429 (conserva el resto). Éxito: "✓ {n} consulta(s) guardada(s) enviada(s)". Si el servidor la rechaza (consulta cerrada, barrio ya no asignado, opción inválida) se descarta y avisa "Una consulta guardada no se pudo enviar: {mensaje}". **Si la sesión terminó al guardar, la respuesta se guarda en la cola** y se envía tras volver a ingresar (D-2).

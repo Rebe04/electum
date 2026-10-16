@@ -32,6 +32,9 @@ Orden y conversión:
 | 7 | `candidatos` | `candidatos` | Booleanos. |
 | 8 | `reportes_mesa` | `reportes_mesa` | Fechas con milisegundos (`'2026-…:22.123'`). |
 | 9 | `reporte_votos` | `reporte_votos` | Directo. |
+| 10 | `consultas` (2.0.0) | `consultas` | `candidatos` y `problemas` de texto JSON a `jsonb`; fechas. |
+| 11 | `consulta_asignaciones` (2.0.0) | `consulta_asignaciones` | `barrio_id` por la equivalencia del paso 2. |
+| 12 | `consulta_respuestas` (2.0.0) | `consulta_respuestas` | `barrio_id` por la equivalencia del paso 2; `anulada` 0/1 → boolean; `capturada_en` y `recibida_en` a `timestamptz`. |
 | — | `sesiones` | — | **No se migran**: todos vuelven a ingresar. |
 
 ### Equivalencias SQLite ⇄ PostgreSQL
@@ -43,6 +46,7 @@ Orden y conversión:
 | `sesiones(token_hash, usuario_id, creada_en, ultima_actividad, ip, agente)` | `sessions` + `login_en` en el payload de sesión |
 | `usuarios.intentos_fallidos`, `bloqueado_hasta` | no existen: `RateLimiter` de Laravel |
 | `listas` con `tipo` | tablas `puestos`, `barrios`, `responsabilidades` |
+| `usuarios.rol = 'encuestador'` (esquema 4) | `usuarios.rol = 'encuestador'` |
 | `testigos.mesas` texto `"1, 2, 5"` | `testigos.mesas` `jsonb` `[1,2,5]` |
 | `INTEGER 0/1` | `boolean` |
 | `TEXT datetime('now')` UTC | `timestamptz` UTC |

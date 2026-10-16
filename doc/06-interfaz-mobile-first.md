@@ -38,6 +38,8 @@ La identidad visual la definen los tokens de §1. Se diseña primero para **360 
 - Tipografía base 16 px / 1.45. `h1` 1.35 rem, `h2` 1.15 rem, `h3` 1 rem.
 - Números: `font-variant-numeric: tabular-nums` y formato `es-CO`.
 
+**Marca ELECTUM DATA (2.0.0).** El icono nuevo (RF-SIS-04) usa fondo `#0A0F2C` y degradados azul (`#27C4FF` → `#2F7BFF` → `#3B3FE0`) y azul–violeta (`#4F6BFF` → `#8A4DFF` → `#E04BF0`). Los tokens de la interfaz de esta sección **no cambian por ahora**: la identidad visual está en revisión **(decidir D-9)**.
+
 ## 2. Reglas mobile first
 
 | Elemento | Móvil (base) | ≥ 640 px | ≥ 720 px |
@@ -88,7 +90,10 @@ Se construyen como **composición de primitivas shadcn** del starter kit (`Dialo
 | `TablaInforme` | Columnas dinámicas, numéricas a la derecha, columna-barra, fila de totales (doc 02 RF-INF-03). |
 | `Paginacion` | "‹ Anterior · {desde}–{hasta} de {total} · Siguiente ›" (o textos de auditoría). |
 | `FilaReferido`, `FilaUsuario`, `FilaTestigo`, `FilaLista`, `FilaCandidato`, `GrupoDuplicado`, `TarjetaReporte` | Tarjetas de lista con sus acciones según rol. |
-| `CamaraFoto` | `<input type=file accept="image/*" capture>` oculto + botón; reduce con canvas (`prepararFoto(file, maxLado, calidad)` → `Blob`). |
+| `CamaraFoto` | `<input type=file accept="image/*" capture>` oculto + botón; reduce con canvas (`prepararFoto(file, maxLado, calidad)` → `Blob`). Variante E-14: segundo botón "Subir desde la galería" (sin `capture`), reducción 2.000 px con calidades 0,8 → 0,7 → 0,6 hasta quedar ≤ 1,5 MB, y muestra el peso (RF-DIA-04). |
+| `MapaZonas` | SVG con `viewBox` del lienzo, zonas como `<path>` coloreadas por un mapa `{zona: color}`, rótulos que no se enciman, ficha de la zona tocada, controles "+" / "−" / "Todo", rueda, arrastre y pellizco (RF-MAP-03). Lo usan Mapa y Consultas. Los trazados llegan de `public/geo/*.json` (estáticos, cacheados). |
+| `EscalaColor` | Leyenda con degradado y extremos (RF-MAP-03) o lista de colores por candidato (RF-CON-09). |
+| `SelloInterno` | Chip "USO INTERNO — NO PUBLICAR" (fondo `peligro-fondo`, texto `peligro`) en las pantallas de Consultas (RN-19). |
 
 ## 5. Páginas (contrato de props y comportamiento)
 
@@ -138,6 +143,17 @@ Tarjeta de datos + botón "Cerrar sesión" (enlace Inertia que envía `POST /log
 - **Cola offline** (`resources/js/lib/cola-offline.ts`): API `guardar(item)`, `quitar(cliente_id)`, `todos(usuarioId)`, `sincronizar()`; IndexedDB `referenciados`/`pendientes` (keyPath `cliente_id`); *fallback* en memoria; sincroniza en `online`, cada 20 s y al montar; un solo proceso a la vez; reglas de error RF-DIA-05.
 - Detección de "sin red": el cliente HTTP (`useHttp` de Inertia 3 o `fetch`) falla sin respuesta del servidor.
 
+### 5.14 `Mapa/Index` (admin, coordinador)
+Props: `nivel`, `niveles` (los disponibles según el municipio predeterminado), `datos` (RF-MAP-02 con filtros), `filtros`, `coordinadores` (admin), `lideres`. Filtros en la URL (`router.get` con `preserveState`). Diseño: < 960 px una columna; ≥ 960 px mapa + panel de 320 px (KPIs de 2 columnas, ranking con `Barrita`, leyenda). Pestañas por nivel. Aviso de nombres no ubicados (RF-MAP-03).
+
+### 5.15 `Consultas/Index` y `Consultas/Show` (admin)
+Index: lista con chips de estado y botón "+ Nueva consulta" (modal `FormConsulta`). Show: `SelloInterno`, pestañas (`?pestana=`) Trabajo de campo · Resultados · Mapa · Barrios y metas · Configuración; cada pestaña es una prop que se carga con recarga parcial (`only`) para no calcular todo en cada visita. Resultados y Mapa comparten filtros (`barrio`, `desde`, `hasta`) en la URL; botón "⬇ Descargar Excel". Barrios y metas: tabla editable (estado local) que se envía completa (`PUT …/asignaciones`); modal "Asignar varios barrios". Anular: modal con motivo; "Restaurar" en la tabla de anuladas.
+
+### 5.16 `MisBarrios/Index` (encuestador) — uso en la calle
+- Props iniciales: `datos` (= `GET /mis-barrios/datos`), guardados en IndexedDB para uso sin señal.
+- Estado local: `vista: 'barrios' | 'aviso' | 'barrio' | {pregunta: 1..5} | 'revision'`. Botones de opción a todo el ancho (`min-h 56px`, 1,05 rem, borde 2 px, seleccionado en `acento`), barra de progreso, pregunta en 1,3 rem.
+- Cola sin señal: el mismo módulo `cola-offline.ts` con un almacén por tipo (`consultas`), reglas de RF-CON-12; sincroniza al montar, en `online` y cada 60 s.
+
 ## 6. Accesibilidad (WCAG 2.2 AA)
 
 - Todos los controles con `label` visible; agrupaciones con `fieldset/legend` (opciones de duplicados en importación).
@@ -147,6 +163,7 @@ Tarjeta de datos + botón "Cerrar sesión" (enlace Inertia que envía `POST /log
 - Contraste: textos `suave` sobre blanco ≥ 4.5:1 (verificar con axe); chips con texto oscuro sobre fondos claros.
 - Objetivos táctiles ≥ 44 × 44 px (excepto botones `chico` en filas, 36 px con separación ≥ 8 px).
 - Gráfica con `aria-label` y `<title>` por barra.
+- Mapa (`MapaZonas`): `role="img"` con `aria-label` descriptivo; los rankings y tablas laterales son la alternativa textual; controles con etiqueta accesible; la ficha de la zona en `aria-live="polite"`.
 
 ## 7. Seguridad en el cliente
 
@@ -156,10 +173,10 @@ Tarjeta de datos + botón "Cerrar sesión" (enlace Inertia que envía `POST /log
 - Nunca renderizar HTML del servidor con `dangerouslySetInnerHTML`.
 - CSV de credenciales con protección de fórmulas (RF-USU-04).
 
-## 8. PWA (MEJORA-02)
+## 8. PWA (RF-SIS-08)
 
 - `manifest.webmanifest` (RF-SIS-04) generado por `vite-plugin-pwa`; `start_url: '/'`, `scope: '/'`, `display: 'standalone'`.
-- Service worker: `registerType: 'prompt'` (no recargar a mitad de un reporte); *precache* de assets de Vite; `NetworkFirst` para navegaciones (`/mesas`, `/login`) con *fallback* a la última respuesta; nunca cachear `POST` ni respuestas JSON con datos personales salvo `GET /mis-mesas` (solo para el testigo).
+- Service worker: `registerType: 'prompt'` (no recargar a mitad de un reporte o de una consulta); *precache* de assets de Vite y de los datos geográficos estáticos; `NetworkFirst` para navegaciones (`/mesas`, `/mis-barrios`, `/login`) con *fallback* a la última respuesta; nunca cachear `POST` ni respuestas JSON con datos de la campaña (los datos sin señal de `/mis-mesas` y `/mis-barrios` los guarda la propia página en IndexedDB, por usuario).
 - Pruebas manuales del modo avión en Android (Chrome) e iOS (Safari) antes del Día E.
 
 ## 9. Rendimiento
@@ -168,4 +185,5 @@ Tarjeta de datos + botón "Cerrar sesión" (enlace Inertia que envía `POST /log
 - Municipios (≈ 30 KB) como prop *deferred* y en caché del cliente.
 - Imágenes de fotos con `loading="lazy"`.
 - Paginación del lado del servidor (50 registros, 100 eventos de auditoría).
-- Objetivo Lighthouse móvil ≥ 90 en Rendimiento y Accesibilidad para Login, Registrar y Mis mesas.
+- Objetivo Lighthouse móvil ≥ 90 en Rendimiento y Accesibilidad para Login, Registrar, Mis mesas y Mis barrios.
+- Datos geográficos: se cargan solo en Mapa y Consultas (import dinámico o `fetch` del JSON estático); el plano del casco urbano (≈ 850 KB) solo en el nivel 3.

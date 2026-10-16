@@ -30,12 +30,14 @@ Método **SDD**: cada fase toma requisitos de la spec (doc 02), escribe primero 
 | F10 | Ficha del líder y fotos | F5, F6 | 2 | M3 |
 | F11 | Testigos y cobertura | F4, F5 | 2,5 | M4 |
 | F12 | Día E (testigo, E-14 offline, tablero) | F11, F8 | 4,5 | M4 |
+| F18 | Mapa de la campaña y barrios oficiales | F6 | 3 | M3 |
+| F19 | Consultas de intención de voto (encuestador) | F5, F18, F8 | 5 | M4 |
 | F13 | Auditoría | F2 | 0,5 | M5 |
-| F14 | PWA, accesibilidad, CSP y rendimiento | F12 | 2 | M5 |
+| F14 | PWA, accesibilidad, CSP y rendimiento | F12, F19 | 2,5 | M5 |
 | F15 | Respaldos y comandos de operación | F1 | 1 | M5 |
 | F16 | Despliegue en Forge + DigitalOcean y simulacro | F14, F15 | 2 | M5 |
 | F17 | (Condicional) Migración de datos del sistema anterior | F16 | 2 | M5 |
-| | **Total** | | **≈ 43 días + 15 % de contingencia ≈ 10 semanas** | |
+| | **Total** | | **≈ 51,5 días + 15 % de contingencia ≈ 12 semanas** | |
 
 Hitos:
 - **M1 Base segura**: login, cambio de clave, roles, layout. Demo interna.
@@ -45,6 +47,8 @@ Hitos:
 - **M5 Producción**: auditoría, PWA, respaldos, despliegue, simulacro de carga.
 
 Las fases F4/F5, F8/F10/F11 pueden ejecutarse en paralelo si hay dos personas.
+
+**ELECTUM DATA 2.0.0** (octubre de 2026): el sistema de referencia agregó el mapa de la campaña, las consultas de intención de voto con el rol encuestador, la foto del E-14 desde la galería (2.000 px, ≤ 1,5 MB) y la app sin señal. Se agregan **F18** y **F19** (sin renumerar las demás) y se ajustan F5, F12 y F14. Orden recomendado: … F11 → F18 → F12 → F19 → F13 → F14 …
 
 ---
 
@@ -186,6 +190,7 @@ Cierre: verificación en un navegador real a 360 × 740 y 1280 × 800 (30/30 com
 RF: RF-USU-01…08. Pruebas: *feature* de RF-USU-01…08 (incluidas: el coordinador no crea usuarios ni restablece claves de líderes ajenos; un usuario desactivado pierde la sesión).
 
 Tareas:
+0. Rol **encuestador** (RF-USU-01/03, RN-03, RN-18): caso `Encuestador` del enum (prefijo `E`), migración que amplía el check de `usuarios.rol`, Gate `encuestar`, excluido de líderes y alcances; solo alta individual.
 1. `UsuarioController@index` (alcance, filtros, columnas calculadas con subconsultas, orden, `siguiente`).
 2. `store` (validaciones, clave temporal, flash `credenciales`), `update` (reglas de admin, desasignar líderes de coordinador degradado, cierre de sesiones al desactivar, detalle de auditoría con cambios).
 3. `CargaMasivaUsuarioController` (parser de líneas con `;`/tab/`,` y comillas, encabezado, todo o nada, transacción, flash `creados`).
@@ -282,11 +287,11 @@ RF: RF-DIA-01…09. Pruebas: *feature* de RF-DIA-01…09.
 Tareas (backend):
 1. Consulta `DiaE`: `testigoDe(usuario)`, `mesasPermitidas`, `alertas(reporte, votos)`, `cargarReportes(usuario)` (alcance, votos, alertas, mesa con cifras distintas, `principal` = el reporte más reciente por puesto+mesa, según la regla de RF-DIA-07), `resumen(usuario)` (consolidado, porcentajes, avance por puesto, totales, máx. 400 reportes).
 2. `MisMesasController@index|datos|show`.
-3. `ReporteMesaController@store` (`ReporteMesaRequest`: mesa permitida, `cliente_id`, idempotencia, candidatos activos, números 0–5000, foto obligatoria la primera vez ≤ 4,5 MB; *upsert* en transacción; reemplazo de votos; limpieza de fotos; auditoría `e14_reportado|e14_corregido`; respuesta con alertas).
+3. `ReporteMesaController@store` (`ReporteMesaRequest`: mesa permitida, `cliente_id`, idempotencia, candidatos activos, números 0–5000, foto obligatoria la primera vez ≤ 1,5 MB; *upsert* en transacción; reemplazo de votos; limpieza de fotos; auditoría `e14_reportado|e14_corregido`; respuesta con alertas).
 4. `DiaEController@index|reporte|foto|exportar` (3 hojas con columna por candidato).
 
 Tareas (frontend):
-5. `Mesas/Index` con lista de mesas, formulario E-14 en página, cámara trasera, reducción 1800 px/0,8, indicador de cuadre, validación previa, envío multipart.
+5. `Mesas/Index` con lista de mesas, formulario E-14 en página, cámara trasera **y galería**, reducción 2.000 px con calidades 0,8/0,7/0,6 hasta ≤ 1,5 MB (sin metadatos, muestra el peso), indicador de cuadre, validación previa, envío multipart.
 6. `lib/cola-offline.ts` (IndexedDB + memoria, sincronización `online`/20 s/al montar, reglas de error) y guardado de "última info" para sin señal.
 7. `DiaE/Index` con `usePoll(30000)`, KPIs, consolidado con barras, avance por puesto, reportes con chips y `VerReporte`.
 
@@ -304,12 +309,12 @@ Tareas: `AuditoriaController@index` (filtros, 100 por página, lista de acciones
 
 ## F14 · PWA, accesibilidad, CSP y rendimiento
 
-RF: MEJORA-02, RNF-01…06, RF-SIS-03/04.
+RF: RF-SIS-08, RNF-01…06, RF-SIS-03/04.
 
 Tareas:
-1. `vite-plugin-pwa`: manifest, service worker (doc 06 §8), aviso de actualización disponible que no interrumpe un reporte en curso.
+1. `vite-plugin-pwa`: manifest con la marca ELECTUM DATA, service worker (doc 06 §8) con *precache* de los datos geográficos, aviso de actualización disponible que no interrumpe un reporte ni una consulta en curso.
 2. Auditoría de CSP en todas las páginas (cero violaciones), cabeceras verificadas con prueba.
-3. Revisión de accesibilidad (axe en Playwright) en Login, Registrar, Registros, Mis mesas, Día E.
+3. Revisión de accesibilidad (axe en Playwright) en Login, Registrar, Registros, Mis mesas, Mis barrios, Mapa, Día E.
 4. Lighthouse móvil ≥ 90 (Rendimiento/Accesibilidad) en Login, Registrar y Mis mesas.
 5. Índices y consultas: `EXPLAIN ANALYZE` de listados, informes y tablero con datos de volumen.
 
@@ -345,6 +350,35 @@ Solo si existe una instalación del sistema anterior (Node) en uso con datos rea
 
 ---
 
+## F18 · Mapa de la campaña y barrios oficiales
+
+RF: RF-MAP-01…04, RF-LIS-07. Pruebas: *feature* de RF-MAP (alcance por rol, filtros, conteos solo activos, 403 a líder/testigo/encuestador) y RF-LIS-07 (73 oficiales, repetidos sin distinguir mayúsculas, auditoría); Pest de la normalización de nombres, los líderes distintos por zona y el validador de mapas; Vitest de la escala de color.
+
+Tareas:
+1. Formato de mapas (doc 04 §7): conversión única de Meta y San Martín al formato (fusiona las formas repetidas, como Los Molinos, y pasa los alias a los archivos); `App\Support\Mapas` (catálogo por departamento/municipio, zonas, alias) y comando `mapas:validar` con su prueba sobre todos los archivos.
+2. Normalización y coincidencia barrio ↔ zona en el servidor (RF-MAP-03) y consulta `MapaCampana` (por municipio, por zona con líderes distintos, no ubicados, puestos del municipio predeterminado); `MapaController@index` con filtros y alcance.
+3. `lib/escala-color.ts`, con pruebas Vitest.
+4. Componente `MapaZonas` (SVG, rótulos, ficha, zoom con botones/rueda/pellizco, arrastre) y página `Mapa/Index` (tres niveles, rankings, leyenda, no ubicados).
+5. `BarrioOficialController` y botón en `Listas/Index` (RF-LIS-07).
+
+---
+
+## F19 · Consultas de intención de voto (encuestador)
+
+RF: RF-CON-01…12, RN-18, RN-19. Pruebas: *feature* de RF-CON con el **escenario Q** de doc 08 (márgenes, voto blando, quién va adelante, alertas, anulación, Excel, auditoría de descargas, anonimato, idempotencia, límite 40/min, cerrada y barrio no asignado).
+
+Tareas:
+1. Esquema (`consultas`, `consulta_asignaciones`, `consulta_respuestas`), modelos, enum `EstadoConsulta`; `Barrio::enUso()` incluye consultas.
+2. `ConsultaController` (index, store, show por pestañas, update con la regla de opciones con respuestas, cierre/reapertura, destroy), `AsignacionConsultaController`.
+3. Clases de consulta `TrabajoDeCampo` (avance, hoy, alertas de calidad) y `ResultadosConsulta` (distribuciones, margen, voto blando, por barrio, para reforzar); `AnulacionConsultaController`.
+4. Exportación Excel (3 hojas con la marca, OpenSpout en *streaming*) y auditoría de la descarga.
+5. Encuestador: `MisBarriosController@index|datos`, `RespuestaConsultaController@store` (validación en orden, idempotencia, limitador 40/min, hora de captura).
+6. Páginas `Consultas/Index`, `Consultas/Show` (5 pestañas, mapa de resultados con `MapaZonas`) y `MisBarrios/Index` (flujo de 5 preguntas, cola sin señal con `cola-offline.ts`).
+
+DoD extra: E2E (Playwright, viewport móvil) del encuestador: consulta con red, cortar red, dos consultas ⇒ "{n} sin enviar", restaurar red ⇒ enviadas sin duplicados.
+
+---
+
 ## Riesgos y mitigaciones
 
 | Riesgo | Impacto | Mitigación |
@@ -356,6 +390,8 @@ Solo si existe una instalación del sistema anterior (Node) en uso con datos rea
 | OpenSpout sin alguna capacidad de formato | Excel distinto | Verificación en F8; PhpSpreadsheet como respaldo. |
 | Contraseñas scrypt del sistema anterior | Usuarios sin acceso tras migrar | Doc 10: proveedor de usuarios que acepta el hash anterior y lo rehace al ingresar, o regeneración planificada de claves. |
 | Datos personales (Ley 1581) | Riesgo legal | Autorización obligatoria, servidor por campaña, respaldos cifrados en Spaces privado, borrado al cerrar. |
+| Publicación de resultados de consultas (Ley 2494 de 2025) | Riesgo legal | Resultados solo para el admin, marca "USO INTERNO — NO PUBLICAR" en pantalla y Excel, auditoría de cada descarga (RN-19). |
+| Mapas de otro municipio | Sin niveles 2 y 3 | Datos geográficos como archivos; agregar un municipio = agregar sus archivos (RF-MAP-04). |
 
 ## Orden sugerido de trabajo con Claude Code
 

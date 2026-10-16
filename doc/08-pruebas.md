@@ -158,6 +158,7 @@ Cada línea es un comportamiento que debe tener al menos una prueba de *feature*
 - RF-DIA-04: reenviar el mismo reporte no lo duplica (respuesta de reintento).
 - RF-DIA-06: una mesa descuadrada genera las dos alertas (la suma no cuadra y hay más votos que sufragantes).
 - RF-DIA-04: se corrige una mesa sin tomar otra foto.
+- RF-DIA-04: una foto del E-14 de más de 1,5 MB se rechaza; una de hasta 1,5 MB se acepta.
 - RF-DIA-07: el tablero cuenta mesas reportadas sobre el total: admin 3 / 4 (75 %), coordinador C-001 2 / 4 (50 %) (escenario E).
 - RF-DIA-07: el consolidado suma solo el reporte principal de cada mesa: Lista A 122 (58,9 %), Lista B 75 (36,2 %), urna 215 (escenario E).
 - RF-DIA-07: con la misma hora exacta en dos reportes de una mesa, es principal el de id mayor (variante del escenario E).
@@ -169,6 +170,34 @@ Cada línea es un comportamiento que debe tener al menos una prueba de *feature*
 - RF-DIA-09: la exportación del Día E es un Excel válido.
 - RF-TES-07: un testigo con reportes no se puede eliminar.
 - RF-TES-05: un testigo retirado pierde el acceso al instante.
+
+### Mapa de la campaña (`tests/Feature/Mapa/`)
+- RF-MAP-01: el administrador ve el mapa de toda la campaña; el coordinador, solo el de su equipo.
+- RF-MAP-01: el líder, el testigo y el encuestador no ven el mapa (403).
+- RF-MAP-01: el filtro de un coordinador o líder fuera del alcance responde como inexistente.
+- RF-MAP-02: solo cuentan los referidos activos; los totales por municipio, por barrio (con líderes distintos) y los puestos del municipio predeterminado coinciden con el escenario I.
+- RF-MAP-02 (D-7): con "El Prado" y "Barrio El Prado" en la lista y un mismo líder con registros en ambos, la zona El Prado suma los registros de las dos entradas y cuenta **1** líder.
+- RF-MAP-03 (Pest, en el servidor): "Barrio El Libertador", "libertador" y "EL LIBERTADOR" caen en la misma zona; "Cuarto Centenario" = "IV Centenario" (alias del archivo); "Vereda La Castañeda" va a veredas; un nombre sin coincidencia queda en "no ubicados".
+- RF-MAP-04 (D-6): con otro municipio predeterminado sin archivo no hay niveles 2 y 3 y se muestra "No hay mapa cargado para {Municipio}."; con un archivo de prueba para ese municipio, aparecen sin cambiar código.
+- RF-MAP-04: `mapas:validar` pasa con todos los archivos de `public/geo/`, y falla con un nombre repetido, un trazado con curvas o abierto, un rótulo fuera de su zona, un municipio que no existe y un fondo con medidas distintas al lienzo.
+- RF-MAP-03 (Vitest): la escala de color da gris con 0 y el color más oscuro con el máximo.
+- RF-LIS-07: cargar los oficiales de San Martín crea 73 barrios y veredas; si ya existía "vereda la castañeda", crea 72; audita `lista_agregada`; un municipio sin mapa da error; el coordinador no puede (403).
+- RF-LIS-04: un barrio con asignaciones o respuestas de consultas no se elimina.
+
+### Consultas de intención de voto (`tests/Feature/Consultas/`)
+- RN-19: el coordinador y el líder no ven consultas, resultados ni el Excel (403).
+- RN-18: el encuestador no ve referidos, catálogos, testigos ni resultados (403); su inicio es Mis barrios.
+- RF-USU-03: el administrador crea un encuestador (`E-001`); no tiene coordinador; no se puede crear por carga masiva.
+- RF-REF-06 / RF-IMP-05: un encuestador no puede ser líder responsable de un referido.
+- RF-CON-03: validación de opciones (2–15, ≤ 60, candidato de la campaña en la lista); con respuestas no se quitan ni renombran opciones (sí se agregan).
+- RF-CON-04: cerrar impide nuevas respuestas; reabrir las permite; con respuestas no se elimina.
+- RF-CON-05: guardar asignaciones reemplaza todas; un usuario que no es encuestador se rechaza.
+- RF-CON-12: una respuesta en un barrio no asignado se rechaza; una opción fuera de la lista se rechaza; reenviar el mismo `cliente_id` no duplica; el envío 41 en un minuto da 429; una hora de captura de hace 20 días se reemplaza por la del servidor.
+- RF-CON-12: la respuesta guardada no tiene ningún dato personal de quien responde (anonimato).
+- RF-CON-06/07: avance por barrio frente a la meta, "hoy" en hora de Colombia, alertas "6 o más en 10 minutos" e "idénticas seguidas" (escenario Q).
+- RF-CON-07: anular con motivo saca las respuestas de los resultados; restaurar las devuelve; ambas se auditan.
+- RF-CON-08: consultas válidas, margen de error (n = 42 ⇒ 15,1), voto blando, quién va adelante solo con 30 o más, barrios para reforzar (escenario Q).
+- RF-CON-10: el Excel trae las hojas Respuestas, Resumen y Avance con la marca en la fila 1 y en el nombre del archivo; la descarga se audita con filtros y filas.
 
 ### Cuentas (`tests/Feature/Usuarios/`)
 - RF-USU-06: un coordinador no restablece claves de líderes ajenos (403).
@@ -343,6 +372,10 @@ Catálogo: San Martín (Meta, predeterminado) con el puesto activo "Colegio Cent
 - Guardar con "marcar" y la autorización: se guardan 3 (cédulas 333, 444 y 222 a nombre de L-001; la 222 queda duplicada con L-002). L-001 queda con 4 registros activos (111, 333, 444, 222). Auditoría `importacion`: "3 registros desde prueba.xlsx a nombre de L-001 (4 con error, 1 duplicados marcados)".
 - Repetir el mismo archivo después de guardar: nuevos 0, duplicados 0, ya registrados 4 (filas 2, 3, 4, 5), errores 4; no hay nada que guardar.
 - El mismo contenido como CSV con `;` (UTF-8 o Windows-1252) da las mismas cifras.
+
+### Escenario Q · Consultas (RF-CON-06 a RF-CON-10)
+
+Se define en F19 con cifras calculadas a mano (como los escenarios I y E): una consulta con 3 candidatos (incluido el de la campaña), dos encuestadores, tres barrios con metas, al menos 30 respuestas válidas en un barrio, una racha de 4 respuestas idénticas y 6 respuestas en 10 minutos, y 10 anuladas. Cifra de control heredada: con n = 42 el margen de error es 15,1 puntos.
 
 ### Escenario E · Tablero del Día E (RF-DIA-06, RF-DIA-07)
 

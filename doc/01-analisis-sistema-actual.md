@@ -1,6 +1,6 @@
 # 01 · Descripción del sistema anterior (informativo)
 
-> **Documento informativo, sin valor normativo.** Describe el sistema anterior (Node.js + SQLite) para dar contexto. Las reglas que se implementan están en `doc/02-especificacion-funcional.md`; si hay diferencia, **manda doc 02**. El sistema anterior no está en el repositorio. Este es el único documento (junto con `doc/10`) donde se nombra.
+> **Documento informativo, sin valor normativo.** Describe el sistema anterior (Node.js + SQLite) para dar contexto. **Versión de referencia: ELECTUM DATA 2.0.0** (octubre de 2026; antes se llamaba "Referenciados", versión 1.x). La 2.0.0 agregó la marca ELECTUM DATA, el mapa de la campaña, las consultas de intención de voto con el rol encuestador, la foto del E-14 desde la galería y la app sin señal (*service worker*). Las reglas que se implementan están en `doc/02-especificacion-funcional.md`; si hay diferencia, **manda doc 02**. El sistema anterior no está en el repositorio. Este es el único documento (junto con `doc/10`) donde se nombra.
 
 ## 1. Arquitectura del sistema anterior
 
@@ -32,6 +32,7 @@ Movido al anexo "Histórico", al final de este documento.
 | `coordinador` | `C-###` | Sus registros y los de los líderes con `coordinador_id = él`. Testigos que **él registró**. |
 | `lider` | `L-###` | Solo sus registros. No exporta, no ve duplicados ajenos ni fichas. |
 | `testigo` | `T-###` | Solo "Mis mesas" y el reporte E-14. Se crea desde el módulo Testigos ("Dar acceso"). |
+| `encuestador` | `E-###` | Solo "Mis barrios": hace consultas anónimas en los barrios asignados y ve su propio avance. Lo crea el admin en Usuarios; no tiene coordinador. |
 
 Alcance (reglas completas en doc 02, RN-02 a RN-04):
 
@@ -52,10 +53,12 @@ Alcance (reglas completas en doc 02, RN-02 a RN-04):
 8. **Ficha del líder**: datos personales tipo referido + foto (cámara frontal), estadísticas, aviso si su cédula está como referido; exportación de fichas.
 9. **Listas**: puestos por municipio (con número de mesas), barrios/veredas, responsabilidades de testigo, candidatos del E-14 (con orden).
 10. **Testigos electorales**: registro con mesas (`1, 2, 5-7`), avisos de mesas repetidas, cobertura por puesto, dar/restablecer acceso, retirar/reactivar, eliminar (admin), exportación.
-11. **Día E**: testigo reporta E-14 (foto cámara trasera + votos por candidato, blanco, nulos, no marcados, sufragantes, urna), validación de cuadre, cola offline con reintento, corrección; tablero con avance por puesto, consolidado, alertas, detalle con foto, exportación; refresco cada 30 s.
+11. **Día E**: testigo reporta E-14 (foto con la cámara trasera o desde la galería, reducida a 2.000 px y ≤ 1,5 MB + votos por candidato, blanco, nulos, no marcados, sufragantes, urna), validación de cuadre, cola offline con reintento, corrección; tablero con avance por puesto, consolidado, alertas, detalle con foto, exportación; refresco cada 30 s.
 12. **Auditoría**: listado paginado (100) con filtro por acción y usuario.
 13. **Mi cuenta**: datos propios, cambiar contraseña, cerrar sesión.
-14. **Sistema**: admin inicial, respaldos, salud, cabeceras de seguridad, `robots.txt`.
+14. **Sistema**: admin inicial, respaldos, salud, cabeceras de seguridad, `robots.txt`, *service worker* para abrir la app sin señal (2.0.0).
+15. **Mapa de la campaña** (2.0.0): el Meta por municipios (DANE), San Martín por 28 veredas y el casco urbano por 45 barrios sobre el plano oficial, coloreados por referidos; filtros por coordinador y líder; carga de los barrios y veredas oficiales en Listas.
+16. **Consultas de intención de voto** (2.0.0, uso interno, Ley 2494 de 2025): 5 preguntas fijas, barrios y metas por encuestador, captura anónima en la calle con cola sin señal, trabajo de campo, alertas de calidad, anulación, resultados con margen de error y voto blando, mapa de resultados y Excel marcado "USO INTERNO".
 
 ## 5. Inventario de capacidades por rol
 
@@ -83,7 +86,11 @@ Qué puede hacer cada rol. La forma de cada una (página Inertia, acción o JSON
 | Ver la cobertura de mesas | ✓ (todos) | ✓ (todos) | | | RF-TES-08 |
 | Tablero del Día E, detalle y foto del E-14, exportación | ✓ | ✓ (sus testigos) | | | RF-DIA-07 a RF-DIA-09 |
 | Ver "Mis mesas" y reportar el E-14 (con o sin señal) | | | | ✓ | RF-DIA-01 a RF-DIA-05 |
+| Ver el mapa de la campaña | ✓ | ✓ (su equipo) | | | RF-MAP |
+| Cargar los barrios y veredas oficiales | ✓ | | | | RF-LIS-07 |
+| Consultas: crear, asignar barrios y metas, trabajo de campo, anular, resultados, mapa, Excel | ✓ | | | | RF-CON-01 a RF-CON-10 |
 | Consultar la auditoría | ✓ | | | | RF-AUD |
+| **Encuestador**: ver "Mis barrios" y registrar consultas anónimas (con o sin señal) en sus barrios asignados | | | | | RF-CON-11, RF-CON-12 |
 
 Todas las **capacidades** deben existir en Laravel; la forma de cada una la decide doc 05.
 
@@ -99,13 +106,15 @@ Menú por rol, en este orden:
 | `testigos` — Testigos | ✓ | ✓ | | |
 | `diae` — Día E | ✓ | ✓ | | |
 | `informes` — Informes / **Mi resumen** | ✓ | ✓ | ✓ (Mi resumen) | |
+| `mapa` — Mapa | ✓ | ✓ | | |
+| `consultas` — Consultas | ✓ | | | |
 | `usuarios` — Usuarios / **Mis líderes** | ✓ (Usuarios) | ✓ (Mis líderes) | | |
 | `listas` — Listas | ✓ | | | |
 | `auditoria` — Auditoría | ✓ | | | |
 | `mesas` — Mis mesas | | | | ✓ |
 | `cuenta` — Mi cuenta | ✓ | ✓ | ✓ | ✓ |
 
-- Vista por defecto: la primera del menú (`registrar`; para testigo `mesas`).
+- Vista por defecto: la primera del menú (`registrar`; para testigo `mesas`; para el encuestador `encuesta` — "Mis barrios", con "Mi cuenta" como única otra opción).
 - Pantallas fuera del marco: **Login** y **Cambiar contraseña (obligatorio)**.
 - Ventanas modales: editar referido, descartar, confirmar duplicado, resolver cruce, nuevo/editar usuario, carga masiva + credenciales, restablecer clave (muestra clave), ficha de líder, importar Excel, mesas del puesto, renombrar, eliminar, nuevo/editar testigo, dar acceso (muestra clave), ver E-14.
 - El formulario E-14 reemplaza el contenido de "Mis mesas" (no es modal).
@@ -129,7 +138,7 @@ Las reglas están redactadas en doc 02; esta tabla solo indica dónde buscarlas.
 | Mesas de testigo: `"1, 2, 5-7"` equivale a la lista `[1,2,5,6,7]`; máximo 60; no superan las del puesto | doc 02, RF-TES-02 |
 | El reporte E-14 es idempotente por `cliente_id` | doc 02, RF-DIA-04 |
 | El consolidado del Día E suma solo el reporte más reciente por (puesto, mesa); el porcentaje se calcula sobre candidatos + blanco, con 1 decimal | doc 02, RF-DIA-07 |
-| Las fotos se reducen en el cliente (ficha 720 px, E-14 1800 px) y se validan por contenido | doc 02, RF-FIC-04 y RF-DIA-04 |
+| Las fotos se reducen en el cliente (ficha 720 px; E-14 2.000 px, JPEG 0,8 → 0,7 → 0,6 hasta ≤ 1,5 MB, sin metadatos) y se validan por contenido | doc 02, RF-FIC-04 y RF-DIA-04 |
 | CSV de credenciales: BOM, `;`, protección contra fórmulas | doc 02, RF-USU-04 |
 | Formato de los Excel generados | doc 02, RF-INF-05 |
 | Hora local = UTC − 5 | doc 02, RN-10 |
@@ -139,12 +148,21 @@ Las reglas están redactadas en doc 02; esta tabla solo indica dónde buscarlas.
 | ID | Hallazgo | Destino |
 |---|---|---|
 | H-1 | La auditoría no tiene etiqueta legible para varias acciones nuevas. | **MEJORA-01**: completar el diccionario de etiquetas (doc 02, RF-AUD-02). |
-| H-2 | Sin *service worker*: si el testigo recarga la página sin señal, la app no abre. | **MEJORA-02**: PWA con caché del *shell*. |
+| H-2 | Sin *service worker*: si el testigo recarga la página sin señal, la app no abre. | Resuelto en 2.0.0; requisito RF-SIS-08. |
 | H-3 | Las fotos se enviaban en base64 dentro de JSON (+33 % de peso). | Ya no es una mejora de la spec: Laravel recibe archivos con `multipart/form-data` de forma estándar; se conserva la reducción en el cliente. |
 | H-4 | El limitador de intentos era en memoria (se perdía al reiniciar). | Ya no es una mejora de la spec: se usa el `RateLimiter` estándar de Laravel sobre Redis. |
 | H-5 | Respaldos solo locales. | **MEJORA-05**: `spatie/laravel-backup` directo a DigitalOcean Spaces. |
 | H-6 | El listado de usuarios aceptaba `rol=testigo` pero siempre excluía testigos. | Se mantiene (testigos solo en su módulo). |
 | H-7 | El cambio de código de un usuario no cambia su `usuario` de ingreso. | Se mantiene. |
+| H-8 | Consultas: una respuesta anulada desaparece de la revisión y no se puede restaurar desde la pantalla. | doc 02 RF-CON-06: tabla "Respuestas anuladas" con Restaurar (D-1). |
+| H-9 | Consultas: si la sesión venció al guardar, la respuesta se pierde. | doc 02 RF-CON-12: queda en la cola hasta volver a ingresar (D-2). |
+| H-10 | Consultas: el servidor acepta "No sabe / No responde" como segunda opción y la pantalla no la ofrece. | doc 02 RF-CON-01: el servidor acepta lo mismo que la pantalla (D-3). |
+| H-11 | Consultas: la marca se escribe distinto en pantalla ("·") y en el Excel ("—"). | doc 02 RF-CON: un solo texto, "USO INTERNO — NO PUBLICAR" (D-4). |
+| H-12 | Mapa: la documentación promete zoom con los dedos y no está implementado. | doc 02 RF-MAP-03: se implementa (D-5). |
+| H-13 | Mapa: el Meta y San Martín están fijos en el código; otro municipio no se cargaría. | doc 02 RF-MAP-04 y doc 04 §7: formato de mapas; todo depende del municipio predeterminado (D-6). |
+| H-14 | Mapa: "líderes" de una zona puede contar dos veces al mismo líder; los barrios se igualan por nombre y no hay navegación por teclado. | doc 02 RF-MAP-02: líderes distintos por zona, con la coincidencia en el servidor (D-7); RF-MAP-03. |
+| H-15 | Consultas: "ver resultados" se audita en cada recarga sin registrar los filtros. | doc 02 RF-CON-08: cada consulta de resultados con sus filtros (D-8). |
+| H-16 | Barrios oficiales: se comparaban con mayúsculas y tildes exactas, lo que dejaba duplicados cercanos. | doc 02 RF-LIS-07: sin distinguir mayúsculas, como el resto del catálogo. |
 
 ---
 

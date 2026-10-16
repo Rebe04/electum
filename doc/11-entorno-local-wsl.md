@@ -173,7 +173,7 @@ ls -a       # app bootstrap config database public resources routes tests ... CL
 ### 4.1 `.env` local
 
 ```dotenv
-APP_NAME="Referenciados"
+APP_NAME="ELECTUM DATA"
 APP_URL=http://localhost:8000
 APP_TIMEZONE=UTC
 APP_LOCALE=es

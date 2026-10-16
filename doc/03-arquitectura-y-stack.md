@@ -29,7 +29,7 @@
 ### ADR-01 · Inertia + React en lugar de API REST + SPA separada
 - **Contexto**: el sistema anterior era una SPA que consumía una API propia con cookie de sesión. El equipo domina Laravel + Inertia + React, y el starter kit oficial ya trae esa base.
 - **Decisión**: monolito Laravel con Inertia. Las páginas reciben sus datos como *props* desde el controlador; las mutaciones usan `useForm`/`router` y responden con *redirect back* + *flash*.
-- **Excepciones JSON** (rutas `web`, misma sesión y CSRF, respuesta `application/json`): solo donde Inertia no sirve: la verificación de cédula en vivo (al salir del campo) y, para el testigo, `/mis-mesas`, `/mis-mesas/{mesa}` y `/reportes` (la cola *offline* y la idempotencia del E-14 necesitan reintentar sin recargar la página). Todo lo demás es Inertia: los catálogos (candidatos, municipios, puestos, barrios) llegan como *props* de la página que los usa; la ficha del líder y el detalle de un reporte se piden con **recarga parcial** (`router.reload({ only: [...] })`); la importación y las fotos se envían con formularios Inertia (`forceFormData`). Los JSON que queden se consumen con el cliente HTTP de Inertia (`useHttp`) o `fetch`, no con una librería aparte, y usan respuestas estándar (doc 05 §5).
+- **Excepciones JSON** (rutas `web`, misma sesión y CSRF, respuesta `application/json`): solo donde Inertia no sirve: la verificación de cédula en vivo (al salir del campo) y, para el testigo, `/mis-mesas`, `/mis-mesas/{mesa}` y `/reportes`, y para el encuestador, `/mis-barrios/datos` y `/mis-barrios/respuestas` (las colas *offline* y la idempotencia del E-14 y de las consultas necesitan reintentar sin recargar la página). Todo lo demás es Inertia: los catálogos (candidatos, municipios, puestos, barrios) llegan como *props* de la página que los usa; la ficha del líder y el detalle de un reporte se piden con **recarga parcial** (`router.reload({ only: [...] })`); la importación y las fotos se envían con formularios Inertia (`forceFormData`). Los JSON que queden se consumen con el cliente HTTP de Inertia (`useHttp`) o `fetch`, no con una librería aparte, y usan respuestas estándar (doc 05 §5).
 - **Consecuencias**: un solo despliegue, autenticación por sesión sin tokens, sin CORS, tipado de *props* compartido.
 
 ### ADR-02 · PostgreSQL en lugar de MySQL
@@ -51,7 +51,7 @@
 - Alcance en *query scopes* (`visiblePara(Usuario $u)`) reutilizados por listados, informes y exportaciones; *Policies* para acciones sobre una instancia. Un registro fuera de alcance se trata como inexistente (404): *route model binding* acotado con `visiblePara(auth()->user())` o una Policy que responde `Response::denyAsNotFound()` (doc 05 §4).
 
 ### ADR-06 · Fotos por `multipart` con reducción en el cliente
-- El cliente reduce la imagen con `<canvas>` (720 px ficha; 1800 px E-14) y envía un `Blob` JPEG por `FormData` en lugar de base64. El servidor valida con `FormRequest` (`File::image()->types(['jpg','jpeg','png','webp'])->max(1536)`; Laravel detecta el tipo por el contenido), guarda con `store()` (nombre aleatorio de `hashName()`) en el disco privado `local` y entrega por controlador tras la Policy (`Storage::disk('local')->response(...)` con `Cache-Control: private, no-store`). Un archivo no válido o demasiado pesado es un error de validación (422).
+- El cliente reduce la imagen con `<canvas>` (720 px ficha; 2.000 px E-14 con calidad 0,8 → 0,7 → 0,6 hasta ≤ 1,5 MB, sin metadatos) y envía un `Blob` JPEG por `FormData` en lugar de base64. El servidor valida con `FormRequest` (`File::image()->types(['jpg','jpeg','png','webp'])->max(1536)`; Laravel detecta el tipo por el contenido), guarda con `store()` (nombre aleatorio de `hashName()`) en el disco privado `local` y entrega por controlador tras la Policy (`Storage::disk('local')->response(...)` con `Cache-Control: private, no-store`). Un archivo no válido o demasiado pesado es un error de validación (422).
 - La cola offline guarda el `Blob` en IndexedDB (IndexedDB admite `Blob`).
 
 ### ADR-07 · Excel con OpenSpout
@@ -76,11 +76,18 @@
 - Tiempo uniforme: `auth.timebox_duration` = `AUTH_TIMEBOX_DURATION` (1 s por defecto, en microsegundos), mayor que lo que tarda Argon2id, así un usuario inexistente y una clave errada tardan lo mismo; los ingresos correctos no esperan. Cada ingreso fallido ocupa un *worker* de PHP-FPM durante ese tiempo: en producción se mide Argon2id en el droplet y se fija apenas por encima (doc 09 §5).
 - Cambio de la propia contraseña: `throttle:6,1` en `clave.update` (6 intentos por minuto por usuario, como el starter kit) para que una sesión abierta no pueda adivinar la contraseña actual; el 7.º recibe la página `error` 429 sin llegar a la validación.
 - `RateLimiter::for('verificar-cedula', 120 por minuto por usuario)` con `throttle:verificar-cedula` y la respuesta estándar 429.
+- `RateLimiter::for('respuestas-consulta', 40 por minuto por usuario)` con `throttle:respuestas-consulta` (RF-CON-12).
 - `TrustProxies` configurado para Nginx local (Forge) ⇒ IP real.
 
-### ADR-11 · PWA y offline (MEJORA-02)
-- `vite-plugin-pwa` genera el *service worker*: *precache* del *shell* (JS/CSS/íconos) y estrategia *network-first* para la página `/mesas`. Así el testigo puede abrir la app sin señal.
-- Los datos de "Mis mesas" se guardan en IndexedDB además de memoria (para mostrar la última información descargada).
+### ADR-11 · PWA y offline (RF-SIS-08)
+- `vite-plugin-pwa` genera el *service worker*: *precache* del *shell* (JS/CSS/íconos y datos geográficos estáticos) y estrategia *network-first* para las páginas `/mesas` y `/mis-barrios`. Así el testigo y el encuestador pueden abrir la app sin señal.
+- Los datos de "Mis mesas" y "Mis barrios" se guardan en IndexedDB además de memoria (para mostrar la última información descargada); una sola librería de cola (`cola-offline.ts`) con un almacén por tipo (reportes E-14, respuestas de consultas).
+
+### ADR-13 · Mapas
+- Los mapas son SVG dibujados por un componente React propio (`MapaZonas`): sin librerías de mapas ni teselas externas (la CSP solo permite `'self'` y no se necesita conexión a terceros).
+- Los datos geográficos (límites del departamento, veredas y barrios del municipio, plano de fondo) son **recursos estáticos** en `public/geo/`, en el formato de doc 04 §7 (JSON + imagen); no van en la base de datos. Se agregan municipios agregando archivos (D-6).
+- `App\Support\Mapas` lee esos archivos (catálogo de mapas disponibles, zonas, alias) y hace la **coincidencia de nombres barrio ↔ zona en el servidor** (RF-MAP-03), porque los líderes distintos se cuentan por zona del plano (D-7). El servidor entrega totales por zona ya resueltos y la lista de no ubicados; el cliente solo dibuja. Comando `mapas:validar` para revisar un archivo nuevo.
+- La lista de barrios oficiales (RF-LIS-07) se lee de esos mismos archivos.
 
 ### ADR-12 · Zona horaria
 - `APP_TIMEZONE=UTC`; columnas `timestampTz`. Configuración `campana.zona_horaria = America/Bogota` para presentación (`$fecha->setTimezone(...)->format('Y-m-d H:i:s')`) y SQL (`AT TIME ZONE`).
@@ -159,9 +166,10 @@ electo/   (raíz del repositorio = proyecto Laravel)
 │  │                             Paginacion, TablaInforme, Barrita, GraficaDias, Modal (Dialog/Drawer),
 │  │                             MostrarClave, Confirmar, FilaReferido, FilaUsuario, ...
 │  └─ pages/                     auth/, error.tsx, Registrar/, Registros/, Duplicados/, Informes/,
-│                                Usuarios/, Listas/, Testigos/, DiaE/, Auditoria/, Cuenta/, Mesas/
+│                                Usuarios/, Listas/, Testigos/, DiaE/, Auditoria/, Cuenta/, Mesas/,
+│                                Mapa/, Consultas/, MisBarrios/
 ├─ routes/ web.php  console.php
-├─ public/ robots.txt  icono.svg  (manifest y sw generados por vite-plugin-pwa)   ← web directory en Forge
+├─ public/ robots.txt  icono.svg  geo/ (mapas)  (manifest y sw generados por vite-plugin-pwa)   ← web directory en Forge
 ├─ tests/ Feature/<Modulo>/ (por requisito)  Unit/ (normalizadores, parser de mesas, lector CSV)  ArquitecturaTest
 ├─ doc/                          especificación y plan (este directorio)
 ├─ legacy/referenciados-app/     copia local del sistema anterior (fuera de git; consulta opcional)
@@ -203,7 +211,7 @@ El nombre de la campaña y la duración de la sesión usan las variables nativas
 
 | `.env` | Clave | Defecto | Uso |
 |---|---|---|---|
-| `APP_NAME` | `app.name` | `Referenciados` | Único nombre de la campaña: título de la página y de los Excel. |
+| `APP_NAME` | `app.name` | `ELECTUM DATA` | Nombre visible de la aplicación: título de la página, del manifest y de los Excel. |
 | `MUNICIPIO_PREDETERMINADO` | `campana.municipio_predeterminado` | `Meta/San Martín` | Preselección, puestos, importación. Validado al arrancar. |
 | `AUTORIZACION_DATOS` | `campana.autorizacion_datos` | `true` | RN-12. Activa salvo `0`, `false`, `no` u `off` (sin distinguir mayúsculas); vacía o con otro valor, queda activa. |
 | `REGISTRADURIA_URL` | `campana.registraduria_url` | `https://wsp.registraduria.gov.co/censo/consultar/` | RF-REF-10. |
@@ -227,7 +235,7 @@ type Compartido = {
     user: { id: number; codigo: string; nombre: string; usuario: string;
             rol: 'admin'|'coordinador'|'lider'|'testigo'; rol_etiqueta: string; cambiar_clave: boolean;
             coordinador: { codigo: string; nombre: string } | null } | null;
-    can: Record<'registrar'|'supervisar'|'administrar'|'reportar-e14', boolean>;   // una por Gate (doc 05 §1)
+    can: Record<'registrar'|'supervisar'|'administrar'|'reportar-e14'|'encuestar', boolean>;   // una por Gate (doc 05 §1)
   };
   menu: Array<{ id: string; titulo: string; href: string }>;   // calculado en servidor por rol y por las pantallas que existen (`App\Support\MenuPrincipal`)
   flash: {

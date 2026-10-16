@@ -8,21 +8,22 @@
 | `auth.session` | `AuthenticateSession` | Una contraseña cambiada en otro dispositivo cierra esta sesión. Se aplica a todo el grupo `web` (`authenticateSessions()` en `bootstrap/app.php`). |
 | `limite.sesion` | `LimiteSesion` | `now - session('login_en') > SESION_DIAS_MAXIMO` ⇒ termina la sesión igual que `auth`. |
 | `clave.cambiada` | `CambioClavePendiente` | Con `cambiar_clave` ⇒ página: redirect a `clave.edit`; JSON: 403. Va **antes** que `can:`: un testigo con clave temporal que abre una ruta de administración va a cambiar la clave, no a un 403. |
-| `can:<gate>` | Laravel (Gates) | `registrar` (admin, coordinador, líder), `supervisar` (admin, coordinador), `administrar` (admin) y `reportar-e14` (testigo). No permitido ⇒ 403 (página de error Inertia). Las Policies afinan por registro (§4). |
+| `can:<gate>` | Laravel (Gates) | `registrar` (admin, coordinador, líder), `supervisar` (admin, coordinador), `administrar` (admin), `reportar-e14` (testigo) y `encuestar` (encuestador). No permitido ⇒ 403 (página de error Inertia). Las Policies afinan por registro (§4). |
 | `throttle:login-ip` | RateLimiter | 30 / 15 min por IP en el ingreso (`RateLimiter::for('login-ip')`); su respuesta es `back()->withErrors(['usuario' => trans_choice('auth.throttle', 15, …)])`, sin página 429. El límite por cuenta (5 fallos / 900 s) vive en `LoginRequest::authenticate()` (doc 03 ADR-10). |
 | `throttle:verificar-cedula` | RateLimiter | 120 / min por usuario ⇒ 429 estándar. |
+| `throttle:respuestas-consulta` | RateLimiter | 40 / min por usuario al registrar respuestas de consultas (RF-CON-12) ⇒ 429 JSON. |
 | `throttle:6,1` | RateLimiter | 6 / min por usuario en el cambio de la propia contraseña (`clave.update`) ⇒ página `error` 429. |
 | (global) | `CabecerasSeguridad` + CSP | Cabeceras RNF-04 y `X-Robots-Tag: noindex, nofollow` en todas las respuestas. |
 
 Orden en un grupo autenticado: `auth` → `auth.session` → `limite.sesion` → `clave.cambiada` → `can:<gate>`. `limite.sesion` y `clave.cambiada` también corren antes que `SubstituteBindings` (lista de prioridad de middleware): un id inexistente en la URL no adelanta un 404 al redirect de la sesión vencida o de la contraseña temporal.
 
-**Regla de oro** (*default deny*): toda ruta autenticada tiene `can:` o está en la lista de **rutas comunes** (`logout`, `clave.edit`, `clave.update`, `inicio`, `cuenta`). Una prueba recorre `Route::getRoutes()` y reporta cualquier ruta autenticada que no cumpla, que no tenga `limite.sesion`, o que tenga `can:` antes de `clave.cambiada` (RN-16).
+**Regla de oro** (*default deny*): toda ruta autenticada tiene `can:` o está en la lista de **rutas comunes** (`logout`, `clave.edit`, `clave.update`, `inicio`, `cuenta`). Una prueba recorre `Route::getRoutes()` y reporta cualquier ruta autenticada que no cumpla, que no tenga `limite.sesion`, o que tenga `can:` antes de `clave.cambiada` (RN-16, RN-18).
 
 ## 2. Mapa de rutas
 
 Tipos de respuesta: **P** página Inertia · **A** acción Inertia (redirect back + flash/errores) · **J** JSON · **F** archivo (descarga o imagen). **RF** indica el requisito que cubre la ruta (doc 02).
 
-Inertia primero: solo cuatro rutas responden JSON (`/referidos/verificar`, `/mis-mesas`, `/mis-mesas/{mesa}` y `/reportes`), porque la verificación al salir del campo y la cola *offline* del E-14 no recargan la página. Los catálogos (candidatos, municipios, puestos, barrios) son *props* de las páginas que los usan; la ficha de un líder y el detalle de un reporte se piden con **recarga parcial** (`router.reload({ only: [...] })`) a la misma página.
+Inertia primero: solo seis rutas responden JSON (`/referidos/verificar`, `/mis-mesas`, `/mis-mesas/{mesa}`, `/reportes`, `/mis-barrios/datos` y `/mis-barrios/respuestas`), porque la verificación al salir del campo y las colas *offline* del E-14 y de las consultas no recargan la página. Los catálogos (candidatos, municipios, puestos, barrios) son *props* de las páginas que los usan; la ficha de un líder y el detalle de un reporte se piden con **recarga parcial** (`router.reload({ only: [...] })`) a la misma página.
 
 ### 2.1 Público y acceso
 
@@ -86,6 +87,7 @@ El nombre de la campaña y los datos del usuario no tienen ruta: llegan como las
 | GET | `/dia-e` | `diae.index` | `DiaEController@index` | P (`usePoll(30000)`; `?reporte={id}` carga el detalle por recarga parcial) | a,c | RF-DIA-07, RF-DIA-08 |
 | GET | `/dia-e/exportar` | `diae.exportar` | `DiaEController@exportar` | F | a,c | RF-DIA-09 |
 | GET | `/dia-e/reportes/{reporte}/foto` | `diae.foto` | `DiaEController@foto` | F | a,c | RF-DIA-08 |
+| GET | `/mapa` | `mapa.index` | `MapaController@index` | P (`?nivel=&coordinador=&lider=`; los datos geográficos son archivos estáticos) | a,c | RF-MAP-01 a RF-MAP-03 |
 
 ### 2.5 Administrador (`can:administrar`: admin)
 
@@ -102,7 +104,17 @@ El nombre de la campaña y los datos del usuario no tienen ruta: llegan como las
 | POST | `/candidatos` | `candidatos.store` | `CandidatoController@store` | A | RF-LIS-06 |
 | PUT | `/candidatos/{candidato}` | `candidatos.update` | `CandidatoController@update` | A | RF-LIS-06 |
 | DELETE | `/candidatos/{candidato}` | `candidatos.destroy` | `CandidatoController@destroy` | A | RF-LIS-06 |
+| POST | `/barrios/oficiales` | `barrios.oficiales` | `BarrioOficialController` | A (`municipio` = "Departamento/Municipio") | RF-LIS-07 |
 | GET | `/auditoria` | `auditoria.index` | `AuditoriaController@index` | P | RF-AUD-01 |
+| GET | `/consultas` | `consultas.index` | `ConsultaController@index` | P | RF-CON-02 |
+| POST | `/consultas` | `consultas.store` | `ConsultaController@store` | A | RF-CON-03 |
+| GET | `/consultas/{consulta}` | `consultas.show` | `ConsultaController@show` | P (`?pestana=campo\|resultados\|mapa\|metas\|configuracion&barrio=&desde=&hasta=`; cada pestaña es una prop diferida o de recarga parcial) | RF-CON-02, RF-CON-06, RF-CON-08, RF-CON-09 |
+| PUT | `/consultas/{consulta}` | `consultas.update` | `ConsultaController@update` | A (opciones, candidato de la campaña, `estado`) | RF-CON-03, RF-CON-04 |
+| DELETE | `/consultas/{consulta}` | `consultas.destroy` | `ConsultaController@destroy` | A | RF-CON-04 |
+| PUT | `/consultas/{consulta}/asignaciones` | `consultas.asignaciones` | `AsignacionConsultaController` | A (reemplaza todas) | RF-CON-05 |
+| POST | `/consultas/{consulta}/anulaciones` | `consultas.anular` | `AnulacionConsultaController@store` | A (`respuestas[]`, `motivo`) | RF-CON-07 |
+| DELETE | `/consultas/{consulta}/anulaciones/{respuesta}` | `consultas.restaurar` | `AnulacionConsultaController@destroy` | A | RF-CON-07 |
+| GET | `/consultas/{consulta}/exportar` | `consultas.exportar` | `ConsultaController@exportar` | F (mismos filtros) | RF-CON-10 |
 
 ### 2.6 Testigo (`can:reportar-e14`: testigo)
 
@@ -111,42 +123,56 @@ El nombre de la campaña y los datos del usuario no tienen ruta: llegan como las
 | GET | `/mesas` | `mesas.index` | `MisMesasController@index` | P (con los candidatos activos) | RF-DIA-02 |
 | GET | `/mis-mesas` | `mesas.datos` | `MisMesasController@datos` | J (refresco y modo sin señal) | RF-DIA-02, RF-DIA-05 |
 | GET | `/mis-mesas/{mesa}` | `mesas.show` | `MisMesasController@show` | J | RF-DIA-03 |
-| POST | `/reportes` | `reportes.store` | `ReporteMesaController@store` | J (multipart ≤ 6 MB, foto ≤ 4,5 MB; 201 al crear) | RF-DIA-04 |
+| POST | `/reportes` | `reportes.store` | `ReporteMesaController@store` | J (multipart ≤ 2,5 MB, foto ≤ 1,5 MB; 201 al crear) | RF-DIA-04 |
 
 El formulario E-14 es un **estado dentro de la página `/mesas`** (no navegación), para que funcione sin señal.
 
+### 2.6-bis Encuestador (`can:encuestar`: encuestador)
+
+| Método | URI | Nombre | Controlador | Tipo | RF |
+|---|---|---|---|---|---|
+| GET | `/mis-barrios` | `barrios.mios` | `MisBarriosController@index` | P | RF-CON-11 |
+| GET | `/mis-barrios/datos` | `barrios.mios.datos` | `MisBarriosController@datos` | J (refresco y modo sin señal) | RF-CON-11 |
+| POST | `/mis-barrios/respuestas` | `respuestas.store` | `RespuestaConsultaController@store` | J (`throttle:respuestas-consulta`; 201 al crear, 200 `repetida`) | RF-CON-12 |
+
+El flujo de una consulta es un **estado dentro de la página `/mis-barrios`** (no navegación), para que funcione sin señal.
+
 ### 2.7 Archivos estáticos
-`public/robots.txt` (`User-agent: *` / `Disallow: /`), `public/icono.svg`, `manifest.webmanifest` y `sw.js` (generados por Vite PWA).
+`public/robots.txt` (`User-agent: *` / `Disallow: /`), `public/icono.svg`, `manifest.webmanifest` y `sw.js` (generados por Vite PWA), y los datos geográficos del mapa (`public/geo/*.json` y el plano de fondo; RF-MAP-04).
 
 ## 3. Matriz de permisos (resumen)
 
-| Acción | Admin | Coordinador | Líder | Testigo |
-|---|---|---|---|---|
-| Registrar referido (a su nombre) | ✓ | ✓ | ✓ | ✗ |
-| Ver/editar referidos | todos | suyos + sus líderes | suyos | ✗ |
-| Reasignar líder de un referido | ✓ (cualquiera activo) | ✓ (dentro de su alcance) | ✗ | ✗ |
-| Descartar / restaurar | ✓ | ✓ (alcance) | ✗ | ✗ |
-| Eliminar referido | ✓ | ✗ | ✗ | ✗ |
-| Ver estado de cédula (`otros`) | ✓ (cuántos) | ✓ (cuántos) | solo "duplicado" | ✗ |
-| Ver/resolver cruces | ✓ todos | ✓ si todos en su alcance | ✗ | ✗ |
-| Informes resumen, municipio, barrio, puesto, mesa, sin mesa | ✓ | ✓ | ✓ (suyos) | ✗ |
-| Informes por líder, duplicados | ✓ | ✓ | ✗ (404) | ✗ |
-| Informe por coordinador | ✓ | ✗ (404) | ✗ | ✗ |
-| Exportar a Excel | ✓ | ✓ | ✗ (403) | ✗ |
-| Importar referidos | ✓ (a nombre de cualquiera activo) | ✓ (alcance) | ✓ (a su nombre) | ✗ |
-| Crear/editar usuarios, carga masiva, cerrar sesiones | ✓ | ✗ (403) | ✗ | ✗ |
-| Restablecer clave | ✓ (no a sí mismo) | ✓ solo sus líderes | ✗ | ✗ |
-| Fichas (ver/editar/foto) | líderes y coordinadores | sus líderes | ✗ (403) | ✗ |
-| Exportar fichas | ✓ | ✓ (sus líderes) | ✗ | ✗ |
-| Listas y candidatos (escribir) | ✓ | ✗ | ✗ | ✗ |
-| Ver candidatos | todos (con usos) | activos | activos | activos |
-| Testigos (CRUD, acceso, retirar) | ✓ todos | ✓ los que registró | ✗ (403) | ✗ |
-| Eliminar testigo | ✓ | ✗ | ✗ | ✗ |
-| Cobertura de mesas | ✓ (todos) | ✓ (todos) | ✗ | ✗ |
-| Tablero Día E, detalle, foto, export | ✓ todos | ✓ sus testigos | ✗ (403) | ✗ |
-| Mis mesas / reportar E-14 | ✗ | ✗ | ✗ | ✓ |
-| Auditoría | ✓ | ✗ | ✗ | ✗ |
-| Mi cuenta / cambiar clave / salir | ✓ | ✓ | ✓ | ✓ |
+| Acción | Admin | Coordinador | Líder | Testigo | Encuestador |
+|---|---|---|---|---|---|
+| Registrar referido (a su nombre) | ✓ | ✓ | ✓ | ✗ | ✗ |
+| Ver/editar referidos | todos | suyos + sus líderes | suyos | ✗ | ✗ |
+| Reasignar líder de un referido | ✓ (cualquiera activo) | ✓ (dentro de su alcance) | ✗ | ✗ | ✗ |
+| Descartar / restaurar | ✓ | ✓ (alcance) | ✗ | ✗ | ✗ |
+| Eliminar referido | ✓ | ✗ | ✗ | ✗ | ✗ |
+| Ver estado de cédula (`otros`) | ✓ (cuántos) | ✓ (cuántos) | solo "duplicado" | ✗ | ✗ |
+| Ver/resolver cruces | ✓ todos | ✓ si todos en su alcance | ✗ | ✗ | ✗ |
+| Informes resumen, municipio, barrio, puesto, mesa, sin mesa | ✓ | ✓ | ✓ (suyos) | ✗ | ✗ |
+| Informes por líder, duplicados | ✓ | ✓ | ✗ (404) | ✗ | ✗ |
+| Informe por coordinador | ✓ | ✗ (404) | ✗ | ✗ | ✗ |
+| Exportar a Excel | ✓ | ✓ | ✗ (403) | ✗ | ✗ |
+| Importar referidos | ✓ (a nombre de cualquiera activo) | ✓ (alcance) | ✓ (a su nombre) | ✗ | ✗ |
+| Crear/editar usuarios, carga masiva, cerrar sesiones | ✓ | ✗ (403) | ✗ | ✗ | ✗ |
+| Restablecer clave | ✓ (no a sí mismo) | ✓ solo sus líderes | ✗ | ✗ | ✗ |
+| Fichas (ver/editar/foto) | líderes y coordinadores | sus líderes | ✗ (403) | ✗ | ✗ |
+| Exportar fichas | ✓ | ✓ (sus líderes) | ✗ | ✗ | ✗ |
+| Listas y candidatos (escribir) | ✓ | ✗ | ✗ | ✗ | ✗ |
+| Ver candidatos | todos (con usos) | activos | activos | activos | ✗ |
+| Testigos (CRUD, acceso, retirar) | ✓ todos | ✓ los que registró | ✗ (403) | ✗ | ✗ |
+| Eliminar testigo | ✓ | ✗ | ✗ | ✗ | ✗ |
+| Cobertura de mesas | ✓ (todos) | ✓ (todos) | ✗ | ✗ | ✗ |
+| Tablero Día E, detalle, foto, export | ✓ todos | ✓ sus testigos | ✗ (403) | ✗ | ✗ |
+| Mis mesas / reportar E-14 | ✗ | ✗ | ✗ | ✓ | ✗ |
+| Mapa de la campaña | ✓ todo | ✓ su equipo | ✗ (403) | ✗ | ✗ |
+| Consultas: crear, asignar, campo, resultados, mapa, anular, Excel | ✓ | ✗ (403) | ✗ (403) | ✗ | ✗ |
+| Mis barrios / registrar respuestas de consulta | ✗ | ✗ | ✗ | ✗ | ✓ (sus barrios asignados) |
+| Cargar barrios y veredas oficiales | ✓ | ✗ | ✗ | ✗ | ✗ |
+| Auditoría | ✓ | ✗ | ✗ | ✗ | ✗ |
+| Mi cuenta / cambiar clave / salir | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ## 4. Autorización y alcance
 
