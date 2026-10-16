@@ -86,7 +86,7 @@
 ### ADR-13 · Mapas
 - Los mapas son SVG dibujados por un componente React propio (`MapaZonas`): sin librerías de mapas ni teselas externas (la CSP solo permite `'self'` y no se necesita conexión a terceros).
 - Los datos geográficos (límites del departamento, veredas y barrios del municipio, plano de fondo) son **recursos estáticos** en `public/geo/`, en el formato de doc 04 §7 (JSON + imagen); no van en la base de datos. Se agregan municipios agregando archivos (D-6).
-- `App\Support\Mapas` lee esos archivos (catálogo de mapas disponibles, zonas, alias) y hace la **coincidencia de nombres barrio ↔ zona en el servidor** (RF-MAP-03), porque los líderes distintos se cuentan por zona del plano (D-7). El servidor entrega totales por zona ya resueltos y la lista de no ubicados; el cliente solo dibuja. Comando `mapas:validar` para revisar un archivo nuevo.
+- `App\Support\Mapas` lee esos archivos (catálogo de mapas disponibles, zonas, alias) y hace la **coincidencia de nombres barrio ↔ zona en el servidor** (RF-MAP-03), porque los líderes distintos se cuentan por zona del plano (D-7). El servidor entrega totales por zona ya resueltos y la lista de no ubicados; el cliente solo dibuja. Comandos `mapas:importar` (de GeoJSON al formato propio, en PHP puro: proyección, simplificación y punto del rótulo) y `mapas:validar` (revisa un archivo nuevo).
 - La lista de barrios oficiales (RF-LIS-07) se lee de esos mismos archivos.
 
 ### ADR-12 · Zona horaria

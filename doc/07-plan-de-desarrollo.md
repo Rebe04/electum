@@ -30,14 +30,14 @@ Método **SDD**: cada fase toma requisitos de la spec (doc 02), escribe primero 
 | F10 | Ficha del líder y fotos | F5, F6 | 2 | M3 |
 | F11 | Testigos y cobertura | F4, F5 | 2,5 | M4 |
 | F12 | Día E (testigo, E-14 offline, tablero) | F11, F8 | 4,5 | M4 |
-| F18 | Mapa de la campaña y barrios oficiales | F6 | 3 | M3 |
+| F18 | Mapa de la campaña y barrios oficiales | F6 | 4 | M3 |
 | F19 | Consultas de intención de voto (encuestador) | F5, F18, F8 | 5 | M4 |
 | F13 | Auditoría | F2 | 0,5 | M5 |
 | F14 | PWA, accesibilidad, CSP y rendimiento | F12, F19 | 2,5 | M5 |
 | F15 | Respaldos y comandos de operación | F1 | 1 | M5 |
 | F16 | Despliegue en Forge + DigitalOcean y simulacro | F14, F15 | 2 | M5 |
 | F17 | (Condicional) Migración de datos del sistema anterior | F16 | 2 | M5 |
-| | **Total** | | **≈ 51,5 días + 15 % de contingencia ≈ 12 semanas** | |
+| | **Total** | | **≈ 52,5 días + 15 % de contingencia ≈ 12 semanas** | |
 
 Hitos:
 - **M1 Base segura**: login, cambio de clave, roles, layout. Demo interna.
@@ -355,7 +355,7 @@ Solo si existe una instalación del sistema anterior (Node) en uso con datos rea
 RF: RF-MAP-01…04, RF-LIS-07. Pruebas: *feature* de RF-MAP (alcance por rol, filtros, conteos solo activos, 403 a líder/testigo/encuestador) y RF-LIS-07 (73 oficiales, repetidos sin distinguir mayúsculas, auditoría); Pest de la normalización de nombres, los líderes distintos por zona y el validador de mapas; Vitest de la escala de color.
 
 Tareas:
-1. Formato de mapas (doc 04 §7): conversión única de Meta y San Martín al formato (fusiona las formas repetidas, como Los Molinos, y pasa los alias a los archivos); `App\Support\Mapas` (catálogo por departamento/municipio, zonas, alias) y comando `mapas:validar` con su prueba sobre todos los archivos.
+1. Formato de mapas (doc 04 §7): conversión única de Meta y San Martín al formato (fusiona las formas repetidas, como Los Molinos, y pasa los alias a los archivos); `App\Support\Mapas` (catálogo por departamento/municipio, zonas, alias) y comando `mapas:validar` con su prueba sobre todos los archivos; comando `mapas:importar` (GeoJSON → formato propio, doc 04 §7.6).
 2. Normalización y coincidencia barrio ↔ zona en el servidor (RF-MAP-03) y consulta `MapaCampana` (por municipio, por zona con líderes distintos, no ubicados, puestos del municipio predeterminado); `MapaController@index` con filtros y alcance.
 3. `lib/escala-color.ts`, con pruebas Vitest.
 4. Componente `MapaZonas` (SVG, rótulos, ficha, zoom con botones/rueda/pellizco, arrastre) y página `Mapa/Index` (tres niveles, rankings, leyenda, no ubicados).
