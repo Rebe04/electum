@@ -206,14 +206,15 @@ RF: RF-USU-01…08. Pruebas: *feature* de RF-USU-01…08 (incluidas: el coordina
 Tareas:
 0. Rol **encuestador** (RF-USU-01/03, RN-03, RN-18): caso `Encuestador` del enum (prefijo `E`), migración que amplía el check de `usuarios.rol` (valores literales; la migración de `usuarios` queda fija en los cuatro roles originales), Gate `encuestar`, excluido de líderes y alcances; solo alta individual.
 1. `UsuarioController@index` (alcance, filtros, columnas calculadas con subconsultas, orden, `siguiente`, chip «Bloqueado» con `LoginRequest::bloqueada()`).
-2. `store` (validaciones, clave temporal, flash `credenciales`, `GenerarCodigo` en transacción con reintento), `update` (reglas de admin, rol encuestador, desasignar líderes de coordinador degradado, borrar las sesiones al desactivar, detalle de auditoría con cambios).
+2. Usuario de soporte (RN-20, RF-AUT-10, MEJORA-06): columna `soporte` (único parcial y check), comando `campana:soporte`, `UsuarioPolicy` (otro admin solo el soporte; el soporte oculto ⇒ 404) y acciones por fila en el listado.
+   Luego `store` (validaciones, clave temporal, flash `credenciales`, `GenerarCodigo` en transacción con reintento), `update` (reglas de admin, rol encuestador, desasignar líderes de coordinador degradado, borrar las sesiones al desactivar, detalle de auditoría con cambios).
 3. `CargaMasivaUsuarioController` (parser de líneas con `;`/tab/`,` y comillas, encabezado, todo o nada, transacción, flash `creados`).
 4. `restablecerClave` (coordinador solo sus líderes, fuera de alcance ⇒ 404; desbloquea con `LoginRequest::desbloquear()`), `cerrarSesiones`.
 5. Página `Usuarios/Index` (admin y "Mis líderes"), modales de usuario, carga masiva con descarga CSV de credenciales (BOM, `;`, anti-fórmulas); `fechaCorta`/`horaCorta` aceptan `null`.
 6. Pendientes de ingreso y contraseña: `login_fallido` y `cuenta_bloqueada` buscan la cuenta igual (también inactivas); la nueva contraseña exige dígitos ASCII; mensajes de contraseña acotados al cambio de contraseña; revisión de los 403/404 de doc 05 §3.
 7. Revisión del diff contra la spec, verificación en vivo y cierre.
 
-Decisiones (2026-10-16): un coordinador que restablece la clave de un líder ajeno recibe 404 (RN-05), no 403; reglas del rol encuestador al editar en RF-USU-05.
+Decisiones (2026-10-16): usuario de soporte único por instalación, oculto, creado por consola, por encima de los administradores y que se salta las reglas de negocio de lo editable (cada RF lo indica con "Soporte:"); un admin crea admins pero no los modifica. Un coordinador que restablece la clave de un líder ajeno recibe 404 (RN-05), no 403; reglas del rol encuestador al editar en RF-USU-05.
 
 ---
 

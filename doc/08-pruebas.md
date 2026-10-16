@@ -203,6 +203,8 @@ Cada línea es un comportamiento que debe tener al menos una prueba de *feature*
 ### Cuentas (`tests/Feature/Usuarios/`)
 - RF-USU-06: un coordinador no restablece claves de líderes ajenos (404, fuera de su alcance: RN-05).
 - RF-USU-05: un usuario desactivado pierde la sesión al instante.
+- RN-20: un admin crea otro admin pero no lo edita, desactiva, degrada ni le restablece la clave (403); el soporte sí. El soporte no aparece en Usuarios y cualquier acción de un admin sobre él da 404. Solo puede existir un soporte (índice único) y solo con rol admin activo (check).
+- RF-AUT-10: `campana:soporte` crea el soporte; ejecutado de nuevo, lo restablece; falla si `soporte`/`SOPORTE` los tiene otra cuenta.
 
 ### Comportamientos adicionales
 | Grupo | Casos |

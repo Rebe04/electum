@@ -157,7 +157,9 @@ El flujo de una consulta es un **estado dentro de la página `/mis-barrios`** (n
 | Exportar a Excel | ✓ | ✓ | ✗ (403) | ✗ | ✗ |
 | Importar referidos | ✓ (a nombre de cualquiera activo) | ✓ (alcance) | ✓ (a su nombre) | ✗ | ✗ |
 | Crear/editar usuarios, carga masiva, cerrar sesiones | ✓ | ✗ (403) | ✗ | ✗ | ✗ |
-| Restablecer clave | ✓ (no a sí mismo) | ✓ solo sus líderes | ✗ | ✗ | ✗ |
+| Restablecer clave | ✓ (no a sí mismo ni a otro admin) | ✓ solo sus líderes | ✗ | ✗ | ✗ |
+| Editar, degradar, desactivar, restablecer la clave o cerrar sesiones de **otro admin** | solo el soporte (RN-20); otro admin ⇒ 403 | ✗ | ✗ | ✗ | ✗ |
+| Cualquier acción sobre el **usuario de soporte** | ✗ (404, está oculto) | ✗ | ✗ | ✗ | ✗ |
 | Fichas (ver/editar/foto) | líderes y coordinadores | sus líderes | ✗ (403) | ✗ | ✗ |
 | Exportar fichas | ✓ | ✓ (sus líderes) | ✗ | ✗ | ✗ |
 | Listas y candidatos (escribir) | ✓ | ✗ | ✗ | ✗ | ✗ |
@@ -189,7 +191,9 @@ public function update(Usuario $u, Referido $r): Response
 
 // UsuarioPolicy
 public function verFicha(Usuario $u, Usuario $x): bool   // admin: x es lider|coordinador; coord: x lider con coordinador_id = u
-public function restablecerClave(Usuario $u, Usuario $x): Response // admin; coord solo si x es su líder (si no, denyAsNotFound ⇒ 404); nadie a sí mismo
+public function update(Usuario $u, Usuario $x): Response           // testigo o soporte (sin serlo u) ⇒ 404; otro admin sin ser u soporte ⇒ 403 (RN-20)
+public function restablecerClave(Usuario $u, Usuario $x): Response // admin; coord solo si x es su líder (si no, denyAsNotFound ⇒ 404); nadie a sí mismo; otro admin solo el soporte
+public function cerrarSesiones(Usuario $u, Usuario $x): Response   // admin; otro admin solo el soporte
 
 // TestigoPolicy / ReporteMesaPolicy
 public function gestionar(Usuario $u, Testigo $t): bool  // admin o t.registrado_por = u
