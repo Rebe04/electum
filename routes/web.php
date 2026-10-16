@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\CambioClaveController;
 use App\Http\Controllers\Auth\SesionController;
 use App\Http\Controllers\BarrioController;
 use App\Http\Controllers\CandidatoController;
+use App\Http\Controllers\CargaMasivaUsuarioController;
 use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\ListaController;
@@ -38,6 +39,7 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
         // doc 05 §2.5 · Administrador.
         Route::middleware('can:administrar')->group(function () {
             Route::post('/usuarios', [UsuarioController::class, 'store'])->name('usuarios.store');
+            Route::post('/usuarios/importar', CargaMasivaUsuarioController::class)->name('usuarios.importar');
             Route::put('/usuarios/{usuario}', [UsuarioController::class, 'update'])->name('usuarios.update')
                 ->whereNumber('usuario')->can('update', 'usuario');
 
