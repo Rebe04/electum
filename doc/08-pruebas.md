@@ -52,6 +52,7 @@ Cada línea es un comportamiento que debe tener al menos una prueba de *feature*
 - RF-USU-01/03: los códigos de coordinador se asignan en secuencia (`C-001`, `C-002`).
 - RF-USU-04: la carga masiva crea los líderes indicados.
 - RF-USU-04: la carga masiva rechaza un coordinador inexistente y no crea ninguno (todo o nada), indicando la línea.
+- RF-USU-04 (unidad): lectura de líneas: separador por línea, comillas, encabezado, líneas en blanco y tabulaciones al principio.
 
 ### Registro (`tests/Feature/Referidos/`)
 - RF-REF-01: sin teléfono se rechaza.

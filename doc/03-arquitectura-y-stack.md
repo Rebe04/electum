@@ -70,6 +70,7 @@
 
 ### ADR-09 · Contraseñas Argon2id
 - `HASH_DRIVER=argon2id`. Para migración de datos desde el sistema anterior (scrypt), ver doc 10.
+- Carga masiva de usuarios (RF-USU-04): sus contraseñas temporales se cifran con Argon2id al mínimo de OWASP (19 MiB, 2 pasadas; nunca por encima de la configuración), para que 1000 líneas quepan en una petición; son aleatorias, de un solo uso y se vuelven a cifrar a costo completo al ingresar (`rehash_on_login`). La ruta amplía su tiempo máximo a 120 s.
 
 ### ADR-10 · Rate limiting en Redis
 - Ingreso, con dos límites. Por **cuenta**, dentro de `LoginRequest::authenticate()` (el starter kit separa la revisión en `ensureIsNotRateLimited()`; aquí va al principio de `authenticate()`, con `claveLimite()`, `claveBloqueo()` y `minutosRestantes()`): el usuario se normaliza una sola vez en PHP (`Str::lower(Str::squish(...))`) y ese mismo valor sirve para la búsqueda (`lower(usuario) = ?`) y para las claves del limitador. 5 fallos en 900 s (contador `login:cuenta:{usuario}`) abren el bloqueo `login:bloqueo:{usuario}`, que dura 15 minutos desde el quinto fallo (ni la clave correcta entra mientras dure); al empezar el bloqueo se dispara `Lockout` una vez y se responde con un error de validación (`trans_choice('auth.throttle', $minutos)`: "1 minuto" o "N minutos", redondeado hacia arriba y nunca 0). Por **IP**: middleware de ruta `throttle:login-ip` (`RateLimiter::for('login-ip')`, 30 intentos en 15 minutos) cuya respuesta es `back()->withErrors(['usuario' => trans_choice('auth.throttle', 15, ['minutes' => 15])])`: el error aparece bajo el campo usuario, sin página 429 en el formulario de ingreso. No hay columnas de bloqueo en `usuarios`; desbloquear al restablecer una clave es `LoginRequest::desbloquear($usuario)` y el chip "Bloqueado" de RF-USU-02 es `LoginRequest::bloqueada($usuario)`. Un `FLUSHALL` de Redis desbloquea cuentas; se acepta.
@@ -199,7 +200,7 @@ Exclusiones obligatorias de `legacy/` (para que las herramientas no lo procesen)
 | `ExcelWriter` | RF-INF-05 | `libro([hojas])` → *stream* de descarga con el formato de RF-INF-05. |
 | `LectorHoja` | RF-IMP-02 | `.xlsx` / `.csv` → filas de texto, con errores claros. |
 | `Actions/Importacion/*` | RF-IMP-01…06 | Plantilla, mapeo de encabezados, análisis y guardado. |
-| `Actions/Usuarios/CargarUsuariosMasivo` | RF-USU-04 | Parseo de líneas, todo o nada. |
+| `Support/LineasCargaMasiva` y `Actions/Usuarios/CargarUsuariosMasivo` | RF-USU-04 | Lectura de líneas (separador por línea, comillas, encabezado); alta de todo el lote o de nada. |
 | `Support/MesasParser` | RF-TES-02 | `"1, 2, 5-7"` ↔ `[1,2,5,6,7]`. |
 | `Cobertura` (consulta) | RF-TES-08 | Cobertura por puesto. |
 | `DiaE` (consulta) y `Actions/DiaE/GuardarReporteE14` | RF-DIA-* | Mesas permitidas, alertas, carga de reportes, principal, consolidado, avance. |
