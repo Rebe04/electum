@@ -3,7 +3,7 @@ import { num } from '@/lib/formato';
 import type { Paginador } from '@/types';
 
 const enlace =
-    'inline-flex min-h-11 items-center rounded-control px-3 font-semibold text-primario-2 hover:bg-neutro-fondo';
+    'inline-flex min-h-11 items-center rounded-control px-3 font-semibold text-primario hover:bg-info-fondo';
 
 /** "‹ Anterior · {desde}–{hasta} de {total} · Siguiente ›" (doc 06 §4). */
 export default function Paginacion({

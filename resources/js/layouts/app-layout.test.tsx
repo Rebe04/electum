@@ -23,6 +23,7 @@ vi.mock('@inertiajs/react', () => ({
                     cambiar_clave: false,
                     coordinador: null,
                 },
+                can: {},
             },
             menu: [{ id: 'cuenta', titulo: 'Mi cuenta', href: '/cuenta' }],
         },

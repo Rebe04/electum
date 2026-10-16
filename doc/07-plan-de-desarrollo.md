@@ -22,6 +22,7 @@ Método **SDD**: cada fase toma requisitos de la spec (doc 02), escribe primero 
 | F2-bis | Rehacer F0–F2 a la manera de Laravel (completada) | F2 | 3 | M1 |
 | F3 | Layout, navegación y componentes base (completada) | F2-bis | 2,5 | M1 |
 | F4 | Listas y candidatos (completada) | F3 | 1,5 | M2 |
+| F4-bis | Identidad visual ELECTUM DATA (D-9) (completada) | F4 | 0,5 | M2 |
 | F5 | Usuarios | F3 | 2,5 | M2 |
 | F6 | Referenciados (registrar, listar, editar) | F4, F5 | 4 | M2 |
 | F7 | Duplicados | F6 | 1 | M2 |
@@ -37,7 +38,7 @@ Método **SDD**: cada fase toma requisitos de la spec (doc 02), escribe primero 
 | F15 | Respaldos y comandos de operación | F1 | 1 | M5 |
 | F16 | Despliegue en Forge + DigitalOcean y simulacro | F14, F15 | 2 | M5 |
 | F17 | (Condicional) Migración de datos del sistema anterior | F16 | 2 | M5 |
-| | **Total** | | **≈ 51,5 días + 15 % de contingencia ≈ 12 semanas** | |
+| | **Total** | | **≈ 52 días + 15 % de contingencia ≈ 12 semanas** | |
 
 Hitos:
 - **M1 Base segura**: login, cambio de clave, roles, layout. Demo interna.
@@ -146,7 +147,7 @@ Tareas:
 2. Navegación en el servidor: `MenuPrincipal` (menú por rol), `InicioController` y Mi cuenta (`CuentaController`, `rol_etiqueta`).
 3. Identidad visual: tokens en `app.css` (`@theme`) mapeados a las variables shadcn, solo tema claro, fuente del sistema y limpieza del starter kit.
 4. Pruebas del cliente (Vitest, `npm test`) y utilidades `lib/formato.ts` y `lib/navegacion.ts`.
-5. `AppLayout` con barra sticky, menú de píldoras (`MenuPildoras`) y avisos (sonner).
+5. `AppLayout` con barra sticky, menú de píldoras (`MenuPildoras`, sustituido en F4-bis) y avisos (sonner).
 6. Componentes base: `Campo`, `Modal` (Drawer/Dialog), `Confirmar`, `MostrarClave`, `Chip`, `Kpi`, `Barrita`, `Paginacion`, y CSP de vaul.
 7. Página `Cuenta/Show` (RF-CTA-01).
 8. Higiene de pruebas heredada de F2-bis.
@@ -182,6 +183,19 @@ Tareas:
 4. Revisión del diff contra la spec y correcciones (municipio vacío ya no cae al predeterminado; `mover` no se combina con otros cambios; botones bloqueados mientras responde el servidor).
 
 Cierre: verificación en un navegador real a 360 × 740 y 1280 × 800 (30/30 comprobaciones): carga en bloque con repetidos, error de una tarjeta sin afectar a las otras, modal Mesas (bottom sheet) y Renombrar (Dialog), desactivar, mover, eliminar, sin desplazamiento horizontal, cero violaciones de CSP con los modales abiertos y cero errores de consola.
+
+---
+
+## F4-bis · Identidad visual ELECTUM DATA (D-9) (completada)
+
+RF: doc 06 §1–4, RF-SIS-04, RF-SIS-07. El dueño aprobó la guía de estilo basada en el ícono; se aplica ahora porque cada fase siguiente se construye sobre el marco.
+
+Tareas:
+1. Spec: doc 06 §1–4 (tokens, fuentes, reglas, layouts, componentes), RF-SIS-04, RF-SIS-07 (presentación del menú), escala del mapa en azules (RF-MAP-03), paleta de candidatos (RF-CON-09) y encabezado del Excel.
+2. Tokens en `app.css`, Lexend y Source Sans 3 servidas por la app (subconjunto latino), ícono y `marca.svg`, `theme-color`, variantes de `Button`, `Kpi`, `Chip`, `Paginacion`, `Barrita`.
+3. Marco: `AccesoLayout` en azul noche; `AppLayout` con barra superior y `MenuInferior` en el celular y `MenuLateral` desde 1024 px (reemplazan a `MenuPildoras`); grupos e íconos en `lib/navegacion.ts` y `components/icono-menu.tsx`, con pruebas Vitest.
+
+Cierre: capturas en un navegador real a 360 × 740, 1280 × 800 y 1366 × 820 (acceso, Listas y Mi cuenta como administrador y líder), sin desplazamiento horizontal.
 
 ---
 
