@@ -204,12 +204,16 @@ Cierre: capturas en un navegador real a 360 × 740, 1280 × 800 y 1366 × 820 (a
 RF: RF-USU-01…08. Pruebas: *feature* de RF-USU-01…08 (incluidas: el coordinador no crea usuarios ni restablece claves de líderes ajenos; un usuario desactivado pierde la sesión).
 
 Tareas:
-0. Rol **encuestador** (RF-USU-01/03, RN-03, RN-18): caso `Encuestador` del enum (prefijo `E`), migración que amplía el check de `usuarios.rol`, Gate `encuestar`, excluido de líderes y alcances; solo alta individual.
-1. `UsuarioController@index` (alcance, filtros, columnas calculadas con subconsultas, orden, `siguiente`).
-2. `store` (validaciones, clave temporal, flash `credenciales`), `update` (reglas de admin, desasignar líderes de coordinador degradado, cierre de sesiones al desactivar, detalle de auditoría con cambios).
+0. Rol **encuestador** (RF-USU-01/03, RN-03, RN-18): caso `Encuestador` del enum (prefijo `E`), migración que amplía el check de `usuarios.rol` (valores literales; la migración de `usuarios` queda fija en los cuatro roles originales), Gate `encuestar`, excluido de líderes y alcances; solo alta individual.
+1. `UsuarioController@index` (alcance, filtros, columnas calculadas con subconsultas, orden, `siguiente`, chip «Bloqueado» con `LoginRequest::bloqueada()`).
+2. `store` (validaciones, clave temporal, flash `credenciales`, `GenerarCodigo` en transacción con reintento), `update` (reglas de admin, rol encuestador, desasignar líderes de coordinador degradado, borrar las sesiones al desactivar, detalle de auditoría con cambios).
 3. `CargaMasivaUsuarioController` (parser de líneas con `;`/tab/`,` y comillas, encabezado, todo o nada, transacción, flash `creados`).
-4. `restablecerClave` (reglas coordinador/admin), `cerrarSesiones`.
-5. Página `Usuarios/Index` (admin y "Mis líderes"), modales de usuario, carga masiva con descarga CSV de credenciales (BOM, `;`, anti-fórmulas).
+4. `restablecerClave` (coordinador solo sus líderes, fuera de alcance ⇒ 404; desbloquea con `LoginRequest::desbloquear()`), `cerrarSesiones`.
+5. Página `Usuarios/Index` (admin y "Mis líderes"), modales de usuario, carga masiva con descarga CSV de credenciales (BOM, `;`, anti-fórmulas); `fechaCorta`/`horaCorta` aceptan `null`.
+6. Pendientes de ingreso y contraseña: `login_fallido` y `cuenta_bloqueada` buscan la cuenta igual (también inactivas); la nueva contraseña exige dígitos ASCII; mensajes de contraseña acotados al cambio de contraseña; revisión de los 403/404 de doc 05 §3.
+7. Revisión del diff contra la spec, verificación en vivo y cierre.
+
+Decisiones (2026-10-16): un coordinador que restablece la clave de un líder ajeno recibe 404 (RN-05), no 403; reglas del rol encuestador al editar en RF-USU-05.
 
 ---
 

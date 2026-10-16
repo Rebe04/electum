@@ -11,6 +11,7 @@ enum Rol: string
     case Coordinador = 'coordinador';
     case Lider = 'lider';
     case Testigo = 'testigo';
+    case Encuestador = 'encuestador';
 
     public function prefijo(): string
     {
@@ -19,6 +20,7 @@ enum Rol: string
             self::Coordinador => 'C',
             self::Admin => 'A',
             self::Testigo => 'T',
+            self::Encuestador => 'E',
         };
     }
 
@@ -29,6 +31,7 @@ enum Rol: string
             self::Coordinador => 'Coordinador',
             self::Lider => 'Líder',
             self::Testigo => 'Testigo',
+            self::Encuestador => 'Encuestador',
         };
     }
 

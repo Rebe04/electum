@@ -14,6 +14,7 @@ describe('RF-SIS-07 Pantalla de inicio', function () {
         'coordinador' => ['coordinador', '/registrar'],
         'lider' => ['lider', '/registrar'],
         'testigo' => ['testigo', '/mesas'],
+        'encuestador' => ['encuestador', '/cuenta'],
     ]);
 
     it('sin pantallas construidas lleva a Mi cuenta', function () {

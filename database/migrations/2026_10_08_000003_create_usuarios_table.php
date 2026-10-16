@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-use App\Enums\Rol;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 // doc 04 §2.2 — código y usuario únicos sin distinguir mayúsculas (índices por expresión).
+// Los roles son literales: la migración no cambia aunque el enum Rol crezca (agregar_rol_encuestador).
 return new class extends Migration
 {
     public function up(): void
@@ -20,7 +20,7 @@ return new class extends Migration
             $table->string('usuario', 60);
             $table->string('telefono', 10)->nullable();
             $table->string('password');
-            $table->enum('rol', array_column(Rol::cases(), 'value'));
+            $table->enum('rol', ['admin', 'coordinador', 'lider', 'testigo']);
             $table->foreignId('coordinador_id')->nullable()->index()->constrained('usuarios')->nullOnDelete();
             $table->boolean('activo')->default(true);
             $table->boolean('cambiar_clave')->default(true);

@@ -146,8 +146,14 @@ it('trata código y usuario sin distinguir mayúsculas', function (string $campo
     expect(fn () => insertarUsuario('L-009', [$campo => 'l-001']))->toThrow(QueryException::class);
 })->with(['codigo', 'usuario']);
 
-it('solo acepta los cuatro roles', function () {
+it('solo acepta los cinco roles', function () {
     expect(fn () => insertarUsuario('X-001', ['rol' => 'invitado']))->toThrow(QueryException::class);
+});
+
+it('acepta el rol encuestador (RF-USU-03)', function () {
+    insertarUsuario('E-001', ['rol' => 'encuestador']);
+
+    expect(DB::table('usuarios')->where('codigo', 'E-001')->value('rol'))->toBe('encuestador');
 });
 
 it('permite varias fichas sin cédula pero no dos con la misma', function () {

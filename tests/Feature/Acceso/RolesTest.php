@@ -13,10 +13,11 @@ beforeEach(function () {
 });
 
 dataset('matriz de gates', [
-    'admin' => ['admin', ['registrar' => true, 'supervisar' => true, 'administrar' => true, 'reportar-e14' => false]],
-    'coordinador' => ['coordinador', ['registrar' => true, 'supervisar' => true, 'administrar' => false, 'reportar-e14' => false]],
-    'lider' => ['lider', ['registrar' => true, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => false]],
-    'testigo' => ['testigo', ['registrar' => false, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => true]],
+    'admin' => ['admin', ['registrar' => true, 'supervisar' => true, 'administrar' => true, 'reportar-e14' => false, 'encuestar' => false]],
+    'coordinador' => ['coordinador', ['registrar' => true, 'supervisar' => true, 'administrar' => false, 'reportar-e14' => false, 'encuestar' => false]],
+    'lider' => ['lider', ['registrar' => true, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => false, 'encuestar' => false]],
+    'testigo' => ['testigo', ['registrar' => false, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => true, 'encuestar' => false]],
+    'encuestador' => ['encuestador', ['registrar' => false, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => false, 'encuestar' => true]],
 ]);
 
 it('los gates dan la matriz de capacidades por rol', function (string $rol, array $esperado) {
@@ -31,9 +32,9 @@ it('can:administrar deja pasar al administrador', function () {
     ingresarComo(Usuario::factory()->admin()->create())->get('/_prueba/admin')->assertOk();
 });
 
-it('can:administrar responde 403 a un rol sin la capacidad (RN-05)', function () {
-    ingresarComo(Usuario::factory()->lider()->create())->get('/_prueba/admin')->assertForbidden();
-});
+it('can:administrar responde 403 a un rol sin la capacidad (RN-05)', function (string $rol) {
+    ingresarComo(Usuario::factory()->{$rol}()->create())->get('/_prueba/admin')->assertForbidden();
+})->with(['lider', 'encuestador']);
 
 it('la contraseña temporal gana a can: (RF-AUT-04)', function () {
     ingresarComo(Usuario::factory()->testigo()->conClaveTemporal()->create())

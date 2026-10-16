@@ -201,7 +201,7 @@ Cada línea es un comportamiento que debe tener al menos una prueba de *feature*
 - RF-CON-10: el Excel trae las hojas Respuestas, Resumen y Avance con la marca en la fila 1 y en el nombre del archivo; la descarga se audita con filtros y filas.
 
 ### Cuentas (`tests/Feature/Usuarios/`)
-- RF-USU-06: un coordinador no restablece claves de líderes ajenos (403).
+- RF-USU-06: un coordinador no restablece claves de líderes ajenos (404, fuera de su alcance: RN-05).
 - RF-USU-05: un usuario desactivado pierde la sesión al instante.
 
 ### Comportamientos adicionales

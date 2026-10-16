@@ -24,6 +24,16 @@ it('toma el mayor sufijo existente del prefijo del rol', function () {
     expect(app(GenerarCodigo::class)->handle(Rol::Lider))->toBe('L-011');
 });
 
+it('numera a los encuestadores con su propio prefijo E (RF-USU-03)', function () {
+    Usuario::factory()->lider()->create(['codigo' => 'L-007']);
+
+    expect(app(GenerarCodigo::class)->handle(Rol::Encuestador))->toBe('E-001');
+
+    Usuario::factory()->encuestador()->create(['codigo' => 'E-001']);
+
+    expect(app(GenerarCodigo::class)->handle(Rol::Encuestador))->toBe('E-002');
+});
+
 it('considera los códigos reservados del mismo lote', function () {
     Usuario::factory()->lider()->create(['codigo' => 'L-001']);
     Usuario::factory()->lider()->create(['codigo' => 'L-009']);

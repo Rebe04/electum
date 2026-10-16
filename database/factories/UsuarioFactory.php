@@ -57,6 +57,11 @@ class UsuarioFactory extends Factory
         return $this->state(fn () => ['rol' => Rol::Testigo, ...$this->conCodigo(Rol::Testigo)]);
     }
 
+    public function encuestador(): static
+    {
+        return $this->state(fn () => ['rol' => Rol::Encuestador, ...$this->conCodigo(Rol::Encuestador)]);
+    }
+
     public function inactivo(): static
     {
         return $this->state(fn () => ['activo' => false]);

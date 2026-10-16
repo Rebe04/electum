@@ -189,7 +189,7 @@ public function update(Usuario $u, Referido $r): Response
 
 // UsuarioPolicy
 public function verFicha(Usuario $u, Usuario $x): bool   // admin: x es lider|coordinador; coord: x lider con coordinador_id = u
-public function restablecerClave(Usuario $u, Usuario $x): bool // admin; coord solo si x es su líder
+public function restablecerClave(Usuario $u, Usuario $x): Response // admin; coord solo si x es su líder (si no, denyAsNotFound ⇒ 404); nadie a sí mismo
 
 // TestigoPolicy / ReporteMesaPolicy
 public function gestionar(Usuario $u, Testigo $t): bool  // admin o t.registrado_por = u
