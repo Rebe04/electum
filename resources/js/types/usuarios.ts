@@ -22,6 +22,8 @@ export type FilaUsuario = {
     lideres: number;
     tiene_ficha: boolean;
     tiene_foto: boolean;
+    /** Acciones que permite el servidor a quien mira (UsuarioPolicy, RN-20). */
+    puede: { editar: boolean; restablecer: boolean; cerrar_sesiones: boolean };
 };
 
 export type FiltrosUsuarios = {

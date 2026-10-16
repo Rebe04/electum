@@ -32,6 +32,7 @@ use Illuminate\Support\Str;
  * @property int|null $coordinador_id
  * @property bool $activo
  * @property bool $cambiar_clave
+ * @property bool $soporte
  * @property CarbonImmutable|null $ultimo_acceso
  * @property string|null $cedula
  * @property int|null $municipio_id
@@ -72,6 +73,7 @@ class Usuario extends Authenticatable
             'rol' => Rol::class,
             'activo' => 'boolean',
             'cambiar_clave' => 'boolean',
+            'soporte' => 'boolean',
             'ultimo_acceso' => 'immutable_datetime',
             'autorizacion_datos' => 'boolean',
             'ficha_actualizada' => 'immutable_datetime',
@@ -190,7 +192,8 @@ class Usuario extends Authenticatable
     }
 
     /**
-     * RF-USU-02: usuarios que se listan en Usuarios ("Mis líderes" para el coordinador), con el
+     * RF-USU-02: usuarios que se listan en Usuarios ("Mis líderes" para el coordinador; nunca testigos
+     * ni el usuario de soporte, RN-20), con el
      * coordinador, los referidos activos y los líderes asignados (también los inactivos), por rol y código.
      *
      * @param  Builder<Usuario>  $query
@@ -200,6 +203,7 @@ class Usuario extends Authenticatable
     {
         $query->visiblePara($quien)
             ->where($this->qualifyColumn('rol'), '!=', Rol::Testigo->value)
+            ->where($this->qualifyColumn('soporte'), false)
             ->when($quien->rol === Rol::Coordinador, fn (Builder $q) => $q->whereKeyNot($quien->id))
             ->with('coordinador:id,codigo,nombre')
             ->withCount([

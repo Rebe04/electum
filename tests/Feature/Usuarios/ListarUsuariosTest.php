@@ -202,6 +202,7 @@ describe('RF-USU-02 Columnas', function () {
             'lideres' => 0,
             'tiene_ficha' => true,
             'tiene_foto' => true,
+            'puede' => ['editar' => true, 'restablecer' => true, 'cerrar_sesiones' => true],
         ])
             ->and($filas['C-001']['lideres'])->toBe(2)
             ->and($filas['C-001']['coordinador'])->toBeNull()

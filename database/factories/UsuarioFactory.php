@@ -62,6 +62,12 @@ class UsuarioFactory extends Factory
         return $this->state(fn () => ['rol' => Rol::Encuestador, ...$this->conCodigo(Rol::Encuestador)]);
     }
 
+    /** Usuario de soporte (RN-20): administrador único y oculto. */
+    public function soporte(): static
+    {
+        return $this->state(fn () => ['rol' => Rol::Admin, 'soporte' => true, 'codigo' => 'SOPORTE', 'usuario' => 'soporte', 'nombre' => 'Soporte']);
+    }
+
     public function inactivo(): static
     {
         return $this->state(fn () => ['activo' => false]);

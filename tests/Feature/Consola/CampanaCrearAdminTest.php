@@ -13,13 +13,6 @@ use Illuminate\Support\Facades\RateLimiter;
 use function Pest\Laravel\assertGuest;
 use function Pest\Laravel\post;
 
-function claveImpresa(string $salida): string
-{
-    preg_match('/Contraseña temporal: ([A-Za-z0-9]{5}-[A-Za-z0-9]{5})/', $salida, $m);
-
-    return $m[1] ?? '';
-}
-
 it('crea un administrador nuevo con el siguiente código', function () {
     Usuario::factory()->admin()->create(['codigo' => 'A-001']);
 

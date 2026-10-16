@@ -48,6 +48,11 @@ final class UsuarioController extends Controller
                 'lideres' => (int) $usuario->getAttribute('lideres_asignados'),
                 'tiene_ficha' => $usuario->cedula !== null,
                 'tiene_foto' => $usuario->foto !== null,
+                'puede' => [
+                    'editar' => $quien->can('update', $usuario),
+                    'restablecer' => $quien->can('restablecerClave', $usuario),
+                    'cerrar_sesiones' => $quien->can('cerrarSesiones', $usuario),
+                ],
             ]),
             'filtros' => [...$filtros, 'rol' => $filtros['rol']?->value],
             'siguiente' => $esAdmin

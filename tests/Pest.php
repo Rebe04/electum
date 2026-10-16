@@ -160,3 +160,11 @@ function granada(): Municipio
 {
     return Municipio::query()->firstOrCreate(['departamento' => 'Meta', 'nombre' => 'Granada']);
 }
+
+/** Contraseña temporal que imprime un comando de consola (RF-AUT-09, RF-AUT-10). */
+function claveImpresa(string $salida): string
+{
+    preg_match('/Contraseña temporal: ([A-Za-z0-9]{5}-[A-Za-z0-9]{5})/', $salida, $m);
+
+    return $m[1] ?? '';
+}

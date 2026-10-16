@@ -22,4 +22,10 @@ Contraseña temporal: :clave
 Se pedirá cambiarla al primer ingreso.
 TXT,
     ],
+
+    'soporte' => [
+        'creado' => 'Usuario de soporte ":usuario" creado.',
+        'restablecido' => 'Contraseña restablecida para el usuario de soporte ":usuario".',
+        'ocupado' => 'Ya existe otra cuenta con el código :codigo o el usuario ":usuario". No se hizo ningún cambio.',
+    ],
 ];
