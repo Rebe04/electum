@@ -38,7 +38,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - Límite por conexión: 30 intentos cada 15 minutos por IP. Lo aplica el middleware de ruta `throttle:login-ip`; al superarlo se vuelve al formulario con un error bajo el campo usuario (texto sugerido: "Demasiados intentos desde esta conexión. Espere 15 minutos.").
 - No se revela si el usuario existe: un usuario inexistente, un usuario inactivo y una clave errada muestran **el mismo mensaje** (texto sugerido: "Usuario o contraseña incorrectos.") y sin diferencia apreciable de tiempo de respuesta.
 - Bloqueo de cuenta: 5 intentos fallidos seguidos sobre la misma cuenta la bloquean durante 15 minutos; mientras dure, **ni la clave correcta entra**. El contador por cuenta lo lleva el limitador de Laravel (`RateLimiter`) dentro de `LoginRequest`, con la clave del usuario en minúsculas; no hay columnas de bloqueo en la tabla de usuarios. El mensaje indica cuántos minutos faltan ("1 minuto" o "N minutos", redondeado hacia arriba; nunca 0).
-- Auditoría: se registran `login_fallido` (si la cuenta existe, con el id de esa cuenta; si no existe, con usuario nulo y como detalle el texto del usuario intentado, máximo 60 caracteres), `cuenta_bloqueada` (**una sola vez por bloqueo**: los intentos posteriores mientras dura no la repiten), `inicio_sesion` y `cierre_sesion`. El cambio de contraseña registra `cambio_clave` (RF-AUT-05). La auditoría se hace por eventos (doc 03 ADR-10).
+- Auditoría: se registran `login_fallido` (si la cuenta existe, también inactiva, con el id de esa cuenta, igual que `cuenta_bloqueada`; si no existe, con usuario nulo y como detalle el texto del usuario intentado, máximo 60 caracteres), `cuenta_bloqueada` (**una sola vez por bloqueo**: los intentos posteriores mientras dura no la repiten), `inicio_sesion` y `cierre_sesion`. El cambio de contraseña registra `cambio_clave` (RF-AUT-05). La auditoría se hace por eventos (doc 03 ADR-10).
 - Éxito: se limpian los contadores de la cuenta, se actualiza `ultimo_acceso`, se regenera la sesión y se guarda la hora de ingreso (para el máximo de 3 días de RF-AUT-02). Si la cuenta tiene `cambiar_clave`, se lleva a la pantalla de cambio (RF-AUT-04).
 - Criterios: ingreso con mayúsculas y minúsculas mezcladas; usuario inexistente igual a clave errada; cuenta bloqueada rechaza la clave correcta; sexto intento no audita de nuevo; límite de 30 por IP; usuario inactivo no entra.
 
@@ -60,7 +60,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 ### RF-AUT-05 · Cambiar contraseña
 - Entrada: `current_password`, `password`, `password_confirmation` (nombres de Laravel).
 - La contraseña actual debe ser correcta.
-- La nueva debe tener entre 8 y 200 caracteres, con letras (incluye tildes y ñ, mayúsculas o minúsculas) y números, y debe coincidir con su confirmación (se valida también en el servidor).
+- La nueva debe tener entre 8 y 200 caracteres, con letras (incluye tildes y ñ, mayúsculas o minúsculas) y números (dígitos del 0 al 9), y debe coincidir con su confirmación (se valida también en el servidor).
 - La nueva debe ser distinta de la actual.
 - Límite: 6 intentos por minuto por usuario; el siguiente se rechaza sin revisar la contraseña actual (página "Demasiadas solicitudes").
 - Éxito: guarda el hash, `cambiar_clave = false`, **cierra las demás sesiones** del usuario (la actual sigue abierta), audita `cambio_clave` y avisa (texto sugerido: "Contraseña actualizada").

@@ -156,8 +156,9 @@ El flujo de una consulta es un **estado dentro de la página `/mis-barrios`** (n
 | Informe por coordinador | ✓ | ✗ (404) | ✗ | ✗ | ✗ |
 | Exportar a Excel | ✓ | ✓ | ✗ (403) | ✗ | ✗ |
 | Importar referidos | ✓ (a nombre de cualquiera activo) | ✓ (alcance) | ✓ (a su nombre) | ✗ | ✗ |
-| Crear/editar usuarios, carga masiva, cerrar sesiones | ✓ | ✗ (403) | ✗ | ✗ | ✗ |
-| Restablecer clave | ✓ (no a sí mismo ni a otro admin) | ✓ solo sus líderes | ✗ | ✗ | ✗ |
+| Ver usuarios (RF-USU-02) | todos menos testigos y soporte | sus líderes ("Mis líderes") | ✗ (403) | ✗ (403) | ✗ (403) |
+| Crear/editar usuarios, carga masiva, cerrar sesiones | ✓ (un testigo ⇒ 404: se gestiona en Testigos; cerrar las propias conserva la sesión actual) | ✗ (403) | ✗ (403) | ✗ (403) | ✗ (403) |
+| Restablecer clave | ✓ (la propia o la de otro admin ⇒ 403; un testigo ⇒ 404) | ✓ solo sus líderes (cualquier otra cuenta, también la propia ⇒ 404) | ✗ (403) | ✗ (403) | ✗ (403) |
 | Editar, degradar, desactivar, restablecer la clave o cerrar sesiones de **otro admin** | solo el soporte (RN-20); otro admin ⇒ 403 | ✗ | ✗ | ✗ | ✗ |
 | Cualquier acción sobre el **usuario de soporte** | ✗ (404, está oculto) | ✗ | ✗ | ✗ | ✗ |
 | Fichas (ver/editar/foto) | líderes y coordinadores | sus líderes | ✗ (403) | ✗ | ✗ |
