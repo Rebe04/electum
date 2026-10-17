@@ -21,6 +21,8 @@ export default defineConfig({
     fullyParallel: false,
     workers: 1,
     retries: 0,
+    // En CI, un `test.only` olvidado hace fallar la corrida en vez de saltarse el resto.
+    forbidOnly: Boolean(process.env.CI),
     reporter: 'list',
     use: {
         baseURL: ENTORNO_E2E.APP_URL,
