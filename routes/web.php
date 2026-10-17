@@ -9,6 +9,8 @@ use App\Http\Controllers\CandidatoController;
 use App\Http\Controllers\CargaMasivaUsuarioController;
 use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\DuplicadoController;
+use App\Http\Controllers\ExportacionController;
+use App\Http\Controllers\InformeController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\ListaController;
 use App\Http\Controllers\PuestoController;
@@ -38,6 +40,7 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
         Route::middleware('can:registrar')->group(function () {
             Route::get('/registrar', [ReferidoController::class, 'create'])->name('referidos.create');
             Route::get('/registros', [ReferidoController::class, 'index'])->name('referidos.index');
+            Route::get('/informes', [InformeController::class, 'index'])->middleware('throttle:informes')->name('informes.index');
             Route::post('/referidos', [ReferidoController::class, 'store'])->name('referidos.store');
             Route::get('/referidos/verificar', VerificarCedulaController::class)->middleware('throttle:verificar-cedula')->name('referidos.verificar');
             Route::put('/referidos/{referido}', [ReferidoController::class, 'update'])->name('referidos.update')
@@ -48,6 +51,8 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
         Route::middleware('can:supervisar')->group(function () {
             Route::get('/duplicados', [DuplicadoController::class, 'index'])->name('duplicados.index');
             Route::post('/duplicados/resolver', [DuplicadoController::class, 'resolver'])->name('duplicados.resolver');
+            Route::get('/exportar/{tipo}', ExportacionController::class)->middleware('throttle:exportaciones')->name('exportar')
+                ->where('tipo', '[a-z_]+');
             Route::get('/usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
             Route::post('/usuarios/{usuario}/restablecer-clave', [UsuarioController::class, 'restablecerClave'])->name('usuarios.restablecer')
                 ->whereNumber('usuario')->can('restablecerClave', 'usuario');

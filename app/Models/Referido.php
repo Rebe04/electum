@@ -182,9 +182,8 @@ class Referido extends Model
     #[Scope]
     protected function sinMesa(Builder $query): void
     {
-        $mesa = $this->qualifyColumn('mesa');
-
-        $query->where(fn (Builder $q) => $q->whereNull($mesa)->orWhere($mesa, ''));
+        // La base no admite una mesa vacía (referidos_mesa_no_vacia).
+        $query->whereNull($this->qualifyColumn('mesa'));
     }
 
     /**

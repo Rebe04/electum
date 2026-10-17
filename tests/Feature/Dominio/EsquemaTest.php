@@ -134,6 +134,12 @@ it('exige puesto de lista o puesto escrito en el referido', function () {
     expect(fn () => insertarReferido($lider, '123', ['puesto_texto' => null]))->toThrow(QueryException::class);
 });
 
+it('una mesa vacía no se guarda: "sin mesa" es siempre NULL', function (string $mesa) {
+    $lider = insertarUsuario('L-001');
+
+    expect(fn () => insertarReferido($lider, '123', ['mesa' => $mesa]))->toThrow(QueryException::class);
+})->with(['vacía' => [''], 'solo espacios' => ['   ']]);
+
 it('solo acepta estados activo o descartado', function () {
     $lider = insertarUsuario('L-001');
 

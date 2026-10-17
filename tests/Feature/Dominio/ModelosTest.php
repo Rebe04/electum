@@ -92,14 +92,13 @@ it('marca duplicados solo con otra persona activa de la misma cédula', function
         ->and(Referido::query()->duplicados()->whereKey($descartado->id)->exists())->toBeTrue();
 });
 
-it('encuentra los registros sin mesa (vacía o nula)', function () {
+it('encuentra los registros sin mesa (la base no admite una mesa vacía)', function () {
     $lider = Usuario::factory()->lider()->create();
     Referido::factory()->de($lider)->sinMesa()->create();
-    Referido::factory()->de($lider)->create(['mesa' => '']);
     Referido::factory()->de($lider)->create(['mesa' => '12A']);
 
-    expect(Referido::query()->sinMesa()->count())->toBe(2)
-        ->and(Referido::query()->activos()->count())->toBe(3);
+    expect(Referido::query()->sinMesa()->count())->toBe(1)
+        ->and(Referido::query()->activos()->count())->toBe(2);
 });
 
 it('muestra el puesto de la lista o el escrito, y el municipio con su departamento', function () {

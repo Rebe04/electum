@@ -65,6 +65,7 @@ describe('RF-SIS-07 Menú por rol', function () {
                 ['id' => 'registrar', 'titulo' => 'Registrar', 'href' => '/registrar'],
                 ['id' => 'registros', 'titulo' => 'Registros', 'href' => '/registros'],
                 ['id' => 'duplicados', 'titulo' => 'Duplicados', 'href' => '/duplicados'],
+                ['id' => 'informes', 'titulo' => 'Informes', 'href' => '/informes'],
                 ['id' => 'usuarios', 'titulo' => 'Usuarios', 'href' => '/usuarios'],
                 ['id' => 'listas', 'titulo' => 'Listas', 'href' => '/listas'],
                 ['id' => 'cuenta', 'titulo' => 'Mi cuenta', 'href' => '/cuenta'],

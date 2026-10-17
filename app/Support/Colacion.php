@@ -22,4 +22,16 @@ final class Colacion
     {
         return $columna.' collate "'.self::ES.'"';
     }
+
+    /**
+     * Orden alfabético en español sin distinguir mayúsculas ("escuela" y "Escuela" empatan y decide
+     * la siguiente clave). Para `orderByRaw`; la columna es una expresión fija del código.
+     *
+     * @param  literal-string  $columna
+     * @return literal-string
+     */
+    public static function sinMayusculas(string $columna): string
+    {
+        return self::es('lower('.$columna.')');
+    }
 }

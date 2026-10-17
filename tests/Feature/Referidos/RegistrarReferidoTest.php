@@ -308,15 +308,93 @@ describe('RF-REF-03 Registrar', function () {
         registrarReferido(datosReferido(['confirmar_duplicado' => 'quizá']))->assertSessionHasErrors('confirmar_duplicado');
     });
 
-    it('el soporte no se salta la autorización ni el duplicado propio', function () {
+    it('el soporte no se salta la autorización', function () {
         $soporte = Usuario::factory()->soporte()->create();
-        Referido::factory()->de($soporte)->create(['cedula' => '7654321']);
+        $lider = Usuario::factory()->lider()->create();
 
-        registrarReferido(datosReferido(['autorizacion_datos' => false]), $soporte)->assertSessionHasErrors('autorizacion_datos');
-        registrarReferido(datosReferido(['cedula' => '7654321']), $soporte)->assertSessionHasErrors('cedula');
-        registrarReferido(datosReferido(), $soporte)->assertSessionHasNoErrors();
+        registrarReferido(datosReferido(['autorizacion_datos' => false, 'lider_id' => $lider->id]), $soporte)
+            ->assertSessionHasErrors('autorizacion_datos');
+    });
+});
 
-        expect(Referido::query()->where('lider_id', $soporte->id)->count())->toBe(2);
+describe('RF-REF-03 El soporte registra a nombre de un líder (RN-20)', function () {
+    it('la persona queda a nombre del líder elegido y el soporte como quien la registró', function () {
+        $soporte = Usuario::factory()->soporte()->create();
+        $lider = Usuario::factory()->lider()->create();
+
+        registrarReferido(datosReferido(['lider_id' => $lider->id]), $soporte)->assertSessionHasNoErrors();
+
+        $referido = Referido::query()->sole();
+        expect($referido->lider_id)->toBe($lider->id)
+            ->and($referido->registrado_por)->toBe($soporte->id)
+            ->and(Referido::query()->where('lider_id', $soporte->id)->exists())->toBeFalse();
+    });
+
+    it('el líder responsable es obligatorio y debe ser un líder, coordinador o administrador activo', function (Closure $destino) {
+        $soporte = Usuario::factory()->soporte()->create();
+
+        registrarReferido(datosReferido(['lider_id' => $destino($soporte)]), $soporte)->assertSessionHasErrors('lider_id');
+
+        expect(Referido::query()->count())->toBe(0);
+    })->with([
+        'sin elegir' => [fn () => null],
+        'él mismo' => [fn (Usuario $soporte) => $soporte->id],
+        'inactivo' => [fn () => Usuario::factory()->lider()->inactivo()->create()->id],
+        'testigo' => [fn () => Usuario::factory()->testigo()->create()->id],
+        'encuestador' => [fn () => Usuario::factory()->encuestador()->create()->id],
+        'que no existe' => [fn () => 999999],
+    ]);
+
+    it('acepta como responsable a un coordinador o a un administrador', function (string $rol) {
+        $soporte = Usuario::factory()->soporte()->create();
+        $destino = Usuario::factory()->{$rol}()->create();
+
+        registrarReferido(datosReferido(['lider_id' => $destino->id]), $soporte)->assertSessionHasNoErrors();
+
+        expect(Referido::query()->sole()->lider_id)->toBe($destino->id);
+    })->with(['coordinador' => ['coordinador'], 'administrador' => ['admin']]);
+
+    it('revisa el duplicado contra el líder elegido', function () {
+        $soporte = Usuario::factory()->soporte()->create();
+        $lider = Usuario::factory()->lider()->create();
+        $otro = Usuario::factory()->lider()->create();
+        Referido::factory()->de($lider)->create(['cedula' => '1234567']);
+
+        registrarReferido(datosReferido(['lider_id' => $lider->id]), $soporte)
+            ->assertSessionHasErrors(['cedula' => 'El líder responsable ya tiene registrada a esta persona (misma cédula).']);
+        registrarReferido(datosReferido(['lider_id' => $otro->id]), $soporte)->assertSessionHasErrors('confirmar_duplicado');
+        registrarReferido(datosReferido(['lider_id' => $otro->id, 'confirmar_duplicado' => true]), $soporte)->assertSessionHasNoErrors();
+
+        expect(Referido::query()->where('lider_id', $otro->id)->count())->toBe(1);
+    });
+
+    it('para los demás usuarios el líder enviado se ignora: registran a su nombre', function () {
+        $admin = Usuario::factory()->admin()->create();
+        $lider = Usuario::factory()->lider()->create();
+
+        registrarReferido(datosReferido(['lider_id' => $lider->id]), $admin)->assertSessionHasNoErrors();
+
+        expect(Referido::query()->sole()->lider_id)->toBe($admin->id);
+    });
+
+    it('solo el soporte recibe la lista de líderes, sin él mismo, ni inactivos, testigos o encuestadores', function () {
+        $soporte = Usuario::factory()->soporte()->create();
+        $lider = Usuario::factory()->lider()->create(['codigo' => 'L-001']);
+        $coord = Usuario::factory()->coordinador()->create(['codigo' => 'C-001']);
+        $admin = Usuario::factory()->admin()->create(['codigo' => 'A-001']);
+        Usuario::factory()->lider()->inactivo()->create();
+        Usuario::factory()->testigo()->create();
+        Usuario::factory()->encuestador()->create();
+        sanMartin();
+
+        ingresarComo($soporte)->get(route('referidos.create'))
+            ->assertInertia(fn (Assert $p) => $p->where('catalogos.lideres', [
+                ['id' => $admin->id, 'codigo' => 'A-001', 'nombre' => $admin->nombre, 'rol' => 'admin', 'activo' => true],
+                ['id' => $coord->id, 'codigo' => 'C-001', 'nombre' => $coord->nombre, 'rol' => 'coordinador', 'activo' => true],
+                ['id' => $lider->id, 'codigo' => 'L-001', 'nombre' => $lider->nombre, 'rol' => 'lider', 'activo' => true],
+            ]));
+        ingresarComo($admin)->get(route('referidos.create'))
+            ->assertInertia(fn (Assert $p) => $p->where('catalogos.lideres', []));
     });
 });
 

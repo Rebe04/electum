@@ -65,6 +65,7 @@ const catalogos = {
     puestos: [{ id: 1, nombre: 'Colegio Central', municipio_id: 10 }],
     barrios: [{ id: 5, nombre: 'Centro' }],
     municipio_predeterminado: 10,
+    lideres: [],
 };
 const municipios = [
     { id: 10, departamento: 'Meta', nombre: 'San Martín' },
@@ -297,5 +298,51 @@ describe('Registrar sin barrios cargados', () => {
                 'El administrador aún no ha cargado los barrios y puestos de votación. Intente más tarde.',
             ),
         ).toBeInTheDocument();
+    });
+});
+
+describe('El soporte registra a nombre de un líder (RN-20)', () => {
+    const lideres = [
+        {
+            id: 3,
+            codigo: 'L-001',
+            nombre: 'Luis Gómez',
+            rol: 'lider' as const,
+            activo: true,
+        },
+    ];
+
+    it('los demás no ven "Líder responsable"', () => {
+        render(
+            <RegistrarCreate catalogos={catalogos} municipios={municipios} />,
+        );
+
+        expect(
+            screen.queryByLabelText('Líder responsable'),
+        ).not.toBeInTheDocument();
+    });
+
+    it('el soporte elige el líder y se envía con el registro', async () => {
+        render(
+            <RegistrarCreate
+                catalogos={{ ...catalogos, lideres }}
+                municipios={municipios}
+            />,
+        );
+
+        const lider = screen.getByLabelText('Líder responsable');
+        expect(lider).toBeRequired();
+        await userEvent.selectOptions(lider, 'L-001 · Luis Gómez');
+        await llenar();
+        await userEvent.click(
+            screen.getByRole('button', { name: 'Guardar registro' }),
+        );
+
+        expect(inertia.post).toHaveBeenCalledWith(
+            '/referidos',
+            expect.objectContaining({ lider_id: 3, cedula: '1234567' }),
+        );
+        // El formulario vuelve a empezar, también el líder.
+        expect(screen.getByLabelText('Líder responsable')).toHaveValue('');
     });
 });
