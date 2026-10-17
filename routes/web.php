@@ -70,6 +70,7 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::get('/usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
             Route::get('/testigos', [TestigoController::class, 'index'])->name('testigos.index');
             Route::get('/dia-e', [DiaEController::class, 'index'])->name('diae.index');
+            Route::get('/dia-e/exportar', [DiaEController::class, 'exportar'])->middleware(['throttle:exportaciones', 'descarga'])->name('diae.exportar');
             Route::get('/dia-e/reportes/{reporte}/foto', [DiaEController::class, 'foto'])->middleware('descarga')->name('diae.foto')
                 ->whereNumber('reporte');
             Route::get('/testigos/exportar', [TestigoController::class, 'exportar'])->middleware(['throttle:exportaciones', 'descarga'])->name('testigos.exportar');

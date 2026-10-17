@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\DiaE\ExportarDiaE;
 use App\Enums\Rol;
 use App\Models\ReporteMesa;
 use App\Models\Usuario;
@@ -35,6 +36,15 @@ final class DiaEController extends Controller
             'tablero' => fn (): array => $tablero->calcular($quien),
             'reporte' => fn (): ?array => $reporte === false ? null : $tablero->detalle($quien, $reporte),
         ]);
+    }
+
+    /** RF-DIA-09: el Excel con todos los reportes visibles (sin el límite de la lista). */
+    public function exportar(Request $request, ExportarDiaE $exportar): StreamedResponse
+    {
+        /** @var Usuario $quien */
+        $quien = $request->user();
+
+        return $exportar->handle($quien);
     }
 
     /** La foto del E-14 nunca es pública: fuera del alcance (o sin archivo) no existe. */

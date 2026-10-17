@@ -31,7 +31,7 @@ final class TableroDiaE
      * @return array{
      *     mesas_total: int, mesas_reportadas: int, porcentaje_mesas: int|null, votos_urna: int, blanco: int,
      *     nulos: int, no_marcados: int, candidatos: int, alertas: int, total_reportes: int,
-     *     consolidado: list<array{candidato_id: int, nombre: string, votos: int, porcentaje: float|int}>,
+     *     consolidado: list<array{candidato_id: int, posicion: int, nombre: string, votos: int, porcentaje: float|int}>,
      *     avance: list<array{puesto_id: int, municipio: string, puesto: string, mesas: int|null, reportadas: int, pendientes: list<int>|null}>,
      *     reportes: list<array<string, mixed>>
      * }
@@ -171,7 +171,7 @@ final class TableroDiaE
      * votos de candidatos más los en blanco, a 1 decimal; de más a menos votos y luego por el orden.
      *
      * @param  list<array<string, mixed>>  $principales
-     * @return list<array{candidato_id: int, nombre: string, votos: int, porcentaje: float|int}>
+     * @return list<array{candidato_id: int, posicion: int, nombre: string, votos: int, porcentaje: float|int}>
      */
     private function consolidado(array $principales): array
     {
@@ -192,6 +192,8 @@ final class TableroDiaE
             if ($c->activo || $suyos > 0) {
                 $filas[] = [
                     'candidato_id' => $c->id,
+                    // Lugar en el tarjetón: da a cada candidato el mismo color aunque cambie el orden por votos.
+                    'posicion' => count($filas),
                     'nombre' => $c->nombre,
                     'votos' => $suyos,
                     'porcentaje' => $divisor > 0 ? round($suyos / $divisor * 100, 1) : 0,

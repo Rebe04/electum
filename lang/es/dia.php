@@ -20,6 +20,23 @@ return [
         'observaciones' => 'observaciones',
         'foto' => 'foto',
     ],
+    'exportacion' => 'día E (:n reportes)',
+    'hojas' => ['consolidado' => 'Consolidado', 'mesas' => 'Mesas', 'avance' => 'Avance por puesto'],
+    'titulos' => [
+        'consolidado' => 'Consolidado E-14 — :reportadas de :total mesas — :fecha',
+        'mesas' => 'Reportes por mesa — :fecha',
+    ],
+    'columnas' => [
+        'candidato' => 'Candidato o lista', 'votos' => 'Votos', 'porcentaje' => '% de votos válidos',
+        'municipio' => 'Municipio', 'puesto' => 'Puesto', 'mesa' => 'Mesa', 'testigo' => 'Testigo', 'telefono' => 'Teléfono',
+        'hora' => 'Hora', 'sufragantes' => 'Sufragantes E-11', 'votos_urna' => 'Votos en la urna', 'blanco' => 'Blanco',
+        'nulos' => 'Nulos', 'no_marcados' => 'No marcados', 'principal' => 'Cuenta en consolidado', 'alertas' => 'Alertas',
+        'observaciones' => 'Observaciones', 'mesas' => 'Mesas', 'reportadas' => 'Reportadas', 'pendientes' => 'Mesas pendientes',
+    ],
+    'filas' => [
+        'blanco' => 'Votos en blanco', 'nulos' => 'Votos nulos', 'no_marcados' => 'No marcados', 'urna' => 'Total votos en la urna',
+        'si' => 'Sí', 'no' => 'No (hay un reporte más reciente)', 'sin_pendientes' => '—', 'sin_mesas' => 'Defina las mesas del puesto',
+    ],
     'alertas' => [
         'suma' => 'La suma de votos (:suma) no coincide con los votos en la urna (:urna).',
         'sufragantes' => 'Hay más votos en la urna (:urna) que sufragantes (:sufragantes).',
