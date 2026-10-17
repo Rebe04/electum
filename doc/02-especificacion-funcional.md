@@ -479,6 +479,8 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - KPIs: "Testigos activos" = suma de la columna testigos; "Mesas definidas" = suma de las mesas de los puestos que las tienen definidas; "Mesas con testigo" = suma de las cubiertas **solo** de esos puestos; "Cobertura" = mesas con testigo ÷ mesas definidas × 100, redondeada al entero ("—" si no hay mesas definidas). La cobertura es una *prop* de la página de testigos (`?vista=cobertura`), calculada en PostgreSQL.
 - UI: KPIs "Testigos activos", "Mesas definidas", "Mesas con testigo", "Cobertura" (ámbar si < 100 %); tabla Puesto/Mesas/Testigos/Cobertura/Mesas sin testigo/Mesas repetidas; vacío "No hay puestos de votación cargados."; nota "Para calcular la cobertura, el administrador define cuántas mesas tiene cada puesto en Listas → Puestos de votación → Mesas.".
 
+- Soporte (RF-TES-01…09): gestiona los testigos como el administrador; no se salta ninguna regla (mesas, cédula única, un retirado no recibe acceso, con reportes no se elimina).
+
 ### RF-TES-09 · Exportar testigos
 - Libro con hojas "Testigos" (columnas: Nombre completo, Cédula, Teléfono, Correo, Municipio, Puesto de votación, Mesa(s), Responsabilidad, Observaciones, Registrado por, Estado Activo/Retirado; respeta el alcance) y "Cobertura de mesas" (Municipio, Puesto de votación, Mesas del puesto, Testigos, Mesas cubiertas, Mesas sin testigo, Cobertura %, Mesas sin testigo (números), Mesas con más de un testigo). Títulos "Testigos electorales — {APP} — generado {fecha} por {código}" y "Cobertura de mesas — …". Archivo `testigos-{AAAA-MM-DD}.xlsx`. Audita `exportacion` "`testigos ({n} filas)`".
 
