@@ -57,6 +57,21 @@ final class UsuarioPolicy
     }
 
     /**
+     * RF-FIC-01: el admin, fichas de líderes y coordinadores; el coordinador, solo de sus líderes.
+     * Fuera de ese alcance la ficha no existe. El rol (supervisor) lo filtra la ruta.
+     */
+    public function verFicha(Usuario $quien, Usuario $usuario): Response
+    {
+        $conFicha = ! $usuario->soporte && match ($quien->rol) {
+            Rol::Admin => in_array($usuario->rol, [Rol::Lider, Rol::Coordinador], true),
+            Rol::Coordinador => $usuario->rol === Rol::Lider && $usuario->coordinador_id === $quien->id,
+            default => false,
+        };
+
+        return $conFicha ? Response::allow() : Response::denyAsNotFound();
+    }
+
+    /**
      * Testigos (módulo propio) y el soporte, también para sí mismo (se gestiona por consola,
      * RF-AUT-10): no existen aquí.
      */

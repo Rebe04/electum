@@ -364,3 +364,20 @@ function libroXlsx(array $hojas): string
 
     return $ruta;
 }
+
+/**
+ * C-001 con L-001; C-002 con L-002; un puesto y un barrio en San Martín.
+ *
+ * @return array<string, mixed>
+ */
+function escenarioFichas(): array
+{
+    $puesto = Puesto::factory()->create(['nombre' => 'Colegio Central', 'municipio_id' => sanMartin()->id, 'mesas' => 12]);
+    $barrio = Barrio::factory()->create(['nombre' => 'Centro']);
+    $c1 = Usuario::factory()->coordinador()->create(['codigo' => 'C-001', 'nombre' => 'Carla Gómez']);
+    $c2 = Usuario::factory()->coordinador()->create(['codigo' => 'C-002', 'nombre' => 'Ciro Vega']);
+    $l1 = Usuario::factory()->lider($c1)->create(['codigo' => 'L-001', 'nombre' => 'Ana Pérez']);
+    $l2 = Usuario::factory()->lider($c2)->create(['codigo' => 'L-002', 'nombre' => 'Beto Ruiz']);
+
+    return ['admin' => Usuario::factory()->admin()->create(), 'c1' => $c1, 'c2' => $c2, 'l1' => $l1, 'l2' => $l2, 'puesto' => $puesto, 'barrio' => $barrio];
+}

@@ -10,6 +10,8 @@ use App\Http\Controllers\CargaMasivaUsuarioController;
 use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\DuplicadoController;
 use App\Http\Controllers\ExportacionController;
+use App\Http\Controllers\FichaController;
+use App\Http\Controllers\FotoLiderController;
 use App\Http\Controllers\ImportacionController;
 use App\Http\Controllers\InformeController;
 use App\Http\Controllers\InicioController;
@@ -57,6 +59,15 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::get('/exportar/{tipo}', ExportacionController::class)->middleware(['throttle:exportaciones', 'descarga'])->name('exportar')
                 ->where('tipo', '[a-z_]+');
             Route::get('/usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
+            Route::get('/usuarios/exportar', [UsuarioController::class, 'exportar'])->middleware(['throttle:exportaciones', 'descarga'])->name('usuarios.exportar');
+            Route::put('/usuarios/{usuario}/ficha', [FichaController::class, 'update'])->name('fichas.update')
+                ->whereNumber('usuario')->can('verFicha', 'usuario');
+            Route::post('/usuarios/{usuario}/foto', [FotoLiderController::class, 'store'])->name('fichas.foto.store')
+                ->whereNumber('usuario')->can('verFicha', 'usuario');
+            Route::delete('/usuarios/{usuario}/foto', [FotoLiderController::class, 'destroy'])->name('fichas.foto.destroy')
+                ->whereNumber('usuario')->can('verFicha', 'usuario');
+            Route::get('/usuarios/{usuario}/foto', [FotoLiderController::class, 'show'])->middleware('descarga')->name('fichas.foto.show')
+                ->whereNumber('usuario')->can('verFicha', 'usuario');
             Route::post('/usuarios/{usuario}/restablecer-clave', [UsuarioController::class, 'restablecerClave'])->name('usuarios.restablecer')
                 ->whereNumber('usuario')->can('restablecerClave', 'usuario');
             Route::post('/referidos/{referido}/descartar', [ReferidoController::class, 'descartar'])->name('referidos.descartar')

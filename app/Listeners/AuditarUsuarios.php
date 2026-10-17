@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Listeners;
 
 use App\Events\ClaveRestablecida;
+use App\Events\FichaModificada;
 use App\Events\SesionesCerradas;
 use App\Events\UsuarioCreado;
 use App\Events\UsuarioEditado;
@@ -37,6 +38,11 @@ final class AuditarUsuarios
     public function handleSesionesCerradas(SesionesCerradas $event): void
     {
         Auditoria::registrar($event->por, 'sesiones_cerradas', $event->usuario->codigo);
+    }
+
+    public function handleFichaModificada(FichaModificada $event): void
+    {
+        Auditoria::registrar($event->por, $event->accion, $event->lider->codigo);
     }
 
     public function handleUsuariosImportados(UsuariosImportados $event): void

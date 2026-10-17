@@ -40,4 +40,21 @@ return [
         'inactivo' => 'inactivo',
         'sin_cambios' => 'sin cambios',
     ],
+    // Ficha del líder (RF-FIC-01…05).
+    'ficha' => [
+        'autorizacion' => 'Debe confirmar que el líder autorizó el tratamiento de sus datos y su foto.',
+        'guardada' => 'Ficha guardada',
+        'foto_guardada' => 'Foto guardada',
+        'foto_eliminada' => 'Foto eliminada',
+        'exportacion' => 'fichas de líderes (:n filas)',
+        'titulo_excel' => 'Fichas de líderes y coordinadores — :campana',
+        'hoja' => 'Líderes',
+        'si' => 'Sí',
+        'no' => 'No',
+        'columnas' => [
+            'codigo' => 'Código', 'nombre' => 'Nombre', 'rol' => 'Rol', 'cedula' => 'Cédula', 'telefono' => 'Teléfono',
+            'departamento' => 'Departamento', 'municipio' => 'Municipio de votación', 'puesto' => 'Puesto', 'mesa' => 'Mesa',
+            'barrio' => 'Barrio / vereda', 'coordinador' => 'Coordinador', 'registros' => 'Registros', 'foto' => 'Foto', 'estado' => 'Estado',
+        ],
+    ],
 ];
