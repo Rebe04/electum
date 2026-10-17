@@ -60,7 +60,7 @@ export default function DuplicadosIndex({ grupos }: Props) {
                         ✓ No hay cruces pendientes.
                     </p>
                 ) : (
-                    <ul className="grid gap-3 lg:grid-cols-2">
+                    <ul className="grid items-start gap-3 lg:grid-cols-2">
                         {grupos.data.map((grupo) => (
                             <GrupoDuplicado
                                 key={grupo.cedula}
