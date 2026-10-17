@@ -31,7 +31,11 @@ final class AuditarAcceso
         }
 
         $event->user->forceFill(['ultimo_acceso' => now()])->save();
-        $this->request->session()->put('login_en', now()->getTimestamp());
+
+        // Un ingreso fuera de una petición (consola) no tiene sesión.
+        if ($this->request->hasSession()) {
+            $this->request->session()->put('login_en', now()->getTimestamp());
+        }
 
         Auditoria::registrar($event->user, 'inicio_sesion');
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Auditoria;
 use App\Models\Usuario;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\File;
 
 /**
@@ -99,5 +100,22 @@ describe('RF-AUD-02 Acciones y etiquetas', function () {
         expect(__('auditoria.acciones.cruce_resuelto'))->toBe('Cruce resuelto')
             ->and(__('auditoria.acciones.testigo_activado'))->toBe('Testigo reactivado')
             ->and(__('auditoria.acciones.consulta_exportada'))->toBe('Consulta: descarga en Excel');
+    });
+});
+
+describe('Auditoría fuera de una petición', function () {
+    it('una acción por consola queda sin IP', function () {
+        $fila = Auditoria::registrar(null, 'admin_creado_consola', 'A-001');
+
+        expect($fila->ip)->toBeNull();
+    });
+
+    it('un ingreso fuera de una petición se audita sin tocar una sesión que no existe', function () {
+        $lider = Usuario::factory()->lider()->create();
+
+        event(new Login('web', $lider, false));
+
+        expect(detallesDeAuditoria('inicio_sesion'))->toHaveCount(1)
+            ->and($lider->refresh()->ultimo_acceso)->not->toBeNull();
     });
 });
