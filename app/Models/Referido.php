@@ -188,7 +188,7 @@ class Referido extends Model
     }
 
     /**
-     * Otra persona activa con la misma cédula.
+     * Otro líder tiene activa a la misma persona (misma cédula).
      *
      * @param  Builder<Referido>  $query
      */
@@ -229,31 +229,34 @@ class Referido extends Model
 
     /**
      * Nombre, cédula o teléfono que contienen el texto (`%` y `_` literales). La cédula y el
-     * teléfono solo guardan dígitos: un texto con otro carácter solo puede estar en el nombre.
-     * Con solo dígitos se une una subconsulta por columna para que cada una use su índice de
-     * trigramas (con un OR, PostgreSQL recorre la tabla entera).
+     * teléfono solo guardan dígitos: un texto que, sin separadores, tiene otro carácter solo puede
+     * estar en el nombre. Con solo dígitos se une una subconsulta por columna para que cada una
+     * use su índice de trigramas (con un OR, PostgreSQL recorre la tabla entera).
      *
      * @param  Builder<Referido>  $query
      */
     private function buscar(Builder $query, string $texto): void
     {
-        $patron = Busqueda::contiene($texto);
+        // "1.234.567" o "+57 300 123 4567": sin separadores son solo dígitos y se buscan como
+        // cédula y teléfono normalizados (RN-06, RN-07).
+        $digitos = (string) preg_replace('/[\s.,()+-]/u', '', $texto);
 
-        if (! ctype_digit($texto)) {
-            $query->where($this->qualifyColumn('nombre_completo'), 'ilike', $patron);
+        if (! ctype_digit($digitos)) {
+            $query->where($this->qualifyColumn('nombre_completo'), 'ilike', Busqueda::contiene($texto));
 
             return;
         }
 
-        $porColumna = fn (string $columna) => DB::table($this->getTable())->select('id')->where($columna, 'ilike', $patron);
+        $porColumna = fn (string $columna, string $valor) => DB::table($this->getTable())->select('id')
+            ->where($columna, 'ilike', Busqueda::contiene($valor));
 
-        $query->whereIn($this->qualifyColumn('id'), $porColumna('nombre_completo')
-            ->union($porColumna('cedula'))
-            ->union($porColumna('telefono')));
+        $query->whereIn($this->qualifyColumn('id'), $porColumna('nombre_completo', $texto)
+            ->union($porColumna('cedula', Normalizador::cedula($digitos)))
+            ->union($porColumna('telefono', Normalizador::telefono($digitos) ?? $digitos)));
     }
 
     /**
-     * `otros`: cuántos registros activos más tienen la misma cédula (RF-REF-05).
+     * `otros`: cuántos registros activos de otros líderes tienen la misma cédula (RF-REF-05).
      *
      * @param  Builder<Referido>  $query
      */

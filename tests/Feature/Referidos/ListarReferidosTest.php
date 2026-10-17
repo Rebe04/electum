@@ -250,6 +250,18 @@ describe('RF-REF-05 Filtros', function () {
             ->and(idsListados(listarRegistros($admin, ['q' => 'C_ro'])))->toBe([]);
     });
 
+    it('busca cédulas y teléfonos escritos con puntos, espacios, guiones o indicativo', function () {
+        $admin = Usuario::factory()->admin()->create();
+        $ana = Referido::factory()->create(['nombre_completo' => 'Ana Gil', 'cedula' => '1234567', 'telefono' => '3110000000']);
+        $beto = Referido::factory()->create(['nombre_completo' => 'Beto Ruiz', 'cedula' => '98765', 'telefono' => '3009876543']);
+
+        expect(idsListados(listarRegistros($admin, ['q' => '1.234.567'])))->toBe([$ana->id])
+            ->and(idsListados(listarRegistros($admin, ['q' => '01.234'])))->toBe([$ana->id])
+            ->and(idsListados(listarRegistros($admin, ['q' => '+57 300 987 6543'])))->toBe([$beto->id])
+            ->and(idsListados(listarRegistros($admin, ['q' => '(300) 987-65'])))->toBe([$beto->id])
+            ->and(idsListados(listarRegistros($admin, ['q' => 'Gil 123'])))->toBe([]);
+    });
+
     it('filtra por municipio, barrio, puesto, sin mesa y duplicados, y los combina', function () {
         $admin = Usuario::factory()->admin()->create();
         $puesto = Puesto::factory()->create(['municipio_id' => sanMartin()->id]);
