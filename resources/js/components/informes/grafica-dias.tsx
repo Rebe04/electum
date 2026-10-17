@@ -77,9 +77,14 @@ export default function GraficaDias({ dias }: { dias: DiaRegistros[] }) {
                             )}
                             {etiqueta && (
                                 <text
-                                    x={x + (PASO - 4) / 2}
+                                    // La de hoy, pegada al borde, se alinea al final para no cortarse.
+                                    x={
+                                        ultimo
+                                            ? x + PASO - 4
+                                            : x + (PASO - 4) / 2
+                                    }
                                     y={ALTO - 6}
-                                    textAnchor="middle"
+                                    textAnchor={ultimo ? 'end' : 'middle'}
                                     style={LETRA}
                                     className="fill-suave"
                                 >
