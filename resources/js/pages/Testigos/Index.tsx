@@ -60,7 +60,7 @@ function consulta(filtros: FiltrosTestigos): Record<string, string | number> {
 function visitar(
     metodo: 'post' | 'delete',
     url: string,
-    datos: Record<string, unknown> = {},
+    datos: { activo?: boolean } = {},
 ): Promise<boolean> {
     return new Promise((terminar) => {
         const opciones = {
