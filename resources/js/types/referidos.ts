@@ -40,3 +40,62 @@ export type CatalogosRegistrar = {
     barrios: BarrioOpcion[];
     municipio_predeterminado: number;
 };
+
+/** Fila de Registros (RF-REF-05). `otros` solo llega a los supervisores (RN-15). */
+export type FilaReferido = {
+    id: number;
+    nombre_completo: string;
+    cedula: string;
+    telefono: string;
+    municipio_id: number;
+    municipio: string | null;
+    puesto_id: number | null;
+    puesto_texto: string | null;
+    puesto: string | null;
+    mesa: string | null;
+    barrio_id: number;
+    barrio: string | null;
+    lider: { id: number; codigo: string; nombre: string } | null;
+    estado: 'activo' | 'descartado';
+    motivo: string | null;
+    creado: string;
+    duplicado: boolean;
+    otros?: number;
+};
+
+export type EstadoFiltro = 'activo' | 'descartado' | 'todos';
+
+/** Filtros vigentes (RF-REF-05); `lider` y `estado` solo para sup., `coordinador` solo admin. */
+export type FiltrosRegistros = {
+    q: string;
+    municipio: number | null;
+    barrio: number | null;
+    puesto: number | null;
+    sin_mesa: boolean;
+    duplicados: boolean;
+    lider: number | null;
+    estado: EstadoFiltro;
+    coordinador: number | null;
+};
+
+export type LiderOpcion = {
+    id: number;
+    codigo: string;
+    nombre: string;
+    rol: 'admin' | 'coordinador' | 'lider';
+    activo: boolean;
+};
+
+export type CatalogosRegistros = {
+    /** Municipios usados en referidos o puestos (filtro). */
+    municipios: { id: number; departamento: string; nombre: string }[];
+    barrios: BarrioOpcion[];
+    puestos: PuestoOpcion[];
+    lideres: LiderOpcion[];
+    coordinadores: {
+        id: number;
+        codigo: string;
+        nombre: string;
+        activo: boolean;
+    }[];
+};

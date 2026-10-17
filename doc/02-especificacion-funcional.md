@@ -233,7 +233,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - Un registro ya descartado no se descarta de nuevo. Motivo opcional ≤ 200, por defecto "Descartado manualmente". Audita `descarte` "`referido #{id}, cédula {c}: {motivo}`". UI: modal "Descartar registro": "El registro de {nombre} dejará de contar en informes. Podrá restaurarlo después." placeholder "Ej.: número equivocado, persona no existe…". Aviso "Registro descartado".
 
 ### RF-REF-08 · Restaurar (sup.)
-- Un registro ya activo no se restaura. Si el mismo líder ya tiene otro registro activo con esa cédula, no se puede restaurar (error de validación). Audita `restauracion` "`referido #{id}, cédula {c}`". Aviso "Registro restaurado". Restaurar borra el motivo del descarte.
+- Un registro ya activo no se restaura. Si el mismo líder ya tiene otro registro activo con esa cédula, no se puede restaurar (error de validación). Audita `restauracion` "`referido #{id}, cédula {c}`". UI: confirmación "Restaurar registro": "El registro de {nombre} volverá a contar en informes." con botón "Restaurar". Aviso "Registro restaurado". Restaurar borra el motivo del descarte.
 - Soporte (RF-REF-07 y RF-REF-08): no se salta ninguna regla (descartar un descartado, restaurar un activo, conflicto al restaurar respaldado por el índice único).
 
 ### RF-REF-09 · Eliminar definitivamente (admin)

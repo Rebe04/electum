@@ -33,7 +33,8 @@ final class ReferidoController extends Controller
     /**
      * RF-REF-05: registros del alcance (RN-02), 50 por página, del más nuevo al más viejo.
      * Sin filtros en la URL vuelve al último listado filtrado de la sesión; `?limpiar=1` lo olvida.
-     * `otros` (cuántos más tienen la cédula) solo llega a los supervisores (RN-15).
+     * `otros` (cuántos más tienen la cédula) solo llega a los supervisores (RN-15). La lista completa
+     * de municipios (`municipios`) es opcional: solo la pide el modal de edición.
      */
     public function index(Request $request): Response|RedirectResponse
     {
@@ -71,6 +72,8 @@ final class ReferidoController extends Controller
             'filas' => $filas,
             'filtros' => $filtros->toArray(),
             'catalogos' => $this->catalogosDelListado($quien),
+            // Lista completa para el lugar al editar (RF-REF-11): se pide al abrir el primer modal.
+            'municipios' => Inertia::optional(fn () => Municipio::query()->alfabetico()->get(['id', 'departamento', 'nombre']))->once(),
         ]);
     }
 

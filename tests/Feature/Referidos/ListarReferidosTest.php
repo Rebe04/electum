@@ -338,6 +338,21 @@ describe('RF-REF-11 Catálogos de Registros', function () {
             ->where('catalogos.coordinadores', fn (Collection $c) => $c->pluck('codigo')->all() === ['C-001', 'C-002']));
     });
 
+    it('la lista completa de municipios para editar solo llega cuando se pide', function () {
+        $admin = Usuario::factory()->admin()->create();
+        sanMartin();
+        granada();
+        Municipio::factory()->create(['departamento' => 'Antioquia', 'nombre' => 'Ábrego']);
+
+        listarRegistros($admin)->assertInertia(fn (Assert $p) => $p
+            ->missing('municipios')
+            ->reloadOnly('municipios', fn (Assert $recarga) => $recarga->where(
+                'municipios',
+                fn (Collection $m) => $m->map(fn (array $x) => "{$x['departamento']}/{$x['nombre']}")->all()
+                    === ['Antioquia/Ábrego', 'Meta/Granada', 'Meta/San Martín'],
+            )));
+    });
+
     it('el líder no recibe líderes ni coordinadores', function () {
         $u = escenarioRegistros();
 
