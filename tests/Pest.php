@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Auditoria;
+use App\Models\Barrio;
 use App\Models\Municipio;
+use App\Models\Puesto;
 use App\Models\Usuario;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as FoundationTestCase;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -119,12 +122,11 @@ function sesionEnBase(Usuario $usuario, int $minutos): string
 
 /**
  * Registra las pantallas del menú (RF-SIS-07) que aún no existen, con los nombres y capacidades de
- * doc 05 §2, como quedarán en F6–F12. Responden "ok"; solo sirven para el menú, el inicio y los 403.
+ * doc 05 §2, como quedarán en F8–F12. Responden "ok"; solo sirven para el menú, el inicio y los 403.
  */
 function registrarPantallasDelMenu(): void
 {
     $pantallas = [
-        'duplicados.index' => ['/duplicados', 'supervisar'],
         'testigos.index' => ['/testigos', 'supervisar'],
         'diae.index' => ['/dia-e', 'supervisar'],
         'informes.index' => ['/informes', 'registrar'],
@@ -181,4 +183,27 @@ function flashInertia(TestResponse $respuesta, string $clave): mixed
     $flash = app('session.store')->get(SessionKey::FLASH_DATA, []);
 
     return is_array($flash) ? ($flash[$clave] ?? null) : null;
+}
+
+/**
+ * Carga de rendimiento (grupo `rendimiento`): 100.000 referidos repartidos entre $lideres; 1 de cada
+ * 7 sin mesa y 1 de cada 50 descartado. Una de cada 20 filas repite la cédula de la anterior, que es
+ * de otro líder: 5.000 repetidas, de las que 1.000 están descartadas, así que quedan 4.000 cruces.
+ *
+ * @param  Collection<int, Usuario>  $lideres
+ */
+function cienMilReferidos(Collection $lideres, Puesto $puesto, Barrio $barrio): void
+{
+    $ids = '{'.$lideres->pluck('id')->implode(',').'}';
+
+    DB::statement(<<<'SQL'
+        insert into referidos (nombre_completo, cedula, telefono, municipio_id, puesto_id, mesa, barrio_id, lider_id, registrado_por, autorizacion_datos, estado)
+        select (array['Ana','Beto','Carla','Diego','Elena','Fabio','Gloria','Hugo','Inés','Jorge','Karen','Luis','María','Nelson','Olga','Pedro','Rosa','Sergio','Tania','Víctor'])[g % 20 + 1]
+               || ' ' || (array['López','Ruiz','Díaz','Gómez','Pérez','Rojas','Vega','Gil','Castro','Muñoz','Ortiz','Silva','Reyes','Mora','Vargas','Herrera','Medina','Cruz','Ríos','Sáenz','Peña','Rincón','Parra','Suárez','Mejía','Acosta','Duarte','Niño','Ibáñez','Zapata'])[g / 20 % 30 + 1]
+               || ' ' || (array['Arango','Bernal','Cuervo','Delgado','Escobar','Franco','Guerrero','Hoyos','Jaramillo','Londoño','Montoya','Naranjo','Osorio','Patiño','Quintero','Restrepo','Salazar','Toro','Uribe','Valencia','Zuluaga','Álvarez','Ospina','Cárdenas','Bedoya'])[g / 600 % 25 + 1], (1000000 + case when g % 20 = 0 then g - 1 else g end)::text, '300' || lpad(g::text, 7, '0'),
+               ?, ?, case when g % 7 = 0 then null else (g % 30 + 1)::text end, ?,
+               (?::bigint[])[g % ? + 1], (?::bigint[])[g % ? + 1], true, case when g % 50 = 0 then 'descartado' else 'activo' end
+        from generate_series(1, 100000) as g
+        SQL, [sanMartin()->id, $puesto->id, $barrio->id, $ids, $lideres->count(), $ids, $lideres->count()]);
+    DB::statement('analyze referidos');
 }
