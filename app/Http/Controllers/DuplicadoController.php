@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Duplicados\ResolverCruce;
+use App\Http\Requests\Duplicados\ResolverCruceRequest;
+use App\Models\Referido;
 use App\Models\Usuario;
 use App\Queries\CrucesDuplicados;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -26,5 +30,18 @@ final class DuplicadoController extends Controller
         }
 
         return Inertia::render('Duplicados/Index', ['grupos' => $grupos]);
+    }
+
+    /** RF-DUP-02: conserva un registro del cruce y descarta los demás (el alcance, en ReferidoPolicy). */
+    public function resolver(ResolverCruceRequest $request, ResolverCruce $resolver): RedirectResponse
+    {
+        /** @var Usuario $quien */
+        $quien = $request->user();
+        Gate::authorize('resolverCruce', [Referido::class, $request->cedula()]);
+
+        $resolver->handle($quien, $request->cedula(), $request->conservarId());
+        Inertia::flash('toast', ['tipo' => 'exito', 'mensaje' => __('duplicados.resuelto')]);
+
+        return back();
     }
 }

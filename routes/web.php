@@ -47,6 +47,7 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
         // doc 05 §2.4 · Supervisores.
         Route::middleware('can:supervisar')->group(function () {
             Route::get('/duplicados', [DuplicadoController::class, 'index'])->name('duplicados.index');
+            Route::post('/duplicados/resolver', [DuplicadoController::class, 'resolver'])->name('duplicados.resolver');
             Route::get('/usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
             Route::post('/usuarios/{usuario}/restablecer-clave', [UsuarioController::class, 'restablecerClave'])->name('usuarios.restablecer')
                 ->whereNumber('usuario')->can('restablecerClave', 'usuario');

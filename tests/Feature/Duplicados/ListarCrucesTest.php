@@ -11,35 +11,6 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * C-001 con L-001 y L-002, C-002 con L-003, L-004 sin coordinador. La cédula 100 la tienen
- * activa L-001, L-002 y L-003 (y descartada L-004): es el único cruce.
- *
- * @return array<string, Usuario>
- */
-function escenarioCruces(): array
-{
-    $admin = Usuario::factory()->admin()->create(['codigo' => 'A-001']);
-    $c1 = Usuario::factory()->coordinador()->create(['codigo' => 'C-001', 'nombre' => 'Carla Díaz']);
-    $c2 = Usuario::factory()->coordinador()->create(['codigo' => 'C-002', 'nombre' => 'Ciro Vega']);
-    $l1 = Usuario::factory()->lider($c1)->create(['codigo' => 'L-001', 'nombre' => 'Ana Pérez']);
-    $l2 = Usuario::factory()->lider($c1)->create(['codigo' => 'L-002', 'nombre' => 'Beto Ruiz']);
-    $l3 = Usuario::factory()->lider($c2)->create(['codigo' => 'L-003', 'nombre' => 'Lina Gil']);
-    $l4 = Usuario::factory()->lider()->create(['codigo' => 'L-004', 'nombre' => 'Raúl Mora']);
-
-    foreach ([$l1, $l2, $l3] as $i => $lider) {
-        Referido::factory()->de($lider)->create(['cedula' => '100', 'nombre_completo' => 'María López', 'creado_en' => now()->subDays(3 - $i)]);
-    }
-    Referido::factory()->de($l4)->descartado()->create(['cedula' => '100']);
-
-    // Sin cruce: la otra fila está descartada, o solo la tiene un líder.
-    Referido::factory()->de($l1)->create(['cedula' => '200']);
-    Referido::factory()->de($l2)->descartado()->create(['cedula' => '200']);
-    Referido::factory()->de($l1)->create(['cedula' => '300']);
-
-    return compact('admin', 'c1', 'c2', 'l1', 'l2', 'l3', 'l4');
-}
-
-/**
  * @param  array<string, mixed>  $consulta
  * @return TestResponse<Response>
  */
