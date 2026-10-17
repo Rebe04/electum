@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
+use App\Actions\Duplicados\ResolverCruce;
 use App\Enums\EstadoReferido;
 use App\Events\CruceResuelto;
 use App\Models\Referido;
 use App\Models\Usuario;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -101,6 +103,20 @@ describe('RF-DUP-02 Resolver cruce', function () {
         resolverCruce($u['c1'], ['cedula' => '100', 'conservar_id' => registroDe($u['l1'])->id])->assertForbidden();
 
         expect(Referido::query()->where('cedula', '100')->activos()->count())->toBe(3)
+            ->and(detallesDeAuditoria('cruce_resuelto'))->toBe([]);
+    });
+
+    it('vuelve a revisar el alcance con los registros ya bloqueados', function () {
+        $u = escenarioCruces();
+        $propio = Referido::factory()->de($u['c1'])->create(['cedula' => '200']);
+        // Entre la revisión del controlador y el bloqueo, un líder de otro coordinador registró la cédula.
+        $intruso = Referido::factory()->de($u['l3'])->create(['cedula' => '200']);
+
+        expect(fn () => app(ResolverCruce::class)->handle($u['c1'], '200', $propio->id))
+            ->toThrow(AuthorizationException::class, 'Este cruce involucra líderes de otro coordinador. Debe resolverlo el administrador.');
+
+        expect($intruso->refresh()->estado)->toBe(EstadoReferido::Activo)
+            ->and(registroDe($u['l1'], '200')->estado)->toBe(EstadoReferido::Activo)
             ->and(detallesDeAuditoria('cruce_resuelto'))->toBe([]);
     });
 
