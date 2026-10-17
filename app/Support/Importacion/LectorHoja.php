@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Support\Importacion;
 
+use App\Actions\Importacion\RevisarArchivo;
 use App\Exceptions\ArchivoInvalido;
 use DateTimeInterface;
 use Generator;
 use OpenSpout\Common\Entity\Cell;
 use OpenSpout\Common\Entity\Cell\FormulaCell;
-use OpenSpout\Common\Exception\IOException;
 use OpenSpout\Reader\XLSX\Options;
 use OpenSpout\Reader\XLSX\Reader;
 use Throwable;
@@ -25,6 +25,17 @@ final class LectorHoja
 {
     /** Descomprimido: protege de un .xlsx pequeño que se infla al abrirlo. */
     public const int MAXIMO_DESCOMPRIMIDO = 60 * 1024 * 1024;
+
+    /**
+     * Filas leídas, vacías incluidas: un archivo con millones de filas vacías no se recorre entero
+     * (las de datos tienen su propio límite, RF-IMP-03).
+     */
+    public const int MAXIMO_FILAS_LEIDAS = 20_000;
+
+    /** Columnas por fila y caracteres por celda: lo demás no puede ser un dato válido (≤ 120). */
+    public const int MAXIMO_COLUMNAS = 50;
+
+    public const int MAXIMO_CELDA = 500;
 
     private const string FIRMA_ZIP = "PK\x03\x04";
 
@@ -59,17 +70,19 @@ final class LectorHoja
 
         try {
             $lector->open($ruta);
-        } catch (IOException) {
+        } catch (Throwable) {
             throw new ArchivoInvalido(__('importacion.archivo.danado'));
         }
 
         try {
             foreach ($lector->getSheetIterator() as $hoja) {
                 foreach ($hoja->getRowIterator() as $numero => $fila) {
+                    self::revisarLimite($numero);
+
                     // Una fórmula vale por su resultado guardado, nunca por su texto.
                     yield $numero => array_map(fn (Cell $celda): string => self::texto(
                         $celda instanceof FormulaCell ? $celda->getComputedValue() : $celda->getValue(),
-                    ), array_values($fila->cells));
+                    ), array_slice(array_values($fila->cells), 0, self::MAXIMO_COLUMNAS));
                 }
 
                 return; // Solo la primera hoja, por el orden de las pestañas.
@@ -99,12 +112,28 @@ final class LectorHoja
                 throw new ArchivoInvalido(__('importacion.archivo.no_compatible'));
             }
 
-            $total = 0;
+            // Se cuentan los bytes que de verdad salen al descomprimir: el tamaño declarado en el zip
+            // lo escribe quien arma el archivo.
+            $declarado = 0;
+            $real = 0;
 
             for ($i = 0; $i < $zip->numFiles; $i++) {
-                $total += (int) ($zip->statIndex($i)['size'] ?? 0);
+                $declarado += (int) ($zip->statIndex($i)['size'] ?? 0);
+                $flujo = $zip->getStreamIndex($i);
 
-                if ($total > self::MAXIMO_DESCOMPRIMIDO) {
+                if ($flujo === false) {
+                    throw new ArchivoInvalido(__('importacion.archivo.danado'));
+                }
+
+                try {
+                    while ($declarado <= self::MAXIMO_DESCOMPRIMIDO && $real <= self::MAXIMO_DESCOMPRIMIDO && ! feof($flujo)) {
+                        $real += strlen((string) fread($flujo, 1024 * 1024));
+                    }
+                } finally {
+                    fclose($flujo);
+                }
+
+                if ($declarado > self::MAXIMO_DESCOMPRIMIDO || $real > self::MAXIMO_DESCOMPRIMIDO) {
                     throw new ArchivoInvalido(__('importacion.archivo.muy_grande'));
                 }
             }
@@ -118,7 +147,7 @@ final class LectorHoja
     {
         $texto = match (true) {
             $valor === null => '',
-            is_float($valor) && floor($valor) === $valor && abs($valor) < 1e15 => sprintf('%.0f', $valor),
+            is_float($valor) && floor($valor) === $valor && is_finite($valor) => number_format($valor, 0, '', ''),
             is_float($valor) => (string) $valor,
             is_bool($valor) => $valor ? 'VERDADERO' : 'FALSO',
             $valor instanceof DateTimeInterface => $valor->format('Y-m-d'),
@@ -174,7 +203,8 @@ final class LectorHoja
                 $empezado = false;
             } elseif ($c === "\r" || $c === "\n") {
                 $fila[] = self::recortar($valor);
-                yield $numero++ => $fila;
+                self::revisarLimite($numero);
+                yield $numero++ => array_slice($fila, 0, self::MAXIMO_COLUMNAS);
                 $fila = [];
                 $valor = '';
                 $empezado = false;
@@ -190,7 +220,8 @@ final class LectorHoja
 
         if ($valor !== '' || $fila !== []) {
             $fila[] = self::recortar($valor);
-            yield $numero => $fila;
+            self::revisarLimite($numero);
+            yield $numero => array_slice($fila, 0, self::MAXIMO_COLUMNAS);
         }
     }
 
@@ -215,8 +246,18 @@ final class LectorHoja
         return ';';
     }
 
+    /** Recortado y a lo más MAXIMO_CELDA caracteres (antes de la expresión regular, por costo). */
     private static function recortar(string $texto): string
     {
-        return (string) preg_replace('/^[\s\x{FEFF}]+|[\s\x{FEFF}]+$/u', '', $texto);
+        $corto = mb_substr(ltrim($texto), 0, self::MAXIMO_CELDA);
+
+        return (string) preg_replace('/^[\s\x{FEFF}]+|[\s\x{FEFF}]+$/u', '', $corto);
+    }
+
+    private static function revisarLimite(int $numero): void
+    {
+        if ($numero > self::MAXIMO_FILAS_LEIDAS) {
+            throw new ArchivoInvalido(__('importacion.archivo.demasiadas_filas', ['maximo' => RevisarArchivo::MAXIMO_FILAS]));
+        }
     }
 }

@@ -63,13 +63,15 @@ final class RevisarArchivo
 
         foreach ($filas as $numero => $valores) {
             $valor = fn (string $campo): string => isset($columnas[$campo]) ? ($valores[$columnas[$campo]] ?? '') : '';
+            // En los errores, la cédula y el nombre como venían, cortos (van a la sesión y a la pantalla).
+            $tal = fn (string $campo): string => mb_substr($valor($campo), 0, 120);
             $resultado = $this->validar($numero, $valor);
 
             // Una fila con otro error no "ocupa" la cédula.
             if (is_string($resultado)) {
-                $errores[] = ['fila' => $numero, 'cedula' => $valor('cedula'), 'nombre' => $valor('nombre'), 'mensaje' => $resultado];
+                $errores[] = ['fila' => $numero, 'cedula' => $tal('cedula'), 'nombre' => $tal('nombre'), 'mensaje' => $resultado];
             } elseif (isset($primeraFila[$resultado->datos['cedula']])) {
-                $errores[] = ['fila' => $numero, 'cedula' => $valor('cedula'), 'nombre' => $valor('nombre'), 'mensaje' => __('importacion.fila.cedula_repetida', [
+                $errores[] = ['fila' => $numero, 'cedula' => $tal('cedula'), 'nombre' => $tal('nombre'), 'mensaje' => __('importacion.fila.cedula_repetida', [
                     'cedula' => $resultado->datos['cedula'], 'fila' => $primeraFila[$resultado->datos['cedula']],
                 ])];
             } else {
@@ -187,10 +189,10 @@ final class RevisarArchivo
             return __('importacion.fila.nombre');
         }
 
-        if ($valor('cedula') === '') {
+        $cedula = Normalizador::cedula($valor('cedula'));
+        if ($cedula === '') {
             return $falta('cedula');
         }
-        $cedula = Normalizador::cedula($valor('cedula'));
         if (! ctype_digit($cedula)) {
             return __('importacion.fila.cedula_numeros');
         }

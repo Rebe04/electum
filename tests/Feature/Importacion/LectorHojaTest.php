@@ -76,6 +76,33 @@ describe('Excel (.xlsx)', function () {
     });
 });
 
+describe('Excel: archivos maliciosos', function () {
+    it('no resuelve entidades externas (XXE) del XML del libro', function () {
+        $ruta = libroXlsx(['Hoja' => [['valor']]]);
+        $zip = new ZipArchive;
+        $zip->open($ruta);
+        $hoja = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+        $hoja = str_replace('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE x [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>', $hoja);
+        $zip->addFromString('xl/worksheets/sheet1.xml', str_replace('valor', '&xxe;', $hoja));
+        $zip->close();
+
+        try {
+            $filas = leerFilas($ruta);
+        } catch (ArchivoInvalido) {
+            $filas = [];
+        }
+
+        expect(json_encode($filas))->not->toContain('root:');
+    });
+
+    it('no recorre millones de filas vacías', function () {
+        $filas = array_fill(0, LectorHoja::MAXIMO_FILAS_LEIDAS + 5, []);
+        $ruta = libroXlsx(['Hoja' => [['Nombre'], ...$filas, ['dato al final']]]);
+
+        expect(fn () => leerFilas($ruta))->toThrow(ArchivoInvalido::class, 'más de 5000 filas');
+    });
+});
+
 describe('Excel antiguo (.xls)', function () {
     it('se rechaza por su contenido o por su extensión, indicando cómo guardarlo', function (string $contenido, string $nombre) {
         $ruta = archivoTemporal($contenido, 'bin');
@@ -125,6 +152,12 @@ describe('CSV', function () {
 
         expect($utf8)->toBe([1 => ['Municipio', 'Barrio'], 2 => ['Peñol', 'Álamos']])
             ->and($ansi)->toBe([1 => ['Municipio', 'Barrio'], 2 => ['Peñol', 'Álamos — €']]);
+    });
+
+    it('una celda enorme se corta (ningún dato válido pasa de 120 caracteres)', function () {
+        $filas = leerFilas(archivoTemporal("a;b\n".str_repeat('x', 100000).";y\n"));
+
+        expect(mb_strlen($filas[2][0]))->toBe(LectorHoja::MAXIMO_CELDA)->and($filas[2][1])->toBe('y');
     });
 
     it('recorta cada valor', function () {

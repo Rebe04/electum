@@ -50,7 +50,7 @@ final class ImportacionController extends Controller
             throw ValidationException::withMessages(['archivo' => __('importacion.nada_que_guardar')]);
         }
 
-        $guardados = $guardar->handle($quien, $lider, $revision, $request->marcarDuplicados(), $archivo->getClientOriginalName());
+        $guardados = $guardar->handle($quien, $lider, $revision, $request->marcarDuplicados(), $request->autorizoDatos(), $archivo->getClientOriginalName());
         Inertia::flash('importacion', ['guardados' => $guardados]);
         Inertia::flash('toast', ['tipo' => 'exito', 'mensaje' => __('importacion.guardados', ['n' => $guardados])]);
 

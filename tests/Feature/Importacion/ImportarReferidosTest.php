@@ -146,6 +146,7 @@ describe('RF-IMP-04 Validación por fila', function () {
         'falta nombre' => [[0 => ''], 'falta Nombre completo'],
         'nombre corto' => [[0 => 'Ana'], 'el nombre debe tener entre 5 y 120 caracteres'],
         'falta cédula' => [[1 => ''], 'falta Cédula'],
+        'cédula solo de signos' => [[1 => '---'], 'falta Cédula'],
         'cédula con letras' => [[1 => '12a45'], 'la cédula solo puede tener números'],
         'cédula larga' => [[1 => '123456789012'], 'la cédula debe tener entre 3 y 11 dígitos'],
         'teléfono corto' => [[2 => '300123'], 'el teléfono debe tener entre 7 y 10 dígitos'],
@@ -259,6 +260,15 @@ describe('RF-IMP-06 Guardar', function () {
             ->and(detallesDeAuditoria('registro'))->toHaveCount(2);
     });
 
+    it('con la autorización desactivada se guarda lo que se marcó', function (bool $marcada) {
+        $u = escenarioImportacion();
+        config(['campana.autorizacion_datos' => false]);
+
+        importar($u['l1'], xlsxSubido(FILAS_ESCENARIO_P), ['guardar' => true, 'autorizacion_datos' => $marcada])->assertSessionHasNoErrors();
+
+        expect(Referido::query()->where('cedula', '333')->value('autorizacion_datos'))->toBe($marcada);
+    })->with(['sin marcar' => [false], 'marcada' => [true]]);
+
     it('sin marcar, el duplicado se omite y se audita así', function () {
         $u = escenarioImportacion();
 
@@ -338,6 +348,20 @@ describe('RF-IMP-05 Líder destino', function () {
 });
 
 describe('Acceso y límites', function () {
+    it('después de descargar la plantilla o un Excel, volver atrás regresa a la pantalla y no a la descarga', function (string $descarga) {
+        $u = escenarioImportacion();
+        $caso = ingresarComo($u['admin']);
+
+        $caso->get(route('referidos.index'))->assertOk();
+        $caso->get($descarga)->assertOk()->streamedContent();
+
+        $caso->post(route('importacion.store'), ['archivo' => xlsxSubido(FILAS_ESCENARIO_P), 'lider_id' => $u['l1']->id])
+            ->assertRedirect(route('referidos.index'));
+    })->with([
+        'plantilla' => [fn () => route('importacion.plantilla')],
+        'exportación' => [fn () => route('exportar', ['tipo' => 'barrios'])],
+    ]);
+
     it('el testigo y el encuestador no importan', function (string $rol) {
         escenarioImportacion();
 

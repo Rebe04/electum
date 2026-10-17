@@ -18,7 +18,8 @@ final class AuditarImportaciones
     {
         Auditoria::registrar($event->usuario, 'importacion', __('importacion.auditoria', [
             'n' => $event->guardados,
-            'archivo' => $event->archivo,
+            // El nombre lo escribe quien sube el archivo: sin caracteres de control y corto.
+            'archivo' => mb_substr((string) preg_replace('/\p{Cc}/u', '', $event->archivo), 0, 120),
             'codigo' => $event->lider->codigo,
             'errores' => $event->conError,
             'duplicados' => $event->duplicados,

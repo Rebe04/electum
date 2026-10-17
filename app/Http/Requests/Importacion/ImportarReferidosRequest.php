@@ -37,7 +37,7 @@ final class ImportarReferidosRequest extends FormRequest
             'archivo' => ['required', 'file', 'max:'.self::MAXIMO_KB],
             'duplicados' => ['nullable', Rule::in(['omitir', 'marcar'])],
             'guardar' => ['boolean'],
-            'autorizacion_datos' => $guardar && config('campana.autorizacion_datos') ? ['accepted'] : ['nullable'],
+            'autorizacion_datos' => $guardar && config('campana.autorizacion_datos') ? ['accepted'] : ['nullable', 'boolean'],
             ...($quien->rol->esSupervisor() ? ['lider_id' => [$quien->soporte ? 'required' : 'nullable', 'integer', $this->destinoPermitido($quien)]] : []),
         ];
     }
@@ -72,6 +72,12 @@ final class ImportarReferidosRequest extends FormRequest
     public function marcarDuplicados(): bool
     {
         return $this->validated('duplicados') === 'marcar';
+    }
+
+    /** Con la autorización desactivada se guarda lo que se marcó (falso si no se envió), como al registrar. */
+    public function autorizoDatos(): bool
+    {
+        return $this->boolean('autorizacion_datos');
     }
 
     public function guardar(): bool

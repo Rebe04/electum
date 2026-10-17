@@ -44,7 +44,7 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::get('/informes', [InformeController::class, 'index'])->middleware('throttle:informes')->name('informes.index');
             Route::post('/referidos', [ReferidoController::class, 'store'])->name('referidos.store');
             Route::get('/referidos/verificar', VerificarCedulaController::class)->middleware('throttle:verificar-cedula')->name('referidos.verificar');
-            Route::get('/referidos/plantilla', [ImportacionController::class, 'plantilla'])->name('importacion.plantilla');
+            Route::get('/referidos/plantilla', [ImportacionController::class, 'plantilla'])->middleware('descarga')->name('importacion.plantilla');
             Route::post('/referidos/importar', [ImportacionController::class, 'store'])->middleware('throttle:importaciones')->name('importacion.store');
             Route::put('/referidos/{referido}', [ReferidoController::class, 'update'])->name('referidos.update')
                 ->whereNumber('referido')->can('update', 'referido');
@@ -54,7 +54,7 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
         Route::middleware('can:supervisar')->group(function () {
             Route::get('/duplicados', [DuplicadoController::class, 'index'])->name('duplicados.index');
             Route::post('/duplicados/resolver', [DuplicadoController::class, 'resolver'])->name('duplicados.resolver');
-            Route::get('/exportar/{tipo}', ExportacionController::class)->middleware('throttle:exportaciones')->name('exportar')
+            Route::get('/exportar/{tipo}', ExportacionController::class)->middleware(['throttle:exportaciones', 'descarga'])->name('exportar')
                 ->where('tipo', '[a-z_]+');
             Route::get('/usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
             Route::post('/usuarios/{usuario}/restablecer-clave', [UsuarioController::class, 'restablecerClave'])->name('usuarios.restablecer')

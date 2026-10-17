@@ -22,11 +22,11 @@ final class GuardarImportacion
     private const int LOTE = 500;
 
     /** @return int registros guardados */
-    public function handle(Usuario $quien, Usuario $lider, Revision $revision, bool $marcarDuplicados, string $archivo): int
+    public function handle(Usuario $quien, Usuario $lider, Revision $revision, bool $marcarDuplicados, bool $autorizo, string $archivo): int
     {
         $ahora = now();
 
-        $guardados = DB::transaction(function () use ($quien, $lider, $revision, $marcarDuplicados, $ahora): int {
+        $guardados = DB::transaction(function () use ($quien, $lider, $revision, $marcarDuplicados, $autorizo, $ahora): int {
             $guardados = 0;
 
             foreach (array_chunk($revision->aGuardar($marcarDuplicados), self::LOTE) as $lote) {
@@ -34,7 +34,7 @@ final class GuardarImportacion
                     ...$fila->datos,
                     'lider_id' => $lider->id,
                     'registrado_por' => $quien->id,
-                    'autorizacion_datos' => true,
+                    'autorizacion_datos' => $autorizo,
                     'estado' => EstadoReferido::Activo->value,
                     'creado_en' => $ahora,
                 ], $lote));
