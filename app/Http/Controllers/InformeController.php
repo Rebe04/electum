@@ -43,7 +43,9 @@ final class InformeController extends Controller
                 ...array_map(fn (TipoInforme $t): array => ['tipo' => $t->value, 'etiqueta' => $t->etiqueta()], TipoInforme::enPantallaPara($quien)),
             ],
             'filtros' => $filtros->toArray(),
-            'catalogos' => Inertia::once(fn () => $catalogos->para($quien)),
+            // Sin `once`: la lista de líderes no debe quedar en el navegador para otra cuenta. Al cambiar
+            // de pestaña o de filtro la página pide solo lo que cambia (`only`).
+            'catalogos' => fn () => $catalogos->para($quien),
             'resumen' => $tipo === null ? $informes->resumen($quien, $filtros) : null,
             'tabla' => $tipo === null ? null : $informes->tabla($tipo, $quien, $filtros)->paraPantalla(self::FILAS_EN_PANTALLA),
         ]);

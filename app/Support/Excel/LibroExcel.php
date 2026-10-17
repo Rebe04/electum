@@ -30,18 +30,29 @@ final class LibroExcel
     private const int MAXIMO_NOMBRE_HOJA = 31;
 
     /**
-     * Descarga el libro. `$alTerminar` recibe las filas de datos escritas (p. ej. para auditar).
+     * Descarga el libro. `$alTerminar` recibe las filas de datos escritas (p. ej. para auditar) y
+     * `$siempre` corre al final, aunque la escritura falle (p. ej. para soltar un bloqueo). Si quien
+     * descarga corta la conexión, la escritura sigue hasta el final: así también se audita.
      *
      * @param  iterable<Hoja>  $hojas
      * @param  (Closure(int): void)|null  $alTerminar
+     * @param  (Closure(): void)|null  $siempre
      */
-    public function descargar(string $archivo, iterable $hojas, ?Closure $alTerminar = null): StreamedResponse
+    public function descargar(string $archivo, iterable $hojas, ?Closure $alTerminar = null, ?Closure $siempre = null): StreamedResponse
     {
-        return new StreamedResponse(function () use ($hojas, $alTerminar): void {
-            $filas = $this->escribir('php://output', $hojas);
+        return new StreamedResponse(function () use ($hojas, $alTerminar, $siempre): void {
+            ignore_user_abort(true);
 
-            if ($alTerminar !== null) {
-                $alTerminar($filas);
+            try {
+                $filas = $this->escribir('php://output', $hojas);
+
+                if ($alTerminar !== null) {
+                    $alTerminar($filas);
+                }
+            } finally {
+                if ($siempre !== null) {
+                    $siempre();
+                }
             }
         }, 200, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -128,10 +139,10 @@ final class LibroExcel
         return $celdas;
     }
 
-    /** Sin caracteres de control (se conservan tabulador y saltos de línea). */
+    /** Sin caracteres de control (RF-INF-05), tampoco tabuladores ni saltos de línea. */
     private static function limpiar(string $texto): string
     {
-        return (string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $texto);
+        return (string) preg_replace('/[\x00-\x1F\x7F]/u', '', $texto);
     }
 
     /**

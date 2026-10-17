@@ -64,6 +64,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('verificar-cedula', fn (Request $request) => Limit::perMinute(120)
             ->by('verificar-cedula:'.$request->user()?->getAuthIdentifier()));
 
+        // Cada informe recorre los registros del alcance (RF-INF-02, RF-INF-03).
+        RateLimiter::for('informes', fn (Request $request) => Limit::perMinute(60)
+            ->by('informes:'.$request->user()?->getAuthIdentifier()));
+
         // Cada descarga de Excel puede leer toda la base (RF-INF-04): a lo más 10 por minuto por usuario.
         RateLimiter::for('exportaciones', fn (Request $request) => Limit::perMinute(10)
             ->by('exportaciones:'.$request->user()?->getAuthIdentifier()));

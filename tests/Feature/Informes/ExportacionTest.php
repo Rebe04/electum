@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Events\ExportacionGenerada;
+use App\Models\Auditoria;
 use App\Models\Referido;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\Event;
@@ -146,17 +147,30 @@ describe('RF-INF-04 Exportar a Excel', function () {
         $libro = libroDescargado(exportar($soporte, 'municipios'));
 
         expect($libro['Por municipio'][0][0])->toEndWith('por SOPORTE')
-            ->and(App\Models\Auditoria::query()->where('accion', 'exportacion')->value('usuario_id'))->toBe($soporte->id);
+            ->and(Auditoria::query()->where('accion', 'exportacion')->value('usuario_id'))->toBe($soporte->id);
     });
 
     it('limita las descargas por usuario: 10 por minuto', function () {
         $e = escenarioInformes();
 
         foreach (range(1, 10) as $n) {
-            exportar($e['usuarios']['A-001'], 'barrios')->assertOk();
+            libroDescargado(exportar($e['usuarios']['A-001'], 'barrios'));
         }
 
         exportar($e['usuarios']['A-001'], 'barrios')->assertTooManyRequests();
+        libroDescargado(exportar($e['usuarios']['C-001'], 'barrios'));
+    });
+
+    it('una descarga a la vez por usuario', function () {
+        $e = escenarioInformes();
+        $admin = $e['usuarios']['A-001'];
+
+        $primera = exportar($admin, 'completo')->assertOk();
+        exportar($admin, 'barrios')->assertTooManyRequests();
         exportar($e['usuarios']['C-001'], 'barrios')->assertOk();
+
+        // Al terminar la primera se puede volver a descargar.
+        $primera->streamedContent();
+        libroDescargado(exportar($admin, 'barrios'));
     });
 });

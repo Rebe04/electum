@@ -1,10 +1,13 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Download } from 'lucide-react';
+import { useState } from 'react';
+import { BotonFiltros, PillsFiltros } from '@/components/filtros-plegables';
 import GraficaDias from '@/components/informes/grafica-dias';
 import TablaInforme from '@/components/informes/tabla-informe';
 import Kpi from '@/components/kpi';
 import SelectoresFiltro from '@/components/selectores-filtro';
 import { Button } from '@/components/ui/button';
+import { filtrosAplicados } from '@/lib/registros';
 import { cn } from '@/lib/utils';
 import { exportar } from '@/routes';
 import { index } from '@/routes/informes';
@@ -63,7 +66,18 @@ export default function InformesIndex({
     const supervisor = auth.can.supervisar === true;
     const admin = auth.can.administrar === true;
     const titulo = supervisor ? 'Informes' : 'Mi resumen';
-    const hayFiltros = Object.values(filtros).some((v) => v !== null);
+    // Cerrados al entrar (más espacio para el informe); lo aplicado se ve en las pills.
+    const [abierto, setAbierto] = useState(false);
+    const aplicados = filtrosAplicados(
+        {
+            q: '',
+            sin_mesa: false,
+            duplicados: false,
+            estado: 'activo',
+            ...filtros,
+        },
+        catalogos,
+    );
 
     function filtrar(cambios: Partial<FiltrosInforme>) {
         router.get(index.url(), consulta({ ...filtros, ...cambios }, tipo), {
@@ -142,23 +156,18 @@ export default function InformesIndex({
 
                 <section
                     aria-label="Filtros"
-                    className={cn(
-                        tarjeta,
-                        'grid gap-3 sm:grid-cols-2 lg:grid-cols-5',
-                    )}
+                    className={cn(tarjeta, 'grid gap-3')}
                 >
-                    <SelectoresFiltro
-                        filtros={filtros}
-                        catalogos={catalogos}
-                        supervisor={supervisor}
-                        admin={admin}
-                        onCambiar={filtrar}
+                    <BotonFiltros
+                        abierto={abierto}
+                        aplicados={aplicados.length}
+                        onAlternar={() => setAbierto((valor) => !valor)}
                     />
-                    {hayFiltros && (
-                        <Button
-                            variant="ghost"
-                            className="justify-self-start sm:col-span-full"
-                            onClick={() =>
+                    {aplicados.length > 0 && (
+                        <PillsFiltros
+                            aplicados={aplicados}
+                            onQuitar={filtrar}
+                            onLimpiar={() =>
                                 filtrar({
                                     municipio: null,
                                     puesto: null,
@@ -167,9 +176,21 @@ export default function InformesIndex({
                                     coordinador: null,
                                 })
                             }
+                        />
+                    )}
+                    {abierto && (
+                        <div
+                            id="panel-filtros"
+                            className="grid gap-3 border-t border-borde pt-3 sm:grid-cols-2 lg:grid-cols-5"
                         >
-                            Limpiar filtros
-                        </Button>
+                            <SelectoresFiltro
+                                filtros={filtros}
+                                catalogos={catalogos}
+                                supervisor={supervisor}
+                                admin={admin}
+                                onCambiar={filtrar}
+                            />
+                        </div>
                     )}
                 </section>
 

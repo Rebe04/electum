@@ -77,10 +77,10 @@ it('nunca escribe fórmulas: un texto que empieza con "=" queda como texto', fun
         ->and(parteDelLibro($ruta, 'xl/worksheets/sheet1.xml'))->not->toContain('<f>');
 });
 
-it('quita los caracteres de control de los textos', function () {
-    [$ruta] = escribirLibro([hojaDePrueba([["Cen\u{0}tro\u{7}\u{1B}", 3, "a\tb\nc"]])]);
+it('quita los caracteres de control de los textos, también tabuladores y saltos de línea', function () {
+    [$ruta] = escribirLibro([hojaDePrueba([["Cen\u{0}tro\u{7}\u{1B}", 3, "a\tb\nc\r"]])]);
 
-    expect(leerLibro($ruta)['Por barrio'][3])->toBe(['Centro', 3, "a\tb\nc"]);
+    expect(leerLibro($ruta)['Por barrio'][3])->toBe(['Centro', 3, 'abc']);
 });
 
 it('una columna numérica con texto lo deja como texto, y una de texto no convierte números', function () {

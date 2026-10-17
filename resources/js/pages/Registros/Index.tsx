@@ -1,7 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Confirmar from '@/components/confirmar';
+import { BotonFiltros, PillsFiltros } from '@/components/filtros-plegables';
 import Paginacion from '@/components/paginacion';
 import SelectoresFiltro from '@/components/selectores-filtro';
 import DescartarReferido from '@/components/referidos/descartar-referido';
@@ -20,7 +20,6 @@ import {
     hayFiltros,
     normalizarBusqueda,
 } from '@/lib/registros';
-import { cn } from '@/lib/utils';
 import {
     create,
     destroy,
@@ -174,42 +173,20 @@ export default function RegistrosIndex({
                             autoComplete="off"
                             className="min-w-0 flex-1"
                         />
-                        <Button
-                            variant="outline"
-                            aria-expanded={abierto}
-                            aria-controls="panel-filtros"
-                            onClick={() => setAbierto((valor) => !valor)}
-                            className={cn(
-                                aplicados.length > 0 &&
-                                    'border-primario bg-info-fondo text-primario hover:bg-info-fondo/70',
-                            )}
-                        >
-                            <SlidersHorizontal />
-                            {aplicados.length > 0
-                                ? `Filtros (${aplicados.length})`
-                                : 'Filtros'}
-                        </Button>
+                        <BotonFiltros
+                            abierto={abierto}
+                            aplicados={aplicados.length}
+                            onAlternar={() => setAbierto((valor) => !valor)}
+                        />
                     </div>
 
                     {/* Pills de lo aplicado; con solo la búsqueda queda "Limpiar filtros". */}
                     {hayFiltros({ ...filtros, q }) && (
-                        <div className="flex flex-wrap items-center gap-2">
-                            {aplicados.map((pill) => (
-                                <button
-                                    key={pill.clave}
-                                    type="button"
-                                    aria-label={`Quitar filtro ${pill.texto}`}
-                                    onClick={() => cambiar(pill.quitar)}
-                                    className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-info-fondo px-3 text-sm font-semibold text-info outline-none hover:bg-info-fondo/70 focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                                >
-                                    {pill.texto}
-                                    <X aria-hidden className="size-4" />
-                                </button>
-                            ))}
-                            <Button variant="ghost" size="sm" onClick={limpiar}>
-                                Limpiar filtros
-                            </Button>
-                        </div>
+                        <PillsFiltros
+                            aplicados={aplicados}
+                            onQuitar={cambiar}
+                            onLimpiar={limpiar}
+                        />
                     )}
 
                     {abierto && (

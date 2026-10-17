@@ -194,11 +194,18 @@ describe('Informes (RF-INF-01…04)', () => {
         expect(
             within(grafica as unknown as HTMLElement).queryByText('18/09'),
         ).not.toBeInTheDocument();
+        expect(
+            screen.getByText(
+                '6 registros en los últimos 30 días; hoy, 5. El día con más fue el 17/10, con 5.',
+            ),
+        ).toHaveClass('sr-only');
     });
 
-    it('el líder ve "Mi resumen", sin equipo, sin filtros de líder ni coordinador y sin descargas', () => {
+    it('el líder ve "Mi resumen", sin equipo, sin filtros de líder ni coordinador y sin descargas', async () => {
         como('lider');
         pintar({ resumen: { ...resumen, equipo: null } });
+        await userEvent.click(screen.getByRole('button', { name: 'Filtros' }));
+        expect(screen.getByLabelText('Municipio')).toBeInTheDocument();
 
         expect(
             screen.getByRole('heading', { name: 'Mi resumen' }),
@@ -225,8 +232,32 @@ describe('Informes (RF-INF-01…04)', () => {
         ).toHaveAttribute('aria-current', 'page');
     });
 
+    it('los filtros empiezan cerrados; el botón dice cuántos hay y las pills los quitan', async () => {
+        pintar({ filtros: { ...sinFiltros, barrio: 5, lider: 3 } });
+
+        expect(screen.queryByLabelText('Municipio')).not.toBeInTheDocument();
+        const boton = screen.getByRole('button', { name: 'Filtros (2)' });
+        expect(boton).toHaveAttribute('aria-expanded', 'false');
+
+        await userEvent.click(
+            screen.getByRole('button', {
+                name: 'Quitar filtro Barrio: Centro',
+            }),
+        );
+        expect(inertia.get).toHaveBeenCalledWith(
+            '/informes',
+            { lider: 3 },
+            expect.anything(),
+        );
+
+        await userEvent.click(boton);
+        expect(boton).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByLabelText('Municipio')).toBeInTheDocument();
+    });
+
     it('cambiar un filtro pide solo los datos del informe', async () => {
         pintar({ tipo: 'municipios', resumen: null, tabla: tablaMunicipios });
+        await userEvent.click(screen.getByRole('button', { name: 'Filtros' }));
 
         await userEvent.selectOptions(
             screen.getByLabelText('Barrio o vereda'),

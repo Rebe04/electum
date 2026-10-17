@@ -40,7 +40,7 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
         Route::middleware('can:registrar')->group(function () {
             Route::get('/registrar', [ReferidoController::class, 'create'])->name('referidos.create');
             Route::get('/registros', [ReferidoController::class, 'index'])->name('referidos.index');
-            Route::get('/informes', [InformeController::class, 'index'])->name('informes.index');
+            Route::get('/informes', [InformeController::class, 'index'])->middleware('throttle:informes')->name('informes.index');
             Route::post('/referidos', [ReferidoController::class, 'store'])->name('referidos.store');
             Route::get('/referidos/verificar', VerificarCedulaController::class)->middleware('throttle:verificar-cedula')->name('referidos.verificar');
             Route::put('/referidos/{referido}', [ReferidoController::class, 'update'])->name('referidos.update')

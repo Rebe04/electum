@@ -15,6 +15,7 @@ use App\Support\Excel\LibroExcel;
 use App\Support\FechaLocal;
 use App\Support\FiltrosInforme;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -24,6 +25,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 final class ExportarInforme
 {
+    /** Si la descarga no termina (p. ej. el proceso muere), el bloqueo se suelta solo después de esto. */
+    private const int SEGUNDOS_MAXIMOS = 300;
+
     public function __construct(
         private readonly Informes $informes,
         private readonly LibroExcel $libro,
@@ -48,10 +52,17 @@ final class ExportarInforme
             }
         })();
 
+        // Una descarga a la vez por usuario: cada una puede leer toda la base.
+        $candado = Cache::lock("exportacion:{$quien->id}", self::SEGUNDOS_MAXIMOS);
+        abort_unless($candado->get(), 429, __('informes.exportacion_en_curso'));
+
         return $this->libro->descargar(
             "referenciados-{$nombre}-{$ahora->toDateString()}.xlsx",
             $hojas,
             fn (int $filas) => ExportacionGenerada::dispatch($quien, "{$nombre}: {$filas} filas; {$detalleFiltros}"),
+            function () use ($candado): void {
+                $candado->release();
+            },
         );
     }
 

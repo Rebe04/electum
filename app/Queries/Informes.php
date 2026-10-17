@@ -161,43 +161,48 @@ final class Informes
     /** Una fila por municipio con registros; personas de mayor a menor, luego municipio y departamento. */
     private function porMunicipio(QueryBuilder $contados): QueryBuilder
     {
-        return DB::query()->fromSub($this->porCedula($contados, 'c.municipio_id', 'c.municipio_id'), 'g')
+        return DB::query()->fromSub($this->porCedula($this->desde($contados), 'c.municipio_id', 'c.municipio_id'), 'g')
             ->join('municipios as m', 'm.id', '=', 'g.municipio_id')
             ->select('m.departamento', 'm.nombre as municipio')
             ->selectRaw(self::PERSONAS)
             ->groupBy('m.id', 'm.departamento', 'm.nombre')
-            ->orderByDesc('personas')->orderByRaw(Colacion::es('m.nombre'))->orderByRaw(Colacion::es('m.departamento'))->orderBy('m.id');
+            ->orderByDesc('personas')->orderByRaw(Colacion::sinMayusculas('m.nombre'))->orderByRaw(Colacion::sinMayusculas('m.departamento'))->orderBy('m.id');
     }
 
     /** Una fila por barrio con registros; personas de mayor a menor, luego el nombre. */
     private function porBarrio(QueryBuilder $contados): QueryBuilder
     {
-        return DB::query()->fromSub($this->porCedula($contados, 'c.barrio_id', 'c.barrio_id'), 'g')
+        return DB::query()->fromSub($this->porCedula($this->desde($contados), 'c.barrio_id', 'c.barrio_id'), 'g')
             ->join('barrios as b', 'b.id', '=', 'g.barrio_id')
             ->select('b.nombre as barrio')
             ->selectRaw(self::PERSONAS)
             ->groupBy('b.id', 'b.nombre')
-            ->orderByDesc('personas')->orderByRaw(Colacion::es('b.nombre'))->orderBy('b.id');
+            ->orderByDesc('personas')->orderByRaw(Colacion::sinMayusculas('b.nombre'))->orderBy('b.id');
     }
 
     /**
-     * Paso 1 del conteo de personas: los registros contados agrupados por `$grupo` y cédula, con
-     * cuántos registros (con y sin mesa, y duplicados) tiene cada cédula en el grupo. Cada informe
-     * agrupa después por sus claves: personas = count(*) y lo demás se suma (self::PERSONAS).
-     * Contar cédulas distintas así usa una tabla hash en vez de ordenar todos los registros.
+     * Paso 1 del conteo de personas: los registros `c` agrupados por `$grupo` y cédula, con cuántos
+     * registros (con y sin mesa, y duplicados) tiene cada cédula en el grupo. Cada informe agrupa
+     * después por sus claves: personas = count(*) y lo demás se suma (self::PERSONAS). Contar
+     * cédulas distintas así usa una tabla hash en vez de ordenar todos los registros.
      *
+     * @param  QueryBuilder  $registros  self::desde() con los joins que pidan las claves
      * @param  literal-string  $seleccion  claves del grupo, con alias (p. ej. "c.municipio_id")
      * @param  literal-string  $grupo  las mismas expresiones, sin alias
      */
-    private function porCedula(QueryBuilder $contados, string $seleccion, string $grupo, bool $duplicados = false): QueryBuilder
+    private function porCedula(QueryBuilder $registros, string $seleccion, string $grupo, bool $duplicados = false): QueryBuilder
     {
-        return $this->desde($contados)
-            ->leftJoin('puestos as p', 'p.id', '=', 'c.puesto_id')
-            ->join('usuarios as l', 'l.id', '=', 'c.lider_id')
+        return $registros
             ->selectRaw($seleccion.', count(*) as registros, count(*) filter (where c.mesa is null) as sin_mesa')
             ->selectRaw('count(*) filter (where c.mesa is not null) as con_mesa')
             ->when($duplicados, fn (QueryBuilder $q) => $q->selectRaw('count(*) filter (where '.self::DUPLICADO.') as duplicados'))
             ->groupByRaw($grupo.', c.cedula');
+    }
+
+    /** Los registros contados `c` con su puesto de la lista `p` (para self::PUESTO). */
+    private function conPuesto(QueryBuilder $contados): QueryBuilder
+    {
+        return $this->desde($contados)->leftJoin('puestos as p', 'p.id', '=', 'c.puesto_id');
     }
 
     /**
@@ -206,14 +211,14 @@ final class Informes
      */
     private function porPuesto(QueryBuilder $contados): QueryBuilder
     {
-        $grupos = DB::query()->fromSub($this->porCedula($contados, 'c.municipio_id, lower('.self::PUESTO.') as clave', 'c.municipio_id, lower('.self::PUESTO.')'), 'x')
+        $grupos = DB::query()->fromSub($this->porCedula($this->conPuesto($contados), 'c.municipio_id, lower('.self::PUESTO.') as clave', 'c.municipio_id, lower('.self::PUESTO.')'), 'x')
             ->select('x.municipio_id', 'x.clave')
             ->selectRaw(self::PERSONAS.', sum(x.con_mesa) as con_mesa')
             ->groupBy('x.municipio_id', 'x.clave');
 
         return $this->conEscritura($contados, $grupos)
             ->addSelect('g.personas', 'g.registros', 'g.con_mesa', 'g.sin_mesa')
-            ->orderByDesc('g.personas')->orderByRaw(Colacion::es('e.puesto'))->orderByRaw(Colacion::es('m.nombre'))->orderBy('e.primer_id');
+            ->orderByDesc('g.personas')->orderByRaw(Colacion::sinMayusculas('e.puesto'))->orderByRaw(Colacion::sinMayusculas('m.nombre'))->orderBy('e.primer_id');
     }
 
     /**
@@ -222,7 +227,7 @@ final class Informes
      */
     private function porMesa(QueryBuilder $contados): QueryBuilder
     {
-        $grupos = DB::query()->fromSub($this->porCedula($contados, 'c.municipio_id, lower('.self::PUESTO.') as clave, c.mesa', 'c.municipio_id, lower('.self::PUESTO.'), c.mesa'), 'x')
+        $grupos = DB::query()->fromSub($this->porCedula($this->conPuesto($contados), 'c.municipio_id, lower('.self::PUESTO.') as clave, c.mesa', 'c.municipio_id, lower('.self::PUESTO.'), c.mesa'), 'x')
             ->select('x.municipio_id', 'x.clave', 'x.mesa')
             ->selectRaw('count(*) as personas')
             ->groupBy('x.municipio_id', 'x.clave', 'x.mesa');
@@ -230,11 +235,11 @@ final class Informes
         return $this->conEscritura($contados, $grupos)
             ->addSelect('g.personas')
             ->selectRaw('coalesce(g.mesa, ?) as mesa', [__('informes.sin_mesa')])
-            ->orderByRaw(Colacion::es('m.nombre'))->orderByRaw(Colacion::es('m.departamento'))->orderByRaw(Colacion::es('e.puesto'))
+            ->orderByRaw(Colacion::sinMayusculas('m.nombre'))->orderByRaw(Colacion::sinMayusculas('m.departamento'))->orderByRaw(Colacion::sinMayusculas('e.puesto'))
             ->orderByRaw('g.mesa is null')
             ->orderByRaw("g.mesa !~ '^[0-9]'")
             ->orderByRaw("substring(g.mesa from '^[0-9]+')::numeric")
-            ->orderByRaw(Colacion::es('g.mesa'));
+            ->orderByRaw(Colacion::sinMayusculas('g.mesa'));
     }
 
     /**
@@ -244,8 +249,7 @@ final class Informes
      */
     private function conEscritura(QueryBuilder $contados, QueryBuilder $grupos): QueryBuilder
     {
-        $variantes = $this->desde($contados)
-            ->leftJoin('puestos as p', 'p.id', '=', 'c.puesto_id')
+        $variantes = $this->conPuesto($contados)
             ->select('c.municipio_id')
             ->selectRaw(self::PUESTO.' as puesto, min(c.creado_en) as primero, min(c.id) as primer_id')
             ->groupBy('c.municipio_id')
@@ -301,7 +305,7 @@ final class Informes
     private function porCoordinador(QueryBuilder $contados, FiltrosInforme $filtros): QueryBuilder
     {
         $coordinadorDe = "case when l.rol = 'coordinador' then l.id else l.coordinador_id end";
-        $porCoordinador = DB::query()->fromSub($this->porCedula($contados, $coordinadorDe.' as coordinador_id', $coordinadorDe, duplicados: true), 'x')
+        $porCoordinador = DB::query()->fromSub($this->porCedula($this->desde($contados)->join('usuarios as l', 'l.id', '=', 'c.lider_id'), $coordinadorDe.' as coordinador_id', $coordinadorDe, duplicados: true), 'x')
             ->select('x.coordinador_id')
             ->selectRaw(self::PERSONAS.', sum(x.duplicados) as duplicados')
             ->groupBy('x.coordinador_id');
@@ -351,7 +355,7 @@ final class Informes
             ->select('c.nombre_completo', 'c.cedula', 'c.telefono', 'b.nombre as barrio')
             ->selectRaw(self::MUNICIPIO.' as municipio, '.self::PUESTO.' as puesto')
             ->selectRaw("l.codigo || ' - ' || l.nombre as lider")
-            ->orderByRaw(Colacion::es(self::PUESTO))->orderByRaw(Colacion::es('c.nombre_completo'))->orderBy('c.id');
+            ->orderByRaw(Colacion::sinMayusculas(self::PUESTO))->orderByRaw(Colacion::sinMayusculas('c.nombre_completo'))->orderBy('c.id');
     }
 
     /** Base (solo exportación): un registro contado por fila, por código del líder y nombre. */
@@ -365,14 +369,13 @@ final class Informes
             ->selectRaw("k.codigo || ' - ' || k.nombre as coordinador")
             ->selectRaw('case when '.self::DUPLICADO.' then ? end as duplicado', [__('informes.si')])
             ->selectRaw('to_char(c.creado_en at time zone ?, '.self::FECHA_LOCAL.') as fecha_registro', [FechaLocal::zona()])
-            ->orderByRaw('lower(l.codigo)')->orderByRaw(Colacion::es('c.nombre_completo'))->orderBy('c.id');
+            ->orderByRaw('lower(l.codigo)')->orderByRaw(Colacion::sinMayusculas('c.nombre_completo'))->orderBy('c.id');
     }
 
     private function conLugarYLider(QueryBuilder $contados): QueryBuilder
     {
-        return $this->desde($contados)
+        return $this->conPuesto($contados)
             ->join('municipios as m', 'm.id', '=', 'c.municipio_id')
-            ->leftJoin('puestos as p', 'p.id', '=', 'c.puesto_id')
             ->join('barrios as b', 'b.id', '=', 'c.barrio_id')
             ->join('usuarios as l', 'l.id', '=', 'c.lider_id');
     }

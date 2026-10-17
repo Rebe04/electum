@@ -150,6 +150,17 @@ describe('RF-INF-03 Informes tabulares (escenario I)', function () {
             ->and(array_column(filasDe($admin, 'lideres', ['coordinador' => $e['usuarios']['C-001']->id]), 0))->toBe(['L-001', 'C-001', 'L-002', 'L-004']);
     });
 
+    it('un coordinador que filtra por un líder de otro coordinador no ve nada de él', function () {
+        $e = escenarioInformes();
+        $c1 = $e['usuarios']['C-001'];
+        $ajeno = ['lider' => $e['usuarios']['L-003']->id];
+
+        expect(filasDe($c1, 'lideres', $ajeno))->toBe([])
+            ->and(filasDe($c1, 'municipios', $ajeno))->toBe([])
+            ->and(filasDe($c1, 'duplicados', $ajeno))->toBe([])
+            ->and(filasDe($c1, 'sin_mesa', $ajeno))->toBe([]);
+    });
+
     it('por líder: un administrador con registros aparece; el soporte nunca', function () {
         $e = escenarioInformes();
         Referido::factory()->de($e['usuarios']['A-001'])->create(['mesa' => '1']);

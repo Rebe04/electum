@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Models\Referido;
 use App\Models\Usuario;
-use Illuminate\Support\Collection;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpFoundation\Response;
@@ -210,6 +210,17 @@ describe('RF-INF-03 Pestañas por rol', function () {
         'líder en por líder' => ['L-001', 'lideres'],
         'líder en duplicados' => ['L-001', 'duplicados'],
     ]);
+
+    it('limita las visitas a 60 por minuto por usuario', function () {
+        $admin = Usuario::factory()->admin()->create();
+
+        foreach (range(1, 60) as $n) {
+            verInforme($admin, ['tipo' => 'barrios'])->assertOk();
+        }
+
+        verInforme($admin, ['tipo' => 'barrios'])->assertTooManyRequests();
+        verInforme(Usuario::factory()->admin()->create(), ['tipo' => 'barrios'])->assertOk();
+    });
 
     it('el testigo y el encuestador no entran', function (string $rol) {
         verInforme(Usuario::factory()->{$rol}()->create())->assertForbidden();
