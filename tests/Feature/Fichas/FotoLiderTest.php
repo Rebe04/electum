@@ -38,6 +38,33 @@ describe('RF-FIC-04 Subir foto', function () {
             ->and(detallesDeAuditoria('foto_lider'))->toBe(['L-001']);
     });
 
+    it('respeta la orientación EXIF de la foto del celular antes de quitarle los metadatos', function () {
+        $e = escenarioFichas();
+        $imagen = imagecreatetruecolor(200, 100);
+        ob_start();
+        imagejpeg($imagen);
+        $jpeg = (string) ob_get_clean();
+        // EXIF mínimo con Orientation = 6 (girar 90° a la derecha), después del inicio del JPEG.
+        $tiff = "MM\x00\x2A\x00\x00\x00\x08\x00\x01\x01\x12\x00\x03\x00\x00\x00\x01\x00\x06\x00\x00\x00\x00\x00\x00";
+        $app1 = "\xFF\xE1".pack('n', strlen("Exif\x00\x00".$tiff) + 2)."Exif\x00\x00".$tiff;
+        $foto = substr($jpeg, 0, 2).$app1.substr($jpeg, 2);
+
+        subirFoto($e['admin'], $e['l1'], UploadedFile::fake()->createWithContent('girada.jpg', $foto))->assertSessionHasNoErrors();
+
+        $guardada = (string) Storage::disk('local')->get((string) $e['l1']->refresh()->foto);
+        expect(array_slice(getimagesizefromstring($guardada) ?: [], 0, 2))->toBe([100, 200]);
+    });
+
+    it('cambiar la foto no cambia la fecha de la ficha', function () {
+        $e = escenarioFichas();
+        $e['l1']->forceFill(['ficha_actualizada' => now()->subDays(3)])->save();
+        $antes = $e['l1']->refresh()->ficha_actualizada?->toIso8601String();
+
+        subirFoto($e['admin'], $e['l1'], UploadedFile::fake()->image('a.jpg', 200, 200))->assertSessionHasNoErrors();
+
+        expect($e['l1']->refresh()->ficha_actualizada?->toIso8601String())->toBe($antes);
+    });
+
     it('una foto pequeña no se agranda', function () {
         $e = escenarioFichas();
 
@@ -71,6 +98,18 @@ describe('RF-FIC-04 Subir foto', function () {
         'diminuta' => [fn () => UploadedFile::fake()->createWithContent('a.jpg', "\xFF\xD8\xFF".str_repeat('x', 50))],
         'más de 1,5 MB' => [fn () => UploadedFile::fake()->image('a.jpg', 100, 100)->size(1600)],
     ]);
+
+    it('rechaza una imagen de pocos bytes que declara dimensiones enormes (bomba de píxeles)', function () {
+        $e = escenarioFichas();
+        // PNG de 1x1 al que se le declaran 30.000 x 30.000 píxeles en la cabecera.
+        $png = (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC');
+        $png = substr_replace($png, pack('NN', 30000, 30000), 16, 8);
+
+        subirFoto($e['admin'], $e['l1'], UploadedFile::fake()->createWithContent('bomba.png', $png.str_repeat("\0", 200)))
+            ->assertSessionHasErrors(['foto' => 'La foto no se pudo abrir o es demasiado grande. Tómela o súbala de nuevo.']);
+
+        expect($e['l1']->refresh()->foto)->toBeNull();
+    });
 
     it('fuera del alcance no se sube (404) y el líder no puede (403)', function () {
         $e = escenarioFichas();

@@ -46,6 +46,7 @@ return [
         'guardada' => 'Ficha guardada',
         'foto_guardada' => 'Foto guardada',
         'foto_eliminada' => 'Foto eliminada',
+        'foto_invalida' => 'La foto no se pudo abrir o es demasiado grande. Tómela o súbala de nuevo.',
         'exportacion' => 'fichas de líderes (:n filas)',
         'titulo_excel' => 'Fichas de líderes y coordinadores — :campana',
         'hoja' => 'Líderes',

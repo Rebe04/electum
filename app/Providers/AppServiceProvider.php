@@ -68,6 +68,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('importaciones', fn (Request $request) => Limit::perMinute(10)
             ->by('importaciones:'.$request->user()?->getAuthIdentifier()));
 
+        // Guardar la ficha y cambiar la foto (cada foto se decodifica con GD): RF-FIC-03, RF-FIC-04.
+        RateLimiter::for('fichas', fn (Request $request) => Limit::perMinute(30)
+            ->by('fichas:'.$request->user()?->getAuthIdentifier()));
+
         // Cada informe recorre los registros del alcance (RF-INF-02, RF-INF-03).
         RateLimiter::for('informes', fn (Request $request) => Limit::perMinute(60)
             ->by('informes:'.$request->user()?->getAuthIdentifier()));

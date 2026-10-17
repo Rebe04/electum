@@ -32,8 +32,10 @@ final class FotoLiderController extends Controller
         $quien = $request->user();
 
         if ($usuario->foto !== null) {
-            Storage::disk('local')->delete($usuario->foto);
+            $archivo = $usuario->foto;
+            // Primero la base: si fallara, la foto sigue existiendo.
             $usuario->forceFill(['foto' => null])->save();
+            Storage::disk('local')->delete($archivo);
             FichaModificada::dispatch($quien, $usuario, 'foto_lider_eliminada');
         }
 

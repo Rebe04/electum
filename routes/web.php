@@ -60,11 +60,11 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
                 ->where('tipo', '[a-z_]+');
             Route::get('/usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
             Route::get('/usuarios/exportar', [UsuarioController::class, 'exportar'])->middleware(['throttle:exportaciones', 'descarga'])->name('usuarios.exportar');
-            Route::put('/usuarios/{usuario}/ficha', [FichaController::class, 'update'])->name('fichas.update')
+            Route::put('/usuarios/{usuario}/ficha', [FichaController::class, 'update'])->middleware('throttle:fichas')->name('fichas.update')
                 ->whereNumber('usuario')->can('verFicha', 'usuario');
-            Route::post('/usuarios/{usuario}/foto', [FotoLiderController::class, 'store'])->name('fichas.foto.store')
+            Route::post('/usuarios/{usuario}/foto', [FotoLiderController::class, 'store'])->middleware('throttle:fichas')->name('fichas.foto.store')
                 ->whereNumber('usuario')->can('verFicha', 'usuario');
-            Route::delete('/usuarios/{usuario}/foto', [FotoLiderController::class, 'destroy'])->name('fichas.foto.destroy')
+            Route::delete('/usuarios/{usuario}/foto', [FotoLiderController::class, 'destroy'])->middleware('throttle:fichas')->name('fichas.foto.destroy')
                 ->whereNumber('usuario')->can('verFicha', 'usuario');
             Route::get('/usuarios/{usuario}/foto', [FotoLiderController::class, 'show'])->middleware('descarga')->name('fichas.foto.show')
                 ->whereNumber('usuario')->can('verFicha', 'usuario');
