@@ -147,6 +147,7 @@ class AppServiceProvider extends ServiceProvider
         );
 
         // RF-AUT-05: la misma política en todos los entornos (App\Concerns\ReglasDeClave la usa).
-        Password::defaults(fn (): Password => Password::min(8)->max(200)->letters()->numbers());
+        // Dígitos ASCII: numbers() acepta cualquier número Unicode (², ½).
+        Password::defaults(fn (): Password => Password::min(8)->max(200)->letters()->rules(['regex:/[0-9]/']));
     }
 }

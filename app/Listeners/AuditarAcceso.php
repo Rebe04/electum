@@ -36,10 +36,13 @@ final class AuditarAcceso
         Auditoria::registrar($event->user, 'inicio_sesion');
     }
 
-    /** Sin cuenta (inexistente o inactiva) se guarda el texto escrito. */
+    /**
+     * Con la cuenta intentada, también si está inactiva (el proveedor no la entrega en el evento);
+     * sin cuenta se guarda el texto escrito.
+     */
     public function handleFailed(Failed $event): void
     {
-        $usuario = $event->user instanceof Usuario ? $event->user : null;
+        $usuario = $event->user instanceof Usuario ? $event->user : $this->cuentaIntentada();
 
         Auditoria::registrar($usuario, 'login_fallido', $usuario === null ? $this->usuarioEscrito() : null);
     }
@@ -47,7 +50,7 @@ final class AuditarAcceso
     /** Solo se dispara en el fallo que bloquea la cuenta (LoginRequest::authenticate). */
     public function handleLockout(Lockout $event): void
     {
-        $usuario = Usuario::query()->porUsuario($event->request->string('usuario')->toString())->first();
+        $usuario = $this->cuentaIntentada();
 
         Auditoria::registrar($usuario, 'cuenta_bloqueada', $usuario === null ? $this->usuarioEscrito() : null);
     }
@@ -62,6 +65,12 @@ final class AuditarAcceso
     public function handleClaveCambiada(ClaveCambiada $event): void
     {
         Auditoria::registrar($event->usuario, 'cambio_clave');
+    }
+
+    /** La cuenta del usuario escrito, activa o no (misma búsqueda que el ingreso). */
+    private function cuentaIntentada(): ?Usuario
+    {
+        return Usuario::query()->porUsuario($this->request->string('usuario')->toString())->first();
     }
 
     /** El texto ya viene validado (`max:60` en LoginRequest): se audita completo. */

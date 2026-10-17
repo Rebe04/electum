@@ -62,6 +62,8 @@ describe('RF-AUT-05 Cambio de contraseña', function () {
         '7 caracteres' => ['abcd123', 'La nueva contraseña debe tener al menos 8 caracteres.'],
         'sin números' => ['solamenteletras', 'La nueva contraseña debe contener al menos un número.'],
         'sin letras' => ['1234567890', 'La nueva contraseña debe contener al menos una letra.'],
+        'número que no es dígito (²)' => ['abcdefg²', 'La nueva contraseña debe contener al menos un número.'],
+        'número que no es dígito (½)' => ['abcdefg½', 'La nueva contraseña debe contener al menos un número.'],
         '201 caracteres' => [str_repeat('a1', 100).'a', 'La nueva contraseña debe tener como máximo 200 caracteres.'],
     ]);
 
@@ -75,6 +77,12 @@ describe('RF-AUT-05 Cambio de contraseña', function () {
         '8 caracteres' => ['abcd1234'],
         '200 caracteres' => [str_repeat('a1', 100)],
     ]);
+
+    it('sus mensajes de "nueva contraseña" no se aplican a otros campos password', function () {
+        $errores = validator(['password' => 'abc'], ['password' => ['min:8', 'confirmed']])->errors()->all();
+
+        expect(implode(' ', $errores))->not->toContain('nueva contraseña');
+    });
 
     it('acepta letras con tilde y la ñ', function () {
         $u = Usuario::factory()->create();

@@ -28,4 +28,22 @@ final class PasswordUpdateRequest extends FormRequest
             'password' => [...$this->reglasClave(), 'confirmed', 'different:current_password'],
         ];
     }
+
+    /**
+     * Mensajes de la nueva contraseña, solo para este formulario: otro campo `password` (el
+     * ingreso, por ejemplo) conserva los mensajes generales.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'password.min' => __('clave.min'),
+            'password.max' => __('clave.max'),
+            'password.confirmed' => __('clave.confirmed'),
+            'password.different' => __('clave.different'),
+            'password.password.letters' => __('clave.letras'),
+            'password.regex' => __('clave.digitos'),
+        ];
+    }
 }
