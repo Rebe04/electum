@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { fechaCorta, fechaHora, horaCorta, num } from '@/lib/formato';
+import {
+    fechaAnio2,
+    fechaCorta,
+    fechaHora,
+    horaCorta,
+    num,
+} from '@/lib/formato';
 
 // Intl usa espacios finos (U+202F/U+00A0) en "p. m."; se normalizan para comparar.
 const plano = (texto: string) => texto.replace(/[  ]/g, ' ');
@@ -13,6 +19,8 @@ describe('RNF-09 formato es-CO', () => {
     it('muestra la fecha local de Colombia (UTC-5)', () => {
         // 04:30 UTC del 10 de octubre = 23:30 del 9 de octubre en Bogotá.
         expect(fechaCorta('2026-10-10T04:30:00Z')).toBe('09/10/2026');
+        expect(fechaAnio2('2026-10-10T04:30:00Z')).toBe('09/10/26');
+        expect(fechaAnio2(null)).toBe('');
     });
 
     it('muestra la hora local de Colombia en formato de 12 horas', () => {

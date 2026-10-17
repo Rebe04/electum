@@ -178,6 +178,8 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - Quitar: audita `foto_lider_eliminada`. Confirmación "¿Eliminar la foto de esta ficha?".
 - Ver: solo con alcance (fuera de alcance ⇒ inexistente); respuesta con `Cache-Control: private, no-store`; la foto nunca es pública.
 - Cliente: cámara frontal (`capture="user"`), reduce a 720 px lado mayor, JPEG 0,82 ("Seleccione una imagen.", "No se pudo abrir la foto. Intente tomarla de nuevo."). Sin foto: iniciales (2) del nombre.
+- Servidor: la foto se vuelve a codificar como JPEG de hasta 720 px de lado mayor (sin agrandar): no guarda metadatos (EXIF, que puede traer la ubicación GPS) ni contenido escondido en el archivo. Ver la foto no cambia la página a la que vuelve la aplicación.
+- Soporte (RF-FIC-01…05): ve, edita y exporta fichas como el administrador; no se salta la autorización (RN-12) ni la cédula única entre usuarios.
 
 ### RF-FIC-05 · Exportar fichas (admin, coordinador)
 - Alcance RN-03, roles líder y coordinador, excluyendo al coordinador que exporta. Orden: rol desc, código.

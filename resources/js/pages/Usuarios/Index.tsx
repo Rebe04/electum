@@ -1,4 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
+import { Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Confirmar from '@/components/confirmar';
 import { Button } from '@/components/ui/button';
@@ -8,11 +9,22 @@ import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import CargaMasiva from '@/components/usuarios/carga-masiva';
 import FilaUsuario from '@/components/usuarios/fila-usuario';
+import FichaLiderModal, {
+    recargarFicha,
+} from '@/components/usuarios/ficha-lider';
 import FormUsuario, { ROLES } from '@/components/usuarios/form-usuario';
 import { num } from '@/lib/formato';
-import { cerrarSesiones, index, restablecer } from '@/routes/usuarios';
+import {
+    cerrarSesiones,
+    exportar,
+    index,
+    restablecer,
+} from '@/routes/usuarios';
+import type { MunicipioOpcion } from '@/types/listas';
 import type {
+    CatalogosFicha,
     CoordinadorOpcion,
+    FichaLider,
     FiltrosUsuarios,
     FilaUsuario as Fila,
     RolUsuario,
@@ -24,6 +36,17 @@ type Props = {
     /** Siguiente código sugerido por rol (solo admin). */
     siguiente: Record<RolUsuario, string> | null;
     coordinadores: CoordinadorOpcion[];
+    /** RF-FIC-02: llegan con la recarga parcial que abre una ficha. */
+    ficha?: FichaLider;
+    catalogosFicha?: CatalogosFicha;
+    municipios?: MunicipioOpcion[];
+};
+
+/** Lo último que llegó de la ficha abierta: guardar o cambiar la foto devuelve la página sin ella. */
+type FichaAbierta = {
+    id: number;
+    ficha: FichaLider | null;
+    catalogos: CatalogosFicha | null;
 };
 
 type Accion =
@@ -57,8 +80,32 @@ export default function UsuariosIndex({
     filtros,
     siguiente,
     coordinadores,
+    ficha,
+    catalogosFicha,
+    municipios,
 }: Props) {
     const esAdmin = usePage().props.auth.can.administrar === true;
+    const [abierta, setAbierta] = useState<FichaAbierta | null>(null);
+
+    // Se guarda lo que llega de la ficha abierta (ajuste de estado durante el render).
+    if (
+        abierta &&
+        ficha?.id === abierta.id &&
+        (ficha !== abierta.ficha ||
+            (catalogosFicha !== undefined &&
+                catalogosFicha !== abierta.catalogos))
+    ) {
+        setAbierta({
+            id: abierta.id,
+            ficha,
+            catalogos: catalogosFicha ?? abierta.catalogos,
+        });
+    }
+
+    function abrirFicha(fila: Fila) {
+        setAbierta({ id: fila.id, ficha: null, catalogos: null });
+        recargarFicha(fila.id);
+    }
     const [accion, setAccion] = useState<Accion | null>(null);
     const [q, setQ] = useState(filtros.q);
     const [ocupado, setOcupado] = useState(false);
@@ -112,21 +159,29 @@ export default function UsuariosIndex({
                         </h1>
                         <p className="text-suave">{`${num(filas.length)} en la lista`}</p>
                     </div>
-                    {esAdmin && (
-                        <div className="flex flex-wrap gap-2">
-                            <Button
-                                variant="outline"
-                                onClick={() => setAccion({ tipo: 'carga' })}
-                            >
-                                Carga masiva
-                            </Button>
-                            <Button
-                                onClick={() => setAccion({ tipo: 'crear' })}
-                            >
-                                + Nuevo usuario
-                            </Button>
-                        </div>
-                    )}
+                    <div className="flex flex-wrap gap-2">
+                        <Button asChild variant="outline">
+                            <a href={exportar.url()}>
+                                <Download aria-hidden="true" />
+                                Exportar fichas (Excel)
+                            </a>
+                        </Button>
+                        {esAdmin && (
+                            <>
+                                <Button
+                                    variant="outline"
+                                    onClick={() => setAccion({ tipo: 'carga' })}
+                                >
+                                    Carga masiva
+                                </Button>
+                                <Button
+                                    onClick={() => setAccion({ tipo: 'crear' })}
+                                >
+                                    + Nuevo usuario
+                                </Button>
+                            </>
+                        )}
+                    </div>
                 </div>
 
                 {esAdmin && (
@@ -234,6 +289,16 @@ export default function UsuariosIndex({
                                 conCoordinador={esAdmin}
                                 acciones={
                                     <>
+                                        {fila.puede.ficha && (
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                aria-label={`Ficha de ${fila.codigo}`}
+                                                onClick={() => abrirFicha(fila)}
+                                            >
+                                                Ficha
+                                            </Button>
+                                        )}
                                         {fila.puede.editar && (
                                             <Button
                                                 variant="outline"
@@ -295,6 +360,15 @@ export default function UsuariosIndex({
                 />
             )}
             {accion?.tipo === 'carga' && <CargaMasiva onCerrar={cerrar} />}
+            {abierta?.ficha && abierta.catalogos && (
+                <FichaLiderModal
+                    key={abierta.id}
+                    ficha={abierta.ficha}
+                    catalogos={abierta.catalogos}
+                    municipios={municipios}
+                    onCerrar={() => setAbierta(null)}
+                />
+            )}
             <Confirmar
                 abierto={accion?.tipo === 'restablecer'}
                 onCerrar={cerrar}

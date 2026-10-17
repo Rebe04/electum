@@ -69,6 +69,7 @@ final class UsuarioController extends Controller
                     'editar' => $quien->can('update', $usuario),
                     'restablecer' => $quien->can('restablecerClave', $usuario),
                     'cerrar_sesiones' => $quien->can('cerrarSesiones', $usuario),
+                    'ficha' => $quien->can('verFicha', $usuario),
                 ],
             ]),
             'filtros' => [...$filtros, 'rol' => $filtros['rol']?->value],
