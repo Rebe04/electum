@@ -17,7 +17,9 @@ Schedule::call(fn () => app('session')->driver()->getHandler()->gc((int) config(
 
 // RF-SIS-05 · MEJORA-05: respaldo (base + fotos) cada RESPALDO_CADA_HORAS, limpieza que conserva los
 // RESPALDOS_CONSERVAR más recientes y revisión diaria (aviso por correo si BACKUP_CORREO está definido).
-Schedule::command('backup:run')->cron(Programacion::cron((int) config('campana.respaldo_cada_horas')))
-    ->timezone(Programacion::ZONA)->withoutOverlapping()->name('respaldo');
-Schedule::command('backup:clean')->dailyAt('03:30')->timezone(Programacion::ZONA)->name('limpiar-respaldos');
-Schedule::command('backup:monitor')->dailyAt('04:00')->timezone(Programacion::ZONA)->name('revisar-respaldos');
+$cadaHoras = (int) config('campana.respaldo_cada_horas');
+$zona = (string) config('campana.zona_horaria');
+Schedule::command('backup:run')->cron(Programacion::cron($cadaHoras))
+    ->timezone($zona)->withoutOverlapping(Programacion::bloqueo($cadaHoras))->name('respaldo');
+Schedule::command('backup:clean')->dailyAt('03:30')->timezone($zona)->name('limpiar-respaldos');
+Schedule::command('backup:monitor')->dailyAt('04:00')->timezone($zona)->name('revisar-respaldos');

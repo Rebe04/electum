@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Respaldos;
 
+use RuntimeException;
 use Spatie\Backup\BackupDestination\Backup;
 use Spatie\Backup\BackupDestination\BackupCollection;
 use Spatie\Backup\Tasks\Cleanup\CleanupStrategy;
@@ -19,6 +20,13 @@ final class ConservarUltimos extends CleanupStrategy
         // La colección llega ordenada del más reciente al más antiguo.
         $backups
             ->slice(max(1, (int) config('campana.respaldos_conservar')))
-            ->each(fn (Backup $respaldo) => $respaldo->delete());
+            ->each(function (Backup $respaldo): void {
+                $respaldo->delete();
+
+                // El paquete solo lo anota en el log: así backup:clean falla y avisa (CleanupHasFailed).
+                if ($respaldo->exists()) {
+                    throw new RuntimeException("No se pudo borrar el respaldo {$respaldo->path()}.");
+                }
+            });
     }
 }

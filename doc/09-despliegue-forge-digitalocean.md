@@ -165,9 +165,9 @@ Cabeceras de seguridad: las emite Laravel (middleware), no Nginx, para tenerlas 
 
 ## 8. Respaldos y restauración
 
-- **Automáticos** (RF-SIS-05): `spatie/laravel-backup` programado en el *scheduler* (por defecto diario a las 02:00 hora Colombia; `RESPALDO_CADA_HORAS`) ⇒ zip cifrado (`BACKUP_ARCHIVE_PASSWORD`, AES-256) con el `pg_dump` de la base y `storage/app/private` (fotos). Las tablas `sessions`, `cache` y `cache_locks` van sin contenido.
-- **Destinos**: disco `respaldos` (`storage/app/respaldos`, archivos `0600`) y, si `AWS_BUCKET` está definido, Spaces (disco `s3`, privado; **MEJORA-05**). Carpeta: el nombre de la campaña sin espacios (`APP_NAME` ⇒ `electum-data`).
-- **Retención**: `backup:clean` (03:30) conserva en cada destino los `RESPALDOS_CONSERVAR` (30) más recientes.
+- **Automáticos** (RF-SIS-05): `spatie/laravel-backup` programado en el *scheduler* (por defecto diario a las 02:00 hora Colombia; `RESPALDO_CADA_HORAS`) ⇒ zip cifrado (`BACKUP_ARCHIVE_PASSWORD`, AES-256) con el `pg_dump` de la base y `storage/app/private` (fotos). Las tablas `sessions`, `cache` y `cache_locks` van sin contenido. El zip se verifica antes de guardarlo y sus temporales (`storage/app/backup-temp`) se crean `0600`/`0700`.
+- **Destinos**: disco `respaldos` (`storage/app/respaldos`, archivos `0600`) y, si `AWS_BUCKET` está definido, Spaces (disco `s3`, privado; **MEJORA-05**). Carpeta: el nombre de la campaña sin espacios (`APP_NAME` ⇒ `electum-data`; `electum` si no deja letras). Si se cambia `APP_NAME`, los respaldos anteriores quedan en la carpeta vieja (la limpieza ya no los toca: borrarlos a mano) y la revisión avisa hasta el primer respaldo en la carpeta nueva.
+- **Retención**: `backup:clean` (03:30) conserva en cada destino los `RESPALDOS_CONSERVAR` (30) más recientes; si un destino no deja borrar (p. ej. la llave de Spaces sin permiso de borrado), la limpieza falla y avisa.
 - **Revisión**: `backup:monitor` (04:00) avisa por correo a `BACKUP_CORREO` si el último respaldo tiene más del período + 1 día; un respaldo o una limpieza fallidos también avisan. Sin `BACKUP_CORREO` no se envía nada: revisar `php artisan backup:list`.
 - **Verificación**: `campana:verificar` (en el deploy) falla si hay Spaces sin `BACKUP_ARCHIVE_PASSWORD` y advierte si no hay contraseña en producción.
 - **Manual**: `php artisan backup:run` (Forge → Commands); solo la base: `--only-db`. Listado y estado: `php artisan backup:list`.

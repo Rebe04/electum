@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Support\Respaldos\ConservarUltimos;
+use App\Support\Respaldos\Programacion;
 use Illuminate\Support\Str;
 use Spatie\Backup\Notifications\Notifiable;
 use Spatie\Backup\Notifications\Notifications\BackupHasFailedNotification;
@@ -12,7 +13,6 @@ use Spatie\Backup\Notifications\Notifications\CleanupWasSuccessfulNotification;
 use Spatie\Backup\Notifications\Notifications\HealthyBackupWasFoundNotification;
 use Spatie\Backup\Notifications\Notifications\UnhealthyBackupWasFoundNotification;
 use Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumAgeInDays;
-use Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumStorageInMegabytes;
 
 // RF-SIS-05 · MEJORA-05. Este archivo se carga antes que config/campana.php: el período se lee igual que allí.
 $cadaHoras = filter_var(env('RESPALDO_CADA_HORAS'), FILTER_VALIDATE_INT, ['options' => ['default' => 24, 'min_range' => 1]]);
@@ -21,7 +21,8 @@ $cadaHoras = filter_var(env('RESPALDO_CADA_HORAS'), FILTER_VALIDATE_INT, ['optio
 $destinos = env('AWS_BUCKET') ? ['respaldos', 's3'] : ['respaldos'];
 $avisos = env('BACKUP_CORREO') ? ['mail'] : [];
 // Carpeta de los respaldos en cada destino: el nombre de la campaña sin espacios ni signos.
-$carpeta = Str::slug((string) env('APP_NAME', 'electum'));
+// Sin carpeta los respaldos quedarían en la raíz del destino.
+$carpeta = Str::slug((string) env('APP_NAME', 'electum')) ?: 'electum';
 
 return [
 
@@ -205,7 +206,7 @@ return [
          * After creating the zip, verify it can be opened and contains files.
          * Recommended for critical backups but adds a small overhead.
          */
-        'verify_backup' => false,
+        'verify_backup' => true,
 
         /*
          * The number of attempts, in case the backup command encounters an exception
@@ -309,8 +310,8 @@ return [
             'disks' => $destinos,
             'health_checks' => [
                 // Un respaldo más viejo que el período configurado (y un día de gracia) es una alerta.
-                MaximumAgeInDays::class => (int) ceil($cadaHoras / 24) + 1,
-                MaximumStorageInMegabytes::class => 5000,
+                // El espacio no se vigila: lo acota la retención por cantidad (ConservarUltimos).
+                MaximumAgeInDays::class => Programacion::antiguedadMaxima($cadaHoras),
             ],
         ],
 
@@ -339,6 +340,7 @@ return [
         // RF-SIS-05: se conservan los RESPALDOS_CONSERVAR más recientes (por defecto 30).
         'strategy' => ConservarUltimos::class,
 
+        // Obligatoria para el paquete, pero no se usa: la reemplaza ConservarUltimos.
         'default_strategy' => [
             /*
              * The number of days for which backups must be kept.
