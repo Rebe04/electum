@@ -104,10 +104,10 @@ describe('RF-AUD-02 Acciones y etiquetas', function () {
 });
 
 describe('Auditoría fuera de una petición', function () {
-    it('una acción por consola queda sin IP', function () {
+    it('una acción por consola queda con la IP del propio servidor', function () {
         $fila = Auditoria::registrar(null, 'admin_creado_consola', 'A-001');
 
-        expect($fila->ip)->toBeNull();
+        expect($fila->ip)->toBe('127.0.0.1');
     });
 
     it('un ingreso fuera de una petición se audita sin tocar una sesión que no existe', function () {
