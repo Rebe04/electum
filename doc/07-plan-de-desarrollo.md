@@ -23,7 +23,7 @@ Método **SDD**: cada fase toma requisitos de la spec (doc 02), escribe primero 
 | F3 | Layout, navegación y componentes base (completada) | F2-bis | 2,5 | M1 |
 | F4 | Listas y candidatos (completada) | F3 | 1,5 | M2 |
 | F4-bis | Identidad visual ELECTUM DATA (D-9) (completada) | F4 | 0,5 | M2 |
-| F5 | Usuarios | F3 | 2,5 | M2 |
+| F5 | Usuarios (completada) | F3 | 2,5 | M2 |
 | F6 | Referenciados (registrar, listar, editar) | F4, F5 | 4 | M2 |
 | F7 | Duplicados | F6 | 1 | M2 |
 | F8 | Informes y motor de Excel | F6 | 3 | M3 |
@@ -163,12 +163,9 @@ Queda para F4–F12: cada pantalla aparece sola en el menú al registrar su ruta
 
 Solo queda la MEJORA candidata para la spec (se decide con el dueño antes de F12): el límite de 30 ingresos/15 min por IP cuenta ingresos exitosos; con NAT de operador el Día E podría bloquear testigos.
 
-### Pendientes de F2-bis que se resuelven en F5
+### Pendientes de F2-bis que se resolvían en F5
 
-- Restringir el juego de caracteres del usuario (por ejemplo `[a-z0-9._-]`) y guardarlo en minúsculas al crear (evita diferencias entre `lower()` de PostgreSQL y PHP con no ASCII y espacios internos).
-- La acción «desactivar usuario» / «retirar testigo» borra las filas de `sessions` de ese usuario (una cuenta reactivada no debe revivir dispositivos antiguos).
-- Quienes llaman a `GenerarCodigo` (crear usuario, carga masiva) lo hacen dentro de una transacción con reintento ante `UniqueConstraintViolationException`.
-- El chip «Bloqueado» usa `LoginRequest::bloqueada()`; restablecer una contraseña llama a `LoginRequest::desbloquear()`.
+Resueltos en F5 (tareas 1–6): juego de caracteres del usuario en minúsculas, borrado de sesiones al desactivar, `GenerarCodigo` en transacción con reintento y chip «Bloqueado» con desbloqueo al restablecer.
 
 ---
 
@@ -199,7 +196,7 @@ Cierre: capturas en un navegador real a 360 × 740, 1280 × 800 y 1366 × 820 (a
 
 ---
 
-## F5 · Usuarios
+## F5 · Usuarios (completada)
 
 RF: RF-USU-01…08. Pruebas: *feature* de RF-USU-01…08 (incluidas: el coordinador no crea usuarios ni restablece claves de líderes ajenos; un usuario desactivado pierde la sesión).
 
