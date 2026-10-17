@@ -22,8 +22,11 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Support\SessionKey;
+use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Row;
 use OpenSpout\Reader\XLSX\Options;
 use OpenSpout\Reader\XLSX\Reader;
+use OpenSpout\Writer\XLSX\Writer;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
@@ -325,4 +328,39 @@ function parteDelLibro(string $ruta, string $parte): string
     $zip->close();
 
     return $xml;
+}
+
+function archivoTemporal(string $contenido, string $extension = 'csv'): string
+{
+    $ruta = tempnam(sys_get_temp_dir(), 'lector').'.'.$extension;
+    file_put_contents($ruta, $contenido);
+
+    return $ruta;
+}
+
+/**
+ * Libro .xlsx con una hoja por elemento de `$hojas` (nombre => filas de celdas OpenSpout o valores).
+ *
+ * @param  array<string, list<list<mixed>>>  $hojas
+ */
+function libroXlsx(array $hojas): string
+{
+    $ruta = tempnam(sys_get_temp_dir(), 'libro').'.xlsx';
+    $escritor = new Writer;
+    $escritor->openToFile($ruta);
+    $primera = true;
+
+    foreach ($hojas as $nombre => $filas) {
+        $hoja = $primera ? $escritor->getCurrentSheet() : $escritor->addNewSheetAndMakeItCurrent();
+        $primera = false;
+        $hoja->setName($nombre);
+
+        foreach ($filas as $valores) {
+            $escritor->addRow(new Row(array_map(fn (mixed $v): Cell => $v instanceof Cell ? $v : Cell::fromValue($v), $valores)));
+        }
+    }
+
+    $escritor->close();
+
+    return $ruta;
 }

@@ -10,6 +10,7 @@ use App\Http\Controllers\CargaMasivaUsuarioController;
 use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\DuplicadoController;
 use App\Http\Controllers\ExportacionController;
+use App\Http\Controllers\ImportacionController;
 use App\Http\Controllers\InformeController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\ListaController;
@@ -43,6 +44,8 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::get('/informes', [InformeController::class, 'index'])->middleware('throttle:informes')->name('informes.index');
             Route::post('/referidos', [ReferidoController::class, 'store'])->name('referidos.store');
             Route::get('/referidos/verificar', VerificarCedulaController::class)->middleware('throttle:verificar-cedula')->name('referidos.verificar');
+            Route::get('/referidos/plantilla', [ImportacionController::class, 'plantilla'])->name('importacion.plantilla');
+            Route::post('/referidos/importar', [ImportacionController::class, 'store'])->middleware('throttle:importaciones')->name('importacion.store');
             Route::put('/referidos/{referido}', [ReferidoController::class, 'update'])->name('referidos.update')
                 ->whereNumber('referido')->can('update', 'referido');
         });

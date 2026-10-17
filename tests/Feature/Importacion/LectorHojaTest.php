@@ -5,50 +5,13 @@ declare(strict_types=1);
 use App\Exceptions\ArchivoInvalido;
 use App\Support\Importacion\LectorHoja;
 use OpenSpout\Common\Entity\Cell;
-use OpenSpout\Common\Entity\Row;
-use OpenSpout\Writer\XLSX\Writer;
 
 // RF-IMP-02: lectura de .xlsx y CSV.
-
-function archivoTemporal(string $contenido, string $extension = 'csv'): string
-{
-    $ruta = tempnam(sys_get_temp_dir(), 'lector').'.'.$extension;
-    file_put_contents($ruta, $contenido);
-
-    return $ruta;
-}
 
 /** @return array<int, list<string>> fila => valores */
 function leerFilas(string $ruta, ?string $nombre = null): array
 {
     return iterator_to_array((new LectorHoja)->filas($ruta, $nombre ?? basename($ruta)));
-}
-
-/**
- * Libro .xlsx con una hoja por elemento de `$hojas` (nombre => filas de celdas OpenSpout o valores).
- *
- * @param  array<string, list<list<mixed>>>  $hojas
- */
-function libroXlsx(array $hojas): string
-{
-    $ruta = tempnam(sys_get_temp_dir(), 'libro').'.xlsx';
-    $escritor = new Writer;
-    $escritor->openToFile($ruta);
-    $primera = true;
-
-    foreach ($hojas as $nombre => $filas) {
-        $hoja = $primera ? $escritor->getCurrentSheet() : $escritor->addNewSheetAndMakeItCurrent();
-        $primera = false;
-        $hoja->setName($nombre);
-
-        foreach ($filas as $valores) {
-            $escritor->addRow(new Row(array_map(fn (mixed $v): Cell => $v instanceof Cell ? $v : Cell::fromValue($v), $valores)));
-        }
-    }
-
-    $escritor->close();
-
-    return $ruta;
 }
 
 describe('Excel (.xlsx)', function () {
