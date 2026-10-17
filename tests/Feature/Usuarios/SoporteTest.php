@@ -102,9 +102,9 @@ describe('RN-20 El soporte está oculto y por encima de los administradores', fu
         $puede = array_column(ingresarComo($admin)->get(route('usuarios.index'))->inertiaProps('filas'), 'puede', 'codigo');
 
         expect($puede)->toBe([
-            'A-001' => ['editar' => true, 'restablecer' => false, 'cerrar_sesiones' => true],
-            'A-002' => ['editar' => false, 'restablecer' => false, 'cerrar_sesiones' => false],
-            'L-001' => ['editar' => true, 'restablecer' => true, 'cerrar_sesiones' => true],
+            'A-001' => ['editar' => true, 'restablecer' => false, 'cerrar_sesiones' => true, 'ficha' => false],
+            'A-002' => ['editar' => false, 'restablecer' => false, 'cerrar_sesiones' => false, 'ficha' => false],
+            'L-001' => ['editar' => true, 'restablecer' => true, 'cerrar_sesiones' => true, 'ficha' => true],
         ]);
     });
 
@@ -114,7 +114,7 @@ describe('RN-20 El soporte está oculto y por encima de los administradores', fu
 
         $puede = array_column(ingresarComo($soporte)->get(route('usuarios.index'))->inertiaProps('filas'), 'puede', 'codigo');
 
-        expect($puede['A-001'])->toBe(['editar' => true, 'restablecer' => true, 'cerrar_sesiones' => true]);
+        expect($puede['A-001'])->toBe(['editar' => true, 'restablecer' => true, 'cerrar_sesiones' => true, 'ficha' => false]);
     });
 
     it('el coordinador solo puede restablecer la contraseña de sus líderes', function () {
@@ -123,6 +123,6 @@ describe('RN-20 El soporte está oculto y por encima de los administradores', fu
 
         $puede = array_column(ingresarComo($coordinador)->get(route('usuarios.index'))->inertiaProps('filas'), 'puede', 'codigo');
 
-        expect($puede['L-001'])->toBe(['editar' => false, 'restablecer' => true, 'cerrar_sesiones' => false]);
+        expect($puede['L-001'])->toBe(['editar' => false, 'restablecer' => true, 'cerrar_sesiones' => false, 'ficha' => true]);
     });
 });

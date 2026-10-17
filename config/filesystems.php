@@ -40,6 +40,16 @@ return [
             'report' => false,
         ],
 
+        // RF-SIS-05: respaldos en el servidor, fuera de app/private para que no se respalden a sí mismos.
+        'respaldos' => [
+            'driver' => 'local',
+            'root' => storage_path('app/respaldos'),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
@@ -58,6 +68,8 @@ return [
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            // MEJORA-05: los respaldos en Spaces nunca son públicos.
+            'visibility' => 'private',
             'throw' => false,
             'report' => false,
         ],

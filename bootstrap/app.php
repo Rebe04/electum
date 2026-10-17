@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Http\Middleware\CabecerasSeguridad;
 use App\Http\Middleware\CambioClavePendiente;
+use App\Http\Middleware\EsDescarga;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\IniciarSesion;
 use App\Http\Middleware\LimiteSesion;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -14,6 +16,7 @@ use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Spatie\Csp\AddCspHeaders;
@@ -34,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'limite.sesion' => LimiteSesion::class,
             'clave.cambiada' => CambioClavePendiente::class,
+            EsDescarga::ALIAS => EsDescarga::class,
         ]);
 
         // El límite de la sesión y la clave temporal se revisan antes de buscar los modelos de la URL:
@@ -52,6 +56,9 @@ return Application::configure(basePath: dirname(__DIR__))
             CabecerasSeguridad::class,
             AddCspHeaders::class,
         ]);
+
+        // Una descarga no es "página anterior" para back() (IniciarSesion).
+        $middleware->web(replace: [StartSession::class => IniciarSesion::class]);
 
         $middleware->web(append: [
             HandleInertiaRequests::class,

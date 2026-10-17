@@ -47,6 +47,7 @@ class Auditoria extends Model
             'usuario_id' => $usuario?->id,
             'accion' => $accion,
             'detalle' => $detalle === null ? null : mb_substr($detalle, 0, self::DETALLE_MAXIMO),
+            // Fuera de una petición (consola, tareas programadas) queda la del propio servidor (127.0.0.1).
             'ip' => $ip ?? request()->ip(),
         ]);
     }

@@ -178,6 +178,8 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - Quitar: audita `foto_lider_eliminada`. Confirmación "¿Eliminar la foto de esta ficha?".
 - Ver: solo con alcance (fuera de alcance ⇒ inexistente); respuesta con `Cache-Control: private, no-store`; la foto nunca es pública.
 - Cliente: cámara frontal (`capture="user"`), reduce a 720 px lado mayor, JPEG 0,82 ("Seleccione una imagen.", "No se pudo abrir la foto. Intente tomarla de nuevo."). Sin foto: iniciales (2) del nombre.
+- Servidor: la foto se vuelve a codificar como JPEG de hasta 720 px de lado mayor (sin agrandar): no guarda metadatos (EXIF, que puede traer la ubicación GPS) ni contenido escondido en el archivo. Ver la foto no cambia la página a la que vuelve la aplicación.
+- Soporte (RF-FIC-01…05): ve, edita y exporta fichas como el administrador; no se salta la autorización (RN-12) ni la cédula única entre usuarios.
 
 ### RF-FIC-05 · Exportar fichas (admin, coordinador)
 - Alcance RN-03, roles líder y coordinador, excluyendo al coordinador que exporta. Orden: rol desc, código.
@@ -388,10 +390,13 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 
 ### RF-IMP-05 · Líder destino
 - Líder: siempre él mismo. Sup.: `lider_id` del selector "Cargar a nombre de" (activos de su alcance que no son testigos ni encuestadores; por defecto él mismo); otro destino es un error de validación.
+- Soporte: nunca carga a su nombre (RN-20): debe elegir el líder (el selector empieza vacío) y el destino nunca puede ser él. No se salta ninguna regla de la carga; todas son de formato e integridad.
 
 ### RF-IMP-06 · Vista previa y guardado
 - Vista previa (sin `guardar`): vuelve como *prop* de la misma página (formulario Inertia multipart): total, nuevos, duplicados, ya_registrados, errores (máx. 300) + total_errores, `a_guardar` = nuevos + (duplicados si "marcar"), muestra (8 nuevos), listas de duplicados y ya registrados (máx. 100).
 - Guardar: autorización (RN-12) obligatoria; sin filas válidas no se guarda; inserta nuevos (+ duplicados si "marcar") ignorando conflictos, en transacción; `registrado_por` = usuario actual. Audita `importacion` "`{n} registros desde {archivo} a nombre de {código} ({e} con error, {d} duplicados marcados|omitidos)`".
+- La vista previa y el guardado leen el archivo cada vez: nada del archivo (datos personales) queda guardado en el servidor entre los dos pasos. A lo más 10 revisiones o guardados por minuto por usuario (cada uno lee hasta 5.000 filas).
+- Una fórmula del Excel se toma por su resultado guardado, nunca por su texto. Los textos se comparan normalizados (RF-IMP-03): dos nombres que solo difieren en mayúsculas, tildes o signos son el mismo municipio, puesto o barrio.
 - UI: modal "Importar referidos desde Excel", nota "Descargue la plantilla, llénela con una persona por fila y súbala aquí. Antes de guardar, la app revisa todo y le muestra los errores.", "⬇ Descargar plantilla de Excel", "Archivo (.xlsx o .csv)", radio "Si alguien ya está registrado por otro líder": "No cargarlo" (def.) / "Cargarlo marcado como duplicado", casilla "Las personas del archivo autorizaron el tratamiento de sus datos (Ley 1581 de 2012).", botón "Revisar archivo" ("Revisando el archivo…"). Resultado: KPIs "filas en el archivo", "nuevos", "ya están con otro líder", "con errores"; nota "{n} persona(s) ya estaban registradas por este mismo líder y no se repetirán."; nota de duplicados según opción; tablas "Filas con errores[ (primeras n)]: corríjalas en el Excel y vuelva a revisar" y "Muestra de lo que se va a cargar"; botón "Guardar {n} registro(s)" / "No hay registros para guardar"; al terminar "Listo: se guardaron {n} registros." y aviso "{n} registros cargados". Repetir el mismo archivo no duplica.
 
 ---
@@ -474,6 +479,8 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - KPIs: "Testigos activos" = suma de la columna testigos; "Mesas definidas" = suma de las mesas de los puestos que las tienen definidas; "Mesas con testigo" = suma de las cubiertas **solo** de esos puestos; "Cobertura" = mesas con testigo ÷ mesas definidas × 100, redondeada al entero ("—" si no hay mesas definidas). La cobertura es una *prop* de la página de testigos (`?vista=cobertura`), calculada en PostgreSQL.
 - UI: KPIs "Testigos activos", "Mesas definidas", "Mesas con testigo", "Cobertura" (ámbar si < 100 %); tabla Puesto/Mesas/Testigos/Cobertura/Mesas sin testigo/Mesas repetidas; vacío "No hay puestos de votación cargados."; nota "Para calcular la cobertura, el administrador define cuántas mesas tiene cada puesto en Listas → Puestos de votación → Mesas.".
 
+- Soporte (RF-TES-01…09): gestiona los testigos como el administrador; no se salta ninguna regla (mesas, cédula única, un retirado no recibe acceso, con reportes no se elimina).
+
 ### RF-TES-09 · Exportar testigos
 - Libro con hojas "Testigos" (columnas: Nombre completo, Cédula, Teléfono, Correo, Municipio, Puesto de votación, Mesa(s), Responsabilidad, Observaciones, Registrado por, Estado Activo/Retirado; respeta el alcance) y "Cobertura de mesas" (Municipio, Puesto de votación, Mesas del puesto, Testigos, Mesas cubiertas, Mesas sin testigo, Cobertura %, Mesas sin testigo (números), Mesas con más de un testigo). Títulos "Testigos electorales — {APP} — generado {fecha} por {código}" y "Cobertura de mesas — …". Archivo `testigos-{AAAA-MM-DD}.xlsx`. Audita `exportacion` "`testigos ({n} filas)`".
 
@@ -538,6 +545,9 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 ### RF-AUD-01 · Consultar
 - Filtros: usuario ("Todos los usuarios"), acción ("Todas las acciones"). 100 por página, orden id desc. Columnas: Fecha (local), Usuario (`código · nombre` o "—"), Acción (etiqueta), Detalle, IP. Lista de acciones existentes para el filtro. Paginación "‹ Más recientes · {n} eventos · Anteriores ›". Ayuda "Todo lo que se hace en la aplicación queda registrado: quién, qué, cuándo y desde qué conexión.".
 
+- Las listas de los filtros traen solo lo que existe en la auditoría; el usuario de soporte no aparece en el selector (RN-20), pero sus acciones sí se ven con su código. Una página que ya no existe lleva a la última.
+- Soporte: consulta la auditoría como el administrador (solo lectura; la auditoría no se edita).
+
 ### RF-AUD-02 · Acciones y etiquetas
 | Acción | Etiqueta | Acción | Etiqueta |
 |---|---|---|---|
@@ -579,7 +589,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 | RF-SIS-02 | Nombre de la aplicación (`APP_NAME`, por defecto **ELECTUM DATA**) público para el título del login y del documento. |
 | RF-SIS-03 | `robots.txt` `Disallow: /`, meta y cabecera `noindex, nofollow`. |
 | RF-SIS-04 | Manifest PWA: nombre y nombre corto `APP_NAME` (por defecto "ELECTUM DATA"), `display: standalone`, `start_url: /`, `background_color #0A0F2C`, `theme_color #0A0F2C`, icono SVG de la marca ELECTUM DATA (cuadro redondeado `#0A0F2C` con la "E" en degradado azul y tres barras en degradado azul–violeta; archivo de la marca en `public/`). La interfaz usa la identidad visual que sale de ese ícono (D-9): colores, fuentes y navegación en doc 06 §1–3. |
-| RF-SIS-05 | Respaldos automáticos cada `RESPALDO_CADA_HORAS` (24) conservando `RESPALDOS_CONSERVAR` (30), incluyendo fotos; respaldo manual por comando. **MEJORA-05**: copia fuera del servidor (Spaces). |
+| RF-SIS-05 | Respaldos automáticos cada `RESPALDO_CADA_HORAS` (24) conservando en cada destino los `RESPALDOS_CONSERVAR` (30) más recientes (el más reciente nunca se borra); respaldo manual por comando (`backup:run`). Con menos de 24 horas se respalda a la hora en punto cada tantas horas; con 24 o más, a las 02:00 hora Colombia cada tantos días completos (máximo 28). Un respaldo interrumpido no bloquea más de un turno. Cada respaldo es un zip verificado (se abre y trae todos los archivos) con la base de datos completa (las tablas de sesiones y caché van sin su contenido) y los archivos privados (fotos de fichas y E-14), cifrado con `BACKUP_ARCHIVE_PASSWORD`; mientras se arma, sus temporales solo los lee el usuario del servidor. Revisión diaria: un fallo (también no poder borrar un respaldo viejo), o un último respaldo más viejo que el período más un día, se avisa por correo a `BACKUP_CORREO` si está definido (sin él no se envía nada). `campana:verificar` falla si los respaldos salen del servidor sin contraseña y advierte en producción si los del servidor no se cifran. **MEJORA-05**: copia fuera del servidor (Spaces, privado) cuando `AWS_BUCKET` está configurado. Soporte: no aplica (los respaldos no tienen pantalla; se manejan por consola). |
 | RF-SIS-06 | Al cambiar de pantalla se cierran los modales abiertos y se detienen temporizadores (Día E). |
 | RF-SIS-08 | **App sin señal**: un *service worker* guarda los archivos de la app (HTML, CSS, JS, iconos y datos geográficos estáticos) para que testigos y encuestadores la abran sin señal, si la abrieron antes con conexión y por HTTPS. Estrategia: primero la red; si falla, la copia. **Nunca guarda datos** (respuestas del servidor con datos de la campaña). |
 

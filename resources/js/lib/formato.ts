@@ -8,6 +8,12 @@ const fecha = new Intl.DateTimeFormat('es-CO', {
     month: '2-digit',
     year: 'numeric',
 });
+const fechaCorta2 = new Intl.DateTimeFormat('es-CO', {
+    timeZone: ZONA,
+    day: '2-digit',
+    month: '2-digit',
+    year: '2-digit',
+});
 const hora = new Intl.DateTimeFormat('es-CO', {
     timeZone: ZONA,
     hour: 'numeric',
@@ -30,6 +36,13 @@ export function fechaCorta(iso: string | null): string {
     const valor = leer(iso);
 
     return valor ? fecha.format(valor) : '';
+}
+
+/** "dd/mm/aa" (cifras de la ficha, RF-FIC-02). */
+export function fechaAnio2(iso: string | null): string {
+    const valor = leer(iso);
+
+    return valor ? fechaCorta2.format(valor) : '';
 }
 
 export function horaCorta(iso: string | null): string {

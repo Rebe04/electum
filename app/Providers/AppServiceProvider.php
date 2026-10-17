@@ -64,6 +64,14 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('verificar-cedula', fn (Request $request) => Limit::perMinute(120)
             ->by('verificar-cedula:'.$request->user()?->getAuthIdentifier()));
 
+        // Cada revisión lee y valida hasta 5.000 filas (RF-IMP-02…06).
+        RateLimiter::for('importaciones', fn (Request $request) => Limit::perMinute(10)
+            ->by('importaciones:'.$request->user()?->getAuthIdentifier()));
+
+        // Guardar la ficha y cambiar la foto (cada foto se decodifica con GD): RF-FIC-03, RF-FIC-04.
+        RateLimiter::for('fichas', fn (Request $request) => Limit::perMinute(30)
+            ->by('fichas:'.$request->user()?->getAuthIdentifier()));
+
         // Cada informe recorre los registros del alcance (RF-INF-02, RF-INF-03).
         RateLimiter::for('informes', fn (Request $request) => Limit::perMinute(60)
             ->by('informes:'.$request->user()?->getAuthIdentifier()));

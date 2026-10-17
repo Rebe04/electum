@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Fichas\ExportarFichas;
 use App\Actions\Usuarios\ActualizarUsuario;
 use App\Actions\Usuarios\CerrarSesiones;
 use App\Actions\Usuarios\CrearUsuario;
@@ -14,11 +15,19 @@ use App\Events\SesionesCerradas;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Usuarios\ActualizarUsuarioRequest;
 use App\Http\Requests\Usuarios\CrearUsuarioRequest;
+use App\Models\Barrio;
+use App\Models\Municipio;
+use App\Models\Puesto;
 use App\Models\Usuario;
+use App\Queries\FichaLider;
+use App\Support\Colacion;
+use App\Support\MunicipioPredeterminado;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class UsuarioController extends Controller
 {
@@ -60,6 +69,7 @@ final class UsuarioController extends Controller
                     'editar' => $quien->can('update', $usuario),
                     'restablecer' => $quien->can('restablecerClave', $usuario),
                     'cerrar_sesiones' => $quien->can('cerrarSesiones', $usuario),
+                    'ficha' => $quien->can('verFicha', $usuario),
                 ],
             ]),
             'filtros' => [...$filtros, 'rol' => $filtros['rol']?->value],
@@ -69,7 +79,34 @@ final class UsuarioController extends Controller
             'coordinadores' => $esAdmin
                 ? Usuario::query()->deRol(Rol::Coordinador)->orderByRaw('lower(codigo)')->get(['id', 'codigo', 'nombre', 'activo'])
                 : [],
+            // RF-FIC-02: la ficha llega con una recarga parcial (`?ficha={id}`); fuera del alcance, 404.
+            'ficha' => Inertia::optional(fn () => $this->ficha($request, $quien)),
+            // Opciones del formulario de la ficha: solo al abrir una (misma recarga parcial).
+            'catalogosFicha' => Inertia::optional(fn () => [
+                'puestos' => Puesto::query()->activos()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre', 'municipio_id', 'mesas']),
+                'barrios' => Barrio::query()->activos()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre']),
+                'municipio_predeterminado' => MunicipioPredeterminado::id(),
+            ]),
+            'municipios' => Inertia::optional(fn () => Municipio::query()->alfabetico()->get(['id', 'departamento', 'nombre']))->once(),
         ]);
+    }
+
+    /** RF-FIC-05: fichas de líderes y coordinadores del alcance a Excel. */
+    public function exportar(Request $request, ExportarFichas $exportar): StreamedResponse
+    {
+        /** @var Usuario $quien */
+        $quien = $request->user();
+
+        return $exportar->handle($quien);
+    }
+
+    /** @return array<string, mixed> */
+    private function ficha(Request $request, Usuario $quien): array
+    {
+        $usuario = Usuario::query()->findOrFail(filter_var($request->query('ficha'), FILTER_VALIDATE_INT) ?: 0);
+        Gate::forUser($quien)->authorize('verFicha', $usuario);
+
+        return app(FichaLider::class)->de($usuario);
     }
 
     /** RF-USU-03: las credenciales se muestran una sola vez (flash). */

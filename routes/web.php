@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AccesoTestigoController;
+use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\Auth\CambioClaveController;
 use App\Http\Controllers\Auth\SesionController;
 use App\Http\Controllers\BarrioController;
@@ -10,12 +12,16 @@ use App\Http\Controllers\CargaMasivaUsuarioController;
 use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\DuplicadoController;
 use App\Http\Controllers\ExportacionController;
+use App\Http\Controllers\FichaController;
+use App\Http\Controllers\FotoLiderController;
+use App\Http\Controllers\ImportacionController;
 use App\Http\Controllers\InformeController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\ListaController;
 use App\Http\Controllers\PuestoController;
 use App\Http\Controllers\ReferidoController;
 use App\Http\Controllers\ResponsabilidadController;
+use App\Http\Controllers\TestigoController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\VerificarCedulaController;
 use Illuminate\Support\Facades\Route;
@@ -43,6 +49,8 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::get('/informes', [InformeController::class, 'index'])->middleware('throttle:informes')->name('informes.index');
             Route::post('/referidos', [ReferidoController::class, 'store'])->name('referidos.store');
             Route::get('/referidos/verificar', VerificarCedulaController::class)->middleware('throttle:verificar-cedula')->name('referidos.verificar');
+            Route::get('/referidos/plantilla', [ImportacionController::class, 'plantilla'])->middleware('descarga')->name('importacion.plantilla');
+            Route::post('/referidos/importar', [ImportacionController::class, 'store'])->middleware('throttle:importaciones')->name('importacion.store');
             Route::put('/referidos/{referido}', [ReferidoController::class, 'update'])->name('referidos.update')
                 ->whereNumber('referido')->can('update', 'referido');
         });
@@ -51,9 +59,27 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
         Route::middleware('can:supervisar')->group(function () {
             Route::get('/duplicados', [DuplicadoController::class, 'index'])->name('duplicados.index');
             Route::post('/duplicados/resolver', [DuplicadoController::class, 'resolver'])->name('duplicados.resolver');
-            Route::get('/exportar/{tipo}', ExportacionController::class)->middleware('throttle:exportaciones')->name('exportar')
+            Route::get('/exportar/{tipo}', ExportacionController::class)->middleware(['throttle:exportaciones', 'descarga'])->name('exportar')
                 ->where('tipo', '[a-z_]+');
             Route::get('/usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
+            Route::get('/testigos', [TestigoController::class, 'index'])->name('testigos.index');
+            Route::get('/testigos/exportar', [TestigoController::class, 'exportar'])->middleware(['throttle:exportaciones', 'descarga'])->name('testigos.exportar');
+            Route::post('/testigos', [TestigoController::class, 'store'])->name('testigos.store');
+            Route::put('/testigos/{testigo}', [TestigoController::class, 'update'])->name('testigos.update')
+                ->whereNumber('testigo')->can('gestionar', 'testigo');
+            Route::post('/testigos/{testigo}/estado', [TestigoController::class, 'estado'])->name('testigos.estado')
+                ->whereNumber('testigo')->can('gestionar', 'testigo');
+            Route::post('/testigos/{testigo}/acceso', AccesoTestigoController::class)->name('testigos.acceso')
+                ->whereNumber('testigo')->can('gestionar', 'testigo');
+            Route::get('/usuarios/exportar', [UsuarioController::class, 'exportar'])->middleware(['throttle:exportaciones', 'descarga'])->name('usuarios.exportar');
+            Route::put('/usuarios/{usuario}/ficha', [FichaController::class, 'update'])->middleware('throttle:fichas')->name('fichas.update')
+                ->whereNumber('usuario')->can('verFicha', 'usuario');
+            Route::post('/usuarios/{usuario}/foto', [FotoLiderController::class, 'store'])->middleware('throttle:fichas')->name('fichas.foto.store')
+                ->whereNumber('usuario')->can('verFicha', 'usuario');
+            Route::delete('/usuarios/{usuario}/foto', [FotoLiderController::class, 'destroy'])->middleware('throttle:fichas')->name('fichas.foto.destroy')
+                ->whereNumber('usuario')->can('verFicha', 'usuario');
+            Route::get('/usuarios/{usuario}/foto', [FotoLiderController::class, 'show'])->middleware('descarga')->name('fichas.foto.show')
+                ->whereNumber('usuario')->can('verFicha', 'usuario');
             Route::post('/usuarios/{usuario}/restablecer-clave', [UsuarioController::class, 'restablecerClave'])->name('usuarios.restablecer')
                 ->whereNumber('usuario')->can('restablecerClave', 'usuario');
             Route::post('/referidos/{referido}/descartar', [ReferidoController::class, 'descartar'])->name('referidos.descartar')
@@ -70,9 +96,12 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
                 ->whereNumber('usuario')->can('update', 'usuario');
             Route::post('/usuarios/{usuario}/cerrar-sesiones', [UsuarioController::class, 'cerrarSesiones'])->name('usuarios.cerrar-sesiones')
                 ->whereNumber('usuario')->can('cerrarSesiones', 'usuario');
+            Route::delete('/testigos/{testigo}', [TestigoController::class, 'destroy'])->name('testigos.destroy')
+                ->whereNumber('testigo')->can('gestionar', 'testigo');
             Route::delete('/referidos/{referido}', [ReferidoController::class, 'destroy'])->name('referidos.destroy')
                 ->whereNumber('referido')->can('delete', 'referido');
 
+            Route::get('/auditoria', [AuditoriaController::class, 'index'])->name('auditoria.index');
             Route::get('/listas', [ListaController::class, 'index'])->name('listas.index');
             Route::resource('puestos', PuestoController::class)->only(['store', 'update', 'destroy']);
             Route::resource('barrios', BarrioController::class)->only(['store', 'update', 'destroy']);

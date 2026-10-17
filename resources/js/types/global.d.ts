@@ -5,6 +5,10 @@ import type {
     EntradaMenu,
     Toast,
 } from '@/types/compartido';
+import type {
+    ImportacionGuardada,
+    RevisionImportacion,
+} from '@/types/importacion';
 import type { CredencialCreada } from '@/types/usuarios';
 
 declare module 'react' {
@@ -24,6 +28,7 @@ declare module '@inertiajs/core' {
             toast?: Toast;
             credenciales?: Credenciales;
             creados?: CredencialCreada[];
+            importacion?: RevisionImportacion | ImportacionGuardada;
         };
     }
 }

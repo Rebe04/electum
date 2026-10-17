@@ -278,6 +278,7 @@ return [
         'password_confirmation' => 'confirmación de la contraseña',
         'phone' => 'teléfono',
         'photo' => 'foto',
+        'foto' => 'foto',
         'portfolio' => 'portafolio',
         'postal_code' => 'código postal',
         'preview' => 'vista preliminar',

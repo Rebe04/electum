@@ -8,8 +8,11 @@ use App\Models\Barrio;
 use App\Models\Municipio;
 use App\Models\Puesto;
 use App\Models\Referido;
+use App\Models\Responsabilidad;
+use App\Models\Testigo;
 use App\Models\Usuario;
 use Carbon\CarbonImmutable;
+use Database\Seeders\ResponsabilidadSeeder;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,12 +25,16 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Support\SessionKey;
+use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Row;
 use OpenSpout\Reader\XLSX\Options;
 use OpenSpout\Reader\XLSX\Reader;
+use OpenSpout\Writer\XLSX\Writer;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\seed;
 use function Pest\Laravel\travelTo;
 use function Pest\Laravel\withSession;
 
@@ -127,14 +134,12 @@ function sesionEnBase(Usuario $usuario, int $minutos): string
 
 /**
  * Registra las pantallas del menú (RF-SIS-07) que aún no existen, con los nombres y capacidades de
- * doc 05 §2, como quedarán en F11–F13. Responden "ok"; solo sirven para el menú, el inicio y los 403.
+ * doc 05 §2, como quedarán en F12. Responden "ok"; solo sirven para el menú, el inicio y los 403.
  */
 function registrarPantallasDelMenu(): void
 {
     $pantallas = [
-        'testigos.index' => ['/testigos', 'supervisar'],
         'diae.index' => ['/dia-e', 'supervisar'],
-        'auditoria.index' => ['/auditoria', 'administrar'],
         'mesas.index' => ['/mesas', 'reportar-e14'],
     ];
 
@@ -325,4 +330,85 @@ function parteDelLibro(string $ruta, string $parte): string
     $zip->close();
 
     return $xml;
+}
+
+function archivoTemporal(string $contenido, string $extension = 'csv'): string
+{
+    $ruta = tempnam(sys_get_temp_dir(), 'lector').'.'.$extension;
+    file_put_contents($ruta, $contenido);
+
+    return $ruta;
+}
+
+/**
+ * Libro .xlsx con una hoja por elemento de `$hojas` (nombre => filas de celdas OpenSpout o valores).
+ *
+ * @param  array<string, list<list<mixed>>>  $hojas
+ */
+function libroXlsx(array $hojas): string
+{
+    $ruta = tempnam(sys_get_temp_dir(), 'libro').'.xlsx';
+    $escritor = new Writer;
+    $escritor->openToFile($ruta);
+    $primera = true;
+
+    foreach ($hojas as $nombre => $filas) {
+        $hoja = $primera ? $escritor->getCurrentSheet() : $escritor->addNewSheetAndMakeItCurrent();
+        $primera = false;
+        $hoja->setName($nombre);
+
+        foreach ($filas as $valores) {
+            $escritor->addRow(new Row(array_map(fn (mixed $v): Cell => $v instanceof Cell ? $v : Cell::fromValue($v), $valores)));
+        }
+    }
+
+    $escritor->close();
+
+    return $ruta;
+}
+
+/**
+ * C-001 con L-001; C-002 con L-002; un puesto y un barrio en San Martín.
+ *
+ * @return array<string, mixed>
+ */
+function escenarioFichas(): array
+{
+    $puesto = Puesto::factory()->create(['nombre' => 'Colegio Central', 'municipio_id' => sanMartin()->id, 'mesas' => 12]);
+    $barrio = Barrio::factory()->create(['nombre' => 'Centro']);
+    $c1 = Usuario::factory()->coordinador()->create(['codigo' => 'C-001', 'nombre' => 'Carla Gómez']);
+    $c2 = Usuario::factory()->coordinador()->create(['codigo' => 'C-002', 'nombre' => 'Ciro Vega']);
+    $l1 = Usuario::factory()->lider($c1)->create(['codigo' => 'L-001', 'nombre' => 'Ana Pérez']);
+    $l2 = Usuario::factory()->lider($c2)->create(['codigo' => 'L-002', 'nombre' => 'Beto Ruiz']);
+
+    return ['admin' => Usuario::factory()->admin()->create(), 'c1' => $c1, 'c2' => $c2, 'l1' => $l1, 'l2' => $l2, 'puesto' => $puesto, 'barrio' => $barrio];
+}
+
+/**
+ * Admin, C-001 y C-002; un puesto de 6 mesas en San Martín; las responsabilidades precargadas.
+ *
+ * @return array<string, mixed>
+ */
+function escenarioTestigos(): array
+{
+    seed(ResponsabilidadSeeder::class);
+
+    return [
+        'admin' => Usuario::factory()->admin()->create(['codigo' => 'A-001']),
+        'c1' => Usuario::factory()->coordinador()->create(['codigo' => 'C-001', 'nombre' => 'Carla Gómez']),
+        'c2' => Usuario::factory()->coordinador()->create(['codigo' => 'C-002']),
+        'puesto' => Puesto::factory()->create(['nombre' => 'Colegio Central', 'municipio_id' => sanMartin()->id, 'mesas' => 6]),
+        'responsabilidad' => Responsabilidad::query()->where('nombre', 'Testigo de mesa')->firstOrFail(),
+    ];
+}
+
+/**
+ * @param  array<string, mixed>  $e
+ * @param  array<string, mixed>  $atributos
+ */
+function testigoDe(array $e, Usuario $registra, array $atributos = []): Testigo
+{
+    return Testigo::factory()->registradoPor($registra)->create([
+        'puesto_id' => $e['puesto']->id, 'responsabilidad_id' => $e['responsabilidad']->id, ...$atributos,
+    ]);
 }

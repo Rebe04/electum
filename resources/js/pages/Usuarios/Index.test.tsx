@@ -65,7 +65,12 @@ const ana: FilaUsuario = {
     lideres: 0,
     tiene_ficha: false,
     tiene_foto: false,
-    puede: { editar: false, restablecer: true, cerrar_sesiones: false },
+    puede: {
+        editar: false,
+        restablecer: true,
+        cerrar_sesiones: false,
+        ficha: false,
+    },
 };
 
 const carla: FilaUsuario = {
@@ -84,7 +89,12 @@ const carla: FilaUsuario = {
     bloqueado: false,
     registros: 0,
     lideres: 3,
-    puede: { editar: true, restablecer: true, cerrar_sesiones: true },
+    puede: {
+        editar: true,
+        restablecer: true,
+        cerrar_sesiones: true,
+        ficha: true,
+    },
 };
 
 const props = {

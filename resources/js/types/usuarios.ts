@@ -1,3 +1,4 @@
+import type { BarrioOpcion, PuestoOpcion } from '@/types/referidos';
 // Props de Usuarios/Index (RF-USU-02, doc 06 §5.7).
 import type { Rol } from '@/types/compartido';
 
@@ -23,7 +24,13 @@ export type FilaUsuario = {
     tiene_ficha: boolean;
     tiene_foto: boolean;
     /** Acciones que permite el servidor a quien mira (UsuarioPolicy, RN-20). */
-    puede: { editar: boolean; restablecer: boolean; cerrar_sesiones: boolean };
+    puede: {
+        editar: boolean;
+        restablecer: boolean;
+        cerrar_sesiones: boolean;
+        /** RF-FIC-01: el admin, de líderes y coordinadores; el coordinador, de sus líderes. */
+        ficha: boolean;
+    };
 };
 
 export type FiltrosUsuarios = {
@@ -48,4 +55,45 @@ export type CredencialCreada = {
     rol: string;
     usuario: string;
     clave: string;
+};
+
+/** Ficha del líder (RF-FIC-02), por recarga parcial de Usuarios. */
+export type FichaLider = {
+    id: number;
+    codigo: string;
+    nombre: string;
+    rol: RolUsuario;
+    rol_etiqueta: string;
+    telefono: string | null;
+    cedula: string | null;
+    municipio_id: number | null;
+    municipio: string | null;
+    departamento: string | null;
+    puesto_id: number | null;
+    puesto_texto: string | null;
+    puesto: string | null;
+    mesa: string | null;
+    barrio_id: number | null;
+    barrio: string | null;
+    tiene_foto: boolean;
+    autorizacion_datos: boolean;
+    activo: boolean;
+    ficha_actualizada: string | null;
+    ultimo_acceso: string | null;
+    creado: string;
+    coordinador: { codigo: string; nombre: string } | null;
+    estadisticas: {
+        registros: number;
+        sin_mesa: number;
+        duplicados: number;
+        ultimo_registro: string | null;
+    };
+    /** Líderes que tienen su cédula como referido activo. */
+    como_referido: { codigo: string; nombre: string }[];
+};
+
+export type CatalogosFicha = {
+    puestos: PuestoOpcion[];
+    barrios: BarrioOpcion[];
+    municipio_predeterminado: number;
 };
