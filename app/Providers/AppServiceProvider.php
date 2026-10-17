@@ -29,7 +29,7 @@ use Throwable;
 class AppServiceProvider extends ServiceProvider
 {
     /** Capacidades por rol (doc 05 §1); se comparten con Inertia en `auth.can`. */
-    public const array CAPACIDADES = ['registrar', 'supervisar', 'administrar', 'reportar-e14'];
+    public const array CAPACIDADES = ['registrar', 'supervisar', 'administrar', 'reportar-e14', 'encuestar'];
 
     /**
      * Register any application services.
@@ -132,6 +132,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('supervisar', fn (Usuario $u): bool => $u->rol->esSupervisor());
         Gate::define('administrar', fn (Usuario $u): bool => $u->rol === Rol::Admin);
         Gate::define('reportar-e14', fn (Usuario $u): bool => $u->rol === Rol::Testigo);
+        Gate::define('encuestar', fn (Usuario $u): bool => $u->rol === Rol::Encuestador);
     }
 
     /**
@@ -146,6 +147,7 @@ class AppServiceProvider extends ServiceProvider
         );
 
         // RF-AUT-05: la misma política en todos los entornos (App\Concerns\ReglasDeClave la usa).
-        Password::defaults(fn (): Password => Password::min(8)->max(200)->letters()->numbers());
+        // Dígitos ASCII: numbers() acepta cualquier número Unicode (², ½).
+        Password::defaults(fn (): Password => Password::min(8)->max(200)->letters()->rules(['regex:/[0-9]/']));
     }
 }

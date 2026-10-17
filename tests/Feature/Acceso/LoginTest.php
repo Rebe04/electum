@@ -137,15 +137,27 @@ describe('RF-AUT-01 Ingreso', function () {
         expect(Auditoria::query()->count())->toBe($total);
     });
 
-    it('trata al usuario inactivo igual que a uno inexistente', function () {
+    it('responde al usuario inactivo igual que a uno inexistente, pero audita el intento con su cuenta', function () {
         $u = Usuario::factory()->inactivo()->create();
 
         post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
             ->assertInvalid(['usuario' => __('auth.failed')]);
 
         assertGuest();
-        expect(ultimaAuditoria('login_fallido')?->usuario_id)->toBeNull()
-            ->and(ultimaAuditoria('login_fallido')?->detalle)->toBe('usuario: '.$u->usuario);
+        expect(ultimaAuditoria('login_fallido')?->usuario_id)->toBe($u->id)
+            ->and(ultimaAuditoria('login_fallido')?->detalle)->toBeNull();
+    });
+
+    it('login_fallido y cuenta_bloqueada auditan la misma cuenta inactiva', function () {
+        $u = Usuario::factory()->inactivo()->create();
+
+        foreach (range(1, 5) as $_) {
+            post(route('login.store'), ['usuario' => strtoupper($u->usuario), 'password' => 'mala']);
+        }
+
+        expect(Auditoria::query()->whereIn('accion', ['login_fallido', 'cuenta_bloqueada'])->pluck('usuario_id')->unique()->all())
+            ->toBe([$u->id])
+            ->and(contarAuditoria('cuenta_bloqueada'))->toBe(1);
     });
 
     it('bloquea la cuenta al 5.º fallo: audita cuenta_bloqueada una vez y ni la clave correcta entra', function () {

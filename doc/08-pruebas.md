@@ -52,6 +52,7 @@ Cada línea es un comportamiento que debe tener al menos una prueba de *feature*
 - RF-USU-01/03: los códigos de coordinador se asignan en secuencia (`C-001`, `C-002`).
 - RF-USU-04: la carga masiva crea los líderes indicados.
 - RF-USU-04: la carga masiva rechaza un coordinador inexistente y no crea ninguno (todo o nada), indicando la línea.
+- RF-USU-04 (unidad): lectura de líneas: separador por línea, comillas, encabezado, líneas en blanco y tabulaciones al principio.
 
 ### Registro (`tests/Feature/Referidos/`)
 - RF-REF-01: sin teléfono se rechaza.
@@ -201,8 +202,10 @@ Cada línea es un comportamiento que debe tener al menos una prueba de *feature*
 - RF-CON-10: el Excel trae las hojas Respuestas, Resumen y Avance con la marca en la fila 1 y en el nombre del archivo; la descarga se audita con filtros y filas.
 
 ### Cuentas (`tests/Feature/Usuarios/`)
-- RF-USU-06: un coordinador no restablece claves de líderes ajenos (403).
+- RF-USU-06: un coordinador no restablece claves de líderes ajenos (404, fuera de su alcance: RN-05).
 - RF-USU-05: un usuario desactivado pierde la sesión al instante.
+- RN-20: un admin crea otro admin pero no lo edita, desactiva, degrada ni le restablece la clave (403); el soporte sí. El soporte no aparece en Usuarios y cualquier acción de un admin sobre él da 404. Solo puede existir un soporte (índice único) y solo con rol admin activo (check).
+- RF-AUT-10: `campana:soporte` crea el soporte; ejecutado de nuevo, lo restablece; falla si `soporte`/`SOPORTE` los tiene otra cuenta.
 
 ### Comportamientos adicionales
 | Grupo | Casos |

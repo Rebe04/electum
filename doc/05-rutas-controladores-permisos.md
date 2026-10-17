@@ -156,8 +156,11 @@ El flujo de una consulta es un **estado dentro de la página `/mis-barrios`** (n
 | Informe por coordinador | ✓ | ✗ (404) | ✗ | ✗ | ✗ |
 | Exportar a Excel | ✓ | ✓ | ✗ (403) | ✗ | ✗ |
 | Importar referidos | ✓ (a nombre de cualquiera activo) | ✓ (alcance) | ✓ (a su nombre) | ✗ | ✗ |
-| Crear/editar usuarios, carga masiva, cerrar sesiones | ✓ | ✗ (403) | ✗ | ✗ | ✗ |
-| Restablecer clave | ✓ (no a sí mismo) | ✓ solo sus líderes | ✗ | ✗ | ✗ |
+| Ver usuarios (RF-USU-02) | todos menos testigos y soporte | sus líderes ("Mis líderes") | ✗ (403) | ✗ (403) | ✗ (403) |
+| Crear/editar usuarios, carga masiva, cerrar sesiones | ✓ (un testigo ⇒ 404: se gestiona en Testigos; cerrar las propias conserva la sesión actual) | ✗ (403) | ✗ (403) | ✗ (403) | ✗ (403) |
+| Restablecer clave | ✓ (la propia o la de otro admin ⇒ 403; un testigo ⇒ 404) | ✓ solo sus líderes (cualquier otra cuenta, también la propia ⇒ 404) | ✗ (403) | ✗ (403) | ✗ (403) |
+| Editar, degradar, desactivar, restablecer la clave o cerrar sesiones de **otro admin** | solo el soporte (RN-20); otro admin ⇒ 403 | ✗ | ✗ | ✗ | ✗ |
+| Cualquier acción sobre el **usuario de soporte** | ✗ (404, está oculto; también para el propio soporte, que se gestiona con `campana:soporte`) | ✗ | ✗ | ✗ | ✗ |
 | Fichas (ver/editar/foto) | líderes y coordinadores | sus líderes | ✗ (403) | ✗ | ✗ |
 | Exportar fichas | ✓ | ✓ (sus líderes) | ✗ | ✗ | ✗ |
 | Listas y candidatos (escribir) | ✓ | ✗ | ✗ | ✗ | ✗ |
@@ -189,7 +192,9 @@ public function update(Usuario $u, Referido $r): Response
 
 // UsuarioPolicy
 public function verFicha(Usuario $u, Usuario $x): bool   // admin: x es lider|coordinador; coord: x lider con coordinador_id = u
-public function restablecerClave(Usuario $u, Usuario $x): bool // admin; coord solo si x es su líder
+public function update(Usuario $u, Usuario $x): Response           // testigo o soporte (también para sí mismo) ⇒ 404; otro admin sin ser u soporte ⇒ 403 (RN-20)
+public function restablecerClave(Usuario $u, Usuario $x): Response // admin; coord solo si x es su líder (si no, denyAsNotFound ⇒ 404); nadie a sí mismo; otro admin solo el soporte
+public function cerrarSesiones(Usuario $u, Usuario $x): Response   // admin; otro admin solo el soporte
 
 // TestigoPolicy / ReporteMesaPolicy
 public function gestionar(Usuario $u, Testigo $t): bool  // admin o t.registrado_por = u

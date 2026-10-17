@@ -68,7 +68,7 @@ describe('RF-SIS-02 Nombre de la campaña', function () {
 describe('RN-05 Capacidades', function () {
     it('comparte auth.can con las capacidades del líder', function () {
         ingresarComo(Usuario::factory()->lider()->create())->get(route('cuenta'))->assertInertia(fn (Assert $p) => $p
-            ->where('auth.can', ['registrar' => true, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => false]));
+            ->where('auth.can', ['registrar' => true, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => false, 'encuestar' => false]));
     });
 
     it('auth.can es vacío para el invitado', function () {

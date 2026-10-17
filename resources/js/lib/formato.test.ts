@@ -20,6 +20,13 @@ describe('RNF-09 formato es-CO', () => {
         expect(plano(horaCorta('2026-10-09T13:05:00Z'))).toBe('8:05 a. m.');
     });
 
+    it('sin fecha o con una fecha inválida no muestra nada', () => {
+        expect(fechaCorta(null)).toBe('');
+        expect(horaCorta(null)).toBe('');
+        expect(fechaHora(null)).toBe('');
+        expect(fechaCorta('no-es-fecha')).toBe('');
+    });
+
     it('une fecha y hora', () => {
         expect(plano(fechaHora('2026-10-10T04:30:00Z'))).toBe(
             '09/10/2026 11:30 p. m.',

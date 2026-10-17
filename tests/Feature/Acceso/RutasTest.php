@@ -66,9 +66,10 @@ function gatesDeclarados(Ruta $ruta): array
 {
     $gates = [];
 
+    // `can:habilidad` es un Gate; `can:habilidad,modelo` es una Policy sobre el modelo de la ruta.
     foreach (middlewareDe($ruta) as $m) {
-        if (str_starts_with($m, 'can:')) {
-            array_push($gates, ...explode(',', substr($m, 4)));
+        if (str_starts_with($m, 'can:') && ! str_contains($m, ',')) {
+            $gates[] = substr($m, 4);
         }
     }
 

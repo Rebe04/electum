@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+// Textos de Usuarios (RF-USU-02…08, RN-20).
+return [
+    'creado' => 'Usuario :codigo creado',
+    'actualizado' => 'Usuario actualizado',
+    'clave_restablecida' => 'Nueva contraseña temporal de :codigo',
+    'sesiones_cerradas' => 'Sesiones cerradas',
+    'codigo_repetido' => 'El código :codigo ya existe.',
+    'propio_coordinador' => 'Un usuario no puede ser su propio coordinador.',
+    'no_quitarse_admin' => 'No puede quitarse el rol de administrador.',
+    'no_desactivarse' => 'No puede desactivar su propio usuario.',
+    'ultimo_admin' => 'Debe quedar al menos un administrador activo.',
+    'encuestador_con_registros' => 'Este usuario tiene registros a su nombre; no puede ser encuestador.',
+    // RF-USU-04: carga masiva.
+    'carga' => [
+        'minimo' => 'Pegue al menos una línea.',
+        'maximo' => 'Máximo :maximo líneas por carga.',
+        'sin_crear' => 'No se creó ningún usuario. Corrija estas líneas:',
+        'linea' => 'Línea :linea: :motivo',
+        'rol' => 'el rol debe ser "lider" o "coordinador"',
+        'codigo_formato' => 'el código :codigo no es válido',
+        'codigo_repetido' => 'el código :codigo ya existe',
+        'nombre_falta' => 'falta el nombre',
+        'nombre_largo' => 'el nombre debe tener entre 3 y 100 caracteres',
+        'telefono' => 'el teléfono debe tener entre 7 y 10 dígitos',
+        'coordinador' => 'no existe el coordinador :codigo',
+        'choque' => 'Otro usuario tomó uno de estos códigos mientras se guardaban. Intente de nuevo.',
+    ],
+    'detalle' => [
+        'codigo' => 'código',
+        'rol' => 'rol',
+        'coordinador' => 'coordinador',
+        'estado' => 'estado',
+        'nombre' => 'nombre',
+        'telefono' => 'teléfono',
+        'activo' => 'activo',
+        'inactivo' => 'inactivo',
+        'sin_cambios' => 'sin cambios',
+    ],
+];

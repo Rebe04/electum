@@ -1,5 +1,5 @@
 // Props compartidas por HandleInertiaRequests y flash de Inertia (doc 03 §7).
-export type Rol = 'admin' | 'coordinador' | 'lider' | 'testigo';
+export type Rol = 'admin' | 'coordinador' | 'lider' | 'testigo' | 'encuestador';
 
 /** Usuario actual (`auth.user`): sin contraseña, cédula ni teléfono. */
 export type Usuario = {
@@ -20,7 +20,8 @@ export type Capacidad =
     | 'registrar'
     | 'supervisar'
     | 'administrar'
-    | 'reportar-e14';
+    | 'reportar-e14'
+    | 'encuestar';
 
 /**
  * Una entrada por Gate para el usuario con sesión. `Partial` porque el invitado recibe

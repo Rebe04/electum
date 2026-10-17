@@ -6,11 +6,13 @@ use App\Http\Controllers\Auth\CambioClaveController;
 use App\Http\Controllers\Auth\SesionController;
 use App\Http\Controllers\BarrioController;
 use App\Http\Controllers\CandidatoController;
+use App\Http\Controllers\CargaMasivaUsuarioController;
 use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\ListaController;
 use App\Http\Controllers\PuestoController;
 use App\Http\Controllers\ResponsabilidadController;
+use App\Http\Controllers\UsuarioController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -29,8 +31,22 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
         Route::get('/', InicioController::class)->name('inicio');
         Route::get('/cuenta', [CuentaController::class, 'show'])->name('cuenta');
 
+        // doc 05 §2.4 · Supervisores.
+        Route::middleware('can:supervisar')->group(function () {
+            Route::get('/usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
+            Route::post('/usuarios/{usuario}/restablecer-clave', [UsuarioController::class, 'restablecerClave'])->name('usuarios.restablecer')
+                ->whereNumber('usuario')->can('restablecerClave', 'usuario');
+        });
+
         // doc 05 §2.5 · Administrador.
         Route::middleware('can:administrar')->group(function () {
+            Route::post('/usuarios', [UsuarioController::class, 'store'])->name('usuarios.store');
+            Route::post('/usuarios/importar', CargaMasivaUsuarioController::class)->name('usuarios.importar');
+            Route::put('/usuarios/{usuario}', [UsuarioController::class, 'update'])->name('usuarios.update')
+                ->whereNumber('usuario')->can('update', 'usuario');
+            Route::post('/usuarios/{usuario}/cerrar-sesiones', [UsuarioController::class, 'cerrarSesiones'])->name('usuarios.cerrar-sesiones')
+                ->whereNumber('usuario')->can('cerrarSesiones', 'usuario');
+
             Route::get('/listas', [ListaController::class, 'index'])->name('listas.index');
             Route::resource('puestos', PuestoController::class)->only(['store', 'update', 'destroy']);
             Route::resource('barrios', BarrioController::class)->only(['store', 'update', 'destroy']);

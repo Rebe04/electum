@@ -15,6 +15,9 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use Inertia\Support\SessionKey;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 use function Pest\Laravel\actingAs;
@@ -127,7 +130,6 @@ function registrarPantallasDelMenu(): void
         'testigos.index' => ['/testigos', 'supervisar'],
         'diae.index' => ['/dia-e', 'supervisar'],
         'informes.index' => ['/informes', 'registrar'],
-        'usuarios.index' => ['/usuarios', 'supervisar'],
         'auditoria.index' => ['/auditoria', 'administrar'],
         'mesas.index' => ['/mesas', 'reportar-e14'],
     ];
@@ -160,4 +162,25 @@ function sanMartin(): Municipio
 function granada(): Municipio
 {
     return Municipio::query()->firstOrCreate(['departamento' => 'Meta', 'nombre' => 'Granada']);
+}
+
+/** Contraseña temporal que imprime un comando de consola (RF-AUT-09, RF-AUT-10). */
+function claveImpresa(string $salida): string
+{
+    preg_match('/Contraseña temporal: ([A-Za-z0-9]{5}-[A-Za-z0-9]{5})/', $salida, $m);
+
+    return $m[1] ?? '';
+}
+
+/**
+ * Dato flash de Inertia que dejó la respuesta (p. ej. `credenciales`).
+ *
+ * @param  TestResponse<Response>  $respuesta
+ */
+function flashInertia(TestResponse $respuesta, string $clave): mixed
+{
+    $respuesta->assertRedirect();
+    $flash = app('session.store')->get(SessionKey::FLASH_DATA, []);
+
+    return is_array($flash) ? ($flash[$clave] ?? null) : null;
 }

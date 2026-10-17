@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Enums\Rol;
 use App\Models\Usuario;
+use Closure;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 
@@ -57,6 +58,17 @@ class UsuarioFactory extends Factory
         return $this->state(fn () => ['rol' => Rol::Testigo, ...$this->conCodigo(Rol::Testigo)]);
     }
 
+    public function encuestador(): static
+    {
+        return $this->state(fn () => ['rol' => Rol::Encuestador, ...$this->conCodigo(Rol::Encuestador)]);
+    }
+
+    /** Usuario de soporte (RN-20): administrador único y oculto. */
+    public function soporte(): static
+    {
+        return $this->state(fn () => ['rol' => Rol::Admin, 'soporte' => true, 'codigo' => 'SOPORTE', 'usuario' => 'soporte', 'nombre' => 'Soporte']);
+    }
+
     public function inactivo(): static
     {
         return $this->state(fn () => ['activo' => false]);
@@ -70,13 +82,14 @@ class UsuarioFactory extends Factory
     /**
      * Código consecutivo por prefijo ("L-001"…); el usuario de ingreso es el mismo código.
      *
-     * @return array{codigo: string, usuario: string}
+     * @return array{codigo: string, usuario: Closure(array<string, mixed>): string}
      */
     private function conCodigo(Rol $rol): array
     {
         $numero = self::$consecutivos[$rol->prefijo()] = (self::$consecutivos[$rol->prefijo()] ?? 0) + 1;
         $codigo = sprintf('%s-%03d', $rol->prefijo(), $numero);
 
-        return ['codigo' => $codigo, 'usuario' => $codigo];
+        // El usuario sigue al código aunque la prueba fije otro código (como en un alta real).
+        return ['codigo' => $codigo, 'usuario' => fn (array $atributos): string => (string) $atributos['codigo']];
     }
 }

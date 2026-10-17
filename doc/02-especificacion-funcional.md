@@ -26,6 +26,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 | RN-16 | Los **testigos** solo acceden a: Mis mesas, detalle de su mesa, enviar reporte, candidatos activos, Mi cuenta (cambio de clave) y salir. |
 | RN-18 | Los **encuestadores** solo acceden a: Mis barrios (sus consultas abiertas y su propio avance), registrar una respuesta, Mi cuenta (cambio de clave) y salir. No ven resultados, referidos, catálogos ni nada más. |
 | RN-19 | **Consultas de intención de voto: uso interno** (Ley 2494 de 2025). Los resultados solo los ve el administrador; nunca se publican. La marca "USO INTERNO — NO PUBLICAR" aparece en las pantallas de resultados, en cada hoja y en el nombre de cada Excel; cada descarga queda en la auditoría. Las respuestas son **anónimas por diseño**: no existe ningún campo para nombre, cédula, teléfono, dirección ni ubicación de quien responde. |
+| RN-20 | **Usuario de soporte** (MEJORA-06). Hay como máximo **uno** por instalación: un administrador con la marca `soporte` (código `SOPORTE`, usuario `soporte`), que usa el equipo técnico para arreglar lo que haga falta. Se crea y se restablece **solo por consola** (RF-AUT-10), nunca desde la pantalla. Está **oculto**: no aparece en Usuarios ni en los selectores, y una acción de otro usuario sobre él se trata como inexistente (no encontrado); sus acciones sí quedan en la auditoría con su código. Está **por encima de los administradores**: es el único que edita, degrada, desactiva, restablece la clave o cierra las sesiones de un administrador (un administrador puede crear otro, pero no modificarlo). **Se salta las reglas de negocio de lo editable**; cada RF dice cuáles con una línea "Soporte:". No se salta: las leyes de datos y de consultas (RN-12, RN-19), la integridad de la base de datos (unicidad, claves foráneas) ni las reglas sobre sí mismo (no se quita el rol de administrador ni se desactiva: la marca solo existe en un administrador activo). |
 | RN-17 | Los errores inesperados muestran la página de error estándar (Inertia) sin detalles internos en producción y se registran en el log del servidor. |
 
 ---
@@ -37,7 +38,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - Límite por conexión: 30 intentos cada 15 minutos por IP. Lo aplica el middleware de ruta `throttle:login-ip`; al superarlo se vuelve al formulario con un error bajo el campo usuario (texto sugerido: "Demasiados intentos desde esta conexión. Espere 15 minutos.").
 - No se revela si el usuario existe: un usuario inexistente, un usuario inactivo y una clave errada muestran **el mismo mensaje** (texto sugerido: "Usuario o contraseña incorrectos.") y sin diferencia apreciable de tiempo de respuesta.
 - Bloqueo de cuenta: 5 intentos fallidos seguidos sobre la misma cuenta la bloquean durante 15 minutos; mientras dure, **ni la clave correcta entra**. El contador por cuenta lo lleva el limitador de Laravel (`RateLimiter`) dentro de `LoginRequest`, con la clave del usuario en minúsculas; no hay columnas de bloqueo en la tabla de usuarios. El mensaje indica cuántos minutos faltan ("1 minuto" o "N minutos", redondeado hacia arriba; nunca 0).
-- Auditoría: se registran `login_fallido` (si la cuenta existe, con el id de esa cuenta; si no existe, con usuario nulo y como detalle el texto del usuario intentado, máximo 60 caracteres), `cuenta_bloqueada` (**una sola vez por bloqueo**: los intentos posteriores mientras dura no la repiten), `inicio_sesion` y `cierre_sesion`. El cambio de contraseña registra `cambio_clave` (RF-AUT-05). La auditoría se hace por eventos (doc 03 ADR-10).
+- Auditoría: se registran `login_fallido` (si la cuenta existe, también inactiva, con el id de esa cuenta, igual que `cuenta_bloqueada`; si no existe, con usuario nulo y como detalle el texto del usuario intentado, máximo 60 caracteres), `cuenta_bloqueada` (**una sola vez por bloqueo**: los intentos posteriores mientras dura no la repiten), `inicio_sesion` y `cierre_sesion`. El cambio de contraseña registra `cambio_clave` (RF-AUT-05). La auditoría se hace por eventos (doc 03 ADR-10).
 - Éxito: se limpian los contadores de la cuenta, se actualiza `ultimo_acceso`, se regenera la sesión y se guarda la hora de ingreso (para el máximo de 3 días de RF-AUT-02). Si la cuenta tiene `cambiar_clave`, se lleva a la pantalla de cambio (RF-AUT-04).
 - Criterios: ingreso con mayúsculas y minúsculas mezcladas; usuario inexistente igual a clave errada; cuenta bloqueada rechaza la clave correcta; sexto intento no audita de nuevo; límite de 30 por IP; usuario inactivo no entra.
 
@@ -59,7 +60,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 ### RF-AUT-05 · Cambiar contraseña
 - Entrada: `current_password`, `password`, `password_confirmation` (nombres de Laravel).
 - La contraseña actual debe ser correcta.
-- La nueva debe tener entre 8 y 200 caracteres, con letras (incluye tildes y ñ, mayúsculas o minúsculas) y números, y debe coincidir con su confirmación (se valida también en el servidor).
+- La nueva debe tener entre 8 y 200 caracteres, con letras (incluye tildes y ñ, mayúsculas o minúsculas) y números (dígitos del 0 al 9), y debe coincidir con su confirmación (se valida también en el servidor).
 - La nueva debe ser distinta de la actual.
 - Límite: 6 intentos por minuto por usuario; el siguiente se rechaza sin revisar la contraseña actual (página "Demasiadas solicitudes").
 - Éxito: guarda el hash, `cambiar_clave = false`, **cierra las demás sesiones** del usuario (la actual sigue abierta), audita `cambio_clave` y avisa (texto sugerido: "Contraseña actualizada").
@@ -77,21 +78,25 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 ### RF-AUT-09 · Crear/restablecer administrador por consola
 - `campana:crear-admin {usuario=admin} {nombre=Administrador}`. Si existe: nueva clave temporal, rol admin, activo, `cambiar_clave`, desbloqueo de la cuenta (se limpia el contador del limitador), sin coordinador, cierra sesiones, audita `admin_restablecido_consola`. Si no: crea con el siguiente código `A-###`, audita `admin_creado_consola`. Imprime la clave temporal.
 
+### RF-AUT-10 · Usuario de soporte por consola (MEJORA-06)
+- `campana:soporte {nombre=Soporte}`. Si no existe el usuario de soporte (RN-20): lo crea con código `SOPORTE`, usuario `soporte`, rol admin, marca `soporte`, activo, clave temporal y `cambiar_clave`; audita `soporte_creado_consola`. Si existe: nueva clave temporal, activo, `cambiar_clave`, desbloqueo de la cuenta, cierra sesiones, audita `soporte_restablecido_consola`. Si el código `SOPORTE` o el usuario `soporte` ya los tiene otra cuenta que no es la de soporte, falla con un mensaje claro y no cambia nada. Imprime la clave temporal una sola vez.
+
 ---
 
 ## 2. Usuarios (USU)
 
 ### RF-USU-01 · Códigos
-- Prefijos: líder `L`, coordinador `C`, admin `A`, testigo `T`, encuestador `E`. Siguiente código = máximo sufijo numérico existente con ese prefijo + 1, con 3 dígitos (`L-001`). En cargas masivas considera también los códigos del mismo lote.
+- Prefijos: líder `L`, coordinador `C`, admin `A`, testigo `T`, encuestador `E`. Siguiente código = máximo sufijo numérico existente con ese prefijo + 1, con 3 dígitos (`L-001`); cuenta también los usuarios de ingreso, que conservan el código original aunque el código cambie (RF-USU-05). En cargas masivas considera también los códigos del mismo lote.
 - Código o usuario ingresado: se pasa a mayúsculas y debe cumplir `^[A-Z0-9][A-Z0-9-]{0,19}$` (letras, números y guiones, máximo 20).
 
 ### RF-USU-02 · Listar usuarios (admin, coordinador)
-- Alcance RN-03. Nunca incluye testigos. Los encuestadores solo los ve el admin.
+- Alcance RN-03. Nunca incluye testigos ni al usuario de soporte (RN-20). Los encuestadores solo los ve el admin.
+- Cada fila indica qué acciones puede hacer quien mira (editar, restablecer contraseña, cerrar sesiones), según las reglas de RF-USU-05…07; la interfaz solo muestra esas.
 - Filtros (admin): `q` (código, nombre o usuario), `rol` (lider/coordinador/encuestador/admin), `coordinador` (id o `ninguno` = líderes sin coordinador), `activo=1`.
-- Campos: id, código, nombre, usuario, teléfono, rol, activo, coordinador (código, nombre), último acceso (local), `cambiar_clave`, bloqueado (la cuenta está bloqueada según el limitador de la cuenta, RF-AUT-01; no es una columna), registros activos, líderes asignados, tiene ficha (cédula no nula), tiene foto.
+- Campos: id, código, nombre, usuario, teléfono, rol, activo, coordinador (código, nombre), último acceso (local), `cambiar_clave`, bloqueado (la cuenta está bloqueada según el limitador de la cuenta, RF-AUT-01; no es una columna), registros activos (los descartados no cuentan), líderes asignados (todos los líderes con ese coordinador, también los inactivos: siguen asignados y sus registros siguen contando, RF-USU-08), tiene ficha (cédula no nula), tiene foto.
 - Orden: admin, coordinador, líder, encuestador; luego código (insensible a mayúsculas).
 - Para admin incluye los **siguientes códigos** sugeridos por rol (placeholder del campo Código).
-- El coordinador no se ve a sí mismo en "Mis líderes" (filtro en UI). Vacío: "Aún no tiene líderes asignados." / admin: "No hay usuarios con estos filtros.".
+- El coordinador no se ve a sí mismo en "Mis líderes" (lo excluye el servidor). Los filtros son solo del admin; un valor de filtro que no corresponde se ignora. Vacío: "Aún no tiene líderes asignados." / admin: "No hay usuarios con estos filtros.".
 - Fila UI: "{código} · {nombre}", chip de rol, chip "Inactivo" / "Bloqueado" / "Sin primer ingreso"; "Usuario: {u}", "Tel. {t}", "Coord. {c} · {n}" / "Sin coordinador", "{n} líder(es) asignados", "{n} registro(s)", "Último acceso: {f|nunca}". Acciones: Editar (admin), Ficha / Completar ficha, Restablecer contraseña, Cerrar sesiones (admin).
 
 ### RF-USU-03 · Crear usuario (admin)
@@ -100,43 +105,51 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - Nombre 3–100. Teléfono opcional (RN-07).
 - Coordinador solo para líder; debe ser un coordinador activo.
 - Código y usuario deben ser únicos sin distinguir mayúsculas, comparando contra los códigos y los usuarios existentes (error de validación en el campo).
-- Crea con clave temporal y `cambiar_clave = true`. Audita `usuario_creado` "`{código} ({rol}) {nombre}`". Devuelve código, usuario y clave temporal (modal "Usuario {código} creado").
+- Crea con clave temporal y `cambiar_clave = true`. Audita `usuario_creado` "`{código} ({rol}) {nombre}`", con la etiqueta del rol (`L-001 (Líder) Ana Pérez`). Devuelve código, usuario y clave temporal (modal "Usuario {código} creado").
 - Formulario: Rol, Nombre completo, Código "(vacío = automático)" con nota "El código también será el usuario para ingresar." (al editar: "El usuario para ingresar no cambia."), Teléfono "(opcional)", Coordinador asignado (solo líder, opción "Sin coordinador"), "Usuario activo (desmarque para bloquear el acceso)" (solo al editar).
 
 ### RF-USU-04 · Carga masiva de usuarios (admin)
 - Texto pegado, una persona por línea. Columnas, en este orden: `código; nombre; teléfono; código del coordinador; rol`. Las columnas que falten al final se toman vacías.
-- Líneas: se aceptan saltos de línea de Windows o de Unix; cada línea se recorta y las líneas en blanco se ignoran (no cuentan para los límites). "Línea {n}" en los errores es el número de línea dentro del texto pegado, contando también las líneas en blanco, para que la persona la encuentre.
+- Líneas: se aceptan saltos de línea de Windows o de Unix; cada línea se recorta de espacios (no de tabulaciones: una tabulación al principio es una columna vacía, como una fila de Excel sin código) y las líneas en blanco, también las que solo tienen espacios o tabulaciones, se ignoran (no cuentan para los límites). "Línea {n}" en los errores es el número de línea dentro del texto pegado, contando también las líneas en blanco, para que la persona la encuentre.
 - Separador, **línea por línea**: en cada línea se cuentan `;`, tabulación y `,` que estén fuera de comillas; gana el que más aparece; en empate gana `;`, luego tabulación, luego `,`. Así una línea copiada de Excel (tabulación) y otra escrita a mano con `;` pueden ir en la misma carga.
 - Comillas (estilo CSV): un valor puede ir entre comillas dobles; dentro de ellas el separador es parte del valor (`"Pérez, Ana"` es un solo valor) y `""` representa una comilla. Una comilla en medio de un valor sin comillas es un carácter normal. Cada valor se recorta.
 - La primera línea con contenido se ignora si es un encabezado: contiene la palabra "nombre" y la palabra "código" o "codigo" (sin distinguir mayúsculas).
-- Máximo 1000 líneas con contenido, incluido el encabezado ("Máximo 1000 líneas por carga."); mínimo 1 ("Pegue al menos una línea.").
+- Máximo 1000 líneas con contenido, incluido el encabezado ("Máximo 1000 líneas por carga."); mínimo 1 sin contar el encabezado ("Pegue al menos una línea."; también si solo se pegó el encabezado).
 - Validación de cada línea, en este orden; la línea recibe solo el **primer** error:
   1. Rol: vacío ⇒ `lider`; se compara sin distinguir mayúsculas y acepta `líder`; cualquier valor distinto de líder o coordinador es un error (texto sugerido: `el rol debe ser "lider" o "coordinador"`).
-  2. Código: vacío ⇒ automático (RF-USU-01, contando los códigos ya asignados a líneas válidas anteriores de la misma carga); si viene, se pasa a mayúsculas y debe cumplir el formato de RF-USU-01. Si ya existe como código o como usuario (sin distinguir mayúsculas), o si otra línea anterior **válida** de la misma carga ya lo usa (una línea con error no ocupa su código), es un error (texto sugerido: "el código {c} ya existe").
+  2. Código: vacío ⇒ automático (RF-USU-01, contando los códigos ya asignados a líneas válidas anteriores de la misma carga); si viene, se pasa a mayúsculas y debe cumplir el formato de RF-USU-01 (texto sugerido: "el código {c} no es válido"). Si ya existe como código o como usuario (sin distinguir mayúsculas), o si otra línea anterior **válida** de la misma carga ya lo usa (una línea con error no ocupa su código), es un error (texto sugerido: "el código {c} ya existe").
   3. Nombre obligatorio, 3–100 (RN-08).
   4. Teléfono opcional (RN-07).
   5. Coordinador: solo se lee si el rol es líder y la columna trae algo; se busca por código, sin distinguir mayúsculas, entre los coordinadores **ya existentes y activos** (un coordinador creado en la misma carga no sirve); si no se encuentra es un error (texto sugerido: "no existe el coordinador {c}"). Para un coordinador la columna se ignora.
+- Soporte: no se salta ninguna regla de la carga; todas son de formato e integridad (RN-20).
 - **Todo o nada**: si alguna línea tiene error no se crea ningún usuario y se muestra la lista de errores por línea (texto sugerido: "No se creó ningún usuario. Corrija estas líneas:" + "Línea {n}: {motivo}"). Los errores vuelven como errores de validación por línea.
-- Éxito: crea todos en una transacción, audita `usuarios_importados` "`{n} usuarios`", devuelve lista con clave temporal. La UI muestra "{n} usuario(s) creados", advertencia "Descargue las credenciales ahora: las contraseñas temporales no se volverán a mostrar. Entréguelas de forma privada.", tabla y botón "⬇ Descargar credenciales (Excel/CSV)" (CSV `credenciales-usuarios.csv`: BOM, `;`, comillas, protección de fórmulas).
+- Éxito: crea todos en una transacción, audita `usuarios_importados` "`{n} usuarios`", devuelve lista con clave temporal. La UI muestra "{n} usuario(s) creados", advertencia "Descargue las credenciales ahora: las contraseñas temporales no se volverán a mostrar. Entréguelas de forma privada.", tabla y botón "⬇ Descargar credenciales (Excel/CSV)" (CSV `credenciales-usuarios.csv`: BOM, `;`, comillas, protección de fórmulas). Si se cierra sin haber descargado, se pide confirmación: "¿Cerrar sin descargar las credenciales? Las contraseñas temporales no se volverán a mostrar.".
 
 ### RF-USU-05 · Editar usuario (admin)
 - No aplica a testigos: sus accesos se administran desde el módulo de testigos.
 - Campos: rol, nombre (3–100), teléfono, coordinador (solo líder), código, activo.
 - No puede quitarse a sí mismo el rol de admin ni desactivarse.
-- Debe quedar al menos un administrador activo.
+- Un admin no edita a otro admin (sin permiso); solo el soporte edita, degrada o desactiva administradores (RN-20). Un admin sí puede pasar a administrador a un líder, coordinador o encuestador (equivale a crear un admin); desde ese momento ya no lo modifica.
+- El soporte no aparece y ninguna acción de esta pantalla (editar, restablecer contraseña, cerrar sesiones) se le aplica, tampoco por él mismo (no encontrado): su nombre y su clave se gestionan con `campana:soporte` (RF-AUT-10).
+- Debe quedar al menos un administrador activo (el soporte cuenta como administrador activo).
 - Un usuario no puede ser su propio coordinador.
-- Cambio de código: debe ser único; **el usuario de ingreso no cambia**.
+- Coordinador: al asignarlo o cambiarlo debe ser un coordinador activo; si se deja el que ya tenía, se conserva aunque esté inactivo (RF-USU-08). "Sin coordinador" lo quita.
+- Cambio de código: es obligatorio (no se deja vacío) y debe ser único; **el usuario de ingreso no cambia**.
 - Si un coordinador deja de serlo, sus líderes quedan sin coordinador.
+- Rol encuestador: un usuario que tiene referidos a su nombre no puede pasar a encuestador (un encuestador nunca es líder responsable de un referido; error en el campo rol). Un coordinador que pasa a encuestador libera a sus líderes, como cualquier coordinador degradado. Un encuestador nunca tiene coordinador. Desde F19, un encuestador con respuestas de consultas no puede dejar de ser encuestador.
+- Soporte: puede editar, degradar y desactivar administradores, y puede pasar a encuestador a un usuario con referidos (sus referidos siguen a su nombre). Sigue validando formato y unicidad del código, nombre, teléfono, que el coordinador asignado o cambiado sea un coordinador activo y que nadie sea su propio coordinador.
 - Si se desactiva ⇒ pierde el acceso en su siguiente petición y sus sesiones dejan de ser válidas.
 - Audita `usuario_editado` con el detalle "`{código anterior}: {cambios}`". Cada cambio se escribe `campo: antes → después` y los cambios se separan con `; `, en este orden: `código`, `rol` (etiqueta: Líder, Coordinador, Encuestador, Administrador), `coordinador` (código del coordinador), `estado` (`activo`/`inactivo`), `nombre`, `teléfono`. Un valor vacío se escribe `—`. Si nada cambió: "`{código}: sin cambios`". Ejemplo: `L-004: rol: Líder → Coordinador; coordinador: C-001 → —; teléfono: — → 3001234567`. Aviso "Usuario actualizado".
 
 ### RF-USU-06 · Restablecer contraseña (admin; coordinador solo de sus líderes)
-- Un coordinador solo puede restablecer claves de sus propios líderes (Policy).
+- Un coordinador solo puede restablecer claves de sus propios líderes (Policy). Un líder de otro coordinador, un coordinador, un administrador, un encuestador o un testigo están fuera de su alcance (RN-03) y se tratan como inexistentes (RN-05: no encontrado).
 - Nadie restablece la propia: se usa "Cambiar contraseña".
+- La contraseña de un administrador solo la restablece el soporte (RN-20); un admin que lo intente recibe sin permiso.
 - Nueva temporal, `cambiar_clave = true`, **desbloquea la cuenta** (limpia el contador del limitador), cierra sus sesiones, audita `clave_restablecida` (código). Confirmación previa: "Se generará una contraseña temporal para {código} · {nombre} y se cerrarán sus sesiones abiertas.". Las credenciales se muestran una sola vez (dato flash en la página).
 
 ### RF-USU-07 · Cerrar sesiones de un usuario (admin)
-- Borra sus sesiones excepto la del admin actual (acción inyectable que borra las filas de `sessions` del usuario). Audita `sesiones_cerradas`. Aviso "Sesiones cerradas".
+- Borra sus sesiones excepto la del admin actual (acción inyectable que borra las filas de `sessions` del usuario). Audita `sesiones_cerradas` (código). Aviso "Sesiones cerradas".
+- Un admin puede cerrar sus propias sesiones de otros dispositivos, pero no las de otro administrador: eso solo lo hace el soporte (RN-20).
 
 ### RF-USU-08 · Bloquear a un líder
 - Se hace desmarcando "Usuario activo". Solo admin. Sus registros siguen visibles y contando.
@@ -528,6 +541,8 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 | | | testigo_eliminado | Testigo eliminado |
 
 **MEJORA-01** (nuevas etiquetas): ficha_actualizada "Ficha actualizada", foto_lider "Foto de líder", foto_lider_eliminada "Foto de líder eliminada", importacion "Importación de Excel", acceso_testigo_creado "Acceso de testigo creado", candidatos_agregados "Candidatos: agregar", candidato_editado "Candidato editado", candidato_eliminado "Candidato eliminado", e14_reportado "E-14 reportado", e14_corregido "E-14 corregido", admin_restablecido_consola "Admin restablecido (consola)", admin_creado_consola "Admin creado (consola)".
+
+**MEJORA-06** (usuario de soporte, RN-20): soporte_creado_consola "Soporte creado (consola)", soporte_restablecido_consola "Soporte restablecido (consola)".
 
 **Consultas** (RF-CON): consulta_creada "Consulta: crear", consulta_editada "Consulta: editar", consulta_cerrada "Consulta: cerrar", consulta_reabierta "Consulta: reabrir", consulta_eliminada "Consulta: eliminar", consulta_asignaciones "Consulta: asignar barrios", consulta_resultados_vistos "Consulta: ver resultados", consulta_respuesta_anulada "Consulta: anular respuesta", consulta_respuesta_restaurada "Consulta: restaurar respuesta", consulta_exportada "Consulta: descarga en Excel".
 

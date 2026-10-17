@@ -41,6 +41,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: LimiteSesion::class);
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: CambioClavePendiente::class);
 
+        // RF-USU-04: el texto de la carga masiva no se recorta; una tabulación al principio es una columna vacía.
+        $middleware->trimStrings(except: ['lineas']);
+
         // Solo se confía en X-Forwarded-* si vienen del proxy inverso local (127.0.0.1), nunca de clientes.
         $middleware->trustProxies(at: ['127.0.0.1']);
 

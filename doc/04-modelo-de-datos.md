@@ -45,6 +45,7 @@ Semilla: `database/data/municipios.json` (formato `[["Departamento", ["Municipio
 | coordinador_id | `bigint` null FK `usuarios.id` ON DELETE SET NULL | index |
 | activo | `boolean` not null default true | |
 | cambiar_clave | `boolean` not null default true | |
+| soporte | `boolean` not null default false | usuario de soporte (RN-20, MEJORA-06): a lo sumo uno (`ux_usuarios_soporte` único parcial `WHERE soporte`); check `NOT soporte OR (rol = 'admin' AND activo)` |
 | ultimo_acceso | `timestamptz` null | |
 | cedula | `varchar(11)` null | **ficha**; unique (PostgreSQL admite múltiples NULL) |
 | municipio_id | `integer` null FK `municipios` | ficha |
@@ -300,6 +301,7 @@ STRING_AGG(l.codigo || ' ' || l.nombre || COALESCE(' (coord. ' || c.codigo || ')
 10. `create_reporte_votos_table`
 11. `candidatos_nombre_sin_mayusculas` (cambia el `unique (nombre)` de 8 por `ux_candidatos` sobre `lower(nombre)`, RF-LIS-06)
 12. `agregar_rol_encuestador` (amplía el check de `usuarios.rol` con `encuestador`; valores literales, no leídos del enum)
+12-bis. `agregar_soporte_a_usuarios` (columna `soporte`, índice único parcial y check de RN-20)
 13. `create_consultas_tables` (`consultas`, `consulta_asignaciones`, `consulta_respuestas`, con sus checks)
 14. Seeders: `MunicipioSeeder`, `ResponsabilidadSeeder` (idempotentes, `insertOrIgnore`)
 

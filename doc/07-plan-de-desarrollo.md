@@ -23,7 +23,7 @@ Método **SDD**: cada fase toma requisitos de la spec (doc 02), escribe primero 
 | F3 | Layout, navegación y componentes base (completada) | F2-bis | 2,5 | M1 |
 | F4 | Listas y candidatos (completada) | F3 | 1,5 | M2 |
 | F4-bis | Identidad visual ELECTUM DATA (D-9) (completada) | F4 | 0,5 | M2 |
-| F5 | Usuarios | F3 | 2,5 | M2 |
+| F5 | Usuarios (completada) | F3 | 2,5 | M2 |
 | F6 | Referenciados (registrar, listar, editar) | F4, F5 | 4 | M2 |
 | F7 | Duplicados | F6 | 1 | M2 |
 | F8 | Informes y motor de Excel | F6 | 3 | M3 |
@@ -163,12 +163,9 @@ Queda para F4–F12: cada pantalla aparece sola en el menú al registrar su ruta
 
 Solo queda la MEJORA candidata para la spec (se decide con el dueño antes de F12): el límite de 30 ingresos/15 min por IP cuenta ingresos exitosos; con NAT de operador el Día E podría bloquear testigos.
 
-### Pendientes de F2-bis que se resuelven en F5
+### Pendientes de F2-bis que se resolvían en F5
 
-- Restringir el juego de caracteres del usuario (por ejemplo `[a-z0-9._-]`) y guardarlo en minúsculas al crear (evita diferencias entre `lower()` de PostgreSQL y PHP con no ASCII y espacios internos).
-- La acción «desactivar usuario» / «retirar testigo» borra las filas de `sessions` de ese usuario (una cuenta reactivada no debe revivir dispositivos antiguos).
-- Quienes llaman a `GenerarCodigo` (crear usuario, carga masiva) lo hacen dentro de una transacción con reintento ante `UniqueConstraintViolationException`.
-- El chip «Bloqueado» usa `LoginRequest::bloqueada()`; restablecer una contraseña llama a `LoginRequest::desbloquear()`.
+Resueltos en F5 (tareas 1–6): juego de caracteres del usuario en minúsculas, borrado de sesiones al desactivar, `GenerarCodigo` en transacción con reintento y chip «Bloqueado» con desbloqueo al restablecer.
 
 ---
 
@@ -199,17 +196,22 @@ Cierre: capturas en un navegador real a 360 × 740, 1280 × 800 y 1366 × 820 (a
 
 ---
 
-## F5 · Usuarios
+## F5 · Usuarios (completada)
 
 RF: RF-USU-01…08. Pruebas: *feature* de RF-USU-01…08 (incluidas: el coordinador no crea usuarios ni restablece claves de líderes ajenos; un usuario desactivado pierde la sesión).
 
 Tareas:
-0. Rol **encuestador** (RF-USU-01/03, RN-03, RN-18): caso `Encuestador` del enum (prefijo `E`), migración que amplía el check de `usuarios.rol`, Gate `encuestar`, excluido de líderes y alcances; solo alta individual.
-1. `UsuarioController@index` (alcance, filtros, columnas calculadas con subconsultas, orden, `siguiente`).
-2. `store` (validaciones, clave temporal, flash `credenciales`), `update` (reglas de admin, desasignar líderes de coordinador degradado, cierre de sesiones al desactivar, detalle de auditoría con cambios).
-3. `CargaMasivaUsuarioController` (parser de líneas con `;`/tab/`,` y comillas, encabezado, todo o nada, transacción, flash `creados`).
-4. `restablecerClave` (reglas coordinador/admin), `cerrarSesiones`.
-5. Página `Usuarios/Index` (admin y "Mis líderes"), modales de usuario, carga masiva con descarga CSV de credenciales (BOM, `;`, anti-fórmulas).
+0. Rol **encuestador** (RF-USU-01/03, RN-03, RN-18): caso `Encuestador` del enum (prefijo `E`), migración que amplía el check de `usuarios.rol` (valores literales; la migración de `usuarios` queda fija en los cuatro roles originales), Gate `encuestar`, excluido de líderes y alcances; solo alta individual.
+1. `UsuarioController@index` (alcance, filtros, columnas calculadas con subconsultas, orden, `siguiente`, chip «Bloqueado» con `LoginRequest::bloqueada()`).
+2. Usuario de soporte (RN-20, RF-AUT-10, MEJORA-06): columna `soporte` (único parcial y check), comando `campana:soporte`, `UsuarioPolicy` (otro admin solo el soporte; el soporte oculto ⇒ 404) y acciones por fila en el listado.
+   Luego `store` (validaciones, clave temporal, flash `credenciales`, `GenerarCodigo` en transacción con reintento), `update` (reglas de admin, rol encuestador, desasignar líderes de coordinador degradado, borrar las sesiones al desactivar, detalle de auditoría con cambios).
+3. `CargaMasivaUsuarioController` (parser de líneas con `;`/tab/`,` y comillas, encabezado, todo o nada, transacción, flash `creados`; claves temporales con Argon2id al mínimo de OWASP, ADR-09).
+4. `restablecerClave` (coordinador solo sus líderes, fuera de alcance ⇒ 404; desbloquea con `LoginRequest::desbloquear()`), `cerrarSesiones`.
+5. Página `Usuarios/Index` (admin y "Mis líderes"), modales de usuario, carga masiva con descarga CSV de credenciales (BOM, `;`, anti-fórmulas); `fechaCorta`/`horaCorta` aceptan `null`.
+6. Pendientes de ingreso y contraseña: `login_fallido` y `cuenta_bloqueada` buscan la cuenta igual (también inactivas); la nueva contraseña exige dígitos ASCII; mensajes de contraseña acotados al cambio de contraseña; revisión de los 403/404 de doc 05 §3.
+7. Revisión del diff contra la spec, verificación en vivo y cierre.
+
+Decisiones (2026-10-16): usuario de soporte único por instalación, oculto, creado por consola, por encima de los administradores y que se salta las reglas de negocio de lo editable (cada RF lo indica con "Soporte:"); un admin crea admins pero no los modifica. Un coordinador que restablece la clave de un líder ajeno recibe 404 (RN-05), no 403; reglas del rol encuestador al editar en RF-USU-05.
 
 ---
 

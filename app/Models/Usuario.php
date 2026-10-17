@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\Rol;
+use App\Support\Busqueda;
 use App\Support\Normalizador;
 use Carbon\CarbonImmutable;
 use Database\Factories\UsuarioFactory;
@@ -31,6 +32,7 @@ use Illuminate\Support\Str;
  * @property int|null $coordinador_id
  * @property bool $activo
  * @property bool $cambiar_clave
+ * @property bool $soporte
  * @property CarbonImmutable|null $ultimo_acceso
  * @property string|null $cedula
  * @property int|null $municipio_id
@@ -71,6 +73,7 @@ class Usuario extends Authenticatable
             'rol' => Rol::class,
             'activo' => 'boolean',
             'cambiar_clave' => 'boolean',
+            'soporte' => 'boolean',
             'ultimo_acceso' => 'immutable_datetime',
             'autorizacion_datos' => 'boolean',
             'ficha_actualizada' => 'immutable_datetime',
@@ -186,6 +189,52 @@ class Usuario extends Authenticatable
                 ->orWhere($this->qualifyColumn('coordinador_id'), $quien->id)),
             default => $query->where($this->qualifyColumn('id'), $quien->id),
         };
+    }
+
+    /**
+     * RF-USU-02: usuarios que se listan en Usuarios ("Mis líderes" para el coordinador; nunca testigos
+     * ni el usuario de soporte, RN-20), con el
+     * coordinador, los referidos activos y los líderes asignados (también los inactivos), por rol y código.
+     *
+     * @param  Builder<Usuario>  $query
+     */
+    #[Scope]
+    protected function paraListado(Builder $query, Usuario $quien): void
+    {
+        $query->visiblePara($quien)
+            ->where($this->qualifyColumn('rol'), '!=', Rol::Testigo->value)
+            ->where($this->qualifyColumn('soporte'), false)
+            ->when($quien->rol === Rol::Coordinador, fn (Builder $q) => $q->whereKeyNot($quien->id))
+            ->with('coordinador:id,codigo,nombre')
+            ->withCount([
+                'referidos as registros' => fn ($referidos) => $referidos->activos(),
+                'lideres as lideres_asignados',
+            ])
+            ->orderByRaw("case usuarios.rol when 'admin' then 0 when 'coordinador' then 1 when 'lider' then 2 else 3 end")
+            ->orderByRaw('lower(usuarios.codigo)');
+    }
+
+    /**
+     * Filtros del listado de usuarios (admin, RF-USU-02). `coordinador = 'ninguno'`: líderes sin coordinador.
+     *
+     * @param  Builder<Usuario>  $query
+     * @param  int|'ninguno'|null  $coordinador
+     */
+    #[Scope]
+    protected function filtrar(Builder $query, string $q = '', ?Rol $rol = null, int|string|null $coordinador = null, bool $activo = false): void
+    {
+        $query
+            ->when($q !== '', fn (Builder $b) => $b->whereAny(
+                [$this->qualifyColumn('codigo'), $this->qualifyColumn('nombre'), $this->qualifyColumn('usuario')],
+                'ilike',
+                Busqueda::contiene($q),
+            ))
+            ->when($rol !== null, fn (Builder $b) => $b->where($this->qualifyColumn('rol'), $rol?->value))
+            ->when($coordinador === 'ninguno', fn (Builder $b) => $b
+                ->where($this->qualifyColumn('rol'), Rol::Lider->value)
+                ->whereNull($this->qualifyColumn('coordinador_id')))
+            ->when(is_int($coordinador), fn (Builder $b) => $b->where($this->qualifyColumn('coordinador_id'), $coordinador))
+            ->when($activo, fn (Builder $b) => $b->where($this->qualifyColumn('activo'), true));
     }
 
     /** @param  Builder<Usuario>  $query */

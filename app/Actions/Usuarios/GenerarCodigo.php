@@ -21,16 +21,30 @@ final class GenerarCodigo
     {
         $prefijo = $rol->prefijo();
 
+        // También el usuario de ingreso: conserva el código original aunque el código cambie (RF-USU-05).
         $maximo = (int) Usuario::query()
-            ->selectRaw("max((regexp_match(upper(codigo), '^' || ? || '-(\\d+)'))[1]::bigint) as maximo", [$prefijo])
+            ->selectRaw(
+                "max(greatest((regexp_match(upper(codigo), '^' || ? || '-(\\d+)'))[1]::bigint, (regexp_match(upper(usuario), '^' || ? || '-(\\d+)'))[1]::bigint)) as maximo",
+                [$prefijo, $prefijo],
+            )
             ->value('maximo');
 
         foreach ($reservados as $codigo) {
-            if (preg_match('/^'.preg_quote($prefijo, '/').'-(\d+)/i', $codigo, $m)) {
-                $maximo = max($maximo, (int) $m[1]);
-            }
+            $maximo = max($maximo, self::sufijo($prefijo, $codigo));
         }
 
-        return sprintf('%s-%03d', $prefijo, $maximo + 1);
+        return self::formatear($prefijo, $maximo + 1);
+    }
+
+    /** Sufijo numérico de $codigo con ese prefijo (`L-007` ⇒ 7), o 0 si no lo tiene. */
+    public static function sufijo(string $prefijo, string $codigo): int
+    {
+        return preg_match('/^'.preg_quote($prefijo, '/').'-(\d+)/i', $codigo, $m) ? (int) $m[1] : 0;
+    }
+
+    /** Código con el prefijo y el número con 3 dígitos (`L-001`). */
+    public static function formatear(string $prefijo, int $numero): string
+    {
+        return sprintf('%s-%03d', $prefijo, $numero);
     }
 }

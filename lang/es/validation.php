@@ -160,22 +160,18 @@ return [
     'uuid' => 'El campo :attribute debe ser un UUID válido.',
 
     /*
-    | Cambio de contraseña (RF-AUT-05): los errores se leen con los rótulos de la pantalla.
-    | Solo reglas que el ingreso no usa (allí `password` es solo obligatoria).
+    | Mensajes por campo. Los de la nueva contraseña (RF-AUT-05) van en lang/es/clave.php y solo
+    | los usa el formulario de cambio de contraseña.
     */
     'custom' => [
+        'codigo' => [
+            'regex' => 'El código solo admite letras, números y guiones, y empieza por letra o número (máximo 20).',
+        ],
+        'coordinador_id' => [
+            'exists' => 'Elija un coordinador activo.',
+        ],
         'current_password' => [
             'current_password' => 'La contraseña actual no es correcta.',
-        ],
-        'password' => [
-            'min' => 'La nueva contraseña debe tener al menos :min caracteres.',
-            'max' => 'La nueva contraseña debe tener como máximo :max caracteres.',
-            'confirmed' => 'La nueva contraseña y su confirmación no coinciden.',
-            'different' => 'La nueva contraseña debe ser diferente de la actual.',
-            'password' => [
-                'letters' => 'La nueva contraseña debe contener al menos una letra.',
-                'numbers' => 'La nueva contraseña debe contener al menos un número.',
-            ],
         ],
     ],
 
@@ -185,6 +181,8 @@ return [
         'telefono' => 'teléfono',
         'nombre_completo' => 'nombre completo',
         'codigo' => 'código',
+        'coordinador_id' => 'coordinador',
+        'rol' => 'rol',
         'puesto_id' => 'puesto',
         'barrio_id' => 'barrio',
         'municipio_id' => 'municipio',

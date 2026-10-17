@@ -100,6 +100,7 @@ php artisan test                      # Pest (pruebas por módulo y requisito)
 npm run lint && npm run types
 npm test                              # Vitest (vp test): utilidades y componentes del cliente
 php artisan campana:crear-admin admin "Nombre"   # crear/restablecer administrador
+php artisan campana:soporte                      # crear/restablecer el usuario de soporte (RN-20)
 php artisan backup:run                # respaldo manual
 ```
 
@@ -111,6 +112,7 @@ Opcional, solo si se tiene la copia local del sistema de referencia: `cd legacy/
 - El **testigo** solo accede a: Mis mesas, reporte E-14, candidatos activos, Mi cuenta, salir.
 - El **encuestador** solo accede a: Mis barrios, registrar respuestas de consulta, Mi cuenta, salir.
 - Las **consultas de intención de voto** son anónimas (sin nombre, cédula, teléfono ni ubicación de quien responde) y de **uso interno**: resultados solo para el administrador, marca "USO INTERNO — NO PUBLICAR" y cada descarga auditada.
+- El **usuario de soporte** (RN-20) es único, está oculto, se crea solo por consola (`campana:soporte`) y es el único que modifica administradores; un admin crea admins pero no los modifica.
 - Contraseña temporal obligatoria de cambiar; mientras `cambiar_clave = true` toda ruta, salvo cambiar la contraseña y salir, **lleva a la pantalla de cambio de contraseña**.
 - Desactivar un usuario o retirar un testigo **cierra sus sesiones al instante**.
 - Nada se borra si tiene registros asociados (se desactiva); los descartes no borran.
