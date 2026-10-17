@@ -6,6 +6,7 @@ import Paginacion from '@/components/paginacion';
 import SelectoresFiltro from '@/components/selectores-filtro';
 import DescartarReferido from '@/components/referidos/descartar-referido';
 import EditarReferido from '@/components/referidos/editar-referido';
+import ImportarReferidos from '@/components/referidos/importar-referidos';
 import TarjetaReferido from '@/components/referidos/tarjeta-referido';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -104,6 +105,7 @@ export default function RegistrosIndex({
     const soporte = auth.user?.soporte === true;
     const titulo = supervisor ? 'Registros' : 'Mis registros';
     const [accion, setAccion] = useState<Accion | null>(null);
+    const [importar, setImportar] = useState(false);
     const [q, setQ] = useState(filtros.q);
     // Cerrado al entrar (más espacio para las tarjetas); lo aplicado se ve en las pills.
     const [abierto, setAbierto] = useState(false);
@@ -151,9 +153,17 @@ export default function RegistrosIndex({
                         <h1 className="font-semibold">{titulo}</h1>
                         <p className="text-suave">{`${num(filas.total)} registro(s)`}</p>
                     </div>
-                    <Button asChild>
-                        <Link href={create.url()}>+ Registrar</Link>
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        <Button
+                            variant="outline"
+                            onClick={() => setImportar(true)}
+                        >
+                            Importar desde Excel
+                        </Button>
+                        <Button asChild>
+                            <Link href={create.url()}>+ Registrar</Link>
+                        </Button>
+                    </div>
                 </div>
 
                 <section
@@ -403,6 +413,12 @@ export default function RegistrosIndex({
                         : false
                 }
             />
+            {importar && (
+                <ImportarReferidos
+                    onCerrar={() => setImportar(false)}
+                    lideres={catalogos.lideres.filter((l) => l.activo)}
+                />
+            )}
         </>
     );
 }
