@@ -93,6 +93,7 @@ composer install && npm ci
 cp .env.example .env && php artisan key:generate
 php artisan migrate --seed            # crea esquema, municipios y responsabilidades
 php artisan campana:instalar          # crea el administrador inicial (muestra la clave una vez)
+php artisan db:seed --class=DemoSeeder  # solo desarrollo: listas, usuarios C-/L- (clave Demo12345) y ~200 registros; se suma a lo que haya
 composer run dev                      # servidor + vite + cola + logs
 npm run build                         # antes de las pruebas: necesitan public/build (y sin public/hot)
 php artisan test                      # Pest (pruebas por módulo y requisito)

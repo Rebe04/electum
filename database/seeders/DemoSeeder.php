@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Enums\EstadoReferido;
 use App\Enums\Rol;
 use App\Models\Barrio;
 use App\Models\Candidato;
+use App\Models\Municipio;
 use App\Models\Puesto;
 use App\Models\Referido;
 use App\Models\Responsabilidad;
@@ -14,17 +16,49 @@ use App\Models\Testigo;
 use App\Models\Usuario;
 use App\Support\MunicipioPredeterminado;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
 use RuntimeException;
 
 /**
- * Datos de prueba para desarrollo, basados en el escenario de doc 08 §2:
- * puestos, barrios, coordinadores, líderes, referidos (con duplicados), testigos y candidatos.
+ * Datos de prueba para desarrollo: puestos y barrios/veredas, coordinadores, líderes, ~190 registros
+ * (duplicados entre líderes, descartes, sin mesa, registrados por otro usuario), testigos y candidatos.
  *
- * Uso: php artisan db:seed --class=DemoSeeder   (todas las cuentas con la clave Demo12345)
+ * Se suma a lo que haya: no toca usuarios existentes y no repite nada si se corre otra vez. Los
+ * registros, testigos y candidatos solo se cargan si su tabla está vacía.
+ *
+ * Uso: php artisan db:seed --class=DemoSeeder   (cuentas nuevas con la clave Demo12345)
  */
 class DemoSeeder extends Seeder
 {
     public const CLAVE = 'Demo12345';
+
+    private const PUESTOS = [
+        'I.E. Colegio Central' => 12,
+        'Escuela La Esperanza' => 8,
+        'Coliseo Municipal' => 15,
+        'Colegio Agustín Codazzi' => 10,
+        'Escuela Rural El Merey' => 3,
+    ];
+
+    private const BARRIOS = [
+        'Centro', 'El Bosque', 'La Esperanza', 'Villa Olímpica', 'Las Palmas', 'San Fernando',
+        'Vereda La Castañeda', 'Vereda El Merey', 'Vereda Alto Iracá',
+    ];
+
+    /** Código => [nombre, coordinador, registros, activo]. */
+    private const LIDERES = [
+        'L-001' => ['Luis Gómez', 'C-001', 40, true],
+        'L-002' => ['Ana Torres', 'C-001', 30, true],
+        'L-003' => ['Pedro Rincón', 'C-001', 25, true],
+        'L-004' => ['Marta Vargas', 'C-002', 35, true],
+        'L-005' => ['Andrés Castro', 'C-002', 20, true],
+        'L-006' => ['Sofía Herrera', null, 15, true],
+        'L-007' => ['Camilo Rojas', 'C-002', 10, false],
+    ];
+
+    private const MOTIVOS = [
+        'No vive en el municipio', 'Datos incorrectos', 'Ya no apoya la campaña', 'Persona fallecida',
+    ];
 
     public function run(): void
     {
@@ -33,71 +67,183 @@ class DemoSeeder extends Seeder
         }
 
         $this->call(DatabaseSeeder::class);
-
-        if (Usuario::query()->exists()) {
-            $this->command->warn('Ya hay usuarios: no se cargan datos de prueba.');
-
-            return;
-        }
+        fake()->seed(2026);
 
         $municipio = MunicipioPredeterminado::id();
+        $puestos = $this->listas($municipio);
+        $barrios = Barrio::query()->where('activo', true)->get();
 
-        $puestos = collect(['I.E. Colegio Central' => 12, 'Escuela La Esperanza' => 8, 'Coliseo Municipal' => 15])
-            ->map(fn (int $mesas, string $nombre) => Puesto::query()->create([
-                'nombre' => $nombre, 'municipio_id' => $municipio, 'mesas' => $mesas,
-            ]))->values();
+        $admin = Usuario::query()->where('rol', Rol::Admin)->where('soporte', false)->where('activo', true)->orderBy('id')->first()
+            ?? $this->cuenta(Rol::Admin, 'A-001', 'Administrador', usuario: 'admin');
+        $coordinadores = collect(['C-001' => 'Carolina Ruiz', 'C-002' => 'Jorge Pardo', 'C-003' => 'Diana Mora'])
+            ->map(fn (string $nombre, string $codigo) => $this->cuenta(Rol::Coordinador, $codigo, $nombre));
+        $lideres = collect(self::LIDERES)->map(fn (array $datos, string $codigo) => $this->cuenta(
+            Rol::Lider, $codigo, $datos[0], $datos[1] === null ? null : $coordinadores[$datos[1]], $datos[3],
+        ));
 
-        $barrios = collect(['Centro', 'El Bosque', 'Vereda La Castañeda'])
-            ->map(fn (string $nombre) => Barrio::query()->create(['nombre' => $nombre]));
-
-        $cuenta = fn (Rol $rol, string $codigo, string $nombre, ?Usuario $coordinador = null) => Usuario::query()->create([
-            'codigo' => $codigo, 'usuario' => $rol === Rol::Admin ? 'admin' : $codigo, 'nombre' => $nombre, 'rol' => $rol,
-            'password' => self::CLAVE, 'cambiar_clave' => false, 'coordinador_id' => $coordinador?->id,
-            'telefono' => fake()->numerify('3#########'),
-        ]);
-
-        $admin = $cuenta(Rol::Admin, 'A-001', 'Administrador');
-        $c1 = $cuenta(Rol::Coordinador, 'C-001', 'Coordinadora Uno');
-        $c2 = $cuenta(Rol::Coordinador, 'C-002', 'Coordinador Dos');
-        $lideres = collect([
-            $cuenta(Rol::Lider, 'L-001', fake()->name(), $c1),
-            $cuenta(Rol::Lider, 'L-002', fake()->name(), $c1),
-            $cuenta(Rol::Lider, 'L-003', fake()->name(), $c2),
-            $cuenta(Rol::Lider, 'L-004', fake()->name(), $c2),
-            $cuenta(Rol::Lider, 'L-005', fake()->name()),
-        ]);
-
-        foreach ($lideres as $lider) {
-            Referido::factory()->count(12)->de($lider)->state(fn () => [
-                'municipio_id' => $municipio,
-                'puesto_id' => $puestos->random()->id,
-                'barrio_id' => $barrios->random()->id,
-                'mesa' => fake()->boolean(85) ? (string) fake()->numberBetween(1, 8) : null,
-            ])->create();
+        if (Referido::query()->exists()) {
+            $this->command->warn('Ya hay registros: no se cargan registros de prueba.');
+        } else {
+            $this->registros($municipio, $puestos, $barrios, $admin, $coordinadores, $lideres);
         }
 
-        // La misma persona con dos líderes de coordinadores distintos (duplicado).
-        Referido::factory()->de($lideres[0])->create([
-            'nombre_completo' => 'María Fernanda López', 'cedula' => '1122334455', 'telefono' => '3105551234',
-            'municipio_id' => $municipio, 'puesto_id' => $puestos[0]->id, 'barrio_id' => $barrios[0]->id,
-        ]);
-        Referido::factory()->de($lideres[2])->create([
-            'nombre_completo' => 'María Fernanda López', 'cedula' => '1122334455', 'telefono' => '3105551234',
-            'municipio_id' => $municipio, 'puesto_id' => $puestos[0]->id, 'barrio_id' => $barrios[0]->id,
-        ]);
+        if (! Testigo::query()->exists()) {
+            $responsabilidad = Responsabilidad::query()->where('nombre', 'Testigo de mesa')->value('id');
 
-        $responsabilidad = Responsabilidad::query()->where('nombre', 'Testigo de mesa')->value('id');
+            foreach ([['C-001', 0, [1, 2, 3]], ['C-001', 1, [1, 2, 3, 4]], ['C-002', 2, [5, 6]], [null, 2, [7]]] as [$coordinador, $puesto, $mesas]) {
+                Testigo::factory()->registradoPor($coordinador === null ? $admin : $coordinadores[$coordinador])->conMesas($mesas)->create([
+                    'puesto_id' => $puestos[$puesto]->id, 'responsabilidad_id' => $responsabilidad,
+                ]);
+            }
+        }
 
-        foreach ([[$c1, 0, [1, 2, 3]], [$c1, 1, [1, 2, 3, 4]], [$c2, 2, [5, 6]], [$admin, 2, [7]]] as [$registra, $puesto, $mesas]) {
-            Testigo::factory()->registradoPor($registra)->conMesas($mesas)->create([
-                'puesto_id' => $puestos[$puesto]->id, 'responsabilidad_id' => $responsabilidad,
+        if (! Candidato::query()->exists()) {
+            foreach (['Candidato Uno', 'Candidato Dos', 'Candidato Tres'] as $orden => $nombre) {
+                Candidato::query()->create(['nombre' => $nombre, 'orden' => $orden + 1]);
+            }
+        }
+
+        $this->command->info('Datos de prueba listos. Usuarios nuevos: C-001…C-003, L-001…L-007 (L-007 inactivo)'
+            .($admin->wasRecentlyCreated ? ' y admin' : '').'. Clave: '.self::CLAVE);
+    }
+
+    /**
+     * Puestos del municipio de la campaña (y uno inactivo), un puesto en Granada (Meta) y los barrios/veredas
+     * (y uno inactivo). Devuelve los puestos activos del municipio, en orden.
+     *
+     * @return list<Puesto>
+     */
+    private function listas(int $municipio): array
+    {
+        $puestos = [];
+
+        foreach (self::PUESTOS as $nombre => $mesas) {
+            $puestos[] = $this->puesto($municipio, $nombre, $mesas);
+        }
+
+        $this->puesto($municipio, 'Puesto Antiguo (cerrado)', 4, activo: false);
+
+        $granada = Municipio::query()->where('departamento', 'Meta')->where('nombre', 'Granada')->value('id');
+
+        if ($granada !== null) {
+            $this->puesto($granada, 'I.E. Granada', 10);
+        }
+
+        foreach ([...self::BARRIOS, 'Barrio Viejo (inactivo)'] as $nombre) {
+            Barrio::query()->whereRaw('lower(nombre) = lower(?)', [$nombre])->exists()
+                || Barrio::query()->create(['nombre' => $nombre, 'activo' => ! str_contains($nombre, 'inactivo')]);
+        }
+
+        return $puestos;
+    }
+
+    private function puesto(int $municipio, string $nombre, int $mesas, bool $activo = true): Puesto
+    {
+        return Puesto::query()->where('municipio_id', $municipio)->whereRaw('lower(nombre) = lower(?)', [$nombre])->first()
+            ?? Puesto::query()->create(['municipio_id' => $municipio, 'nombre' => $nombre, 'mesas' => $mesas, 'activo' => $activo]);
+    }
+
+    /** La cuenta con ese usuario si ya existe (sin tocarla); si no, una nueva con la clave de prueba. */
+    private function cuenta(Rol $rol, string $codigo, string $nombre, ?Usuario $coordinador = null, bool $activo = true, ?string $usuario = null): Usuario
+    {
+        $usuario ??= $codigo;
+
+        return Usuario::query()->whereRaw('lower(usuario) = lower(?)', [$usuario])->first()
+            ?? Usuario::query()->create([
+                'codigo' => $codigo, 'usuario' => $usuario, 'nombre' => $nombre, 'rol' => $rol, 'activo' => $activo,
+                'password' => self::CLAVE, 'cambiar_clave' => false, 'coordinador_id' => $coordinador?->id,
+                'telefono' => fake()->numerify('3#########'),
             ]);
+    }
+
+    /**
+     * Registros de los últimos 45 días: la mayoría en el municipio de la campaña, algunos sin mesa, en
+     * Granada o con el puesto escrito; algunos registrados por el administrador o el coordinador a nombre
+     * del líder, y otros de los propios coordinadores. Después, descartes y la misma persona con varios líderes.
+     *
+     * @param  list<Puesto>  $puestos
+     * @param  Collection<int, Barrio>  $barrios
+     * @param  Collection<string, Usuario>  $coordinadores
+     * @param  Collection<string, Usuario>  $lideres
+     */
+    private function registros(int $municipio, array $puestos, Collection $barrios, Usuario $admin, Collection $coordinadores, Collection $lideres): void
+    {
+        $granada = Puesto::query()->where('nombre', 'I.E. Granada')->first();
+
+        $ubicacion = function () use ($municipio, $puestos, $granada): array {
+            $azar = fake()->numberBetween(1, 100);
+
+            if ($azar <= 4 && $granada !== null) {
+                return ['municipio_id' => $granada->municipio_id, 'puesto_id' => $granada->id, 'puesto_texto' => null, 'mesa' => (string) fake()->numberBetween(1, 10)];
+            }
+
+            if ($azar <= 8) {
+                return ['municipio_id' => $municipio, 'puesto_id' => null, 'puesto_texto' => 'Escuela vereda El Playón', 'mesa' => null];
+            }
+
+            $puesto = fake()->randomElement($puestos);
+
+            return [
+                'municipio_id' => $municipio, 'puesto_id' => $puesto->id, 'puesto_texto' => null,
+                'mesa' => $azar <= 22 ? null : (string) fake()->numberBetween(1, $puesto->mesas ?? 1),
+            ];
+        };
+
+        $crear = fn (Usuario $lider, Usuario $registra, array $datos = []): Referido => Referido::factory()->create([
+            // Nombre y dos apellidos, sin los tratamientos que agrega fake()->name() ("Srta.", "Ing.").
+            'nombre_completo' => fake()->firstName().' '.fake()->lastName().' '.fake()->lastName(),
+            ...$ubicacion(),
+            'barrio_id' => $barrios->random()->id,
+            'lider_id' => $lider->id,
+            'registrado_por' => $registra->id,
+            'creado_en' => fake()->dateTimeBetween('-45 days'),
+            ...$datos,
+        ]);
+
+        $todos = collect();
+
+        foreach (self::LIDERES as $codigo => [, $coordinador, $cantidad]) {
+            $lider = $lideres[$codigo];
+
+            for ($i = 0; $i < $cantidad; $i++) {
+                $registra = match (true) {
+                    $i % 12 === 5 => $admin,
+                    $i % 12 === 9 && $coordinador !== null => $coordinadores[$coordinador],
+                    default => $lider,
+                };
+                $todos->push($crear($lider, $registra));
+            }
         }
 
-        foreach (['Candidato Uno', 'Candidato Dos', 'Candidato Tres'] as $orden => $nombre) {
-            Candidato::query()->create(['nombre' => $nombre, 'orden' => $orden + 1]);
+        foreach (['C-001' => 8, 'C-002' => 5] as $codigo => $cantidad) {
+            for ($i = 0; $i < $cantidad; $i++) {
+                $todos->push($crear($coordinadores[$codigo], $coordinadores[$codigo]));
+            }
         }
 
-        $this->command->info('Datos de prueba cargados. Usuarios: admin, C-001, C-002, L-001…L-005. Clave: '.self::CLAVE);
+        // Descartes (no cuentan como duplicado ni en los totales).
+        foreach ($todos->random(10) as $referido) {
+            $referido->update(['estado' => EstadoReferido::Descartado, 'motivo_descarte' => fake()->randomElement(self::MOTIVOS)]);
+        }
+
+        // La misma persona con otros líderes: del mismo coordinador, de otro, con un coordinador y en tres líderes.
+        $persona = fn (Referido $r): array => ['nombre_completo' => $r->nombre_completo, 'cedula' => $r->cedula, 'telefono' => $r->telefono];
+        $deLider = fn (string $codigo): Referido => $todos->where('lider_id', $lideres[$codigo]->id)->where('estado', EstadoReferido::Activo)->random();
+
+        foreach ([['L-001', ['L-002']], ['L-001', ['L-004']], ['L-002', ['L-005']], ['L-003', ['L-006']],
+            ['L-004', ['L-001', 'L-006']], ['L-005', ['L-003', 'L-002']], ['L-006', ['L-004']], ['L-002', ['C-002']]] as [$origen, $otros]) {
+            $original = $deLider($origen);
+
+            foreach ($otros as $otro) {
+                $con = $lideres[$otro] ?? $coordinadores[$otro];
+                $crear($con, $con, $persona($original));
+            }
+        }
+
+        // Descartado con otro líder que lo tiene activo: sí es un cruce; del mismo líder, no.
+        $original = $deLider('L-003');
+        $crear($lideres['L-005'], $lideres['L-005'], [...$persona($original), 'estado' => EstadoReferido::Descartado, 'motivo_descarte' => 'Duplicado con otro líder']);
+        $original = $deLider('L-004');
+        $crear($lideres['L-004'], $lideres['L-004'], [...$persona($original), 'estado' => EstadoReferido::Descartado, 'motivo_descarte' => 'Datos incorrectos']);
     }
 }
