@@ -107,6 +107,11 @@ return [
             // 8 MB por operación (4 MB por defecto): contar personas de 100.000 registros cabe en
             // memoria sin pasar a disco.
             'server_options' => ['jit' => 'off', 'work_mem' => env('DB_WORK_MEM', '8MB')],
+            // RF-SIS-05: el respaldo lleva las tablas de sesiones y caché, pero no su contenido (fichas
+            // de sesión vigentes y datos efímeros).
+            'dump' => [
+                'add_extra_option' => '--exclude-table-data=sessions --exclude-table-data=cache --exclude-table-data=cache_locks',
+            ],
         ],
 
         'sqlsrv' => [

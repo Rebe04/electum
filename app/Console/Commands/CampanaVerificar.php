@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  * `migrate --seed`: si falla, la instalación no debe quedar en servicio (RN-13).
  */
 #[Signature('campana:verificar')]
-#[Description('Verifica la configuración de la campaña (municipio predeterminado y orden alfabético español)')]
+#[Description('Verifica la configuración de la campaña (municipio predeterminado, orden alfabético español y cifrado de los respaldos)')]
 class CampanaVerificar extends Command
 {
     public function handle(): int
@@ -40,6 +40,35 @@ class CampanaVerificar extends Command
         }
 
         $this->info(sprintf('Colación española: %s', Colacion::ES));
+
+        return $this->verificarRespaldos();
+    }
+
+    /**
+     * RF-SIS-05 · MEJORA-05: los respaldos llevan datos personales (Ley 1581). Fuera del servidor
+     * (Spaces) solo salen cifrados; en el servidor, sin cifrar, se advierte en producción.
+     */
+    private function verificarRespaldos(): int
+    {
+        /** @var list<string> $destinos */
+        $destinos = config('backup.backup.destination.disks');
+        $cifrados = filled(config('backup.backup.password'));
+
+        if ($cifrados) {
+            $this->info(sprintf('Respaldos cifrados en: %s', implode(', ', $destinos)));
+
+            return self::SUCCESS;
+        }
+
+        if (in_array('s3', $destinos, true)) {
+            $this->error('Los respaldos salen a Spaces sin cifrar: defina BACKUP_ARCHIVE_PASSWORD (doc 09 §8).');
+
+            return self::FAILURE;
+        }
+
+        if (app()->isProduction()) {
+            $this->warn('Los respaldos del servidor no se cifran: defina BACKUP_ARCHIVE_PASSWORD (doc 09 §8).');
+        }
 
         return self::SUCCESS;
     }

@@ -32,6 +32,9 @@
         <env name="AUTH_TIMEBOX_DURATION" value="1000"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
+        <env name="AWS_BUCKET" value=""/>
+        <env name="BACKUP_ARCHIVE_PASSWORD" value=""/>
+        <env name="BACKUP_CORREO" value=""/>
         <env name="DB_CONNECTION" value="pgsql"/>
         <env name="DB_DATABASE" value="referenciados_test"/>
         <env name="DB_URL" value=""/>

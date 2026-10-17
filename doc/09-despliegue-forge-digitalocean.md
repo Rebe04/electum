@@ -107,14 +107,15 @@ ADMIN_CLAVE_INICIAL=
 REGISTRADURIA_URL=https://wsp.registraduria.gov.co/censo/consultar/
 ZONA_HORARIA_LOCAL=America/Bogota
 
-# Respaldos en DigitalOcean Spaces (disco "spaces")
+# Respaldos en DigitalOcean Spaces (disco "s3"; sin AWS_BUCKET solo se respalda en el servidor)
 AWS_ACCESS_KEY_ID=...
 AWS_SECRET_ACCESS_KEY=...
 AWS_DEFAULT_REGION=us-east-1
 AWS_BUCKET=referenciados-respaldos
 AWS_ENDPOINT=https://nyc3.digitaloceanspaces.com
 AWS_USE_PATH_STYLE_ENDPOINT=false
-BACKUP_ARCHIVE_PASSWORD=********   # cifrado del zip de respaldo
+BACKUP_ARCHIVE_PASSWORD=********   # cifrado del zip de respaldo (obligatorio con Spaces)
+BACKUP_CORREO=                      # aviso de respaldo fallido o viejo (vacío = sin aviso; necesita MAIL_*)
 ```
 
 ## 6. Deploy script
@@ -164,15 +165,20 @@ Cabeceras de seguridad: las emite Laravel (middleware), no Nginx, para tenerlas 
 
 ## 8. Respaldos y restauración
 
-- **Automáticos**: `spatie/laravel-backup` programado (por defecto diario a las 02:00 hora Colombia) ⇒ zip cifrado con `pg_dump` + `storage/app/private` ⇒ discos `local` y `spaces`. Retención: `RESPALDOS_CONSERVAR` (30) días. `backup:monitor` diario con aviso por correo si falla o envejece.
-- **Manual**: `php artisan backup:run` (Forge → Commands).
+- **Automáticos** (RF-SIS-05): `spatie/laravel-backup` programado en el *scheduler* (por defecto diario a las 02:00 hora Colombia; `RESPALDO_CADA_HORAS`) ⇒ zip cifrado (`BACKUP_ARCHIVE_PASSWORD`, AES-256) con el `pg_dump` de la base y `storage/app/private` (fotos). Las tablas `sessions`, `cache` y `cache_locks` van sin contenido.
+- **Destinos**: disco `respaldos` (`storage/app/respaldos`, archivos `0600`) y, si `AWS_BUCKET` está definido, Spaces (disco `s3`, privado; **MEJORA-05**). Carpeta: el nombre de la campaña sin espacios (`APP_NAME` ⇒ `electum-data`).
+- **Retención**: `backup:clean` (03:30) conserva en cada destino los `RESPALDOS_CONSERVAR` (30) más recientes.
+- **Revisión**: `backup:monitor` (04:00) avisa por correo a `BACKUP_CORREO` si el último respaldo tiene más del período + 1 día; un respaldo o una limpieza fallidos también avisan. Sin `BACKUP_CORREO` no se envía nada: revisar `php artisan backup:list`.
+- **Verificación**: `campana:verificar` (en el deploy) falla si hay Spaces sin `BACKUP_ARCHIVE_PASSWORD` y advierte si no hay contraseña en producción.
+- **Manual**: `php artisan backup:run` (Forge → Commands); solo la base: `--only-db`. Listado y estado: `php artisan backup:list`.
 - **Adicional recomendado**: *Droplet backups* semanales de DigitalOcean (instantánea completa del servidor).
-- **Restauración** (probar en staging antes de producción):
+- **Restauración** (probada en local con una base vacía; repetir en staging antes de producción):
   1. `php artisan down`.
-  2. Descargar el zip desde Spaces, descomprimir con la contraseña.
-  3. `psql -U referenciados -d referenciados < db-dumps/postgresql-referenciados.sql` (sobre base vacía: `dropdb`/`createdb`).
-  4. Copiar `storage/app/private/*` al servidor (permisos del usuario `forge`, archivos `0600`).
-  5. `php artisan optimize:clear && php artisan up`.
+  2. Descargar el zip desde Spaces (o tomarlo de `storage/app/respaldos/<campaña>/`) y descomprimirlo con la contraseña: el cifrado es AES-256, que `unzip` no abre; usar `7z x respaldo.zip` (paquete `p7zip-full`).
+  3. Sobre una base vacía (`dropdb`/`createdb` con el mismo dueño): `psql -v ON_ERROR_STOP=1 -U <usuario> -d <base> -f db-dumps/postgresql-<base>.sql`. El volcado crea la extensión `pg_trgm` y usa la colación `es-x-icu` (doc 09 §7).
+  4. Copiar `private/*` del zip a `storage/app/private/` (dueño `forge`, archivos `0600`).
+  5. `php artisan migrate --force` (por si el respaldo es anterior a la última versión), `php artisan campana:verificar`, `php artisan optimize:clear && php artisan up`.
+  6. Todas las sesiones quedan cerradas (la tabla de sesiones se respalda vacía): los usuarios vuelven a ingresar.
 
 ## 9. Monitoreo y registros
 
