@@ -94,8 +94,12 @@ jobs:
       - name: Types
         run: npm run types
 
+      # Vitest levanta un servidor de Vite y laravel-vite-plugin lo rechaza en CI
+      # (CI=true); aquí no es el HMR de desarrollo, así que se salta ese chequeo.
       - name: Pruebas del cliente (Vitest)
         run: npm test
+        env:
+          LARAVEL_BYPASS_ENV_CHECK: 1
 
       - name: Tests
         run: php artisan test
