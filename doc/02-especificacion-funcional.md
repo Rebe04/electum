@@ -388,10 +388,13 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 
 ### RF-IMP-05 · Líder destino
 - Líder: siempre él mismo. Sup.: `lider_id` del selector "Cargar a nombre de" (activos de su alcance que no son testigos ni encuestadores; por defecto él mismo); otro destino es un error de validación.
+- Soporte: nunca carga a su nombre (RN-20): debe elegir el líder (el selector empieza vacío) y el destino nunca puede ser él. No se salta ninguna regla de la carga; todas son de formato e integridad.
 
 ### RF-IMP-06 · Vista previa y guardado
 - Vista previa (sin `guardar`): vuelve como *prop* de la misma página (formulario Inertia multipart): total, nuevos, duplicados, ya_registrados, errores (máx. 300) + total_errores, `a_guardar` = nuevos + (duplicados si "marcar"), muestra (8 nuevos), listas de duplicados y ya registrados (máx. 100).
 - Guardar: autorización (RN-12) obligatoria; sin filas válidas no se guarda; inserta nuevos (+ duplicados si "marcar") ignorando conflictos, en transacción; `registrado_por` = usuario actual. Audita `importacion` "`{n} registros desde {archivo} a nombre de {código} ({e} con error, {d} duplicados marcados|omitidos)`".
+- La vista previa y el guardado leen el archivo cada vez: nada del archivo (datos personales) queda guardado en el servidor entre los dos pasos. A lo más 10 revisiones o guardados por minuto por usuario (cada uno lee hasta 5.000 filas).
+- Una fórmula del Excel se toma por su resultado guardado, nunca por su texto. Los textos se comparan normalizados (RF-IMP-03): dos nombres que solo difieren en mayúsculas, tildes o signos son el mismo municipio, puesto o barrio.
 - UI: modal "Importar referidos desde Excel", nota "Descargue la plantilla, llénela con una persona por fila y súbala aquí. Antes de guardar, la app revisa todo y le muestra los errores.", "⬇ Descargar plantilla de Excel", "Archivo (.xlsx o .csv)", radio "Si alguien ya está registrado por otro líder": "No cargarlo" (def.) / "Cargarlo marcado como duplicado", casilla "Las personas del archivo autorizaron el tratamiento de sus datos (Ley 1581 de 2012).", botón "Revisar archivo" ("Revisando el archivo…"). Resultado: KPIs "filas en el archivo", "nuevos", "ya están con otro líder", "con errores"; nota "{n} persona(s) ya estaban registradas por este mismo líder y no se repetirán."; nota de duplicados según opción; tablas "Filas con errores[ (primeras n)]: corríjalas en el Excel y vuelva a revisar" y "Muestra de lo que se va a cargar"; botón "Guardar {n} registro(s)" / "No hay registros para guardar"; al terminar "Listo: se guardaron {n} registros." y aviso "{n} registros cargados". Repetir el mismo archivo no duplica.
 
 ---
