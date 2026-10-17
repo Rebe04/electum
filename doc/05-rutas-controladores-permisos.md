@@ -144,7 +144,7 @@ El flujo de una consulta es un **estado dentro de la página `/mis-barrios`** (n
 
 | Acción | Admin | Coordinador | Líder | Testigo | Encuestador |
 |---|---|---|---|---|---|
-| Registrar referido (a su nombre) | ✓ | ✓ | ✓ | ✗ | ✗ |
+| Registrar referido (a su nombre) | ✓ | ✓ | ✓ | ✗ (403) | ✗ (403) |
 | Ver/editar referidos | todos | suyos + sus líderes | suyos | ✗ | ✗ |
 | Reasignar líder de un referido | ✓ (cualquiera activo) | ✓ (dentro de su alcance) | ✗ | ✗ | ✗ |
 | Descartar / restaurar | ✓ | ✓ (alcance) | ✗ | ✗ | ✗ |

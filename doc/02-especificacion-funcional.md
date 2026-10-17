@@ -194,7 +194,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - `municipio_id` obligatorio y existente.
 - Si viene `puesto_id`: debe ser un puesto del mismo municipio y estar activo (salvo que sea el actual).
 - Si no viene y el municipio **tiene puestos activos** ⇒ el puesto es obligatorio.
-- Si el municipio no tiene puestos ⇒ `puesto_texto` 3–120 obligatorio.
+- Si el municipio no tiene puestos activos ⇒ `puesto_texto` 3–120 obligatorio. Con un puesto de la lista, el texto escrito se descarta.
 - UI: Departamento → Municipio ("Municipio donde tiene inscrita la cédula", opción "Seleccione el municipio…") → Puesto: select de la lista o input "Escriba el nombre del puesto" con nota "Este municipio no tiene puestos cargados: escriba el nombre del puesto."; sin municipio: select deshabilitado "Primero elija el municipio". Preselección: municipio predeterminado.
 
 ### RF-REF-03 · Registrar
@@ -205,6 +205,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - Audita `registro` o `registro_duplicado` "`referido #{id}, cédula {cédula}`".
 - UI: título "Registrar persona", ayuda "Todos los campos son obligatorios, excepto la mesa.", nota mesa "Si la persona no la sabe, déjela en blanco y complétela después.", botón "Guardar registro"; aviso "✓ Persona registrada" o "Registrado (marcado como duplicado)"; el formulario se limpia y enfoca Nombre. Confirmación de duplicado: título "Persona ya registrada", botón "Registrar como duplicado".
 - Si no hay barrios activos: admin ve "Antes de registrar, cargue los barrios/veredas y los puestos de votación en Listas."; otros "El administrador aún no ha cargado los barrios y puestos de votación. Intente más tarde.".
+- Soporte: no se salta ninguna regla de RF-REF-01 a RF-REF-03 (autorización RN-12, duplicado propio respaldado por el índice único, confirmación del duplicado); registra a su nombre como cualquier administrador.
 
 ### RF-REF-04 · Verificar cédula (en vivo)
 - Al salir del campo (≥ 3 dígitos, distinto del último verificado). Límite 120 consultas por minuto por usuario (respuesta estándar de *throttle*). Es una de las cuatro rutas JSON (doc 05).
@@ -238,7 +239,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 
 ### RF-REF-11 · Catálogos (datos de formulario)
 - Los formularios reciben como *props* de su página (no hay rutas JSON aparte): nombre de la app, URL Registraduría, autorización requerida, puestos (id, nombre, activo, municipio, mesas), barrios, responsabilidades, municipio predeterminado, municipios usados (en referidos o puestos), líderes (sup.: usuarios de su alcance que no son testigos ni encuestadores) y coordinadores (admin). El testigo no accede a estas páginas.
-- Municipios: lista completa agrupada por departamento, ordenada alfabéticamente con colación española.
+- Municipios: lista completa agrupada por departamento, ordenada alfabéticamente con colación española (Á junto a A, Ñ después de N).
 
 ---
 

@@ -157,6 +157,7 @@ $FORGE_PHP artisan up
 | PHP-FPM `pm.max_children` | 2 GB ≈ 15 · 4 GB ≈ 35 | Forge → PHP-FPM config (calcular ~60 MB por proceso) |
 | OPcache | activado (por defecto en Forge) | — |
 | PostgreSQL `shared_buffers` | 25 % de la RAM | `postgresql.conf` (opcional) |
+| PostgreSQL con ICU | colación `es-x-icu` disponible (`select 1 from pg_collation where collname = 'es-x-icu'`) | Viene en el paquete de Ubuntu; la usa el orden alfabético español (RF-REF-11) |
 
 Cabeceras de seguridad: las emite Laravel (middleware), no Nginx, para tenerlas también en local; Nginx solo agrega `server_tokens off` (Forge ya lo trae).
 

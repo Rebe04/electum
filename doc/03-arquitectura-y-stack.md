@@ -231,7 +231,7 @@ Variables de plataforma: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `AP
 
 ```ts
 type Compartido = {
-  app: { nombre: string; registraduria_url: string; autorizacion_datos: boolean };   // nombre = config('app.name'); registraduria_url y autorizacion_datos se comparten desde F6 (Registrar)
+  app: { nombre: string; registraduria_url: string; autorizacion_datos: boolean };   // nombre = config('app.name'); registraduria_url = campana.registraduria_url; autorizacion_datos = campana.autorizacion_datos
   auth: {
     user: { id: number; codigo: string; nombre: string; usuario: string;
             rol: 'admin'|'coordinador'|'lider'|'testigo'; rol_etiqueta: string; cambiar_clave: boolean;
