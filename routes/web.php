@@ -9,6 +9,7 @@ use App\Http\Controllers\CandidatoController;
 use App\Http\Controllers\CargaMasivaUsuarioController;
 use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\DuplicadoController;
+use App\Http\Controllers\InformeController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\ListaController;
 use App\Http\Controllers\PuestoController;
@@ -38,6 +39,7 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
         Route::middleware('can:registrar')->group(function () {
             Route::get('/registrar', [ReferidoController::class, 'create'])->name('referidos.create');
             Route::get('/registros', [ReferidoController::class, 'index'])->name('referidos.index');
+            Route::get('/informes', [InformeController::class, 'index'])->name('informes.index');
             Route::post('/referidos', [ReferidoController::class, 'store'])->name('referidos.store');
             Route::get('/referidos/verificar', VerificarCedulaController::class)->middleware('throttle:verificar-cedula')->name('referidos.verificar');
             Route::put('/referidos/{referido}', [ReferidoController::class, 'update'])->name('referidos.update')

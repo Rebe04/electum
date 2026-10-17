@@ -9,6 +9,7 @@ use App\Models\Municipio;
 use App\Models\Puesto;
 use App\Models\Referido;
 use App\Models\Usuario;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -25,6 +26,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\travelTo;
 use function Pest\Laravel\withSession;
 
 pest()->extend(TestCase::class)
@@ -123,14 +125,13 @@ function sesionEnBase(Usuario $usuario, int $minutos): string
 
 /**
  * Registra las pantallas del menú (RF-SIS-07) que aún no existen, con los nombres y capacidades de
- * doc 05 §2, como quedarán en F8–F12. Responden "ok"; solo sirven para el menú, el inicio y los 403.
+ * doc 05 §2, como quedarán en F11–F13. Responden "ok"; solo sirven para el menú, el inicio y los 403.
  */
 function registrarPantallasDelMenu(): void
 {
     $pantallas = [
         'testigos.index' => ['/testigos', 'supervisar'],
         'diae.index' => ['/dia-e', 'supervisar'],
-        'informes.index' => ['/informes', 'registrar'],
         'auditoria.index' => ['/auditoria', 'administrar'],
         'mesas.index' => ['/mesas', 'reportar-e14'],
     ];
@@ -236,4 +237,49 @@ function escenarioCruces(): array
     Referido::factory()->de($l1)->create(['cedula' => '300']);
 
     return compact('admin', 'c1', 'c2', 'l1', 'l2', 'l3', 'l4');
+}
+
+/**
+ * Escenario I de doc 08 §7 (RF-INF-02…04). Congela el reloj en el 17/10/2026 a las 15:00 de
+ * Bogotá; "hoy 08:00" es de ese día. Devuelve los usuarios por código y los referidos r1…r7.
+ *
+ * @return array{usuarios: array<string, Usuario>, r: array<int, Referido>, sanMartin: Municipio, granada: Municipio, puesto: Puesto, centro: Barrio, esperanza: Barrio}
+ */
+function escenarioInformes(): array
+{
+    travelTo(CarbonImmutable::parse('2026-10-17 15:00', 'America/Bogota'));
+    $hoy = fn (string $hora) => CarbonImmutable::parse("2026-10-17 {$hora}", 'America/Bogota');
+
+    $sanMartin = sanMartin();
+    $granada = granada();
+    $puesto = Puesto::factory()->create(['nombre' => 'Colegio Central', 'municipio_id' => $sanMartin->id]);
+    $centro = Barrio::factory()->create(['nombre' => 'Centro']);
+    $esperanza = Barrio::factory()->create(['nombre' => 'La Esperanza']);
+
+    $u = ['A-001' => Usuario::factory()->admin()->create(['codigo' => 'A-001', 'nombre' => 'Administrador'])];
+    $u['C-001'] = Usuario::factory()->coordinador()->create(['codigo' => 'C-001', 'nombre' => 'Carla Gómez']);
+    $u['C-002'] = Usuario::factory()->coordinador()->create(['codigo' => 'C-002', 'nombre' => 'Darío Mora']);
+    $u['L-001'] = Usuario::factory()->lider($u['C-001'])->create(['codigo' => 'L-001', 'nombre' => 'Ana Pérez', 'ultimo_acceso' => now()->subHours(2)]);
+    $u['L-002'] = Usuario::factory()->lider($u['C-001'])->create(['codigo' => 'L-002', 'nombre' => 'Beto Ruiz']);
+    $u['L-003'] = Usuario::factory()->lider($u['C-002'])->create(['codigo' => 'L-003', 'nombre' => 'Ciro Díaz', 'ultimo_acceso' => now()->subHours(30)]);
+    $u['L-004'] = Usuario::factory()->lider($u['C-001'])->inactivo()->create(['codigo' => 'L-004', 'nombre' => 'Eva Sáenz']);
+
+    $registro = fn (string $lider, string $nombre, string $cedula, array $lugar, ?string $mesa, Barrio $barrio, CarbonImmutable $creado, string $estado = 'activo') => Referido::factory()->de($u[$lider])->create([
+        'nombre_completo' => $nombre, 'cedula' => $cedula, ...$lugar, 'mesa' => $mesa, 'barrio_id' => $barrio->id,
+        'creado_en' => $creado, 'estado' => $estado, 'motivo_descarte' => $estado === 'activo' ? null : 'Prueba',
+    ]);
+    $central = ['municipio_id' => $sanMartin->id, 'puesto_id' => $puesto->id, 'puesto_texto' => null];
+    $rural = fn (string $texto) => ['municipio_id' => $granada->id, 'puesto_id' => null, 'puesto_texto' => $texto];
+
+    $r = [
+        1 => $registro('L-001', 'María López', '100', $central, '1', $centro, $hoy('08:00')),
+        2 => $registro('L-001', 'José Ríos', '200', $central, null, $centro, $hoy('08:10')),
+        3 => $registro('L-002', 'Maria Lopez', '100', $central, '10', $centro, $hoy('08:20')),
+        4 => $registro('L-003', 'María López', '100', $rural('Escuela Rural'), '2', $esperanza, $hoy('08:30')),
+        5 => $registro('L-003', 'Luis Gil', '300', $rural('escuela rural'), null, $esperanza, $hoy('08:40')),
+        6 => $registro('C-001', 'Rosa Vega', '400', $central, '2', $esperanza, CarbonImmutable::now()->subDays(10)),
+        7 => $registro('L-002', 'José Ríos', '200', $central, '3', $centro, $hoy('08:50'), 'descartado'),
+    ];
+
+    return ['usuarios' => $u, 'r' => $r, 'sanMartin' => $sanMartin, 'granada' => $granada, 'puesto' => $puesto, 'centro' => $centro, 'esperanza' => $esperanza];
 }

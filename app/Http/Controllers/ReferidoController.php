@@ -17,6 +17,7 @@ use App\Models\Municipio;
 use App\Models\Puesto;
 use App\Models\Referido;
 use App\Models\Usuario;
+use App\Queries\CatalogosDeFiltros;
 use App\Support\Colacion;
 use App\Support\FiltrosRegistros;
 use App\Support\MunicipioPredeterminado;
@@ -36,7 +37,7 @@ final class ReferidoController extends Controller
      * `otros` (cuántos más tienen la cédula) solo llega a los supervisores (RN-15). La lista completa
      * de municipios (`municipios`) es opcional: solo la pide el modal de edición.
      */
-    public function index(Request $request): Response|RedirectResponse
+    public function index(Request $request, CatalogosDeFiltros $catalogos): Response|RedirectResponse
     {
         /** @var Usuario $quien */
         $quien = $request->user();
@@ -79,7 +80,7 @@ final class ReferidoController extends Controller
         return Inertia::render('Registros/Index', [
             'filas' => $filas,
             'filtros' => $filtros->toArray(),
-            'catalogos' => $this->catalogosDelListado($quien),
+            'catalogos' => $catalogos->para($quien),
             // Lista completa para el lugar al editar (RF-REF-11): se pide al abrir el primer modal.
             'municipios' => Inertia::optional(fn () => Municipio::query()->alfabetico()->get(['id', 'departamento', 'nombre']))->once(),
         ]);
@@ -196,34 +197,6 @@ final class ReferidoController extends Controller
             'creado' => $referido->creado_en->toIso8601String(),
             'duplicado' => $otros > 0,
             ...($supervisor ? ['otros' => $otros] : []),
-        ];
-    }
-
-    /**
-     * Opciones de los filtros (RF-REF-11): municipios usados en referidos o puestos, barrios y
-     * puestos (también inactivos: filtran lo ya registrado), líderes del alcance (sup.) sin
-     * testigos, encuestadores ni soporte, y coordinadores (admin).
-     *
-     * @return array<string, mixed>
-     */
-    private function catalogosDelListado(Usuario $quien): array
-    {
-        $usados = Referido::query()->select('municipio_id')->union(Puesto::query()->select('municipio_id')->whereNotNull('municipio_id'));
-
-        return [
-            'municipios' => Municipio::query()->whereIn('id', $usados)->alfabetico()->get(['id', 'departamento', 'nombre']),
-            'barrios' => Barrio::query()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre', 'activo']),
-            'puestos' => Puesto::query()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre', 'municipio_id', 'activo']),
-            'lideres' => $quien->rol->esSupervisor()
-                ? Usuario::query()->visiblePara($quien)
-                    ->whereNotIn('rol', [Rol::Testigo->value, Rol::Encuestador->value])
-                    ->where('soporte', false)
-                    ->orderByRaw('lower(codigo)')
-                    ->get(['id', 'codigo', 'nombre', 'rol', 'activo'])
-                : [],
-            'coordinadores' => $quien->rol === Rol::Admin
-                ? Usuario::query()->deRol(Rol::Coordinador)->orderByRaw('lower(codigo)')->get(['id', 'codigo', 'nombre', 'activo'])
-                : [],
         ];
     }
 }
