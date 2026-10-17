@@ -160,7 +160,7 @@ Props: `filas`, `total`, `pagina`, `acciones`, `usuarios`, `filtros`. Tabla con 
 Tarjeta de datos + botón "Cerrar sesión" (enlace Inertia que envía `POST /logout`) y tarjeta "Cambiar contraseña" (envía a `clave.update`; con éxito vuelve a Mi cuenta con el aviso "Contraseña actualizada.").
 
 ### 5.13 `Mesas/Index` (testigo) — crítica para el Día E
-- Props iniciales: `datos` (= `GET /mis-mesas`). Se guardan en IndexedDB (`ultima_info`) para uso sin señal.
+- Props iniciales: los mismos campos de `GET /mis-mesas` (`testigo`, `mesas`, `reportes`, `candidatos`). Se guardan en IndexedDB (`ultima_info`, por usuario) para uso sin señal.
 - Estado local: `vista: 'lista' | {mesa:number}`.
 - **Lista**: tarjeta del puesto, avisos (cola pendiente + "Reintentar ahora", candidatos faltantes), ayuda, grid `repeat(auto-fill, minmax(140px,1fr))` de botones de mesa (`min-h 72px`, borde 2 px; verde `ok` enviada, `alerta` en cola: el aviso "sin señal" va en ámbar y no en rojo porque el reporte no se perdió) o entrada libre de mesa.
 - **Formulario E-14** (RF-DIA-04): reemplaza la lista y hace `scrollTo(0,0)`. Carga el previo con `GET /mis-mesas/{mesa}` (si falla por red, continúa sin previo). Precarga desde la cola si existe. Inputs de votos grandes (1.15 rem, negrita, tabulares) en grid `minmax(150px,1fr)`. Indicador de cuadre en vivo. Envío `multipart` con `cliente_id = crypto.randomUUID()`.

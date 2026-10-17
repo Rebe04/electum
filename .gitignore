@@ -45,3 +45,5 @@ yarn-error.log
 # Sistema legado (solo referencia)
 # Sistema anterior (referenciados-app y electum-data): solo copia local, nunca en git.
 /legacy/
+/test-results
+/playwright-report
