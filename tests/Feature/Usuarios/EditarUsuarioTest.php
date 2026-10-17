@@ -149,6 +149,60 @@ describe('RF-USU-05 Editar usuario', function () {
             ->toThrow(ValidationException::class, 'Debe quedar al menos un administrador activo.');
     });
 
+    it('asigna, cambia y quita el coordinador de un líder', function () {
+        [$c1, $c2] = Usuario::factory()->coordinador()->count(2)->sequence(['codigo' => 'C-001'], ['codigo' => 'C-002'])->create();
+        $lider = Usuario::factory()->lider()->create(['codigo' => 'L-001']);
+
+        editarUsuario(adminPrincipal(), $lider, ['coordinador_id' => $c1->id])->assertSessionHasNoErrors();
+        expect($lider->refresh()->coordinador_id)->toBe($c1->id);
+
+        editarUsuario(adminPrincipal(), $lider, ['coordinador_id' => $c2->id])->assertSessionHasNoErrors();
+        expect($lider->refresh()->coordinador_id)->toBe($c2->id);
+
+        editarUsuario(adminPrincipal(), $lider, ['coordinador_id' => ''])->assertSessionHasNoErrors();
+        expect($lider->refresh()->coordinador_id)->toBeNull()
+            ->and(detallesDeAuditoria('usuario_editado'))->toBe([
+                'L-001: coordinador: — → C-001',
+                'L-001: coordinador: C-001 → C-002',
+                'L-001: coordinador: C-002 → —',
+            ]);
+    });
+
+    it('conserva el coordinador inactivo que ya tenía; uno nuevo debe estar activo', function () {
+        $inactivo = Usuario::factory()->coordinador()->inactivo()->create();
+        $suyo = Usuario::factory()->lider($inactivo)->create();
+        $otro = Usuario::factory()->lider()->create();
+
+        editarUsuario(adminPrincipal(), $suyo, ['telefono' => '3001234567'])->assertSessionHasNoErrors();
+        expect($suyo->refresh()->coordinador_id)->toBe($inactivo->id);
+
+        editarUsuario(adminPrincipal(), $otro, ['coordinador_id' => $inactivo->id])
+            ->assertSessionHasErrors(['coordinador_id' => 'Elija un coordinador activo.']);
+    });
+
+    it('un encuestador nunca tiene coordinador', function () {
+        $coordinador = Usuario::factory()->coordinador()->create();
+        $lider = Usuario::factory()->lider($coordinador)->create();
+
+        editarUsuario(adminPrincipal(), $lider, ['rol' => 'encuestador', 'coordinador_id' => $coordinador->id])->assertSessionHasNoErrors();
+
+        expect($lider->refresh()->rol)->toBe(Rol::Encuestador)->and($lider->coordinador_id)->toBeNull();
+    });
+
+    it('si otra edición toma el mismo código a la vez, responde con el error en el código', function () {
+        $lider = Usuario::factory()->lider()->create(['codigo' => 'L-001']);
+        Usuario::updating(function (): void {
+            // Simula otra edición simultánea que se queda con el código: el update choca con el índice único.
+            DB::table('usuarios')->insert(['codigo' => 'ZONA-1', 'usuario' => 'x-carrera', 'nombre' => 'Carrera', 'password' => 'x', 'rol' => 'lider']);
+        });
+
+        editarUsuario(adminPrincipal(), $lider, ['codigo' => 'ZONA-1'])
+            ->assertSessionHasErrors(['codigo' => 'El código ZONA-1 ya existe.']);
+        Usuario::flushEventListeners();
+
+        expect($lider->refresh()->codigo)->toBe('L-001');
+    });
+
     it('un testigo no se edita desde Usuarios (404)', function () {
         editarUsuario(adminPrincipal(), Usuario::factory()->testigo()->create())->assertNotFound();
     });
@@ -188,10 +242,21 @@ describe('RN-20 Administradores y soporte', function () {
         expect($lider->refresh()->rol)->toBe(Rol::Encuestador);
     });
 
-    it('el soporte no se quita el rol ni se desactiva', function () {
+    it('un administrador puede pasar a administrador a otro usuario; después ya no lo modifica', function () {
+        $lider = Usuario::factory()->lider()->create();
+
+        editarUsuario(adminPrincipal(), $lider, ['rol' => 'admin'])->assertSessionHasNoErrors();
+        expect($lider->refresh()->rol)->toBe(Rol::Admin);
+
+        editarUsuario(adminPrincipal(), $lider, ['nombre' => 'Otro Nombre'])->assertForbidden();
+    });
+
+    it('el soporte no se gestiona desde la pantalla, tampoco él mismo (404)', function () {
         $soporte = Usuario::factory()->soporte()->create();
 
-        editarUsuario($soporte, $soporte, ['rol' => 'lider', 'activo' => false])->assertSessionHasErrors(['rol', 'activo']);
+        editarUsuario($soporte, $soporte, ['nombre' => 'Otro'])->assertNotFound();
+        ingresarComo($soporte)->post(route('usuarios.restablecer', $soporte))->assertNotFound();
+        ingresarComo($soporte)->post(route('usuarios.cerrar-sesiones', $soporte))->assertNotFound();
     });
 
     it('un administrador no puede editar al soporte (404)', function () {

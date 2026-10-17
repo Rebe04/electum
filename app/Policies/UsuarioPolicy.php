@@ -11,15 +11,15 @@ use Illuminate\Auth\Access\Response;
 /**
  * Acciones sobre una cuenta desde Usuarios (RF-USU-05…07, RN-03, RN-05, RN-20).
  *
- * Los testigos se gestionan en su módulo y el usuario de soporte está oculto: para los demás
- * no existen (404). Un administrador no modifica a otro administrador; eso solo lo hace el soporte.
+ * Los testigos se gestionan en su módulo y el usuario de soporte está oculto: aquí no existen
+ * (404), tampoco para el propio soporte. Un administrador no modifica a otro administrador; eso solo lo hace el soporte.
  */
 final class UsuarioPolicy
 {
     /** RF-USU-05: editar (solo admin). */
     public function update(Usuario $quien, Usuario $usuario): Response
     {
-        if ($oculto = $this->oculto($quien, $usuario)) {
+        if ($oculto = $this->oculto($usuario)) {
             return $oculto;
         }
 
@@ -33,7 +33,7 @@ final class UsuarioPolicy
     /** RF-USU-06: admin a cualquiera menos a sí mismo; coordinador solo a sus líderes. */
     public function restablecerClave(Usuario $quien, Usuario $usuario): Response
     {
-        if ($oculto = $this->oculto($quien, $usuario)) {
+        if ($oculto = $this->oculto($usuario)) {
             return $oculto;
         }
 
@@ -56,10 +56,13 @@ final class UsuarioPolicy
         return $this->update($quien, $usuario);
     }
 
-    /** Testigos (módulo propio) y el soporte para quien no es el soporte: no existen aquí. */
-    private function oculto(Usuario $quien, Usuario $usuario): ?Response
+    /**
+     * Testigos (módulo propio) y el soporte, también para sí mismo (se gestiona por consola,
+     * RF-AUT-10): no existen aquí.
+     */
+    private function oculto(Usuario $usuario): ?Response
     {
-        if ($usuario->rol === Rol::Testigo || ($usuario->soporte && ! $quien->soporte)) {
+        if ($usuario->rol === Rol::Testigo || $usuario->soporte) {
             return Response::denyAsNotFound();
         }
 

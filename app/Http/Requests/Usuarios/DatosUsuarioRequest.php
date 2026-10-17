@@ -8,6 +8,7 @@ use App\Enums\Rol;
 use App\Models\Usuario;
 use App\Rules\CodigoLibre;
 use App\Support\Normalizador;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -48,7 +49,11 @@ abstract class DatosUsuarioRequest extends FormRequest
                 'nullable',
                 'integer',
                 Rule::notIn($editado === null ? [] : [$editado->id]),
-                Rule::exists(Usuario::class, 'id')->where('rol', Rol::Coordinador->value)->where('activo', true),
+                // Uno nuevo debe estar activo; el que ya tenía se conserva aunque esté inactivo (RF-USU-08).
+                Rule::exists(Usuario::class, 'id')->where('rol', Rol::Coordinador->value)->where(
+                    fn (Builder $consulta): Builder => $consulta->where('activo', true)
+                        ->when($editado?->coordinador_id, fn (Builder $consulta, int $actual): Builder => $consulta->orWhere('id', $actual)),
+                ),
             ],
         ];
     }

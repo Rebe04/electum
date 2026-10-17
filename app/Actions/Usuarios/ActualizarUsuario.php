@@ -7,12 +7,14 @@ namespace App\Actions\Usuarios;
 use App\Enums\Rol;
 use App\Events\UsuarioEditado;
 use App\Models\Usuario;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Edición de un usuario (RF-USU-05): el usuario de ingreso no cambia; un coordinador degradado
  * libera a sus líderes; desactivar borra sus sesiones; siempre queda un administrador activo.
+ * Quitar el coordinador de un líder es enviar `coordinador_id` nulo; si no se envía, se conserva.
  */
 final class ActualizarUsuario
 {
@@ -20,6 +22,17 @@ final class ActualizarUsuario
 
     /** @param  array{rol?: Rol, nombre?: string, codigo?: string|null, telefono?: string|null, coordinador_id?: int|null, activo?: bool}  $datos */
     public function handle(Usuario $quien, Usuario $usuario, array $datos): void
+    {
+        try {
+            $this->guardar($quien, $usuario, $datos);
+        } catch (UniqueConstraintViolationException) {
+            // Otra edición simultánea se quedó con el código (índice único).
+            throw ValidationException::withMessages(['codigo' => __('usuarios.codigo_repetido', ['codigo' => $usuario->codigo])]);
+        }
+    }
+
+    /** @param  array{rol?: Rol, nombre?: string, codigo?: string|null, telefono?: string|null, coordinador_id?: int|null, activo?: bool}  $datos */
+    private function guardar(Usuario $quien, Usuario $usuario, array $datos): void
     {
         DB::transaction(function () use ($quien, $usuario, $datos): void {
             $antes = $this->resumen($usuario);
@@ -36,9 +49,11 @@ final class ActualizarUsuario
                 $usuario->telefono = $datos['telefono'];
             }
 
-            $usuario->coordinador_id = $usuario->rol === Rol::Lider
-                ? ($datos['coordinador_id'] ?? $usuario->coordinador_id)
-                : null;
+            if ($usuario->rol !== Rol::Lider) {
+                $usuario->coordinador_id = null;
+            } elseif (array_key_exists('coordinador_id', $datos)) {
+                $usuario->coordinador_id = $datos['coordinador_id'];
+            }
 
             $this->conservarUnAdministrador($usuario);
             $usuario->save();
