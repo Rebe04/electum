@@ -9,6 +9,7 @@ use App\Enums\Rol;
 use App\Models\Referido;
 use App\Models\Usuario;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use stdClass;
 
@@ -29,16 +30,8 @@ final class CrucesDuplicados
     {
         $admin = $quien->rol === Rol::Admin;
 
-        // El alcance (RN-02: los líderes que ve, RN-03) se mira en el mismo recorrido de la agrupación,
-        // más rápido que filtrar antes por las cédulas visibles.
-        $cedulas = Referido::query()->toBase()
-            ->select('referidos.cedula')
+        $cedulas = $this->cedulas($quien)
             ->selectRaw('max(referidos.creado_en) as ultimo')
-            ->where('referidos.estado', EstadoReferido::Activo->value)
-            ->when(! $admin, fn ($q) => $q->leftJoinSub(Usuario::query()->visiblePara($quien)->select('id'), 'alcance', 'alcance.id', '=', 'referidos.lider_id'))
-            ->groupBy('referidos.cedula')
-            ->havingRaw('count(*) > 1')
-            ->when(! $admin, fn ($q) => $q->havingRaw('count(alcance.id) > 0'))
             ->orderByDesc('ultimo')
             ->orderBy('cedula')
             ->paginate(self::POR_PAGINA, pageName: 'pagina');
@@ -59,6 +52,30 @@ final class CrucesDuplicados
         $alcance = $admin ? null : Referido::query()->activos()->visiblePara($quien)->whereIn('cedula', $enPagina)->pluck('id')->flip();
 
         return $cedulas->through(fn (stdClass $fila): array => $this->grupo((string) $fila->cedula, $registros->get($fila->cedula, collect()), $alcance));
+    }
+
+    /** Personas con cruce que ve quien consulta: el "{n} persona(s) con cruce" (RF-DUP-01, RF-INF-06). */
+    public function contar(Usuario $quien): int
+    {
+        return $this->cedulas($quien)->getCountForPagination();
+    }
+
+    /**
+     * Cédulas con cruce y al menos un registro en el alcance. El alcance (RN-02: los líderes que ve,
+     * RN-03) se mira en el mismo recorrido de la agrupación, más rápido que filtrar antes por las
+     * cédulas visibles.
+     */
+    private function cedulas(Usuario $quien): QueryBuilder
+    {
+        $admin = $quien->rol === Rol::Admin;
+
+        return Referido::query()->toBase()
+            ->select('referidos.cedula')
+            ->where('referidos.estado', EstadoReferido::Activo->value)
+            ->when(! $admin, fn ($q) => $q->leftJoinSub(Usuario::query()->visiblePara($quien)->select('id'), 'alcance', 'alcance.id', '=', 'referidos.lider_id'))
+            ->groupBy('referidos.cedula')
+            ->havingRaw('count(*) > 1')
+            ->when(! $admin, fn ($q) => $q->havingRaw('count(alcance.id) > 0'));
     }
 
     /**

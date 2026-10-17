@@ -160,6 +160,7 @@ Las reglas están redactadas en doc 02; esta tabla solo indica dónde buscarlas.
 | H-11 | Consultas: la marca se escribe distinto en pantalla ("·") y en el Excel ("—"). | doc 02 RF-CON: un solo texto, "USO INTERNO — NO PUBLICAR" (D-4). |
 | H-12 | Mapa: la documentación promete zoom con los dedos y no está implementado. | doc 02 RF-MAP-03: se implementa (D-5). |
 | H-13 | Mapa: el Meta y San Martín están fijos en el código; otro municipio no se cargaría. | doc 02 RF-MAP-04 y doc 04 §7: formato de mapas; todo depende del municipio predeterminado (D-6). |
+| H-14 | No hay una pantalla de inicio con el estado de la campaña: el administrador y el coordinador entran a Registrar y las cifras están repartidas entre Informes, Duplicados y Testigos. | **MEJORA-07**: Inicio (tablero) por rol (doc 02 RF-INF-06), pedido por el dueño el 2026-10-17. |
 | H-14 | Mapa: "líderes" de una zona puede contar dos veces al mismo líder; los barrios se igualan por nombre y no hay navegación por teclado. | doc 02 RF-MAP-02: líderes distintos por zona, con la coincidencia en el servidor (D-7); RF-MAP-03. |
 | H-15 | Consultas: "ver resultados" se audita en cada recarga sin registrar los filtros. | doc 02 RF-CON-08: cada consulta de resultados con sus filtros (D-8). |
 | H-16 | Barrios oficiales: se comparaban con mayúsculas y tildes exactas, lo que dejaba duplicados cercanos. | doc 02 RF-LIS-07: sin distinguir mayúsculas, como el resto del catálogo. |

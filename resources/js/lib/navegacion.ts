@@ -22,6 +22,7 @@ export type GrupoMenu = (typeof GRUPOS_MENU)[number]['id'];
 
 /** Grupo de cada pantalla del menú (RF-SIS-07). "Mi cuenta" no va en grupo: va con el usuario. */
 const GRUPO_DE: Record<string, GrupoMenu> = {
+    inicio: 'operacion',
     registrar: 'operacion',
     registros: 'operacion',
     duplicados: 'operacion',

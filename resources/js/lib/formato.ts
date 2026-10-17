@@ -54,3 +54,34 @@ export function horaCorta(iso: string | null): string {
 export function fechaHora(iso: string | null): string {
     return leer(iso) ? `${fechaCorta(iso)} ${horaCorta(iso)}` : '';
 }
+
+/**
+ * Fecha y hora local "AAAA-MM-DD HH:MM:SS" (ya en hora de Colombia) contada desde `hoy`
+ * ("AAAA-MM-DD", fecha local del servidor), RF-INF-06: "hoy, 9:38 a. m.", "ayer, 6:15 p. m.",
+ * "hace 9 días" o "—" si no hay fecha.
+ */
+export function haceCuanto(local: string | null, hoy: string): string {
+    const partes = local?.match(/^(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2})/);
+
+    if (!partes) {
+        return '—';
+    }
+
+    const [, dia, horas, minutos] = partes;
+    const dias = Math.round(
+        (Date.parse(`${hoy}T00:00:00Z`) - Date.parse(`${dia}T00:00:00Z`)) /
+            86_400_000,
+    );
+    const h = Number(horas);
+    const hora = `${h % 12 || 12}:${minutos} ${h < 12 ? 'a. m.' : 'p. m.'}`;
+
+    if (Number.isNaN(dias)) {
+        return '—';
+    }
+
+    if (dias <= 0) {
+        return `hoy, ${hora}`;
+    }
+
+    return dias === 1 ? `ayer, ${hora}` : `hace ${dias} días`;
+}

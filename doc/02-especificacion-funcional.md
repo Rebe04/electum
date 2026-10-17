@@ -341,6 +341,25 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 ### RF-INF-05 · Formato Excel (común a todas las exportaciones)
 - Fila 1 título (negrita 14) si hay título; fila 3 encabezados (blanco negrita, fondo `#0A0F2C`, el azul noche de la marca); datos desde la fila siguiente; panel congelado bajo encabezado; autofiltro sobre el rango; anchos por columna; columnas numéricas como número; celdas vacías omitidas; caracteres de control eliminados; nombres de hoja ≤ 31 sin `\ / ? * [ ] :`.
 
+### RF-INF-06 · Inicio (tablero) (MEJORA-07)
+- Pantalla **Inicio** (`/inicio`) para administrador, coordinador y líder: el estado de la campaña de un vistazo. Es la pantalla de entrada del administrador y del coordinador; el líder entra a Registrar y tiene Inicio en su menú (RF-SIS-07).
+- Todas las cifras salen de los **registros contados** de RF-INF-01 (activos y del alcance RN-02), **sin filtros**, con las mismas definiciones de RF-INF-02 y RF-INF-03: el tablero y los informes nunca dan cifras distintas.
+- Encabezado: "Resumen de la campaña" (admin), "Resumen de mi equipo" (coordinador) o "Mis referidos" (líder), y "Actualizado a las {h:mm a. m.}" (hora local en que se armó la página) con el botón "Actualizar", que vuelve a pedir las cifras.
+- **Supervisores** (admin y coordinador):
+  - Cifra **Referidos activos** = `registros`, con "+{ultimos_7_dias} en los últimos 7 días" y "{personas} personas únicas" (RF-INF-02).
+  - Cifra **Líderes activos** = `equipo.total`, con "{equipo.activos_24h} ingresaron en las últimas 24 h" (RF-INF-02).
+  - Cifra **Duplicados por resolver** = personas con cruce que el usuario ve (el mismo número de "{n} persona(s) con cruce" de RF-DUP-01), con el enlace "Revisar" a Duplicados; en ámbar si es mayor que cero; en cero, "Sin cruces pendientes".
+  - Cifra **Mesas con testigo** = "{mesas con testigo} / {mesas definidas}" de toda la campaña, con su barra (los totales de la cobertura de RF-TES-08, sin alcance, RN-04) y el enlace a Testigos; sin mesas definidas, "Sin mesas definidas".
+  - Botón **Exportar a Excel** = la exportación completa de RF-INF-04 (con su límite y su auditoría).
+  - Tabla **Líderes con más referidos**: las 5 primeras filas del informe `lideres` (RF-INF-03, mismo orden), con Código, Líder, Coordinador (solo admin; vacío si no tiene), Referidos (= Registros), Duplicados, Último registro y Estado (Activo / Inactivo); encabezado "{5} de {n}" (n = filas del informe) y enlace "Ver todos" a Informes › Por líder. Último registro se muestra relativo a hoy en hora local: "hoy, {h:mm a. m.}", "ayer, {h:mm a. m.}", "hace {n} días" y "—" si no hay.
+- **Líder**: cifras "Personas únicas", "Registrados hoy", "Últimos 7 días", "Personas duplicadas" (ámbar si es mayor que cero) y "Sin mesa" (RF-INF-02), y el botón "Registrar persona". Nunca recibe cruces, cobertura, la tabla de líderes ni la exportación (RN-02, regla 7 de CLAUDE.md: un líder no ve otros líderes).
+- **Todos**:
+  - Gráfica **Registros por día** con el selector "Últimos 7 días", "Últimos 14 días" (por defecto) y "Últimos 30 días" (los mismos `por_dia` de RF-INF-02: cambiar el período no vuelve a pedir datos). Barras en azul y hoy en índigo; línea punteada del promedio del período, "Promedio: {n} por día" (registros del período ÷ días, redondeado al entero).
+  - **Personas por barrio o vereda**: las 6 primeras filas del informe `barrios` (RF-INF-03, mismo orden) con su barra proporcional a la primera; "Sin barrio" no aparece porque el informe solo trae barrios con registros; vacío "Aún no hay personas con barrio."; enlace "Ver informe" a Informes › Por barrio. Ocupa el lugar que tendrá el mapa (RF-MAP) cuando exista.
+- La tabla de líderes y los barrios llegan después de la página (props diferidas), para que las cifras se vean enseguida.
+- Rendimiento (RNF-02): con 100.000 referidos, la página y cada carga diferida responden en menos de 300 ms. Comparte el límite de Informes: 60 peticiones por minuto y usuario entre las dos pantallas (cada carga de Inicio son hasta tres: la página y sus dos cargas diferidas); al pasarlo, 429.
+- Soporte: ve el tablero del administrador. Nunca aparece en la tabla de líderes (RN-20).
+
 ---
 
 ## 7. Importación desde Excel/CSV (IMP)
@@ -599,6 +618,7 @@ El menú principal muestra, **en este orden**, solo las pantallas del rol:
 
 | Pantalla (rótulo) | Admin | Coordinador | Líder | Testigo | Encuestador | Requisitos |
 |---|---|---|---|---|---|---|
+| Inicio | ✓ | ✓ | ✓ | | | RF-INF-06 (MEJORA-07) |
 | Registrar | ✓ | ✓ | ✓ | | | RF-REF-01 a RF-REF-04, RF-REF-10 |
 | Registros (líder: **Mis registros**) | ✓ | ✓ | ✓ | | | RF-REF-05 a RF-REF-09, RF-IMP |
 | Duplicados | ✓ | ✓ | | | | RF-DUP |
@@ -614,7 +634,7 @@ El menú principal muestra, **en este orden**, solo las pantallas del rol:
 | Mis barrios | | | | | ✓ | RF-CON-11, RF-CON-12 |
 | Mi cuenta | ✓ | ✓ | ✓ | ✓ | ✓ | RF-CTA |
 
-- Pantalla de inicio tras ingresar: la primera del menú del rol (Registrar; para el testigo, Mis mesas; para el encuestador, Mis barrios).
+- Pantalla de entrada tras ingresar (`/`): la primera del menú del rol (Inicio para el administrador y el coordinador; para el testigo, Mis mesas; para el encuestador, Mis barrios), salvo el **líder, que entra a Registrar** aunque Inicio esté primero en su menú (MEJORA-07).
 - La pantalla actual se marca en el menú. Siempre se ven el nombre de la campaña (`APP_NAME`), "{código} · {nombre}" del usuario y la etiqueta de su rol.
 - Presentación (D-9, doc 06 §3): en el celular, el menú es una barra inferior con hasta cuatro destinos; si el rol tiene más, van las tres primeras pantallas y "Menú", que muestra todas. Desde 1024 px es un menú lateral agrupado (Operación, Equipo, Inteligencia, Sistema; "Mi cuenta" al final) que conserva este orden dentro de cada grupo.
 - Fuera del marco con menú: el ingreso (RF-AUT-01) y el cambio de contraseña obligatorio (RF-AUT-04).

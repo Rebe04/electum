@@ -4,6 +4,7 @@ import {
     ClipboardList,
     Copy,
     History,
+    House,
     LayoutGrid,
     ListTree,
     Map,
@@ -17,6 +18,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 
 const ICONOS: Record<string, LucideIcon> = {
+    inicio: House,
     registrar: UserPlus,
     registros: ClipboardList,
     duplicados: Copy,

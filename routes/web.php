@@ -21,6 +21,7 @@ use App\Http\Controllers\ListaController;
 use App\Http\Controllers\PuestoController;
 use App\Http\Controllers\ReferidoController;
 use App\Http\Controllers\ResponsabilidadController;
+use App\Http\Controllers\TableroController;
 use App\Http\Controllers\TestigoController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\VerificarCedulaController;
@@ -44,6 +45,8 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
 
         // doc 05 §2.3 · Registro y consulta. Las rutas literales de /referidos van antes que /referidos/{referido}.
         Route::middleware('can:registrar')->group(function () {
+            // Mismas consultas que Informes: comparte su límite (la página y sus cargas diferidas cuentan).
+            Route::get('/inicio', TableroController::class)->middleware('throttle:informes')->name('tablero');
             Route::get('/registrar', [ReferidoController::class, 'create'])->name('referidos.create');
             Route::get('/registros', [ReferidoController::class, 'index'])->name('referidos.index');
             Route::get('/informes', [InformeController::class, 'index'])->middleware('throttle:informes')->name('informes.index');

@@ -42,6 +42,28 @@ final readonly class TablaInforme
     }
 
     /**
+     * Las primeras `$cantidad` filas y cuántas tiene el informe (RF-INF-06).
+     *
+     * @return array{filas: list<array<string, string|int|null>>, total: int}
+     */
+    public function primeras(int $cantidad): array
+    {
+        $filas = [];
+        $total = 0;
+
+        // Solo se arman las filas que se devuelven; las demás solo se cuentan.
+        foreach ($this->consulta->cursor() as $fila) {
+            if ($total < $cantidad) {
+                $filas[] = $this->fila($fila);
+            }
+
+            $total++;
+        }
+
+        return ['filas' => $filas, 'total' => $total];
+    }
+
+    /**
      * Para la página: a lo más `$limite` filas, el total de filas, la fila Total (sin Personas, que
      * no se suma) y la columna con barra (Personas o, si no hay, Registros).
      *

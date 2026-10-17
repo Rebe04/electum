@@ -42,13 +42,14 @@ El nombre de la campaña y los datos del usuario no tienen ruta: llegan como las
 
 | Método | URI | Nombre | Controlador | Tipo | Roles | RF |
 |---|---|---|---|---|---|---|
-| GET | `/` | `inicio` | `InicioController` (redirect a la primera entrada de `menu`, RF-SIS-07) | — | todos | RF-SIS-07 |
+| GET | `/` | `inicio` | `InicioController` (redirect a la pantalla de entrada del rol, RF-SIS-07) | — | todos | RF-SIS-07 |
 | GET | `/cuenta` | `cuenta` | `CuentaController@show` | P | todos | RF-CTA-01 |
 
 ### 2.3 Registro y consulta (`can:registrar`: admin, coordinador, líder)
 
 | Método | URI | Nombre | Controlador | Tipo | Roles | RF |
 |---|---|---|---|---|---|---|
+| GET | `/inicio` | `tablero` | `TableroController` (`throttle:informes`) | P (`lideres` y `barrios` diferidas) | a,c,l | RF-INF-06 |
 | GET | `/registrar` | `referidos.create` | `ReferidoController@create` | P (con catálogos) | a,c,l | RF-REF-03, RF-REF-11 |
 | POST | `/referidos` | `referidos.store` | `ReferidoController@store` | A | a,c,l | RF-REF-03 |
 | GET | `/registros` | `referidos.index` | `ReferidoController@index` | P | a,c,l | RF-REF-05 |

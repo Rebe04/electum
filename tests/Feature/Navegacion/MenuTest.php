@@ -11,6 +11,7 @@ use function Pest\Laravel\get;
 
 dataset('menú por rol', [
     'admin' => ['admin', [
+        ['inicio', 'Inicio', '/inicio'],
         ['registrar', 'Registrar', '/registrar'],
         ['registros', 'Registros', '/registros'],
         ['duplicados', 'Duplicados', '/duplicados'],
@@ -23,6 +24,7 @@ dataset('menú por rol', [
         ['cuenta', 'Mi cuenta', '/cuenta'],
     ]],
     'coordinador' => ['coordinador', [
+        ['inicio', 'Inicio', '/inicio'],
         ['registrar', 'Registrar', '/registrar'],
         ['registros', 'Registros', '/registros'],
         ['duplicados', 'Duplicados', '/duplicados'],
@@ -33,6 +35,7 @@ dataset('menú por rol', [
         ['cuenta', 'Mi cuenta', '/cuenta'],
     ]],
     'lider' => ['lider', [
+        ['inicio', 'Inicio', '/inicio'],
         ['registrar', 'Registrar', '/registrar'],
         ['registros', 'Mis registros', '/registros'],
         ['informes', 'Mi resumen', '/informes'],
@@ -62,6 +65,7 @@ describe('RF-SIS-07 Menú por rol', function () {
     it('omite las pantallas que aún no tienen ruta', function () {
         ingresarComo(Usuario::factory()->admin()->create())->get(route('cuenta'))
             ->assertInertia(fn (Assert $p) => $p->where('menu', [
+                ['id' => 'inicio', 'titulo' => 'Inicio', 'href' => '/inicio'],
                 ['id' => 'registrar', 'titulo' => 'Registrar', 'href' => '/registrar'],
                 ['id' => 'registros', 'titulo' => 'Registros', 'href' => '/registros'],
                 ['id' => 'duplicados', 'titulo' => 'Duplicados', 'href' => '/duplicados'],
@@ -84,6 +88,8 @@ describe('RF-SIS-07 Menú por rol', function () {
         ingresarComo(Usuario::factory()->{$rol}()->create())->get($uri)->assertForbidden();
     })->with([
         'testigo en Registrar' => ['testigo', '/registrar'],
+        'testigo en Inicio' => ['testigo', '/inicio'],
+        'encuestador en Inicio' => ['encuestador', '/inicio'],
         'testigo en Usuarios' => ['testigo', '/usuarios'],
         'líder en Listas' => ['lider', '/listas'],
         'líder en Duplicados' => ['lider', '/duplicados'],
