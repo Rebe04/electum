@@ -2,37 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Models\Puesto;
-use App\Models\Testigo;
 use App\Models\Usuario;
-
-/**
- * Escenario C de doc 08 §7 (RF-TES-08).
- *
- * @return array<string, Usuario>
- */
-function escenarioCobertura(): array
-{
-    $e = escenarioTestigos();
-    $central = $e['puesto'];
-    $norte = Puesto::factory()->create(['nombre' => 'Escuela Norte', 'municipio_id' => sanMartin()->id, 'mesas' => null]);
-    $coliseo = Puesto::factory()->create(['nombre' => 'Coliseo', 'municipio_id' => sanMartin()->id, 'mesas' => 4, 'activo' => false]);
-
-    foreach ([
-        [$e['c1'], $central, [1, 2, 3], true],
-        [$e['c2'], $central, [3, 4], true],
-        [$e['c2'], $central, [5, 6], false],
-        [$e['c2'], $central, null, true],
-        [$e['c2'], $norte, [1, 2], true],
-        [$e['c2'], $coliseo, [1], true],
-    ] as [$registra, $puesto, $mesas, $activo]) {
-        Testigo::factory()->registradoPor($registra)->create([
-            'puesto_id' => $puesto->id, 'mesas' => $mesas, 'activo' => $activo, 'responsabilidad_id' => $e['responsabilidad']->id,
-        ]);
-    }
-
-    return ['admin' => $e['admin'], 'c1' => $e['c1']];
-}
 
 describe('RF-TES-08 Cobertura de mesas (escenario C)', function () {
     it('indica mesas cubiertas, faltantes y repetidas, igual para el admin y el coordinador', function (string $quien) {

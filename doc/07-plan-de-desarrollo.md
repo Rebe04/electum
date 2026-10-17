@@ -256,6 +256,10 @@ Tareas:
 
 DoD extra: cada informe se verifica contra un escenario de datos propio, con cifras esperadas calculadas a mano en la spec.
 
+### F8-bis · Inicio (tablero) (MEJORA-07, pedido el 2026-10-17)
+
+RF: RF-INF-06, RF-SIS-07. Tareas: spec; `CrucesDuplicados::contar`; `TableroController` (`/inicio`) con props diferidas; entrada por rol en `MenuPrincipal`; página `Inicio/Index` con `GraficaDias` por período y promedio; pruebas *feature* por rol (alcance, líder sin datos de otros), de menú y entrada, de rendimiento con 100.000 referidos, y Vitest de la página.
+
 ---
 
 ## F9 · Importación desde Excel/CSV

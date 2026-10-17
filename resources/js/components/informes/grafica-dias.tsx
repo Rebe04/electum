@@ -12,18 +12,31 @@ const ABAJO = 28;
  * Va por `style` de React (CSSOM, permitido por la CSP).
  */
 const LETRA = { fontSize: 20 };
-const PASO = ANCHO / 30;
+/** Las barras no pasan de este ancho aunque haya pocos días. */
+const BARRA_MAXIMA = 48;
 
 /** "AAAA-MM-DD" → "dd/mm". */
 const corta = (fecha: string) => `${fecha.slice(8, 10)}/${fecha.slice(5, 7)}`;
 
+/** Cada cuántos días va la fecha: todas con una semana, día por medio con dos y cada 5 con un mes. */
+const cadaCuanto = (dias: number) => (dias <= 7 ? 1 : dias <= 14 ? 2 : 5);
+
+type Props = {
+    dias: DiaRegistros[];
+    /** Línea punteada del promedio del período (RF-INF-06); el texto va fuera de la gráfica. */
+    promedio?: number;
+};
+
 /**
- * Registros por día de los últimos 30 días (RF-INF-02, doc 06 §4): barras en azul y hoy en
- * índigo, fecha cada 5 días (contando desde hoy hacia atrás), valor sobre los máximos y el último,
- * y `<title>` por barra.
+ * Registros por día (RF-INF-02, RF-INF-06, doc 06 §4): barras en azul y hoy en índigo, fecha cada
+ * tantos días (contando desde hoy hacia atrás), valor sobre los máximos y el último, y `<title>`
+ * por barra.
  */
-export default function GraficaDias({ dias }: { dias: DiaRegistros[] }) {
-    const maximo = Math.max(1, ...dias.map((d) => d.registros));
+export default function GraficaDias({ dias, promedio }: Props) {
+    const paso = ANCHO / Math.max(1, dias.length);
+    const ancho = Math.min(paso - 4, BARRA_MAXIMA);
+    const cada = cadaCuanto(dias.length);
+    const maximo = Math.max(1, promedio ?? 0, ...dias.map((d) => d.registros));
     const mayor = Math.max(...dias.map((d) => d.registros));
     const util = ALTO - ARRIBA - ABAJO;
     const total = dias.reduce((suma, d) => suma + d.registros, 0);
@@ -34,15 +47,15 @@ export default function GraficaDias({ dias }: { dias: DiaRegistros[] }) {
             <svg
                 viewBox={`0 0 ${ANCHO} ${ALTO}`}
                 role="img"
-                aria-label="Registros por día (últimos 30 días)"
+                aria-label={`Registros por día (últimos ${dias.length} días)`}
                 className="h-auto w-full"
             >
                 {dias.map((dia, i) => {
                     const alto = (dia.registros / maximo) * util;
-                    const x = i * PASO + 2;
+                    const x = i * paso + (paso - ancho) / 2;
                     const y = ARRIBA + util - alto;
                     const ultimo = i === dias.length - 1;
-                    const etiqueta = (dias.length - 1 - i) % 5 === 0;
+                    const etiqueta = (dias.length - 1 - i) % cada === 0;
                     const valor =
                         dia.registros > 0 &&
                         (ultimo || dia.registros === mayor);
@@ -52,7 +65,7 @@ export default function GraficaDias({ dias }: { dias: DiaRegistros[] }) {
                             <rect
                                 x={x}
                                 y={y}
-                                width={PASO - 4}
+                                width={ancho}
                                 height={Math.max(
                                     alto,
                                     dia.registros > 0 ? 1 : 0,
@@ -66,7 +79,7 @@ export default function GraficaDias({ dias }: { dias: DiaRegistros[] }) {
                             </rect>
                             {valor && (
                                 <text
-                                    x={x + (PASO - 4) / 2}
+                                    x={x + ancho / 2}
                                     y={y - 5}
                                     textAnchor="middle"
                                     style={LETRA}
@@ -78,11 +91,7 @@ export default function GraficaDias({ dias }: { dias: DiaRegistros[] }) {
                             {etiqueta && (
                                 <text
                                     // La de hoy, pegada al borde, se alinea al final para no cortarse.
-                                    x={
-                                        ultimo
-                                            ? x + PASO - 4
-                                            : x + (PASO - 4) / 2
-                                    }
+                                    x={ultimo ? x + ancho : x + ancho / 2}
                                     y={ALTO - 6}
                                     textAnchor={ultimo ? 'end' : 'middle'}
                                     style={LETRA}
@@ -94,10 +103,22 @@ export default function GraficaDias({ dias }: { dias: DiaRegistros[] }) {
                         </g>
                     );
                 })}
+                {promedio !== undefined && promedio > 0 && (
+                    <line
+                        data-testid="linea-promedio"
+                        x1={0}
+                        x2={ANCHO}
+                        y1={ARRIBA + util - (promedio / maximo) * util}
+                        y2={ARRIBA + util - (promedio / maximo) * util}
+                        strokeDasharray="8 6"
+                        strokeWidth={2}
+                        className="stroke-alerta"
+                    />
+                )}
             </svg>
             {/* Los valores de cada barra solo están en su <title>: aquí, el resumen para lectores de pantalla. */}
             <p className="sr-only">
-                {`${num(total)} registros en los últimos 30 días; hoy, ${num(dias.at(-1)?.registros ?? 0)}.${pico ? ` El día con más fue el ${corta(pico.fecha)}, con ${num(pico.registros)}.` : ''}`}
+                {`${num(total)} registros en los últimos ${dias.length} días; hoy, ${num(dias.at(-1)?.registros ?? 0)}.${pico ? ` El día con más fue el ${corta(pico.fecha)}, con ${num(pico.registros)}.` : ''}`}
             </p>
         </>
     );

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 // Rótulos del menú principal (RF-SIS-07). `<id>_<rol>` reemplaza el rótulo para ese rol.
 return [
+    'inicio' => 'Inicio',
     'registrar' => 'Registrar',
     'registros' => 'Registros',
     'registros_lider' => 'Mis registros',

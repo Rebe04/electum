@@ -58,6 +58,7 @@ describe('RF-SIS-07 menú agrupado', () => {
     it('agrupa en el orden de los grupos y conserva el orden de la spec dentro de cada uno', () => {
         const { grupos, sueltas } = agruparMenu(
             e(
+                'inicio',
                 'registrar',
                 'registros',
                 'duplicados',
@@ -74,7 +75,7 @@ describe('RF-SIS-07 menú agrupado', () => {
         expect(
             grupos.map((g) => [g.titulo, g.entradas.map((x) => x.id)]),
         ).toEqual([
-            ['Operación', ['registrar', 'registros', 'duplicados']],
+            ['Operación', ['inicio', 'registrar', 'registros', 'duplicados']],
             ['Equipo', ['testigos', 'diae', 'usuarios']],
             ['Inteligencia', ['informes']],
             ['Sistema', ['listas', 'auditoria']],

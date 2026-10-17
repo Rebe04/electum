@@ -15,6 +15,38 @@ use stdClass;
  */
 final class CoberturaMesas
 {
+    /** Cada mesa asignada a un testigo activo, una fila por testigo y mesa. */
+    private const string ASIGNADAS = <<<'SQL'
+        asignadas as (
+            select t.puesto_id, (jsonb_array_elements_text(t.mesas))::int as mesa
+            from testigos t
+            where t.activo and t.mesas is not null
+        )
+        SQL;
+
+    /**
+     * Solo los totales de mesas de `calcular()` (RF-INF-06): mesas definidas de los puestos activos
+     * y cuántas de ellas tienen al menos un testigo activo.
+     *
+     * @return array{con_testigo: int, definidas: int}
+     */
+    public function totales(): array
+    {
+        $asignadas = self::ASIGNADAS;
+        $fila = DB::selectOne(<<<SQL
+            with {$asignadas}
+            select
+                (select coalesce(sum(p.mesas), 0) from puestos p where p.activo and p.mesas is not null) as definidas,
+                (select count(*) from (
+                    select distinct a.puesto_id, a.mesa from asignadas a
+                    join puestos p on p.id = a.puesto_id
+                    where p.activo and a.mesa between 1 and p.mesas
+                ) cubiertas) as con_testigo
+            SQL);
+
+        return ['con_testigo' => (int) $fila->con_testigo, 'definidas' => (int) $fila->definidas];
+    }
+
     /**
      * @return array{puestos: list<array{municipio: string, puesto: string, mesas: int|null, testigos: int, cubiertas: int, sin_testigo: int|null, cobertura: int|null, lista_sin_testigo: string|null, repetidas: string}>, totales: array{testigos: int, mesas_definidas: int, mesas_con_testigo: int, cobertura: int|null}}
      */
@@ -22,12 +54,9 @@ final class CoberturaMesas
     {
         $orden = Colacion::sinMayusculas('m.nombre').', '.Colacion::sinMayusculas('p.nombre').', p.id';
 
+        $asignadas = self::ASIGNADAS;
         $filas = DB::select(<<<SQL
-            with asignadas as (
-                select t.puesto_id, (jsonb_array_elements_text(t.mesas))::int as mesa
-                from testigos t
-                where t.activo and t.mesas is not null
-            )
+            with {$asignadas}
             select
                 m.nombre || ' (' || m.departamento || ')' as municipio,
                 p.nombre as puesto,

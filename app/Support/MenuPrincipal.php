@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Enums\Rol;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Lang;
@@ -17,6 +18,7 @@ final class MenuPrincipal
 {
     /** @var list<array{id: string, ruta: string, gate: string|null}> */
     public const ENTRADAS = [
+        ['id' => 'inicio', 'ruta' => 'tablero', 'gate' => 'registrar'],
         ['id' => 'registrar', 'ruta' => 'referidos.create', 'gate' => 'registrar'],
         ['id' => 'registros', 'ruta' => 'referidos.index', 'gate' => 'registrar'],
         ['id' => 'duplicados', 'ruta' => 'duplicados.index', 'gate' => 'supervisar'],
@@ -52,6 +54,22 @@ final class MenuPrincipal
         }
 
         return $menu;
+    }
+
+    /**
+     * Pantalla de entrada tras ingresar (RF-SIS-07): la primera del menú; el líder entra a
+     * Registrar aunque Inicio esté antes en su menú (MEJORA-07).
+     */
+    public function entrada(Usuario $usuario): string
+    {
+        $menu = $this->para($usuario);
+
+        if ($usuario->rol === Rol::Lider) {
+            $menu = array_values(array_filter($menu, fn (array $entrada): bool => $entrada['id'] !== 'inicio'));
+        }
+
+        // Mi cuenta siempre está en el menú.
+        return $menu[0]['href'];
     }
 
     private function titulo(string $id, Usuario $usuario): string
