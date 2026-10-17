@@ -190,6 +190,8 @@ class DemoSeeder extends Seeder
         };
 
         $crear = fn (Usuario $lider, Usuario $registra, array $datos = []): Referido => Referido::factory()->create([
+            // Nombre y dos apellidos, sin los tratamientos que agrega fake()->name() ("Srta.", "Ing.").
+            'nombre_completo' => fake()->firstName().' '.fake()->lastName().' '.fake()->lastName(),
             ...$ubicacion(),
             'barrio_id' => $barrios->random()->id,
             'lider_id' => $lider->id,
