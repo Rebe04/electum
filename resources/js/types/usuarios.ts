@@ -39,3 +39,13 @@ export type CoordinadorOpcion = {
     nombre: string;
     activo: boolean;
 };
+
+/** Usuario creado en una carga masiva, con su clave temporal (`flash.creados`, RF-USU-04). */
+export type CredencialCreada = {
+    codigo: string;
+    nombre: string;
+    /** Etiqueta del rol (Líder, Coordinador). */
+    rol: string;
+    usuario: string;
+    clave: string;
+};

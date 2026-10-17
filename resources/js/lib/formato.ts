@@ -19,14 +19,25 @@ export function num(valor: number): string {
     return numero.format(valor);
 }
 
-export function fechaCorta(iso: string): string {
-    return fecha.format(new Date(iso));
+/** Fecha válida, o `null` si no hay fecha (p. ej. "nunca ingresó") o no se puede leer. */
+function leer(iso: string | null): Date | null {
+    const valor = iso === null ? null : new Date(iso);
+
+    return valor && !Number.isNaN(valor.getTime()) ? valor : null;
 }
 
-export function horaCorta(iso: string): string {
-    return hora.format(new Date(iso));
+export function fechaCorta(iso: string | null): string {
+    const valor = leer(iso);
+
+    return valor ? fecha.format(valor) : '';
 }
 
-export function fechaHora(iso: string): string {
-    return `${fechaCorta(iso)} ${horaCorta(iso)}`;
+export function horaCorta(iso: string | null): string {
+    const valor = leer(iso);
+
+    return valor ? hora.format(valor) : '';
+}
+
+export function fechaHora(iso: string | null): string {
+    return leer(iso) ? `${fechaCorta(iso)} ${horaCorta(iso)}` : '';
 }

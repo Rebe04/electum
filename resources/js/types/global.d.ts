@@ -5,6 +5,7 @@ import type {
     EntradaMenu,
     Toast,
 } from '@/types/compartido';
+import type { CredencialCreada } from '@/types/usuarios';
 
 declare module 'react' {
     interface InputHTMLAttributes<T> {
@@ -22,6 +23,7 @@ declare module '@inertiajs/core' {
         flashDataType: {
             toast?: Toast;
             credenciales?: Credenciales;
+            creados?: CredencialCreada[];
         };
     }
 }
