@@ -57,8 +57,9 @@ final class AuditoriaController extends Controller
                 ->sortBy(fn (mixed $etiqueta): string => (string) $etiqueta)
                 ->map(fn (mixed $etiqueta, string $clave): array => ['accion' => $clave, 'etiqueta' => (string) $etiqueta])
                 ->values(),
+            // Un EXISTS por usuario (índice de usuario_id): pocos usuarios, sin recorrer la tabla.
             'usuarios' => Usuario::query()
-                ->whereIn('id', Auditoria::query()->select('usuario_id')->whereNotNull('usuario_id')->distinct())
+                ->whereExists(fn ($q) => $q->selectRaw('1')->from('auditoria')->whereColumn('auditoria.usuario_id', 'usuarios.id'))
                 ->where('soporte', false)
                 ->orderByRaw('lower(codigo)')
                 ->get(['id', 'codigo', 'nombre']),

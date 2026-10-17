@@ -121,7 +121,10 @@ export default function AuditoriaIndex({
                         </p>
                     ) : (
                         <div className="overflow-x-auto">
-                            <table className="w-full min-w-max border-collapse text-sm">
+                            <table
+                                aria-label="Eventos de auditoría"
+                                className="w-full min-w-max border-collapse text-sm"
+                            >
                                 <thead>
                                     <tr className="text-suave">
                                         {[

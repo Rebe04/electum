@@ -83,7 +83,8 @@ describe('RF-AUD-02 Acciones y etiquetas', function () {
             preg_match_all("/registrar\\([^,]+,\\s*'([a-z0-9_]+)'/", $codigo, $directas);
             preg_match_all("/(?:Auditado|FichaModificada)::dispatch\\([^,]+,(?:[^,]+,)?\\s*'([a-z0-9_]+)'/", $codigo, $eventos);
             preg_match_all("/\\?\\s*'([a-z0-9_]+)'\\s*:\\s*'([a-z0-9_]+)'/", $codigo, $ternarias);
-            $acciones = [...$acciones, ...$directas[1], ...$eventos[1]];
+            preg_match_all("/\\\$accion\\s*=\\s*'([a-z0-9_]+)'/", $codigo, $variables);
+            $acciones = [...$acciones, ...$directas[1], ...$eventos[1], ...$variables[1]];
 
             if (str_contains($codigo, 'Auditoria::registrar') || str_contains($codigo, 'Auditado::dispatch') || str_contains($codigo, 'FichaModificada::dispatch')) {
                 $acciones = [...$acciones, ...$ternarias[1], ...$ternarias[2]];
