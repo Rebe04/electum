@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AccesoTestigoController;
 use App\Http\Controllers\Auth\CambioClaveController;
 use App\Http\Controllers\Auth\SesionController;
 use App\Http\Controllers\BarrioController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\ListaController;
 use App\Http\Controllers\PuestoController;
 use App\Http\Controllers\ReferidoController;
 use App\Http\Controllers\ResponsabilidadController;
+use App\Http\Controllers\TestigoController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\VerificarCedulaController;
 use Illuminate\Support\Facades\Route;
@@ -59,6 +61,15 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::get('/exportar/{tipo}', ExportacionController::class)->middleware(['throttle:exportaciones', 'descarga'])->name('exportar')
                 ->where('tipo', '[a-z_]+');
             Route::get('/usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
+            Route::get('/testigos', [TestigoController::class, 'index'])->name('testigos.index');
+            Route::get('/testigos/exportar', [TestigoController::class, 'exportar'])->middleware(['throttle:exportaciones', 'descarga'])->name('testigos.exportar');
+            Route::post('/testigos', [TestigoController::class, 'store'])->name('testigos.store');
+            Route::put('/testigos/{testigo}', [TestigoController::class, 'update'])->name('testigos.update')
+                ->whereNumber('testigo')->can('gestionar', 'testigo');
+            Route::post('/testigos/{testigo}/estado', [TestigoController::class, 'estado'])->name('testigos.estado')
+                ->whereNumber('testigo')->can('gestionar', 'testigo');
+            Route::post('/testigos/{testigo}/acceso', AccesoTestigoController::class)->name('testigos.acceso')
+                ->whereNumber('testigo')->can('gestionar', 'testigo');
             Route::get('/usuarios/exportar', [UsuarioController::class, 'exportar'])->middleware(['throttle:exportaciones', 'descarga'])->name('usuarios.exportar');
             Route::put('/usuarios/{usuario}/ficha', [FichaController::class, 'update'])->middleware('throttle:fichas')->name('fichas.update')
                 ->whereNumber('usuario')->can('verFicha', 'usuario');
@@ -84,6 +95,8 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
                 ->whereNumber('usuario')->can('update', 'usuario');
             Route::post('/usuarios/{usuario}/cerrar-sesiones', [UsuarioController::class, 'cerrarSesiones'])->name('usuarios.cerrar-sesiones')
                 ->whereNumber('usuario')->can('cerrarSesiones', 'usuario');
+            Route::delete('/testigos/{testigo}', [TestigoController::class, 'destroy'])->name('testigos.destroy')
+                ->whereNumber('testigo')->can('gestionar', 'testigo');
             Route::delete('/referidos/{referido}', [ReferidoController::class, 'destroy'])->name('referidos.destroy')
                 ->whereNumber('referido')->can('delete', 'referido');
 

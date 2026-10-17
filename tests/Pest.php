@@ -8,8 +8,11 @@ use App\Models\Barrio;
 use App\Models\Municipio;
 use App\Models\Puesto;
 use App\Models\Referido;
+use App\Models\Responsabilidad;
+use App\Models\Testigo;
 use App\Models\Usuario;
 use Carbon\CarbonImmutable;
+use Database\Seeders\ResponsabilidadSeeder;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -31,6 +34,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\seed;
 use function Pest\Laravel\travelTo;
 use function Pest\Laravel\withSession;
 
@@ -135,7 +139,6 @@ function sesionEnBase(Usuario $usuario, int $minutos): string
 function registrarPantallasDelMenu(): void
 {
     $pantallas = [
-        'testigos.index' => ['/testigos', 'supervisar'],
         'diae.index' => ['/dia-e', 'supervisar'],
         'auditoria.index' => ['/auditoria', 'administrar'],
         'mesas.index' => ['/mesas', 'reportar-e14'],
@@ -380,4 +383,33 @@ function escenarioFichas(): array
     $l2 = Usuario::factory()->lider($c2)->create(['codigo' => 'L-002', 'nombre' => 'Beto Ruiz']);
 
     return ['admin' => Usuario::factory()->admin()->create(), 'c1' => $c1, 'c2' => $c2, 'l1' => $l1, 'l2' => $l2, 'puesto' => $puesto, 'barrio' => $barrio];
+}
+
+/**
+ * Admin, C-001 y C-002; un puesto de 6 mesas en San Martín; las responsabilidades precargadas.
+ *
+ * @return array<string, mixed>
+ */
+function escenarioTestigos(): array
+{
+    seed(ResponsabilidadSeeder::class);
+
+    return [
+        'admin' => Usuario::factory()->admin()->create(['codigo' => 'A-001']),
+        'c1' => Usuario::factory()->coordinador()->create(['codigo' => 'C-001', 'nombre' => 'Carla Gómez']),
+        'c2' => Usuario::factory()->coordinador()->create(['codigo' => 'C-002']),
+        'puesto' => Puesto::factory()->create(['nombre' => 'Colegio Central', 'municipio_id' => sanMartin()->id, 'mesas' => 6]),
+        'responsabilidad' => Responsabilidad::query()->where('nombre', 'Testigo de mesa')->firstOrFail(),
+    ];
+}
+
+/**
+ * @param  array<string, mixed>  $e
+ * @param  array<string, mixed>  $atributos
+ */
+function testigoDe(array $e, Usuario $registra, array $atributos = []): Testigo
+{
+    return Testigo::factory()->registradoPor($registra)->create([
+        'puesto_id' => $e['puesto']->id, 'responsabilidad_id' => $e['responsabilidad']->id, ...$atributos,
+    ]);
 }
