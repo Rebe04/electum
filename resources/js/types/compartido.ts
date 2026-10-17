@@ -10,6 +10,8 @@ export type Usuario = {
     rol: Rol;
     rol_etiqueta: string;
     cambiar_clave: boolean;
+    /** Solo el usuario de soporte (RN-20) lo tiene en `true`. */
+    soporte: boolean;
     coordinador: { codigo: string; nombre: string } | null;
 };
 

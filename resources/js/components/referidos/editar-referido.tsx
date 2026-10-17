@@ -150,6 +150,11 @@ export default function EditarReferido({
                             puesto_id: fila.puesto_id,
                             barrio_id: fila.barrio_id,
                         }}
+                        textoPropio={
+                            fila.lider?.id === quien
+                                ? undefined
+                                : '✕ El líder de este registro ya tiene registrada esta cédula.'
+                        }
                     />
                     {reasigna && (
                         <Campo

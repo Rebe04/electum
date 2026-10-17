@@ -26,6 +26,7 @@ const usuario: Usuario = {
     rol: 'admin',
     rol_etiqueta: 'Administrador',
     cambiar_clave: false,
+    soporte: false,
     coordinador: null,
 };
 

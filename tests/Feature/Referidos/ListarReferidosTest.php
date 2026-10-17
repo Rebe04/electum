@@ -169,6 +169,27 @@ describe('RF-REF-05 Filas', function () {
             ->where('filas.data.0.duplicado', false)
             ->where('filas.data.0.otros', 0));
     });
+
+    it('un descartado no es duplicado por la fila activa de su mismo líder', function () {
+        $admin = Usuario::factory()->admin()->create();
+        $lider = Usuario::factory()->lider()->create();
+        $otro = Usuario::factory()->lider()->create();
+        $descartado = Referido::factory()->de($lider)->descartado()->create(['cedula' => '300']);
+        Referido::factory()->de($lider)->create(['cedula' => '300']);
+
+        listarRegistros($admin, ['estado' => 'descartado'])->assertInertia(fn (Assert $p) => $p
+            ->where('filas.data.0.id', $descartado->id)
+            ->where('filas.data.0.duplicado', false)
+            ->where('filas.data.0.otros', 0));
+        expect(idsListados(listarRegistros($admin, ['estado' => 'todos', 'duplicados' => 1])))->toBe([]);
+
+        // Otro líder con la misma persona sí la vuelve duplicada.
+        Referido::factory()->de($otro)->create(['cedula' => '300']);
+
+        listarRegistros($admin, ['estado' => 'descartado'])->assertInertia(fn (Assert $p) => $p
+            ->where('filas.data.0.duplicado', true)
+            ->where('filas.data.0.otros', 1));
+    });
 });
 
 describe('RF-REF-05 Paginación', function () {
@@ -188,6 +209,21 @@ describe('RF-REF-05 Paginación', function () {
             ->has('filas.data', 1)
             ->where('filas.current_page', 2)
             ->where('filas.data.0.id', $referidos->first()?->id));
+    });
+
+    it('una página que ya no existe lleva a la última', function () {
+        $caso = ingresarComo(Usuario::factory()->admin()->create());
+        Referido::factory()->count(51)->sinMesa()->create();
+
+        $caso->get(route('referidos.index', ['sin_mesa' => 1, 'pagina' => 5]))
+            ->assertRedirect(route('referidos.index', ['sin_mesa' => 1, 'pagina' => 2]));
+        $caso->get(route('referidos.index', ['pagina' => 9]))
+            ->assertRedirect(route('referidos.index', ['pagina' => 2]));
+
+        // Lo guardado en la sesión también se corrige: volver no repite la página vacía.
+        Referido::query()->limit(10)->delete();
+        $caso->get(route('referidos.index', ['pagina' => 2]))->assertRedirect(route('referidos.index'));
+        $caso->get(route('referidos.index'))->assertOk();
     });
 
     it('los enlaces de página conservan los filtros', function () {

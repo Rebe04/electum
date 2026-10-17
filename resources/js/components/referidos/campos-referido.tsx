@@ -26,6 +26,8 @@ type Props = {
     nombreRef?: Ref<HTMLInputElement>;
     /** Puesto y barrio guardados del registro que se edita: se ofrecen aunque estén inactivos. */
     actuales?: { puesto_id: number | null; barrio_id: number | null };
+    /** Texto para la cédula que ya tiene el líder del registro (ver EstadoCedula). */
+    textoPropio?: string;
 };
 
 /**
@@ -44,6 +46,7 @@ export default function CamposReferido({
     verificacion,
     nombreRef,
     actuales,
+    textoPropio,
 }: Props) {
     const barriosVisibles = barrios.filter(
         (b) => b.activo !== false || b.id === actuales?.barrio_id,
@@ -105,6 +108,7 @@ export default function CamposReferido({
                 <EstadoCedula
                     id={`${id}-cedula-estado`}
                     estado={verificacion.estado}
+                    textoPropio={textoPropio}
                 />
             </div>
             <Campo

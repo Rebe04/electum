@@ -21,8 +21,14 @@ describe('RF-AUT-06 Usuario actual', function () {
             'rol' => 'lider',
             'rol_etiqueta' => 'Líder',
             'cambiar_clave' => false,
+            'soporte' => false,
             'coordinador' => ['codigo' => $coord->codigo, 'nombre' => 'Coordinadora Uno'],
         ]));
+    });
+
+    it('auth.user dice al soporte que lo es, para lo que solo él puede hacer (RN-20)', function () {
+        ingresarComo(Usuario::factory()->soporte()->create())->get(route('cuenta'))
+            ->assertInertia(fn (Assert $p) => $p->where('auth.user.soporte', true));
     });
 
     it('auth.user del administrador no tiene coordinador', function () {

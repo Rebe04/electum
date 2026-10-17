@@ -92,6 +92,23 @@ final readonly class FiltrosRegistros
         ], fn (int|string|null $valor): bool => $valor !== null && $valor !== '');
     }
 
+    /** Los mismos filtros en otra página (la primera no va en la URL). */
+    public function conPagina(int $pagina): self
+    {
+        return new self(
+            q: $this->q,
+            municipio: $this->municipio,
+            barrio: $this->barrio,
+            puesto: $this->puesto,
+            sinMesa: $this->sinMesa,
+            duplicados: $this->duplicados,
+            lider: $this->lider,
+            estado: $this->estado,
+            coordinador: $this->coordinador,
+            pagina: $pagina > 1 ? $pagina : null,
+        );
+    }
+
     private static function texto(Request $request, string $clave): string
     {
         $valor = $request->query($clave);

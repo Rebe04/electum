@@ -78,6 +78,7 @@ class HandleInertiaRequests extends Middleware
             'rol' => $usuario->rol->value,
             'rol_etiqueta' => $usuario->rol->etiqueta(),
             'cambiar_clave' => $usuario->cambiar_clave,
+            'soporte' => $usuario->soporte === true,
             'coordinador' => $coordinador === null ? null : ['codigo' => $coordinador->codigo, 'nombre' => $coordinador->nombre],
         ];
     }

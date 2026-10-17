@@ -58,7 +58,16 @@ final class ActualizarReferido
         ]);
 
         try {
-            DB::transaction(fn (): bool => $referido->save());
+            DB::transaction(function () use ($quien, $referido): void {
+                // Un descarte pudo confirmarse después de cargar el registro: se revisa con la fila bloqueada.
+                $estado = Referido::query()->whereKey($referido->id)->lockForUpdate()->toBase()->value('estado');
+
+                if ($estado !== EstadoReferido::Activo->value && ! $quien->soporte) {
+                    throw ValidationException::withMessages(['estado' => __('referidos.editar_descartado')]);
+                }
+
+                $referido->save();
+            });
         } catch (UniqueConstraintViolationException) {
             // Otro envío activó la misma cédula para ese líder (índice único parcial líder + cédula).
             throw ValidationException::withMessages(['cedula' => $mensajePropio]);

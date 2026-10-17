@@ -68,6 +68,14 @@ final class ReferidoController extends Controller
             ->withQueryString()
             ->through(fn (Referido $referido): array => $this->fila($referido, $supervisor));
 
+        // La página guardada (o pedida) ya no existe, p. ej. tras descartar: se va a la última.
+        if ($filas->currentPage() > $filas->lastPage()) {
+            $consulta = $filtros->conPagina($filas->lastPage())->consulta();
+            $consulta === [] ? $sesion->forget(self::FILTROS_EN_SESION) : $sesion->put(self::FILTROS_EN_SESION, $consulta);
+
+            return to_route('referidos.index', $consulta);
+        }
+
         return Inertia::render('Registros/Index', [
             'filas' => $filas,
             'filtros' => $filtros->toArray(),

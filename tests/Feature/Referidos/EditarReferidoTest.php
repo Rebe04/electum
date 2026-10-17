@@ -272,6 +272,28 @@ describe('RF-REF-06 Duplicados al editar', function () {
     });
 });
 
+describe('RF-REF-06 Editar frente a un descarte simultáneo', function () {
+    it('si lo descartan mientras se edita, la edición se rechaza', function () {
+        $lider = Usuario::factory()->lider()->create();
+        $referido = Referido::factory()->de($lider)->create(['mesa' => '1']);
+        $descartado = false;
+
+        Referido::retrieved(function (Referido $cargado) use (&$descartado): void {
+            // Simula un descarte que se confirma justo después de cargar el registro.
+            if (! $descartado) {
+                $descartado = true;
+                DB::table('referidos')->where('id', $cargado->id)->update(['estado' => EstadoReferido::Descartado->value]);
+            }
+        });
+
+        editarReferido($lider, $referido, ['mesa' => '4'])
+            ->assertSessionHasErrors(['estado' => 'Este registro está descartado: restáurelo antes de editarlo.']);
+        Referido::flushEventListeners();
+
+        expect($referido->refresh()->mesa)->toBe('1');
+    });
+});
+
 describe('RF-REF-06 Auditoría de la edición', function () {
     it('escribe el ejemplo de la spec: mesa vacía a 4 y cambio de líder', function () {
         $l1 = Usuario::factory()->lider()->create(['codigo' => 'L-001']);

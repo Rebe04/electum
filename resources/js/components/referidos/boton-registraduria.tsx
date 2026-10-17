@@ -32,7 +32,11 @@ export default function BotonRegistraduria({
 
     return (
         <div className="grid gap-1.5 sm:col-span-2">
-            <Button asChild variant="outline" className="w-full">
+            <Button
+                asChild
+                variant="outline"
+                className="w-full text-center whitespace-normal"
+            >
                 <a
                     href={url}
                     target="_blank"

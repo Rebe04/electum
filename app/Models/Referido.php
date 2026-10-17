@@ -201,7 +201,7 @@ class Referido extends Model
             ->from("{$tabla} as r2")
             ->whereColumn('r2.cedula', "{$tabla}.cedula")
             ->where('r2.estado', EstadoReferido::Activo->value)
-            ->whereColumn('r2.id', '<>', "{$tabla}.id"));
+            ->whereColumn('r2.lider_id', '<>', "{$tabla}.lider_id"));
     }
 
     /**
@@ -266,6 +266,6 @@ class Referido extends Model
             ->selectRaw('count(*)')
             ->whereColumn('r2.cedula', "{$tabla}.cedula")
             ->where('r2.estado', EstadoReferido::Activo->value)
-            ->whereColumn('r2.id', '<>', "{$tabla}.id")]);
+            ->whereColumn('r2.lider_id', '<>', "{$tabla}.lider_id")]);
     }
 }

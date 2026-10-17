@@ -17,6 +17,7 @@ import {
     consultaRegistros,
     filtrosAplicados,
     hayFiltros,
+    normalizarBusqueda,
 } from '@/lib/registros';
 import { cn } from '@/lib/utils';
 import {
@@ -102,6 +103,8 @@ export default function RegistrosIndex({
     const { auth, app } = usePage().props;
     const supervisor = auth.can.supervisar === true;
     const admin = auth.can.administrar === true;
+    // El soporte edita un descartado sin restaurarlo (RF-REF-06, RN-20).
+    const soporte = auth.user?.soporte === true;
     const titulo = supervisor ? 'Registros' : 'Mis registros';
     const [accion, setAccion] = useState<Accion | null>(null);
     const [q, setQ] = useState(filtros.q);
@@ -111,7 +114,8 @@ export default function RegistrosIndex({
     const cerrar = () => setAccion(null);
 
     useEffect(() => {
-        if (q === filtros.q) {
+        // Se compara normalizada: si no, "Ana " nunca igualaría a "Ana" y se pediría sin parar.
+        if (normalizarBusqueda(q) === filtros.q) {
             return;
         }
 
@@ -428,7 +432,7 @@ export default function RegistrosIndex({
                                     supervisor={supervisor}
                                     acciones={
                                         <>
-                                            {activo && (
+                                            {(activo || soporte) && (
                                                 <Button
                                                     variant="outline"
                                                     size="sm"

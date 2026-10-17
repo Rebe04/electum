@@ -7,11 +7,16 @@ import type { CatalogosRegistros, FiltrosRegistros } from '@/types/referidos';
  * por eso, si ya no queda ningún filtro, la visita debe ser `?limpiar=1` (los olvida). Si no, al
  * quitar el último filtro el listado volvería a aplicarlo.
  */
+/** La búsqueda como la guarda el servidor: sin espacios al borde ni repetidos. */
+export function normalizarBusqueda(q: string): string {
+    return q.trim().replace(/\s+/g, ' ');
+}
+
 export function consultaRegistros(
     filtros: FiltrosRegistros,
 ): Record<string, string | number> {
     const consulta: Record<string, string | number> = {};
-    const q = filtros.q.trim();
+    const q = normalizarBusqueda(filtros.q);
 
     if (q !== '') {
         consulta.q = q;

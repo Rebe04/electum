@@ -123,14 +123,14 @@ const catalogos = {
     coordinadores: [],
 };
 
-function como(rol: 'admin' | 'coordinador' | 'lider') {
+function como(rol: 'admin' | 'coordinador' | 'lider', soporte = false) {
     inertia.pagina = {
         app: {
             registraduria_url: 'https://consulta.example/',
             autorizacion_datos: true,
         },
         auth: {
-            user: { id: 1, rol },
+            user: { id: 1, rol, soporte },
             can: {
                 registrar: true,
                 supervisar: rol !== 'lider',
@@ -274,6 +274,40 @@ describe('Filtros (RF-REF-05)', () => {
         expect(inertia.router.get).toHaveBeenCalledOnce();
     });
 
+    it('con espacios de más, la búsqueda se pide una sola vez (el servidor los quita)', async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        como('lider');
+        const { rerender } = pintar();
+
+        await userEvent.type(screen.getByLabelText('Buscar'), 'Ana  María ');
+        await vi.advanceTimersByTimeAsync(400);
+        expect(inertia.router.get).toHaveBeenCalledOnce();
+        expect(inertia.router.get).toHaveBeenCalledWith(
+            '/registros',
+            { q: 'Ana María' },
+            expect.anything(),
+        );
+
+        // Llega la respuesta con la búsqueda normalizada: no se vuelve a pedir.
+        rerender(
+            <RegistrosIndex
+                filas={{
+                    data: [fila()],
+                    from: 1,
+                    to: 1,
+                    total: 1,
+                    prev_page_url: null,
+                    next_page_url: null,
+                }}
+                filtros={{ ...filtrosVacios, q: 'Ana María' }}
+                catalogos={catalogos}
+            />,
+        );
+        await vi.advanceTimersByTimeAsync(1000);
+        expect(inertia.router.get).toHaveBeenCalledOnce();
+        vi.useRealTimers();
+    });
+
     it('al quitar el último filtro pide limpiar los guardados', async () => {
         como('lider');
         pintar([fila()], { ...filtrosVacios, municipio: 10 });
@@ -410,6 +444,55 @@ describe('Acciones (RF-REF-06…09)', () => {
                 'Cambie el líder para reasignar esta persona.',
             ),
         ).toBeInTheDocument();
+    });
+
+    it('el soporte puede editar un descartado sin restaurarlo; un admin no', async () => {
+        como('admin', true);
+        const { unmount } = pintar([
+            fila({ estado: 'descartado', motivo: 'x', otros: 0 }),
+        ]);
+        expect(
+            screen.getByRole('button', { name: 'Editar Ana María Pérez' }),
+        ).toBeInTheDocument();
+        unmount();
+
+        como('admin');
+        pintar([fila({ estado: 'descartado', motivo: 'x', otros: 0 })]);
+        expect(
+            screen.queryByRole('button', { name: 'Editar Ana María Pérez' }),
+        ).not.toBeInTheDocument();
+    });
+
+    it('al editar el registro de otro líder, la cédula repetida se atribuye a ese líder', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn<typeof globalThis.fetch>(
+                async () =>
+                    new Response(JSON.stringify({ estado: 'propio' }), {
+                        status: 200,
+                    }),
+            ),
+        );
+        como('coordinador');
+        pintar([fila({ otros: 1 })]);
+
+        await userEvent.click(
+            screen.getByRole('button', { name: 'Editar Ana María Pérez' }),
+        );
+        const dialogo = screen.getByRole('dialog', { name: 'Editar registro' });
+        const cedula = within(dialogo).getByLabelText('Cédula', {
+            exact: true,
+        });
+        await userEvent.clear(cedula);
+        await userEvent.type(cedula, '7654321');
+        await userEvent.tab();
+
+        expect(
+            await within(dialogo).findByText(
+                '✕ El líder de este registro ya tiene registrada esta cédula.',
+            ),
+        ).toBeInTheDocument();
+        vi.unstubAllGlobals();
     });
 
     it('el líder edita sin "Líder responsable"', async () => {

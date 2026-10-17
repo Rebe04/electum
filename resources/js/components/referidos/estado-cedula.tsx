@@ -20,11 +20,21 @@ const AVISOS: Record<Estado, { texto: string; clase: string }> = {
 export default function EstadoCedula({
     id,
     estado,
+    textoPropio,
 }: {
     id: string;
     estado: Estado | null;
+    /** Al editar el registro de otro líder, la cédula repetida es de ese líder, no de quien edita. */
+    textoPropio?: string;
 }) {
-    const aviso = estado ? AVISOS[estado] : null;
+    const aviso = estado
+        ? {
+              ...AVISOS[estado],
+              ...(estado === 'propio' && textoPropio
+                  ? { texto: textoPropio }
+                  : {}),
+          }
+        : null;
 
     return (
         <p
