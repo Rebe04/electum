@@ -18,23 +18,28 @@ final class CambiarEstadoTestigo
 {
     public function __construct(private readonly CerrarSesiones $cerrarSesiones) {}
 
-    /** @return bool el nuevo estado (activo) */
-    public function handle(Usuario $por, Testigo $testigo): bool
+    /** Deja el testigo en el estado pedido; si ya lo tenía, no hace nada (un doble clic no lo invierte). */
+    public function handle(Usuario $por, Testigo $testigo, bool $activo): void
     {
-        $activo = DB::transaction(function () use ($testigo): bool {
-            $activo = ! Testigo::query()->whereKey($testigo->id)->lockForUpdate()->value('activo');
+        $cambio = DB::transaction(function () use ($testigo, $activo): bool {
+            if ((bool) Testigo::query()->whereKey($testigo->id)->lockForUpdate()->value('activo') === $activo) {
+                return false;
+            }
+
             $testigo->update(['activo' => $activo]);
             $testigo->usuario()->first()?->forceFill(['activo' => $activo])->save();
 
-            return $activo;
+            return true;
         });
+
+        if (! $cambio) {
+            return;
+        }
 
         if (! $activo && $testigo->usuario_id !== null) {
             $this->cerrarSesiones->handle(Usuario::query()->findOrFail($testigo->usuario_id));
         }
 
         TestigoAuditado::dispatch($por, $activo ? 'testigo_activado' : 'testigo_retirado', __('testigos.detalle', ['id' => $testigo->id, 'cedula' => $testigo->cedula]));
-
-        return $activo;
     }
 }

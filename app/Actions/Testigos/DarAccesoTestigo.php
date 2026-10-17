@@ -38,32 +38,48 @@ final class DarAccesoTestigo
      */
     public function handle(Usuario $por, Testigo $testigo): array
     {
-        if (! $testigo->activo) {
-            throw ValidationException::withMessages(['testigo' => __('testigos.retirado_sin_acceso')]);
-        }
-
         $clave = $this->generarClave->handle();
-        $usuario = $testigo->usuario()->first();
 
-        if ($usuario !== null) {
+        // Con el testigo bloqueado: dos clics a la vez no crean dos usuarios, y un retiro que entre
+        // en medio se ve aquí.
+        $resultado = DB::transaction(function () use ($testigo, $clave): array {
+            $fila = Testigo::query()->whereKey($testigo->id)->lockForUpdate()->firstOrFail();
+
+            if (! $fila->activo) {
+                throw ValidationException::withMessages(['testigo' => __('testigos.retirado_sin_acceso')]);
+            }
+
+            $usuario = $fila->usuario()->first();
+
+            if ($usuario === null) {
+                return ['usuario' => $this->crearUsuario($fila, $clave), 'clave' => $clave, 'nuevo' => true];
+            }
+
             $usuario->forceFill([
                 'password' => $clave, 'cambiar_clave' => true, 'activo' => true,
-                'nombre' => $testigo->nombre_completo, 'telefono' => $testigo->telefono,
+                'nombre' => $fila->nombre_completo, 'telefono' => $fila->telefono,
             ])->save();
+
+            return ['usuario' => $usuario, 'clave' => $clave, 'nuevo' => false];
+        });
+
+        $usuario = $resultado['usuario'];
+
+        if ($resultado['nuevo']) {
+            TestigoAuditado::dispatch($por, 'acceso_testigo_creado', __('testigos.acceso_creado', ['codigo' => $usuario->codigo, 'id' => $testigo->id]));
+        } else {
             LoginRequest::desbloquear($usuario->usuario);
             $this->cerrarSesiones->handle($usuario);
             TestigoAuditado::dispatch($por, 'clave_restablecida', __('testigos.clave_restablecida', ['usuario' => $usuario->usuario]));
-
-            return ['usuario' => $usuario, 'clave' => $clave, 'nuevo' => false];
         }
 
-        $usuario = $this->crearUsuario($testigo, $clave);
-        TestigoAuditado::dispatch($por, 'acceso_testigo_creado', __('testigos.acceso_creado', ['codigo' => $usuario->codigo, 'id' => $testigo->id]));
-
-        return ['usuario' => $usuario, 'clave' => $clave, 'nuevo' => true];
+        return $resultado;
     }
 
-    /** Siguiente `T-###`; si otro alta tomó el código a la vez, se intenta con el siguiente. */
+    /**
+     * Siguiente `T-###` (dentro de la transacción del acceso). Si otro alta tomó el código a la vez,
+     * se intenta con el siguiente en un punto de guardado.
+     */
     private function crearUsuario(Testigo $testigo, string $clave): Usuario
     {
         for ($intento = 1; ; $intento++) {

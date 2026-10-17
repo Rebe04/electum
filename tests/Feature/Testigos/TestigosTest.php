@@ -189,7 +189,7 @@ describe('RF-TES-05 Retirar y reactivar', function () {
         $testigo = testigoDe($e, $e['c1'], ['usuario_id' => $usuario->id]);
         $sesion = sesionEnBase($usuario, 1);
 
-        $respuesta = ingresarComo($e['c1'])->from(route('testigos.index'))->post(route('testigos.estado', $testigo));
+        $respuesta = ingresarComo($e['c1'])->from(route('testigos.index'))->post(route('testigos.estado', $testigo), ['activo' => false]);
 
         expect($testigo->refresh()->activo)->toBeFalse()
             ->and($usuario->refresh()->activo)->toBeFalse()
@@ -197,7 +197,11 @@ describe('RF-TES-05 Retirar y reactivar', function () {
             ->and(flashInertia($respuesta, 'toast'))->toBe(['tipo' => 'exito', 'mensaje' => 'Testigo retirado'])
             ->and(detallesDeAuditoria('testigo_retirado'))->toBe(["testigo #{$testigo->id}, cédula {$testigo->cedula}"]);
 
-        $respuesta = ingresarComo($e['c1'])->from(route('testigos.index'))->post(route('testigos.estado', $testigo));
+        // Un doble clic en "Retirar" no lo vuelve a activar.
+        ingresarComo($e['c1'])->from(route('testigos.index'))->post(route('testigos.estado', $testigo), ['activo' => false]);
+        expect($testigo->refresh()->activo)->toBeFalse()->and(detallesDeAuditoria('testigo_retirado'))->toHaveCount(1);
+
+        $respuesta = ingresarComo($e['c1'])->from(route('testigos.index'))->post(route('testigos.estado', $testigo), ['activo' => true]);
 
         expect($testigo->refresh()->activo)->toBeTrue()->and($usuario->refresh()->activo)->toBeTrue()
             ->and(flashInertia($respuesta, 'toast'))->toBe(['tipo' => 'exito', 'mensaje' => 'Testigo reactivado'])

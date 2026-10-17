@@ -58,7 +58,7 @@ final class GuardarTestigoRequest extends FormRequest
             'puesto_id' => ['required', 'integer', Rule::exists(Puesto::class, 'id')->where($activoOActual($actual?->puesto_id))],
             'responsabilidad_id' => ['required', 'integer', Rule::exists(Responsabilidad::class, 'id')->where($activoOActual($actual?->responsabilidad_id))],
             // `string` primero: un valor que no es texto no llega a la regla de mesas.
-            'mesas' => ['nullable', 'string', 'bail', new Mesas($puesto?->mesas)],
+            'mesas' => ['nullable', 'string', 'max:200', 'bail', new Mesas($puesto?->mesas)],
             'observaciones' => ['nullable', 'string', 'max:300'],
         ];
     }

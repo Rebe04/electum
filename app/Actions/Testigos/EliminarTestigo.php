@@ -8,6 +8,7 @@ use App\Actions\Usuarios\CerrarSesiones;
 use App\Events\TestigoAuditado;
 use App\Models\Testigo;
 use App\Models\Usuario;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -24,7 +25,28 @@ final class EliminarTestigo
     {
         $detalle = __('testigos.detalle', ['id' => $testigo->id, 'cedula' => $testigo->cedula]);
 
-        $usuario = DB::transaction(function () use ($testigo): ?Usuario {
+        try {
+            $usuario = $this->eliminar($testigo);
+        } catch (QueryException $e) {
+            // Un reporte que llegó en ese instante: la clave foránea lo impide.
+            if ($e->getCode() !== '23503') {
+                throw $e;
+            }
+
+            throw ValidationException::withMessages(['testigo' => __('testigos.con_reportes')]);
+        }
+
+        if ($usuario !== null) {
+            $this->cerrarSesiones->handle($usuario);
+        }
+
+        TestigoAuditado::dispatch($por, 'testigo_eliminado', $detalle);
+    }
+
+    /** @return Usuario|null su usuario, ya inactivo */
+    private function eliminar(Testigo $testigo): ?Usuario
+    {
+        return DB::transaction(function () use ($testigo): ?Usuario {
             Testigo::query()->whereKey($testigo->id)->lockForUpdate()->firstOrFail();
 
             if ($testigo->reportes()->exists()) {
@@ -37,11 +59,5 @@ final class EliminarTestigo
 
             return $usuario;
         });
-
-        if ($usuario !== null) {
-            $this->cerrarSesiones->handle($usuario);
-        }
-
-        TestigoAuditado::dispatch($por, 'testigo_eliminado', $detalle);
     }
 }

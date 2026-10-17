@@ -27,6 +27,6 @@ describe('RF-TES-09 Exportar testigos', function () {
             ])
             ->and($libro['Cobertura de mesas'][2])->toBe(['Municipio', 'Puesto de votación', 'Mesas del puesto', 'Testigos', 'Mesas cubiertas', 'Mesas sin testigo', 'Cobertura %', 'Mesas sin testigo (números)', 'Mesas con más de un testigo'])
             ->and($libro['Cobertura de mesas'][3])->toBe(['San Martín (Meta)', 'Colegio Central', 6, 2, 2, 4, 33, '3, 4, 5, 6', '—'])
-            ->and(detallesDeAuditoria('exportacion'))->toBe(['testigos (2 filas)']);
+            ->and(detallesDeAuditoria('exportacion'))->toBe(['testigos (1 filas)']);
     });
 });

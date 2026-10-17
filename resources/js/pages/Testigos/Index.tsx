@@ -57,7 +57,11 @@ function consulta(filtros: FiltrosTestigos): Record<string, string | number> {
 }
 
 /** Una acción sobre un testigo; un rechazo del servidor llega como aviso de error. */
-function visitar(metodo: 'post' | 'delete', url: string): Promise<boolean> {
+function visitar(
+    metodo: 'post' | 'delete',
+    url: string,
+    datos: Record<string, unknown> = {},
+): Promise<boolean> {
     return new Promise((terminar) => {
         const opciones = {
             preserveScroll: true,
@@ -71,7 +75,7 @@ function visitar(metodo: 'post' | 'delete', url: string): Promise<boolean> {
         };
 
         if (metodo === 'post') {
-            router.post(url, {}, opciones);
+            router.post(url, datos, opciones);
         } else {
             router.delete(url, opciones);
         }

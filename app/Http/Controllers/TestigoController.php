@@ -72,12 +72,13 @@ final class TestigoController extends Controller
         return $this->guardado($guardar->handle($quien, $testigo, $request->datos()));
     }
 
-    /** RF-TES-05: retirar o reactivar. */
+    /** RF-TES-05: retirar (`activo=0`) o reactivar (`activo=1`). */
     public function estado(Request $request, Testigo $testigo, CambiarEstadoTestigo $cambiar): RedirectResponse
     {
         /** @var Usuario $quien */
         $quien = $request->user();
-        $activo = $cambiar->handle($quien, $testigo);
+        $activo = (bool) $request->validate(['activo' => ['required', 'boolean']])['activo'];
+        $cambiar->handle($quien, $testigo, $activo);
 
         return $this->conAviso('exito', __($activo ? 'testigos.reactivado' : 'testigos.retirado'));
     }

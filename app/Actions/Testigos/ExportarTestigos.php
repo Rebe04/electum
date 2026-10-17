@@ -34,12 +34,15 @@ final class ExportarTestigos
         $titulo = fn (string $hoja) => __("testigos.titulos.{$hoja}", ['campana' => config('app.name'), 'fecha' => $ahora->format('Y-m-d H:i'), 'codigo' => $quien->codigo]);
         $col = fn (string $clave, float $ancho, bool $numero = false) => new Columna(__("testigos.columnas.{$clave}"), $ancho, $numero);
 
-        $testigos = (function () use ($quien): Generator {
+        $contados = 0;
+        $testigos = (function () use ($quien, &$contados): Generator {
             $consulta = Testigo::query()->visiblePara($quien)
                 ->with(['puesto.municipio', 'responsabilidad:id,nombre', 'registradoPor:id,codigo,nombre'])
                 ->orderBy('nombre_completo')->orderBy('id');
 
             foreach ($consulta->lazy(200) as $t) {
+                $contados++;
+
                 yield [
                     $t->nombre_completo, $t->cedula, $t->telefono, $t->correo, $t->puesto?->municipio?->etiqueta, $t->puesto?->nombre,
                     MesasParser::escribir($t->mesas ?? []), $t->responsabilidad?->nombre, $t->observaciones,
@@ -62,6 +65,9 @@ final class ExportarTestigos
                 $col('municipio', 22), $col('puesto', 30), $col('mesas_puesto', 12, true), $col('testigos', 10, true), $col('cubiertas', 12, true),
                 $col('sin_testigo', 12, true), $col('cobertura', 11, true), $col('lista_sin_testigo', 28), $col('repetidas', 26),
             ], $cobertura, $titulo('cobertura')),
-        ], fn (int $n) => ExportacionGenerada::dispatch($quien, __('testigos.exportacion', ['n' => $n])));
+        ], function () use ($quien, &$contados): void {
+            // Las filas de testigos (la cobertura es de todos los puestos activos).
+            ExportacionGenerada::dispatch($quien, __('testigos.exportacion', ['n' => $contados]));
+        });
     }
 }
