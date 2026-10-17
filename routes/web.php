@@ -36,6 +36,7 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
         // doc 05 §2.3 · Registro y consulta. Las rutas literales de /referidos van antes que /referidos/{referido}.
         Route::middleware('can:registrar')->group(function () {
             Route::get('/registrar', [ReferidoController::class, 'create'])->name('referidos.create');
+            Route::get('/registros', [ReferidoController::class, 'index'])->name('referidos.index');
             Route::post('/referidos', [ReferidoController::class, 'store'])->name('referidos.store');
             Route::get('/referidos/verificar', VerificarCedulaController::class)->middleware('throttle:verificar-cedula')->name('referidos.verificar');
         });

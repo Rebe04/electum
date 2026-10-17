@@ -129,7 +129,7 @@ Semilla de responsabilidades (RF-LIS-05).
 - `ix_referidos_barrio (barrio_id)`, `ix_referidos_puesto (puesto_id)`, `ix_referidos_municipio (municipio_id)`
 - `ix_referidos_creado (creado_en)` (nuevo: resumen por día)
 - **`ux_referidos_lider_cedula` UNIQUE `(lider_id, cedula) WHERE estado = 'activo'`**
-- Opcional (rendimiento de búsqueda): `pg_trgm` GIN sobre `nombre_completo` si se supera ~100k filas.
+- `ix_referidos_nombre_trgm`, `ix_referidos_cedula_trgm`, `ix_referidos_telefono_trgm`: GIN `gin_trgm_ops` (extensión `pg_trgm`) para la búsqueda "contiene" del listado (RF-REF-05). Un texto con algo distinto de dígitos solo se busca en el nombre (cédula y teléfono solo guardan dígitos); uno de solo dígitos une una subconsulta por columna, porque con un `OR` PostgreSQL recorre la tabla.
 
 ### 2.6 `auditoria`
 | Columna | Tipo | Notas |

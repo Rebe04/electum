@@ -124,7 +124,6 @@ function sesionEnBase(Usuario $usuario, int $minutos): string
 function registrarPantallasDelMenu(): void
 {
     $pantallas = [
-        'referidos.index' => ['/registros', 'registrar'],
         'duplicados.index' => ['/duplicados', 'supervisar'],
         'testigos.index' => ['/testigos', 'supervisar'],
         'diae.index' => ['/dia-e', 'supervisar'],

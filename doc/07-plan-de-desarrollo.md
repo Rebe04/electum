@@ -228,7 +228,7 @@ Tareas:
 6. Páginas `Registrar/Create` y `Registros/Index` con `SelectorLugar`, `EstadoCedula`, `BotonRegistraduria`, `ConfirmarDuplicado`, modales editar/descartar, filtros en URL, paginación.
 7. Mensaje de "faltan barrios" según rol.
 
-DoD extra: prueba de carga local con 100.000 referidos (factory) ⇒ listado < 300 ms.
+DoD extra: prueba de carga local con 100.000 referidos ⇒ listado < 300 ms (`php artisan test --group=rendimiento`; excluida de la corrida normal).
 
 ---
 

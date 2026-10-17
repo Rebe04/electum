@@ -12,6 +12,12 @@
             <directory>tests/Feature</directory>
         </testsuite>
     </testsuites>
+    <!-- Pruebas de carga (DoD de F6): se corren a mano con el grupo rendimiento (doc 08). -->
+    <groups>
+        <exclude>
+            <group>rendimiento</group>
+        </exclude>
+    </groups>
     <source>
         <include>
             <directory>app</directory>

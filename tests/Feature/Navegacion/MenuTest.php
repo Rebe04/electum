@@ -63,6 +63,7 @@ describe('RF-SIS-07 Menú por rol', function () {
         ingresarComo(Usuario::factory()->admin()->create())->get(route('cuenta'))
             ->assertInertia(fn (Assert $p) => $p->where('menu', [
                 ['id' => 'registrar', 'titulo' => 'Registrar', 'href' => '/registrar'],
+                ['id' => 'registros', 'titulo' => 'Registros', 'href' => '/registros'],
                 ['id' => 'usuarios', 'titulo' => 'Usuarios', 'href' => '/usuarios'],
                 ['id' => 'listas', 'titulo' => 'Listas', 'href' => '/listas'],
                 ['id' => 'cuenta', 'titulo' => 'Mi cuenta', 'href' => '/cuenta'],
