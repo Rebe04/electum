@@ -248,7 +248,8 @@ function escenarioCruces(): array
 function escenarioInformes(): array
 {
     travelTo(CarbonImmutable::parse('2026-10-17 15:00', 'America/Bogota'));
-    $hoy = fn (string $hora) => CarbonImmutable::parse("2026-10-17 {$hora}", 'America/Bogota');
+    // En UTC: Eloquent guarda la hora tal como viene, sin convertir la zona.
+    $hoy = fn (string $hora) => CarbonImmutable::parse("2026-10-17 {$hora}", 'America/Bogota')->utc();
 
     $sanMartin = sanMartin();
     $granada = granada();
@@ -277,7 +278,7 @@ function escenarioInformes(): array
         3 => $registro('L-002', 'Maria Lopez', '100', $central, '10', $centro, $hoy('08:20')),
         4 => $registro('L-003', 'María López', '100', $rural('Escuela Rural'), '2', $esperanza, $hoy('08:30')),
         5 => $registro('L-003', 'Luis Gil', '300', $rural('escuela rural'), null, $esperanza, $hoy('08:40')),
-        6 => $registro('C-001', 'Rosa Vega', '400', $central, '2', $esperanza, CarbonImmutable::now()->subDays(10)),
+        6 => $registro('C-001', 'Rosa Vega', '400', $central, '2', $esperanza, CarbonImmutable::now()->subDays(10)->utc()),
         7 => $registro('L-002', 'José Ríos', '200', $central, '3', $centro, $hoy('08:50'), 'descartado'),
     ];
 

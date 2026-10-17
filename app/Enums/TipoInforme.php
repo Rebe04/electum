@@ -42,6 +42,12 @@ enum TipoInforme: string
         };
     }
 
+    /** Lleva fila Total en la pantalla (RF-INF-03). */
+    public function conTotal(): bool
+    {
+        return in_array($this, [self::Municipios, self::Barrios, self::Puestos, self::Coordinadores, self::Lideres], true);
+    }
+
     public function enPantalla(): bool
     {
         return $this !== self::Base;

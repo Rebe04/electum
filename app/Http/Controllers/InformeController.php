@@ -15,6 +15,9 @@ use Inertia\Response;
 
 final class InformeController extends Controller
 {
+    /** En pantalla; el Excel trae todas (RF-INF-03). */
+    private const int FILAS_EN_PANTALLA = 500;
+
     /**
      * RF-INF-01…03: resumen ("Mi resumen" del líder) o un informe tabular, con los filtros. Un
      * tipo inexistente o no permitido para el rol no existe (404).
@@ -42,6 +45,7 @@ final class InformeController extends Controller
             'filtros' => $filtros->toArray(),
             'catalogos' => Inertia::once(fn () => $catalogos->para($quien)),
             'resumen' => $tipo === null ? $informes->resumen($quien, $filtros) : null,
+            'tabla' => $tipo === null ? null : $informes->tabla($tipo, $quien, $filtros)->paraPantalla(self::FILAS_EN_PANTALLA),
         ]);
     }
 }

@@ -8,9 +8,10 @@ use App\Enums\Rol;
 use App\Models\Barrio;
 use App\Models\Municipio;
 use App\Models\Puesto;
-use App\Models\Referido;
 use App\Models\Usuario;
 use App\Support\Colacion;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * Opciones de los filtros de Registros e Informes (RF-REF-11, RF-INF-01): municipios usados en
@@ -22,10 +23,13 @@ final class CatalogosDeFiltros
     /** @return array<string, mixed> */
     public function para(Usuario $quien): array
     {
-        $usados = Referido::query()->select('municipio_id')->union(Puesto::query()->select('municipio_id')->whereNotNull('municipio_id'));
+        // Un EXISTS por municipio (índice) en vez de recorrer todos los referidos.
+        $usados = fn (Builder $municipios) => $municipios
+            ->whereExists(fn (QueryBuilder $q) => $q->selectRaw('1')->from('referidos')->whereColumn('referidos.municipio_id', 'municipios.id'))
+            ->orWhereExists(fn (QueryBuilder $q) => $q->selectRaw('1')->from('puestos')->whereColumn('puestos.municipio_id', 'municipios.id'));
 
         return [
-            'municipios' => Municipio::query()->whereIn('id', $usados)->alfabetico()->get(['id', 'departamento', 'nombre']),
+            'municipios' => Municipio::query()->where($usados)->alfabetico()->get(['id', 'departamento', 'nombre']),
             'barrios' => Barrio::query()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre', 'activo']),
             'puestos' => Puesto::query()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre', 'municipio_id', 'activo']),
             'lideres' => $quien->rol->esSupervisor()

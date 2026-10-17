@@ -102,6 +102,11 @@ return [
             // Eloquent escribe las fechas sin zona; la sesión debe estar en UTC para que
             // timestamptz no las interprete con la zona del servidor (RN-10).
             'timezone' => 'UTC',
+            // Van en la conexión, sin consultas extra. Sin JIT: compilar una consulta de informe cuesta
+            // cientos de milisegundos y aquí no se recupera (consultas cortas sobre ~100.000 filas).
+            // 8 MB por operación (4 MB por defecto): contar personas de 100.000 registros cabe en
+            // memoria sin pasar a disco.
+            'server_options' => ['jit' => 'off', 'work_mem' => env('DB_WORK_MEM', '8MB')],
         ],
 
         'sqlsrv' => [
