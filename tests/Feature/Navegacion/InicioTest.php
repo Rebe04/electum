@@ -6,7 +6,6 @@ use App\Models\Usuario;
 
 describe('RF-SIS-07 Pantalla de inicio', function () {
     it('lleva a la primera pantalla del menú del rol; el líder entra a Registrar (MEJORA-07)', function (string $rol, string $destino) {
-        registrarPantallasDelMenu();
 
         $usuario = $rol === 'testigo' ? testigoQueReporta() : Usuario::factory()->{$rol}()->create();
 

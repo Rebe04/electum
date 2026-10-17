@@ -9,6 +9,8 @@ use App\Models\Candidato;
 use App\Models\Municipio;
 use App\Models\Puesto;
 use App\Models\Referido;
+use App\Models\ReporteMesa;
+use App\Models\ReporteVoto;
 use App\Models\Responsabilidad;
 use App\Models\Testigo;
 use App\Models\Usuario;
@@ -23,7 +25,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Support\SessionKey;
@@ -132,24 +133,6 @@ function sesionEnBase(Usuario $usuario, int $minutos): string
     ]);
 
     return $id;
-}
-
-/**
- * Registra las pantallas del menú (RF-SIS-07) que aún no existen, con los nombres y capacidades de
- * doc 05 §2, como quedarán en F12. Responden "ok"; solo sirven para el menú, el inicio y los 403.
- */
-function registrarPantallasDelMenu(): void
-{
-    $pantallas = [
-        'diae.index' => ['/dia-e', 'supervisar'],
-    ];
-
-    foreach ($pantallas as $nombre => [$uri, $gate]) {
-        Route::middleware(['web', 'auth', 'limite.sesion', 'clave.cambiada', "can:{$gate}"])
-            ->get($uri, fn () => 'ok')->name($nombre);
-    }
-
-    Route::getRoutes()->refreshNameLookups();
 }
 
 /**
@@ -491,5 +474,56 @@ function datosE14(array $candidatos, array $cambios = []): array
         'observaciones' => null,
         'foto' => UploadedFile::fake()->image('e14.jpg', 800, 1000),
         ...$cambios,
+    ];
+}
+
+/**
+ * Escenario E de doc 08 §7 (RF-DIA-06, RF-DIA-07): "Lista A" y "Lista B"; Colegio Central (4
+ * mesas) y Escuela Norte (sin mesas); testigos T1 (C-001, mesas 1 y 2), T2 (C-001, mesa 1) y T3
+ * (C-002, mesa 3); reportes R1…R4 del 25 de octubre (hora de Colombia).
+ *
+ * @param  array<string, string>  $horas  hora local de cada reporte, para las variantes (p. ej. ['R1' => '09:00'])
+ * @return array{admin: Usuario, c1: Usuario, c2: Usuario, a: Candidato, b: Candidato, central: Puesto, norte: Puesto, T1: Testigo, T2: Testigo, T3: Testigo, R1: ReporteMesa, R2: ReporteMesa, R3: ReporteMesa, R4: ReporteMesa}
+ */
+function escenarioDiaE(array $horas = []): array
+{
+    $e = escenarioTestigos();
+    [$a, $b] = candidatosE14();
+    $central = $e['puesto'];
+    $central->update(['mesas' => 4]);
+    $norte = Puesto::factory()->create(['nombre' => 'Escuela Norte', 'municipio_id' => sanMartin()->id, 'mesas' => null]);
+    $testigos = [
+        'T1' => testigoDe($e, $e['c1'], ['nombre_completo' => 'Testigo Uno', 'telefono' => '3000000001', 'mesas' => [1, 2]]),
+        'T2' => testigoDe($e, $e['c1'], ['nombre_completo' => 'Testigo Dos', 'telefono' => '3000000002', 'mesas' => [1]]),
+        'T3' => testigoDe($e, $e['c2'], ['nombre_completo' => 'Testigo Tres', 'telefono' => '3000000003', 'mesas' => [3]]),
+    ];
+    $reportar = function (string $nombre, Testigo $testigo, int $mesa, string $hora, array $cifras) use ($a, $b, $central, $horas): ReporteMesa {
+        [$votosA, $votosB, $blanco, $nulos, $noMarcados, $urna] = $cifras;
+        $reporte = ReporteMesa::factory()->create([
+            'testigo_id' => $testigo->id, 'puesto_id' => $central->id, 'mesa' => $mesa,
+            'sufragantes' => null, 'votos_urna' => $urna, 'blanco' => $blanco, 'nulos' => $nulos, 'no_marcados' => $noMarcados,
+            // En UTC, como lo guarda la aplicación (Eloquent escribe la fecha sin su desfase).
+            'creado_en' => CarbonImmutable::parse('2026-10-25 '.($horas[$nombre] ?? $hora), 'America/Bogota')->utc(),
+        ]);
+        ReporteVoto::query()->insert([
+            ['reporte_id' => $reporte->id, 'candidato_id' => $a->id, 'votos' => $votosA],
+            ['reporte_id' => $reporte->id, 'candidato_id' => $b->id, 'votos' => $votosB],
+        ]);
+
+        return $reporte;
+    };
+
+    // Lista A, Lista B, blanco, nulos, no marcados, urna.
+    $reportes = [
+        'R1' => $reportar('R1', $testigos['T1'], 1, '08:00', [50, 30, 5, 3, 2, 90]),
+        'R2' => $reportar('R2', $testigos['T2'], 1, '09:00', [52, 30, 5, 1, 2, 90]),
+        'R3' => $reportar('R3', $testigos['T1'], 2, '08:30', [40, 20, 3, 1, 1, 65]),
+        'R4' => $reportar('R4', $testigos['T3'], 3, '10:00', [30, 25, 2, 2, 1, 60]),
+    ];
+
+    return [
+        'admin' => $e['admin'], 'c1' => $e['c1'], 'c2' => $e['c2'], 'a' => $a, 'b' => $b, 'central' => $central, 'norte' => $norte,
+        'T1' => $testigos['T1'], 'T2' => $testigos['T2'], 'T3' => $testigos['T3'],
+        'R1' => $reportes['R1'], 'R2' => $reportes['R2'], 'R3' => $reportes['R3'], 'R4' => $reportes['R4'],
     ];
 }
