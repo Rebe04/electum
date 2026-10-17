@@ -49,6 +49,7 @@ const lider: Usuario = {
     rol: 'lider',
     rol_etiqueta: 'Líder',
     cambiar_clave: false,
+    soporte: false,
     coordinador: { codigo: 'C-002', nombre: 'Luis Gómez' },
 };
 

@@ -21,8 +21,14 @@ describe('RF-AUT-06 Usuario actual', function () {
             'rol' => 'lider',
             'rol_etiqueta' => 'Líder',
             'cambiar_clave' => false,
+            'soporte' => false,
             'coordinador' => ['codigo' => $coord->codigo, 'nombre' => 'Coordinadora Uno'],
         ]));
+    });
+
+    it('auth.user dice al soporte que lo es, para lo que solo él puede hacer (RN-20)', function () {
+        ingresarComo(Usuario::factory()->soporte()->create())->get(route('cuenta'))
+            ->assertInertia(fn (Assert $p) => $p->where('auth.user.soporte', true));
     });
 
     it('auth.user del administrador no tiene coordinador', function () {
@@ -65,6 +71,22 @@ describe('RF-SIS-02 Nombre de la campaña', function () {
     });
 });
 
+describe('RF-REF-10 y RN-12 Configuración de Registrar', function () {
+    it('el enlace oficial está configurado y llega a la página', function () {
+        config(['campana.registraduria_url' => 'https://consulta.example/censo/']);
+
+        ingresarComo(Usuario::factory()->lider()->create())->get(route('cuenta'))
+            ->assertInertia(fn (Assert $p) => $p->where('app.registraduria_url', 'https://consulta.example/censo/'));
+    });
+
+    it('comparte si la autorización de datos es obligatoria', function (bool $exigida) {
+        config(['campana.autorizacion_datos' => $exigida]);
+
+        ingresarComo(Usuario::factory()->lider()->create())->get(route('cuenta'))
+            ->assertInertia(fn (Assert $p) => $p->where('app.autorizacion_datos', $exigida));
+    })->with(['exigida' => [true], 'desactivada' => [false]]);
+});
+
 describe('RN-05 Capacidades', function () {
     it('comparte auth.can con las capacidades del líder', function () {
         ingresarComo(Usuario::factory()->lider()->create())->get(route('cuenta'))->assertInertia(fn (Assert $p) => $p
@@ -78,6 +100,7 @@ describe('RN-05 Capacidades', function () {
 
 describe('Avisos (flash toast)', function () {
     it('el aviso del cambio de clave llega en flash.toast de la siguiente página', function () {
+        sanMartin(); // la siguiente página del líder es Registrar (RN-13)
         $u = Usuario::factory()->conClaveTemporal()->create();
 
         $pagina = ingresarComo($u)->withHeaders(cabecerasInertia())->followingRedirects()

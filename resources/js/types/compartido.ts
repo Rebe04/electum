@@ -10,6 +10,8 @@ export type Usuario = {
     rol: Rol;
     rol_etiqueta: string;
     cambiar_clave: boolean;
+    /** Solo el usuario de soporte (RN-20) lo tiene en `true`. */
+    soporte: boolean;
     coordinador: { codigo: string; nombre: string } | null;
 };
 
@@ -37,6 +39,10 @@ export type Toast = {
 
 export type AppInfo = {
     nombre: string;
+    /** Consulta oficial de puesto y mesa (RF-REF-10). */
+    registraduria_url: string;
+    /** Si la casilla de autorización de datos es obligatoria (RN-12). */
+    autorizacion_datos: boolean;
 };
 
 /** Credenciales que se muestran una sola vez (`flash.credenciales`, RF-AUT-07). */

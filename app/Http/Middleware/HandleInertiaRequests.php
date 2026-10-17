@@ -43,7 +43,11 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            'app' => ['nombre' => config('app.name')],
+            'app' => [
+                'nombre' => config('app.name'),
+                'registraduria_url' => config('campana.registraduria_url'),
+                'autorizacion_datos' => (bool) config('campana.autorizacion_datos'),
+            ],
             'auth' => [
                 'user' => fn () => self::usuario($request->user()),
                 'can' => fn () => self::capacidades($request->user()),
@@ -74,6 +78,7 @@ class HandleInertiaRequests extends Middleware
             'rol' => $usuario->rol->value,
             'rol_etiqueta' => $usuario->rol->etiqueta(),
             'cambiar_clave' => $usuario->cambiar_clave,
+            'soporte' => $usuario->soporte === true,
             'coordinador' => $coordinador === null ? null : ['codigo' => $coordinador->codigo, 'nombre' => $coordinador->nombre],
         ];
     }

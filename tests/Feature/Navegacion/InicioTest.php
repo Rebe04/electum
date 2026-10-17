@@ -18,7 +18,8 @@ describe('RF-SIS-07 Pantalla de inicio', function () {
     ]);
 
     it('sin pantallas construidas lleva a Mi cuenta', function () {
-        ingresarComo(Usuario::factory()->lider()->create())->get(route('inicio'))->assertRedirect('/cuenta');
+        // Mis mesas del testigo aún no existe (F12).
+        ingresarComo(Usuario::factory()->testigo()->create())->get(route('inicio'))->assertRedirect('/cuenta');
     });
 
     it('con la contraseña temporal pendiente lleva a cambiarla', function () {

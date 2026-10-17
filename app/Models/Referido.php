@@ -6,15 +6,20 @@ namespace App\Models;
 
 use App\Enums\EstadoReferido;
 use App\Enums\Rol;
+use App\Observers\ReferidoObserver;
+use App\Support\Busqueda;
+use App\Support\FiltrosRegistros;
 use App\Support\Normalizador;
 use Carbon\CarbonImmutable;
 use Database\Factories\ReferidoFactory;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Persona referenciada por un líder (doc 04 §2.5).
@@ -38,7 +43,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $actualizado_por
  * @property-read string|null $puesto_nombre
  * @property-read string|null $municipio_nombre
+ * @property-read int|null $otros
  */
+#[ObservedBy(ReferidoObserver::class)]
 class Referido extends Model
 {
     /** @use HasFactory<ReferidoFactory> */
@@ -194,6 +201,71 @@ class Referido extends Model
             ->from("{$tabla} as r2")
             ->whereColumn('r2.cedula', "{$tabla}.cedula")
             ->where('r2.estado', EstadoReferido::Activo->value)
-            ->whereColumn('r2.id', '<>', "{$tabla}.id"));
+            ->whereColumn('r2.lider_id', '<>', "{$tabla}.lider_id"));
+    }
+
+    /**
+     * Filtros del listado (RF-REF-05); el alcance (RN-02) se aplica aparte con visiblePara.
+     *
+     * @param  Builder<Referido>  $query
+     */
+    #[Scope]
+    protected function filtrar(Builder $query, FiltrosRegistros $filtros): void
+    {
+        $query
+            ->when($filtros->q !== '', fn (Builder $q) => $this->buscar($q, $filtros->q))
+            ->when($filtros->municipio, fn (Builder $q, int $id) => $q->where($this->qualifyColumn('municipio_id'), $id))
+            ->when($filtros->barrio, fn (Builder $q, int $id) => $q->where($this->qualifyColumn('barrio_id'), $id))
+            ->when($filtros->puesto, fn (Builder $q, int $id) => $q->where($this->qualifyColumn('puesto_id'), $id))
+            ->when($filtros->sinMesa, fn (Builder $q) => $q->sinMesa())
+            ->when($filtros->duplicados, fn (Builder $q) => $q->duplicados())
+            ->when($filtros->lider, fn (Builder $q, int $id) => $q->where($this->qualifyColumn('lider_id'), $id))
+            ->when($filtros->coordinador, fn (Builder $q, int $id) => $q->whereIn($this->qualifyColumn('lider_id'), Usuario::query()
+                ->select('id')
+                ->where('id', $id)
+                ->orWhere('coordinador_id', $id)))
+            ->when($filtros->estado !== 'todos', fn (Builder $q) => $q->where($this->qualifyColumn('estado'), $filtros->estado));
+    }
+
+    /**
+     * Nombre, cédula o teléfono que contienen el texto (`%` y `_` literales). La cédula y el
+     * teléfono solo guardan dígitos: un texto con otro carácter solo puede estar en el nombre.
+     * Con solo dígitos se une una subconsulta por columna para que cada una use su índice de
+     * trigramas (con un OR, PostgreSQL recorre la tabla entera).
+     *
+     * @param  Builder<Referido>  $query
+     */
+    private function buscar(Builder $query, string $texto): void
+    {
+        $patron = Busqueda::contiene($texto);
+
+        if (! ctype_digit($texto)) {
+            $query->where($this->qualifyColumn('nombre_completo'), 'ilike', $patron);
+
+            return;
+        }
+
+        $porColumna = fn (string $columna) => DB::table($this->getTable())->select('id')->where($columna, 'ilike', $patron);
+
+        $query->whereIn($this->qualifyColumn('id'), $porColumna('nombre_completo')
+            ->union($porColumna('cedula'))
+            ->union($porColumna('telefono')));
+    }
+
+    /**
+     * `otros`: cuántos registros activos más tienen la misma cédula (RF-REF-05).
+     *
+     * @param  Builder<Referido>  $query
+     */
+    #[Scope]
+    protected function conOtros(Builder $query): void
+    {
+        $tabla = $this->getTable();
+
+        $query->addSelect(['otros' => DB::table("{$tabla} as r2")
+            ->selectRaw('count(*)')
+            ->whereColumn('r2.cedula', "{$tabla}.cedula")
+            ->where('r2.estado', EstadoReferido::Activo->value)
+            ->whereColumn('r2.lider_id', '<>', "{$tabla}.lider_id")]);
     }
 }

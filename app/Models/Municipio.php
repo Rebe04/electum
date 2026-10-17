@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Support\Colacion;
 use Database\Factories\MunicipioFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -43,5 +46,16 @@ class Municipio extends Model
     protected function etiqueta(): Attribute
     {
         return Attribute::get(fn (): string => sprintf('%s (%s)', $this->nombre, $this->departamento));
+    }
+
+    /**
+     * Departamento y nombre en orden alfabético español (RF-REF-11).
+     *
+     * @param  Builder<Municipio>  $query
+     */
+    #[Scope]
+    protected function alfabetico(Builder $query): void
+    {
+        $query->orderByRaw(Colacion::es('departamento'))->orderByRaw(Colacion::es('nombre'));
     }
 }

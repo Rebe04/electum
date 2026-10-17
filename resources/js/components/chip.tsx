@@ -9,12 +9,18 @@ const VARIANTES = {
     rol: 'bg-info-fondo text-info',
 } as const;
 
-type Props = { variante: keyof typeof VARIANTES; children: ReactNode };
+type Props = {
+    variante: keyof typeof VARIANTES;
+    children: ReactNode;
+    /** Ayuda al pasar el puntero (`title`). */
+    titulo?: string;
+};
 
 /** Etiqueta corta de estado (doc 06 §4): texto oscuro sobre fondo claro (contraste AA). */
-export default function Chip({ variante, children }: Props) {
+export default function Chip({ variante, children, titulo }: Props) {
     return (
         <span
+            title={titulo}
             className={cn(
                 'inline-flex items-center rounded-full px-2 py-0.5 text-[0.72rem] font-semibold uppercase',
                 VARIANTES[variante],

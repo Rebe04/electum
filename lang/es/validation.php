@@ -170,6 +170,15 @@ return [
         'coordinador_id' => [
             'exists' => 'Elija un coordinador activo.',
         ],
+        'puesto_id' => [
+            'exists' => 'Elija un puesto de la lista del municipio.',
+        ],
+        'barrio_id' => [
+            'exists' => 'Elija un barrio o vereda de la lista.',
+        ],
+        'lider_id' => [
+            'exists' => 'Elija un líder responsable de la lista.',
+        ],
         'current_password' => [
             'current_password' => 'La contraseña actual no es correcta.',
         ],
@@ -186,6 +195,11 @@ return [
         'puesto_id' => 'puesto',
         'barrio_id' => 'barrio',
         'municipio_id' => 'municipio',
+        'puesto_texto' => 'nombre del puesto',
+        'mesa' => 'mesa',
+        'autorizacion_datos' => 'autorización de datos',
+        'lider_id' => 'líder responsable',
+        'motivo' => 'motivo',
         'mesas' => 'mesas',
         'nombre' => 'nombre',
         'nombres' => 'nombres',

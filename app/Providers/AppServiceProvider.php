@@ -58,6 +58,11 @@ class AppServiceProvider extends ServiceProvider
             ->response(fn () => back()
                 ->withErrors(['usuario' => trans_choice('auth.throttle', 15, ['minutes' => 15])])
                 ->onlyInput('usuario')));
+
+        // RF-REF-04: 120 verificaciones de cédula por minuto y usuario (429 estándar). Limitador con
+        // nombre: un `throttle:N,M` sin nombre compartiría el contador con el cambio de clave.
+        RateLimiter::for('verificar-cedula', fn (Request $request) => Limit::perMinute(120)
+            ->by('verificar-cedula:'.$request->user()?->getAuthIdentifier()));
     }
 
     /**

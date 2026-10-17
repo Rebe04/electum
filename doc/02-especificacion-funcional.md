@@ -194,7 +194,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - `municipio_id` obligatorio y existente.
 - Si viene `puesto_id`: debe ser un puesto del mismo municipio y estar activo (salvo que sea el actual).
 - Si no viene y el municipio **tiene puestos activos** ⇒ el puesto es obligatorio.
-- Si el municipio no tiene puestos ⇒ `puesto_texto` 3–120 obligatorio.
+- Si el municipio no tiene puestos activos ⇒ `puesto_texto` 3–120 obligatorio. Con un puesto de la lista, el texto escrito se descarta.
 - UI: Departamento → Municipio ("Municipio donde tiene inscrita la cédula", opción "Seleccione el municipio…") → Puesto: select de la lista o input "Escriba el nombre del puesto" con nota "Este municipio no tiene puestos cargados: escriba el nombre del puesto."; sin municipio: select deshabilitado "Primero elija el municipio". Preselección: municipio predeterminado.
 
 ### RF-REF-03 · Registrar
@@ -203,42 +203,49 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - Control de duplicados: si el mismo líder ya tiene esa cédula activa ⇒ se rechaza con error en el campo cédula (texto sugerido: "Usted ya tiene registrada a esta persona (misma cédula)."). Si la tienen otros líderes y no se confirmó ⇒ se pide confirmación explícita con un error en `confirmar_duplicado` (texto sugerido: "Esta persona ya fue registrada por otro líder. Si continúa, el registro quedará marcado como DUPLICADO para que la coordinación resuelva el cruce."); la página abre el diálogo de confirmación y reenvía con `confirmar_duplicado = true`. El mensaje **nunca** revela quién la tiene.
 - Respaldo en base de datos: índice único parcial (líder, cédula) entre activos; ante una carrera se captura la violación y se vuelve a mostrar como error en la cédula.
 - Audita `registro` o `registro_duplicado` "`referido #{id}, cédula {cédula}`".
-- UI: título "Registrar persona", ayuda "Todos los campos son obligatorios, excepto la mesa.", nota mesa "Si la persona no la sabe, déjela en blanco y complétela después.", botón "Guardar registro"; aviso "✓ Persona registrada" o "Registrado (marcado como duplicado)"; el formulario se limpia y enfoca Nombre. Confirmación de duplicado: título "Persona ya registrada", botón "Registrar como duplicado".
+- UI: título "Registrar persona", ayuda "Todos los campos son obligatorios, excepto la mesa.", nota mesa "Si la persona no la sabe, déjela en blanco y complétela después.", botón "Guardar registro"; aviso "✓ Persona registrada" o "Registrado (marcado como duplicado)"; el formulario se limpia por completo, también el lugar (el municipio vuelve al predeterminado, para no arrastrar el puesto de una persona a la siguiente), y enfoca Nombre. Confirmación de duplicado: título "Persona ya registrada", botón "Registrar como duplicado".
 - Si no hay barrios activos: admin ve "Antes de registrar, cargue los barrios/veredas y los puestos de votación en Listas."; otros "El administrador aún no ha cargado los barrios y puestos de votación. Intente más tarde.".
+- Soporte: no se salta ninguna regla de RF-REF-01 a RF-REF-03 (autorización RN-12, duplicado propio respaldado por el índice único, confirmación del duplicado); registra a su nombre como cualquier administrador.
 
 ### RF-REF-04 · Verificar cédula (en vivo)
-- Al salir del campo (≥ 3 dígitos, distinto del último verificado). Límite 120 consultas por minuto por usuario (respuesta estándar de *throttle*). Es una de las cuatro rutas JSON (doc 05).
+- Al salir del campo (≥ 3 dígitos, distinto del último verificado). Límite 120 consultas por minuto por usuario (respuesta estándar de *throttle*). Es una de las rutas JSON de doc 05 §2.
 - Respuesta solo `estado` ∈ {nuevo, duplicado, propio} (sin datos de otros). En edición se excluye el registro y se evalúa contra su líder.
 - Textos UI: "✓ Cédula nueva" (verde), "⚠ Esta persona ya fue registrada por otro líder. Puede continuar, pero quedará marcada como duplicada." (ámbar), "✕ Usted ya tiene registrada esta cédula." (rojo). Al escribir se limpia el estado.
+- Soporte: solo consulta; responde igual que a un administrador.
 
 ### RF-REF-05 · Listar registros
 - Alcance RN-02. Paginado de 50, orden id descendente. Respuesta: total, página, por página, filas.
 - Filtros: `q` (nombre, cédula o teléfono, con escape de `% _ \`), `municipio`, `barrio`, `puesto`, `sin_mesa`, `duplicados`; solo sup.: `lider`, `estado` (activo [def.] / descartado / todos); solo admin: `coordinador` (él y sus líderes). Líder: siempre activos.
-- Fila: datos + municipio, puesto (lista o texto), barrio, líder (código, nombre), estado, motivo, creado (local), `duplicado` (existe otra fila activa con la cédula). `otros` (cantidad) **solo para sup.**
+- Fila: datos + municipio, puesto (lista o texto), barrio, líder (código, nombre), estado, motivo, creado (local), `duplicado` (otro líder tiene una fila activa con la cédula; la fila activa del mismo líder no cuenta, p. ej. para un descartado que se volvió a registrar). `otros` (cantidad) **solo para sup.**
 - UI: título "Registros" / "Mis registros", botones "Importar desde Excel" y "+ Registrar"; búsqueda "Buscar por nombre, cédula o teléfono" (espera 350 ms); selects "Todos los municipios", "Todos los barrios", "Todos los puestos", [sup.] "Todos los líderes", [sup.] Activos/Descartados/Todos; casillas "Sin mesa" y "Duplicados". Chip "Duplicado" (tooltip sup.: "Registrada también por {n} líder(es) más"; líder: "Otro líder también registró a esta persona"), chip "Descartado", chip "Sin mesa", "C.C. {c}", "Tel. {t}", "Mesa {m}", "Líder: {código} · {nombre}" (sup.), "Registrado: {fecha}", "Motivo: …". Paginación "‹ Anterior · {desde}–{hasta} de {total} · Siguiente ›". Vacío: "No hay registros con estos filtros.". Los filtros se conservan al navegar entre vistas.
+- Filtros conservados: viven en la URL y el servidor recuerda los últimos en la sesión (nunca en el navegador, porque la búsqueda puede llevar nombres o cédulas); abrir Registros sin filtros lleva al último listado filtrado y "Limpiar filtros" (`limpiar=1`) lo olvida. Al salir de la sesión se pierden. Si la página guardada o pedida ya no existe (p. ej. tras descartar), se va a la última que sí existe.
+- Soporte: lista como un administrador (solo consulta).
 
 ### RF-REF-06 · Editar
 - Alcance (fuera de alcance ⇒ inexistente). Un registro descartado no se edita: debe restaurarse antes.
-- Sup. puede reasignar `lider_id` a un usuario activo dentro de su alcance con rol líder, coordinador o admin (nunca testigo ni encuestador); otro destino es un error de validación. En la UI el selector "Líder responsable" excluye admins salvo el actual/él mismo; nota "Cambie el líder para reasignar esta persona.".
-- Si cambia cédula o líder: control de duplicados (error en la cédula si el mismo líder ya la tiene o si el líder destino ya tiene a esa persona) y confirmación de duplicado como en RF-REF-03.
+- Sup. puede reasignar `lider_id` a un usuario activo dentro de su alcance con rol líder, coordinador o admin (nunca testigo, encuestador ni el usuario de soporte); otro destino es un error de validación. Dejar el líder actual siempre es válido, aunque esté inactivo. El líder no reasigna: si envía `lider_id`, se ignora. En la UI el selector "Líder responsable" excluye admins salvo el actual/él mismo; nota "Cambie el líder para reasignar esta persona.".
+- Si cambia cédula o líder: control de duplicados (error en la cédula si el mismo líder ya la tiene o si el líder destino ya tiene a esa persona; texto sugerido para el destino: "El líder responsable ya tiene registrada a esta persona (misma cédula).") y confirmación de duplicado como en RF-REF-03, con el mismo respaldo del índice único ante una carrera. Si no cambian, no se revisa.
 - `actualizado_en`, `actualizado_por`. Audita `edicion` con el detalle "`referido #{id}: {cambios}`". Cada cambio se escribe `campo: antes → después` y los cambios se separan con `; `, en este orden: `nombre`, `cédula`, `teléfono`, `municipio` ("Nombre (Departamento)"), `puesto` (nombre de la lista o texto escrito), `mesa`, `barrio`, `líder` (código del líder). Un valor vacío se escribe `—`. Si nada cambió: "`referido #{id}: sin cambios`". Ejemplo: `referido #12: mesa: — → 4; líder: L-001 → L-002`. Aviso "Cambios guardados". Modal "Editar registro" con "Cancelar" / "Guardar cambios".
 - La autorización de datos no se pide al editar.
+- Soporte: puede editar un registro descartado sin restaurarlo y reasignar a un usuario inactivo. No se salta: el duplicado del mismo líder (índice único), la confirmación del duplicado, ni el rol del destino (nunca testigo, encuestador ni él mismo).
 
 ### RF-REF-07 · Descartar (sup.)
-- Un registro ya descartado no se descarta de nuevo. Motivo opcional ≤ 200, por defecto "Descartado manualmente". Audita `descarte`. UI: modal "Descartar registro": "El registro de {nombre} dejará de contar en informes. Podrá restaurarlo después." placeholder "Ej.: número equivocado, persona no existe…". Aviso "Registro descartado".
+- Un registro ya descartado no se descarta de nuevo. Motivo opcional ≤ 200, por defecto "Descartado manualmente". Audita `descarte` "`referido #{id}, cédula {c}: {motivo}`". UI: modal "Descartar registro": "El registro de {nombre} dejará de contar en informes. Podrá restaurarlo después." placeholder "Ej.: número equivocado, persona no existe…". Aviso "Registro descartado".
 
 ### RF-REF-08 · Restaurar (sup.)
-- Un registro ya activo no se restaura. Si el mismo líder ya tiene otro registro activo con esa cédula, no se puede restaurar (error de validación). Audita `restauracion`. Aviso "Registro restaurado".
+- Un registro ya activo no se restaura. Si el mismo líder ya tiene otro registro activo con esa cédula, no se puede restaurar (error de validación). Audita `restauracion` "`referido #{id}, cédula {c}`". UI: confirmación "Restaurar registro": "El registro de {nombre} volverá a contar en informes." con botón "Restaurar". Aviso "Registro restaurado". Restaurar borra el motivo del descarte.
+- Soporte (RF-REF-07 y RF-REF-08): no se salta ninguna regla (descartar un descartado, restaurar un activo, conflicto al restaurar respaldado por el índice único).
 
 ### RF-REF-09 · Eliminar definitivamente (admin)
-- Confirmación "Eliminar definitivamente": "Se borrará para siempre el registro de {nombre}. Esta acción no se puede deshacer." Audita `eliminacion_definitiva` "`referido #{id}, cédula {c}`". Aviso "Registro eliminado".
+- Confirmación "Eliminar definitivamente": "Se borrará para siempre el registro de {nombre}. Esta acción no se puede deshacer." Audita `eliminacion_definitiva` "`referido #{id}, cédula {c}`". Aviso "Registro eliminado". Se puede eliminar un registro activo o descartado.
+- Soporte: elimina como cualquier administrador.
 
 ### RF-REF-10 · Botón Registraduría
 - "Consultar puesto y mesa en la Registraduría ↗" abre `REGISTRADURIA_URL` en pestaña nueva (`noopener noreferrer`) y copia la cédula (solo dígitos) al portapapeles: aviso "Cédula copiada: péguela en la página de la Registraduría". Nota: "Abre la consulta oficial en otra pestaña. Copie allí la cédula de la persona y anote el puesto y la mesa." La app no consulta ni guarda nada de esa página.
 
 ### RF-REF-11 · Catálogos (datos de formulario)
 - Los formularios reciben como *props* de su página (no hay rutas JSON aparte): nombre de la app, URL Registraduría, autorización requerida, puestos (id, nombre, activo, municipio, mesas), barrios, responsabilidades, municipio predeterminado, municipios usados (en referidos o puestos), líderes (sup.: usuarios de su alcance que no son testigos ni encuestadores) y coordinadores (admin). El testigo no accede a estas páginas.
-- Municipios: lista completa agrupada por departamento, ordenada alfabéticamente con colación española.
+- Municipios: lista completa agrupada por departamento, ordenada alfabéticamente con colación española (Á junto a A, Ñ después de N).
 
 ---
 

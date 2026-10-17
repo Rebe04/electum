@@ -22,7 +22,12 @@ trait ReglasDePersona
         return [$requerido ? 'required' : 'nullable', 'digits_between:7,10'];
     }
 
-    /** @return array<int, string> */
+    /**
+     * El largo se mide sobre el texto ya colapsado (RN-08): el FormRequest debe aplicar
+     * `Str::squish` en `prepareForValidation()`; si no, los espacios sobrantes cuentan para el mínimo.
+     *
+     * @return array<int, string>
+     */
     protected function reglasNombre(int $max = 120): array
     {
         return ['required', 'string', 'min:5', "max:{$max}"];

@@ -144,11 +144,11 @@ El flujo de una consulta es un **estado dentro de la página `/mis-barrios`** (n
 
 | Acción | Admin | Coordinador | Líder | Testigo | Encuestador |
 |---|---|---|---|---|---|
-| Registrar referido (a su nombre) | ✓ | ✓ | ✓ | ✗ | ✗ |
-| Ver/editar referidos | todos | suyos + sus líderes | suyos | ✗ | ✗ |
-| Reasignar líder de un referido | ✓ (cualquiera activo) | ✓ (dentro de su alcance) | ✗ | ✗ | ✗ |
-| Descartar / restaurar | ✓ | ✓ (alcance) | ✗ | ✗ | ✗ |
-| Eliminar referido | ✓ | ✗ | ✗ | ✗ | ✗ |
+| Registrar referido (a su nombre) | ✓ | ✓ | ✓ | ✗ (403) | ✗ (403) |
+| Ver/editar referidos | todos | suyos + sus líderes (otro ⇒ 404) | suyos (otro ⇒ 404) | ✗ (403) | ✗ (403) |
+| Reasignar líder de un referido | ✓ (cualquiera activo) | ✓ (dentro de su alcance) | ✗ (se ignora) | ✗ (403) | ✗ (403) |
+| Descartar / restaurar | ✓ | ✓ (alcance; otro ⇒ 404) | ✗ (403) | ✗ (403) | ✗ (403) |
+| Eliminar referido | ✓ | ✗ (403) | ✗ (403) | ✗ (403) | ✗ (403) |
 | Ver estado de cédula (`otros`) | ✓ (cuántos) | ✓ (cuántos) | solo "duplicado" | ✗ | ✗ |
 | Ver/resolver cruces | ✓ todos | ✓ si todos en su alcance | ✗ | ✗ | ✗ |
 | Informes resumen, municipio, barrio, puesto, mesa, sin mesa | ✓ | ✓ | ✓ (suyos) | ✗ | ✗ |

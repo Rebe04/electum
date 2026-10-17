@@ -9,13 +9,18 @@ type Props = {
     valor: number | null;
     onCambiar: (municipio: number | null) => void;
     error?: string;
+    etiqueta?: string;
+    /** Mientras llegan los municipios (prop diferida), los selects quedan deshabilitados. */
+    cargando?: boolean;
 };
 
 const porNombre = (a: string, b: string) => a.localeCompare(b, 'es');
 
 /**
  * Departamento → Municipio (doc 06 §4, parte de `SelectorLugar`). Envía `municipio_id` con un
- * campo oculto, así sirve dentro de un `<Form>` de Inertia.
+ * campo oculto, así sirve dentro de un `<Form>` de Inertia. Con un municipio elegido, el
+ * departamento es el suyo (también si el valor cambia desde fuera, p. ej. al limpiar el
+ * formulario); sin municipio, el que eligió la persona.
  */
 export default function SelectorMunicipio({
     id,
@@ -23,10 +28,12 @@ export default function SelectorMunicipio({
     valor,
     onCambiar,
     error,
+    etiqueta = 'Municipio',
+    cargando = false,
 }: Props) {
-    const [departamento, setDepartamento] = useState(
-        () => municipios.find((m) => m.id === valor)?.departamento ?? '',
-    );
+    const [elegido, setElegido] = useState('');
+    const departamento =
+        municipios.find((m) => m.id === valor)?.departamento ?? elegido;
 
     const departamentos = useMemo(
         () =>
@@ -48,12 +55,17 @@ export default function SelectorMunicipio({
                     <NativeSelect
                         {...control}
                         value={departamento}
+                        disabled={cargando}
                         onChange={(e) => {
-                            setDepartamento(e.target.value);
+                            setElegido(e.target.value);
                             onCambiar(null);
                         }}
                     >
-                        <option value="">Seleccione el departamento…</option>
+                        <option value="">
+                            {cargando
+                                ? 'Cargando…'
+                                : 'Seleccione el departamento…'}
+                        </option>
                         {departamentos.map((d) => (
                             <option key={d} value={d}>
                                 {d}
@@ -62,7 +74,7 @@ export default function SelectorMunicipio({
                     </NativeSelect>
                 )}
             </Campo>
-            <Campo id={`${id}-municipio`} etiqueta="Municipio" error={error}>
+            <Campo id={`${id}-municipio`} etiqueta={etiqueta} error={error}>
                 {(control) => (
                     <NativeSelect
                         {...control}
