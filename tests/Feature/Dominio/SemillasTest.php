@@ -2,15 +2,23 @@
 
 declare(strict_types=1);
 
+use App\Enums\EstadoReferido;
+use App\Enums\Rol;
 use App\Exceptions\ConfiguracionInvalida;
+use App\Models\Barrio;
+use App\Models\Candidato;
 use App\Models\Municipio;
+use App\Models\Puesto;
 use App\Models\Referido;
 use App\Models\Responsabilidad;
+use App\Models\Testigo;
+use App\Models\Usuario;
 use App\Support\MunicipioPredeterminado;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoSeeder;
 use Database\Seeders\ResponsabilidadSeeder;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Hash;
 
 use function Pest\Laravel\seed;
 
@@ -66,9 +74,48 @@ it('falla el comando campana:verificar si el municipio no existe', function () {
         ->and(Artisan::output())->toContain('MUNICIPIO_PREDETERMINADO "Meta/Springfield" no existe.');
 });
 
-it('carga los datos de prueba de desarrollo con duplicados', function () {
-    seed(DemoSeeder::class);
+describe('DemoSeeder · datos de prueba de desarrollo', function () {
+    it('carga listas, usuarios y registros con duplicados, descartes y sin mesa', function () {
+        seed(DemoSeeder::class);
 
-    expect(Referido::query()->count())->toBe(62)
-        ->and(Referido::query()->activos()->duplicados()->count())->toBeGreaterThanOrEqual(2);
+        expect(Puesto::query()->count())->toBeGreaterThanOrEqual(6)
+            ->and(Barrio::query()->count())->toBeGreaterThanOrEqual(8)
+            ->and(Usuario::query()->where('rol', Rol::Coordinador)->count())->toBe(3)
+            ->and(Usuario::query()->where('rol', Rol::Lider)->count())->toBe(7)
+            ->and(Referido::query()->count())->toBeGreaterThan(150)
+            ->and(Referido::query()->activos()->duplicados()->count())->toBeGreaterThanOrEqual(8)
+            ->and(Referido::query()->where('estado', EstadoReferido::Descartado)->count())->toBeGreaterThanOrEqual(5)
+            ->and(Referido::query()->activos()->whereNull('mesa')->count())->toBeGreaterThan(0)
+            ->and(Referido::query()->whereColumn('registrado_por', '<>', 'lider_id')->count())->toBeGreaterThan(0)
+            ->and(Testigo::query()->count())->toBeGreaterThan(0)
+            ->and(Candidato::query()->count())->toBe(3);
+
+        // Las cuentas de prueba entran sin cambiar la clave.
+        $lider = Usuario::query()->where('usuario', 'L-001')->firstOrFail();
+
+        expect($lider->cambiar_clave)->toBeFalse()
+            ->and(Hash::check(DemoSeeder::CLAVE, $lider->password))->toBeTrue();
+    });
+
+    it('se suma a una instalación con usuarios y no repite datos si se corre otra vez', function () {
+        seed(DatabaseSeeder::class);
+        $admin = Usuario::factory()->admin()->create(['usuario' => 'admin', 'codigo' => 'A-001']);
+        $clave = $admin->password;
+
+        seed(DemoSeeder::class);
+        $conteos = [Puesto::query()->count(), Barrio::query()->count(), Usuario::query()->count(), Referido::query()->count()];
+        seed(DemoSeeder::class);
+
+        expect([Puesto::query()->count(), Barrio::query()->count(), Usuario::query()->count(), Referido::query()->count()])->toBe($conteos)
+            ->and(Usuario::query()->where('rol', Rol::Admin)->count())->toBe(1)
+            ->and($admin->fresh()->password)->toBe($clave)
+            ->and(Referido::query()->count())->toBeGreaterThan(150);
+    });
+
+    it('no corre en producción', function () {
+        app()->instance('env', 'production');
+
+        expect(fn () => app(DemoSeeder::class)->run())->toThrow(RuntimeException::class, 'DemoSeeder no se ejecuta en producción.');
+        expect(Usuario::query()->count())->toBe(0);
+    });
 });
