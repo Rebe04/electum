@@ -252,13 +252,18 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 ## 5. Duplicados (DUP)
 
 ### RF-DUP-01 · Listar cruces (sup.)
-- Grupos de cédulas con > 1 registro activo. Se muestran grupos con al menos un registro en el alcance. Cada registro: datos, puesto, municipio, mesa, barrio, creado, líder (código, nombre, rol), coordinador del líder, `en_alcance`. `puede_resolver` = todos en alcance.
+- Grupos de cédulas con > 1 registro activo (un líder no puede tener dos registros activos con la misma cédula, así que cada cruce involucra al menos dos líderes). Se muestran grupos con al menos un registro en el alcance. Cada registro: datos, puesto, municipio, mesa, barrio, creado, líder (código, nombre, rol), coordinador del líder, `en_alcance`. `puede_resolver` = todos en alcance.
+- Orden y páginas: primero el cruce cuyo registro más reciente es el más nuevo; dentro de cada cruce, los registros del más antiguo al más reciente. 50 cruces por página (`pagina`); una página que ya no existe lleva a la última. "{n} persona(s) con cruce" cuenta todos los cruces visibles, no solo los de la página.
+- Coordinador del líder: el coordinador asignado al líder; si el líder es un coordinador, él mismo; si no hay (líder sin coordinador o administrador), "Sin coordinador".
 - UI: título "Cruces de duplicados", ayuda "Personas registradas por más de un líder. Elija con cuál líder se queda cada persona; los demás registros se descartan."; "{n} persona(s) con cruce."; vacío "✓ No hay cruces pendientes."; chip "C.C. {c}" y "{n} líderes"; "Coord. {c} · {n}" o "Sin coordinador"; botón "Asignar a este líder"; si no puede resolver: "Este cruce involucra líderes de otro coordinador. Lo resuelve el administrador.".
+- Soporte: ve y resuelve todos los cruces, como el administrador.
 
 ### RF-DUP-02 · Resolver cruce (sup.)
 - Entrada: cédula, `conservar_id`. El registro elegido debe seguir activo entre los de esa cédula y el cruce debe tener ≥ 2 registros activos; si no, error de validación (texto sugerido: "El cruce ya no existe o el registro elegido no es válido.").
 - Si algún registro está fuera del alcance del coordinador, no puede resolverlo (Policy; texto sugerido: "Este cruce involucra líderes de otro coordinador. Debe resolverlo el administrador.").
-- Descarta los demás con motivo "Duplicado resuelto a favor de {código} - {nombre}" en transacción. Audita `cruce_resuelto` "`cédula {c}: {motivo}`". Confirmación "Resolver cruce": "{nombre} quedará asignada a {código} · {nombre líder}. Los otros registros se descartarán." Aviso "Cruce resuelto".
+- La cédula se normaliza como al registrar (sin separadores ni ceros a la izquierda).
+- Descarta los demás registros activos de esa cédula con motivo "Duplicado resuelto a favor de {código} - {nombre}" (código y nombre del líder del registro elegido) en una transacción que bloquea los registros de la cédula: si dos usuarios resuelven a la vez, el segundo recibe el error de validación de arriba. Audita una sola entrada `cruce_resuelto` "`cédula {c}: {motivo}; descartados: referido #{id}, referido #{id}`" (ids de menor a mayor); los registros descartados no generan además una entrada `descarte` cada uno. Se pueden restaurar después como cualquier descarte (RF-REF-08). Confirmación "Resolver cruce": "{nombre} quedará asignada a {código} · {nombre líder}. Los otros registros se descartarán." Aviso "Cruce resuelto".
+- Soporte: resuelve como el administrador; no se salta ninguna regla (cruce con ≥ 2 activos, registro elegido activo).
 
 ---
 

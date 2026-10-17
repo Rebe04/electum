@@ -256,7 +256,7 @@ enum EstadoConsulta: string { case Abierta = 'abierta'; case Cerrada = 'cerrada'
 | Modelo | Relaciones | Scopes / accessors clave |
 |---|---|---|
 | `Usuario` | `coordinador()` belongsTo self; `lideres()` hasMany; `referidos()` (lider_id); `testigo()` hasOne (usuario_id); `municipio()`, `puesto()`, `barrio()` (ficha) | `visiblePara(Usuario)` (RN-03), `enAlcanceDe(Usuario)`, `deRol(Rol)`, `activos()`, `porUsuario(string)` (lower) |
-| `Referido` | `lider()`, `registradoPor()`, `actualizadoPor()`, `municipio()`, `puesto()`, `barrio()` | `visiblePara(Usuario)` (RN-02), `activos()`, `sinMesa()`, `duplicados()` (EXISTS otra activa misma cédula), accessor `puesto_nombre = puesto?->nombre ?? puesto_texto`, `municipio_nombre = "{nombre} ({departamento})"` |
+| `Referido` | `lider()`, `registradoPor()`, `actualizadoPor()`, `municipio()`, `puesto()`, `barrio()` | `visiblePara(Usuario)` (RN-02), `activos()`, `sinMesa()`, `duplicados()` (EXISTS activa de otro líder con la misma cédula), accessor `puesto_nombre = puesto?->nombre ?? puesto_texto`, `municipio_nombre = "{nombre} ({departamento})"` |
 | `Puesto` | `municipio()`, `referidos()`, `testigos()`, `usuarios()` (fichas), `reportes()` | `activos()`, `paraListas()` (usos), `enUso()`; unicidad `(municipio_id, lower(nombre))` |
 | `Barrio` | `referidos()`, `usuarios()` (fichas), `asignaciones()`, `respuestas()` (consultas) | `activos()`, `paraListas()` (usos), `enUso()` (incluye consultas) |
 | `Responsabilidad` | `testigos()` | `activos()`, `paraListas()` (testigos activos), `enUso()` |
@@ -275,8 +275,8 @@ enum EstadoConsulta: string { case Abierta = 'abierta'; case Cerrada = 'cerrada'
 ```sql
 -- RN-02 Referido::visiblePara(coordinador $u)
 r.lider_id IN (SELECT id FROM usuarios WHERE id = :u OR coordinador_id = :u)
--- "duplicado" (por fila)
-EXISTS (SELECT 1 FROM referidos r2 WHERE r2.cedula = r.cedula AND r2.estado = 'activo' AND r2.id <> r.id)
+-- "duplicado" (por fila): otro líder tiene a esa persona activa
+EXISTS (SELECT 1 FROM referidos r2 WHERE r2.cedula = r.cedula AND r2.estado = 'activo' AND r2.lider_id <> r.lider_id)
 -- "hoy" en Colombia
 (r.creado_en AT TIME ZONE 'America/Bogota')::date = (now() AT TIME ZONE 'America/Bogota')::date
 -- agrupar textos de varias filas
