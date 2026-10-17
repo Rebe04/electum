@@ -21,7 +21,8 @@ dataset('matriz de gates', [
 ]);
 
 it('los gates dan la matriz de capacidades por rol', function (string $rol, array $esperado) {
-    $usuario = Usuario::factory()->{$rol}()->create();
+    // El testigo reporta con su testigo activo enlazado (RF-DIA-01).
+    $usuario = $rol === 'testigo' ? testigoQueReporta() : Usuario::factory()->{$rol}()->create();
 
     foreach (AppServiceProvider::CAPACIDADES as $gate) {
         expect(Gate::forUser($usuario)->allows($gate))->toBe($esperado[$gate], $gate);

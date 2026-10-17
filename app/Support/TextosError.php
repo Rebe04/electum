@@ -12,14 +12,17 @@ use Illuminate\Support\Facades\Lang;
  */
 final class TextosError
 {
-    /** @return array{titulo: string, descripcion: string} */
-    public static function de(int $status): array
+    /**
+     * @param  string|null  $motivo  mensaje propio de un Gate que negó el acceso: reemplaza la descripción
+     * @return array{titulo: string, descripcion: string}
+     */
+    public static function de(int $status, ?string $motivo = null): array
     {
         $clave = Lang::has("errores.{$status}.titulo") ? (string) $status : ($status >= 500 ? '5xx' : '4xx');
 
         return [
             'titulo' => self::texto("errores.{$clave}.titulo"),
-            'descripcion' => self::texto("errores.{$clave}.descripcion"),
+            'descripcion' => $motivo ?? self::texto("errores.{$clave}.descripcion"),
         ];
     }
 

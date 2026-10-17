@@ -69,7 +69,7 @@ describe('RF-AUD-01 Consultar', function () {
 
     it('el soporte la consulta como un administrador', function () {
         auditoriaVista(Usuario::factory()->soporte()->create());
-    })->throwsNoExceptions();
+    });
 });
 
 describe('RF-AUD-02 Acciones y etiquetas', function () {

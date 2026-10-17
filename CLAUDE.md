@@ -100,6 +100,7 @@ php artisan test                      # Pest (pruebas por módulo y requisito)
 ./vendor/bin/pint && ./vendor/bin/phpstan analyse
 npm run lint && npm run types
 npm test                              # Vitest (vp test): utilidades y componentes del cliente
+npm run e2e                           # Playwright (móvil) sobre la base referenciados_e2e; antes npm run build (doc 08 §6)
 php artisan campana:crear-admin admin "Nombre"   # crear/restablecer administrador
 php artisan campana:soporte                      # crear/restablecer el usuario de soporte (RN-20)
 php artisan backup:run                # respaldo manual

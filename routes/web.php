@@ -10,6 +10,7 @@ use App\Http\Controllers\BarrioController;
 use App\Http\Controllers\CandidatoController;
 use App\Http\Controllers\CargaMasivaUsuarioController;
 use App\Http\Controllers\CuentaController;
+use App\Http\Controllers\DiaEController;
 use App\Http\Controllers\DuplicadoController;
 use App\Http\Controllers\ExportacionController;
 use App\Http\Controllers\FichaController;
@@ -18,8 +19,10 @@ use App\Http\Controllers\ImportacionController;
 use App\Http\Controllers\InformeController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\ListaController;
+use App\Http\Controllers\MisMesasController;
 use App\Http\Controllers\PuestoController;
 use App\Http\Controllers\ReferidoController;
+use App\Http\Controllers\ReporteMesaController;
 use App\Http\Controllers\ResponsabilidadController;
 use App\Http\Controllers\TableroController;
 use App\Http\Controllers\TestigoController;
@@ -66,6 +69,10 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
                 ->where('tipo', '[a-z_]+');
             Route::get('/usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
             Route::get('/testigos', [TestigoController::class, 'index'])->name('testigos.index');
+            Route::get('/dia-e', [DiaEController::class, 'index'])->name('diae.index');
+            Route::get('/dia-e/exportar', [DiaEController::class, 'exportar'])->middleware(['throttle:exportaciones', 'descarga'])->name('diae.exportar');
+            Route::get('/dia-e/reportes/{reporte}/foto', [DiaEController::class, 'foto'])->middleware('descarga')->name('diae.foto')
+                ->whereNumber('reporte');
             Route::get('/testigos/exportar', [TestigoController::class, 'exportar'])->middleware(['throttle:exportaciones', 'descarga'])->name('testigos.exportar');
             Route::post('/testigos', [TestigoController::class, 'store'])->name('testigos.store');
             Route::put('/testigos/{testigo}', [TestigoController::class, 'update'])->name('testigos.update')
@@ -89,6 +96,14 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
                 ->whereNumber('referido')->can('descartar', 'referido');
             Route::post('/referidos/{referido}/restaurar', [ReferidoController::class, 'restaurar'])->name('referidos.restaurar')
                 ->whereNumber('referido')->can('restaurar', 'referido');
+        });
+
+        // doc 05 §2.6 · Testigo. Mis mesas es una página; el resto responde JSON (cola sin señal).
+        Route::middleware('can:reportar-e14')->group(function () {
+            Route::get('/mesas', [MisMesasController::class, 'index'])->name('mesas.index');
+            Route::get('/mis-mesas', [MisMesasController::class, 'datos'])->name('mesas.datos');
+            Route::get('/mis-mesas/{mesa}', [MisMesasController::class, 'show'])->name('mesas.show')->whereNumber('mesa');
+            Route::post('/reportes', [ReporteMesaController::class, 'store'])->middleware('throttle:reportes')->name('reportes.store');
         });
 
         // doc 05 §2.5 · Administrador.
