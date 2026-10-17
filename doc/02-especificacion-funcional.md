@@ -129,13 +129,15 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - No aplica a testigos: sus accesos se administran desde el módulo de testigos.
 - Campos: rol, nombre (3–100), teléfono, coordinador (solo líder), código, activo.
 - No puede quitarse a sí mismo el rol de admin ni desactivarse.
-- Un admin no edita a otro admin (sin permiso); solo el soporte edita, degrada o desactiva administradores (RN-20). El soporte no aparece y no se puede editar desde la pantalla (no encontrado).
+- Un admin no edita a otro admin (sin permiso); solo el soporte edita, degrada o desactiva administradores (RN-20). Un admin sí puede pasar a administrador a un líder, coordinador o encuestador (equivale a crear un admin); desde ese momento ya no lo modifica.
+- El soporte no aparece y ninguna acción de esta pantalla (editar, restablecer contraseña, cerrar sesiones) se le aplica, tampoco por él mismo (no encontrado): su nombre y su clave se gestionan con `campana:soporte` (RF-AUT-10).
 - Debe quedar al menos un administrador activo (el soporte cuenta como administrador activo).
 - Un usuario no puede ser su propio coordinador.
+- Coordinador: al asignarlo o cambiarlo debe ser un coordinador activo; si se deja el que ya tenía, se conserva aunque esté inactivo (RF-USU-08). "Sin coordinador" lo quita.
 - Cambio de código: es obligatorio (no se deja vacío) y debe ser único; **el usuario de ingreso no cambia**.
 - Si un coordinador deja de serlo, sus líderes quedan sin coordinador.
 - Rol encuestador: un usuario que tiene referidos a su nombre no puede pasar a encuestador (un encuestador nunca es líder responsable de un referido; error en el campo rol). Un coordinador que pasa a encuestador libera a sus líderes, como cualquier coordinador degradado. Un encuestador nunca tiene coordinador. Desde F19, un encuestador con respuestas de consultas no puede dejar de ser encuestador.
-- Soporte: puede editar, degradar y desactivar administradores, y puede pasar a encuestador a un usuario con referidos (sus referidos siguen a su nombre). Sigue validando formato y unicidad del código, nombre, teléfono, que el coordinador sea un coordinador activo y que nadie sea su propio coordinador.
+- Soporte: puede editar, degradar y desactivar administradores, y puede pasar a encuestador a un usuario con referidos (sus referidos siguen a su nombre). Sigue validando formato y unicidad del código, nombre, teléfono, que el coordinador asignado o cambiado sea un coordinador activo y que nadie sea su propio coordinador.
 - Si se desactiva ⇒ pierde el acceso en su siguiente petición y sus sesiones dejan de ser válidas.
 - Audita `usuario_editado` con el detalle "`{código anterior}: {cambios}`". Cada cambio se escribe `campo: antes → después` y los cambios se separan con `; `, en este orden: `código`, `rol` (etiqueta: Líder, Coordinador, Encuestador, Administrador), `coordinador` (código del coordinador), `estado` (`activo`/`inactivo`), `nombre`, `teléfono`. Un valor vacío se escribe `—`. Si nada cambió: "`{código}: sin cambios`". Ejemplo: `L-004: rol: Líder → Coordinador; coordinador: C-001 → —; teléfono: — → 3001234567`. Aviso "Usuario actualizado".
 
