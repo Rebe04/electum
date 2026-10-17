@@ -208,9 +208,10 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - Soporte: no se salta ninguna regla de RF-REF-01 a RF-REF-03 (autorización RN-12, duplicado propio respaldado por el índice único, confirmación del duplicado); registra a su nombre como cualquier administrador.
 
 ### RF-REF-04 · Verificar cédula (en vivo)
-- Al salir del campo (≥ 3 dígitos, distinto del último verificado). Límite 120 consultas por minuto por usuario (respuesta estándar de *throttle*). Es una de las cuatro rutas JSON (doc 05).
+- Al salir del campo (≥ 3 dígitos, distinto del último verificado). Límite 120 consultas por minuto por usuario (respuesta estándar de *throttle*). Es una de las rutas JSON de doc 05 §2.
 - Respuesta solo `estado` ∈ {nuevo, duplicado, propio} (sin datos de otros). En edición se excluye el registro y se evalúa contra su líder.
 - Textos UI: "✓ Cédula nueva" (verde), "⚠ Esta persona ya fue registrada por otro líder. Puede continuar, pero quedará marcada como duplicada." (ámbar), "✕ Usted ya tiene registrada esta cédula." (rojo). Al escribir se limpia el estado.
+- Soporte: solo consulta; responde igual que a un administrador.
 
 ### RF-REF-05 · Listar registros
 - Alcance RN-02. Paginado de 50, orden id descendente. Respuesta: total, página, por página, filas.

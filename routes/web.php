@@ -14,6 +14,7 @@ use App\Http\Controllers\PuestoController;
 use App\Http\Controllers\ReferidoController;
 use App\Http\Controllers\ResponsabilidadController;
 use App\Http\Controllers\UsuarioController;
+use App\Http\Controllers\VerificarCedulaController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -36,6 +37,7 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
         Route::middleware('can:registrar')->group(function () {
             Route::get('/registrar', [ReferidoController::class, 'create'])->name('referidos.create');
             Route::post('/referidos', [ReferidoController::class, 'store'])->name('referidos.store');
+            Route::get('/referidos/verificar', VerificarCedulaController::class)->middleware('throttle:verificar-cedula')->name('referidos.verificar');
         });
 
         // doc 05 §2.4 · Supervisores.
