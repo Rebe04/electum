@@ -134,13 +134,12 @@ function sesionEnBase(Usuario $usuario, int $minutos): string
 
 /**
  * Registra las pantallas del menú (RF-SIS-07) que aún no existen, con los nombres y capacidades de
- * doc 05 §2, como quedarán en F11–F13. Responden "ok"; solo sirven para el menú, el inicio y los 403.
+ * doc 05 §2, como quedarán en F12. Responden "ok"; solo sirven para el menú, el inicio y los 403.
  */
 function registrarPantallasDelMenu(): void
 {
     $pantallas = [
         'diae.index' => ['/dia-e', 'supervisar'],
-        'auditoria.index' => ['/auditoria', 'administrar'],
         'mesas.index' => ['/mesas', 'reportar-e14'],
     ];
 

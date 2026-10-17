@@ -545,6 +545,9 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 ### RF-AUD-01 · Consultar
 - Filtros: usuario ("Todos los usuarios"), acción ("Todas las acciones"). 100 por página, orden id desc. Columnas: Fecha (local), Usuario (`código · nombre` o "—"), Acción (etiqueta), Detalle, IP. Lista de acciones existentes para el filtro. Paginación "‹ Más recientes · {n} eventos · Anteriores ›". Ayuda "Todo lo que se hace en la aplicación queda registrado: quién, qué, cuándo y desde qué conexión.".
 
+- Las listas de los filtros traen solo lo que existe en la auditoría; el usuario de soporte no aparece en el selector (RN-20), pero sus acciones sí se ven con su código. Una página que ya no existe lleva a la última.
+- Soporte: consulta la auditoría como el administrador (solo lectura; la auditoría no se edita).
+
 ### RF-AUD-02 · Acciones y etiquetas
 | Acción | Etiqueta | Acción | Etiqueta |
 |---|---|---|---|

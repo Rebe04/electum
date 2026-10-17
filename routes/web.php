@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AccesoTestigoController;
+use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\Auth\CambioClaveController;
 use App\Http\Controllers\Auth\SesionController;
 use App\Http\Controllers\BarrioController;
@@ -100,6 +101,7 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::delete('/referidos/{referido}', [ReferidoController::class, 'destroy'])->name('referidos.destroy')
                 ->whereNumber('referido')->can('delete', 'referido');
 
+            Route::get('/auditoria', [AuditoriaController::class, 'index'])->name('auditoria.index');
             Route::get('/listas', [ListaController::class, 'index'])->name('listas.index');
             Route::resource('puestos', PuestoController::class)->only(['store', 'update', 'destroy']);
             Route::resource('barrios', BarrioController::class)->only(['store', 'update', 'destroy']);

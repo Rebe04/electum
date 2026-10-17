@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+// Auditoría (RF-AUD-01, RF-AUD-02 + MEJORA-01, MEJORA-06 y Consultas): etiqueta de cada acción.
+return [
+    'acciones' => [
+        'inicio_sesion' => 'Inicio de sesión',
+        'cierre_sesion' => 'Cierre de sesión',
+        'login_fallido' => 'Intento fallido',
+        'cuenta_bloqueada' => 'Cuenta bloqueada',
+        'cambio_clave' => 'Cambio de contraseña',
+        'registro' => 'Registro',
+        'registro_duplicado' => 'Registro duplicado',
+        'edicion' => 'Edición',
+        'descarte' => 'Descarte',
+        'restauracion' => 'Restauración',
+        'eliminacion_definitiva' => 'Eliminación',
+        'cruce_resuelto' => 'Cruce resuelto',
+        'exportacion' => 'Exportación a Excel',
+        'usuario_creado' => 'Usuario creado',
+        'usuarios_importados' => 'Carga masiva',
+        'usuario_editado' => 'Usuario editado',
+        'clave_restablecida' => 'Contraseña restablecida',
+        'sesiones_cerradas' => 'Sesiones cerradas',
+        'lista_agregada' => 'Lista: agregar',
+        'lista_editada' => 'Lista: editar',
+        'lista_eliminada' => 'Lista: eliminar',
+        'admin_inicial_creado' => 'Admin inicial',
+        'testigo_registrado' => 'Testigo registrado',
+        'testigo_editado' => 'Testigo editado',
+        'testigo_retirado' => 'Testigo retirado',
+        'testigo_activado' => 'Testigo reactivado',
+        'testigo_eliminado' => 'Testigo eliminado',
+        // MEJORA-01
+        'ficha_actualizada' => 'Ficha actualizada',
+        'foto_lider' => 'Foto de líder',
+        'foto_lider_eliminada' => 'Foto de líder eliminada',
+        'importacion' => 'Importación de Excel',
+        'acceso_testigo_creado' => 'Acceso de testigo creado',
+        'candidatos_agregados' => 'Candidatos: agregar',
+        'candidato_editado' => 'Candidato editado',
+        'candidato_eliminado' => 'Candidato eliminado',
+        'e14_reportado' => 'E-14 reportado',
+        'e14_corregido' => 'E-14 corregido',
+        'admin_restablecido_consola' => 'Admin restablecido (consola)',
+        'admin_creado_consola' => 'Admin creado (consola)',
+        // MEJORA-06
+        'soporte_creado_consola' => 'Soporte creado (consola)',
+        'soporte_restablecido_consola' => 'Soporte restablecido (consola)',
+        // Consultas (RF-CON)
+        'consulta_creada' => 'Consulta: crear',
+        'consulta_editada' => 'Consulta: editar',
+        'consulta_cerrada' => 'Consulta: cerrar',
+        'consulta_reabierta' => 'Consulta: reabrir',
+        'consulta_eliminada' => 'Consulta: eliminar',
+        'consulta_asignaciones' => 'Consulta: asignar barrios',
+        'consulta_resultados_vistos' => 'Consulta: ver resultados',
+        'consulta_respuesta_anulada' => 'Consulta: anular respuesta',
+        'consulta_respuesta_restaurada' => 'Consulta: restaurar respuesta',
+        'consulta_exportada' => 'Consulta: descarga en Excel',
+    ],
+];
