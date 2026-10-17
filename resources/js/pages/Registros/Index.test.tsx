@@ -157,6 +157,10 @@ function pintar(filas: FilaReferido[] = [fila()], filtros = filtrosVacios) {
     );
 }
 
+async function abrirFiltros() {
+    await userEvent.click(screen.getByRole('button', { name: /^Filtros/ }));
+}
+
 beforeEach(() => {
     vi.clearAllMocks();
     window.matchMedia = vi.fn().mockImplementation((q: string) => ({
@@ -168,9 +172,10 @@ beforeEach(() => {
 });
 
 describe('Registros por rol (RF-REF-05, RN-15)', () => {
-    it('el líder ve "Mis registros", sin líder ni cuántos más tienen la cédula, y solo edita', () => {
+    it('el líder ve "Mis registros", sin líder ni cuántos más tienen la cédula, y solo edita', async () => {
         como('lider');
         pintar([fila({ otros: undefined })]);
+        await abrirFiltros();
 
         expect(
             screen.getByRole('heading', { name: 'Mis registros' }),
@@ -193,9 +198,10 @@ describe('Registros por rol (RF-REF-05, RN-15)', () => {
         ).not.toBeInTheDocument();
     });
 
-    it('el coordinador ve el líder y cuántos más la tienen; descarta pero no elimina', () => {
+    it('el coordinador ve el líder y cuántos más la tienen; descarta pero no elimina', async () => {
         como('coordinador');
         pintar([fila({ otros: 2 })]);
+        await abrirFiltros();
 
         expect(
             screen.getByRole('heading', { name: 'Registros' }),
@@ -271,6 +277,7 @@ describe('Filtros (RF-REF-05)', () => {
     it('al quitar el último filtro pide limpiar los guardados', async () => {
         como('lider');
         pintar([fila()], { ...filtrosVacios, municipio: 10 });
+        await abrirFiltros();
 
         await userEvent.selectOptions(
             screen.getByLabelText('Municipio'),
@@ -298,6 +305,84 @@ describe('Filtros (RF-REF-05)', () => {
         );
 
         expect(inertia.router.get).toHaveBeenCalledWith('/registros?limpiar=1');
+    });
+});
+
+describe('Panel de filtros y pills', () => {
+    it('el panel empieza cerrado y el botón lo abre y lo cierra', async () => {
+        como('coordinador');
+        pintar();
+        const boton = screen.getByRole('button', { name: 'Filtros' });
+
+        expect(boton).toHaveAttribute('aria-expanded', 'false');
+        expect(screen.queryByLabelText('Municipio')).not.toBeInTheDocument();
+        expect(screen.getByLabelText('Buscar')).toBeInTheDocument();
+
+        await userEvent.click(boton);
+        expect(boton).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByLabelText('Municipio')).toBeInTheDocument();
+
+        await userEvent.click(boton);
+        expect(screen.queryByLabelText('Municipio')).not.toBeInTheDocument();
+    });
+
+    it('con filtros, el botón dice cuántos y cada uno sale como pill', () => {
+        como('coordinador');
+        pintar([fila({ otros: 1 })], {
+            ...filtrosVacios,
+            q: 'Ana',
+            municipio: 10,
+            lider: 3,
+            sin_mesa: true,
+        });
+
+        expect(
+            screen.getByRole('button', { name: 'Filtros (3)' }),
+        ).toBeInTheDocument();
+        const quitar = screen
+            .getAllByRole('button', { name: /^Quitar filtro/ })
+            .map((b) => b.textContent);
+        expect(quitar).toEqual([
+            'Municipio: San Martín',
+            'Líder: L-001 · Luis Gómez',
+            'Sin mesa',
+        ]);
+    });
+
+    it('la × de una pill quita solo ese filtro', async () => {
+        como('coordinador');
+        pintar([fila({ otros: 1 })], {
+            ...filtrosVacios,
+            municipio: 10,
+            duplicados: true,
+        });
+
+        await userEvent.click(
+            screen.getByRole('button', {
+                name: 'Quitar filtro Municipio: San Martín',
+            }),
+        );
+
+        expect(inertia.router.get).toHaveBeenCalledWith(
+            '/registros',
+            { duplicados: 1 },
+            expect.anything(),
+        );
+    });
+
+    it('quitar la última pill pide limpiar los guardados', async () => {
+        como('lider');
+        pintar([fila()], { ...filtrosVacios, sin_mesa: true });
+
+        await userEvent.click(
+            screen.getByRole('button', { name: 'Quitar filtro Sin mesa' }),
+        );
+
+        expect(inertia.router.get).toHaveBeenCalledWith(
+            '/registros',
+            { limpiar: 1 },
+            expect.anything(),
+        );
     });
 });
 

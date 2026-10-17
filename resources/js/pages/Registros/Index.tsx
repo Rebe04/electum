@@ -1,4 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
+import { SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Confirmar from '@/components/confirmar';
 import Paginacion from '@/components/paginacion';
@@ -12,7 +13,12 @@ import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { mostrarAviso } from '@/lib/avisos';
 import { num } from '@/lib/formato';
-import { consultaRegistros, hayFiltros } from '@/lib/registros';
+import {
+    consultaRegistros,
+    filtrosAplicados,
+    hayFiltros,
+} from '@/lib/registros';
+import { cn } from '@/lib/utils';
 import {
     create,
     destroy,
@@ -99,6 +105,9 @@ export default function RegistrosIndex({
     const titulo = supervisor ? 'Registros' : 'Mis registros';
     const [accion, setAccion] = useState<Accion | null>(null);
     const [q, setQ] = useState(filtros.q);
+    // Cerrado al entrar (más espacio para las tarjetas); lo aplicado se ve en las pills.
+    const [abierto, setAbierto] = useState(false);
+    const aplicados = filtrosAplicados(filtros, catalogos);
     const cerrar = () => setAccion(null);
 
     useEffect(() => {
@@ -151,9 +160,14 @@ export default function RegistrosIndex({
                     </Button>
                 </div>
 
-                <div className="grid gap-3 rounded-tarjeta bg-superficie p-4 shadow-tarjeta sm:grid-cols-2 lg:grid-cols-4">
-                    <div className="grid gap-1.5 sm:col-span-2">
-                        <Label htmlFor="filtro-q">Buscar</Label>
+                <section
+                    aria-label="Filtros"
+                    className="grid gap-3 rounded-tarjeta bg-superficie p-3 shadow-tarjeta sm:p-4"
+                >
+                    <div className="flex gap-2">
+                        <Label htmlFor="filtro-q" className="sr-only">
+                            Buscar
+                        </Label>
                         <Input
                             id="filtro-q"
                             type="search"
@@ -161,180 +175,242 @@ export default function RegistrosIndex({
                             onChange={(e) => setQ(e.target.value)}
                             placeholder="Buscar por nombre, cédula o teléfono"
                             autoComplete="off"
+                            className="min-w-0 flex-1"
                         />
+                        <Button
+                            variant="outline"
+                            aria-expanded={abierto}
+                            aria-controls="panel-filtros"
+                            onClick={() => setAbierto((valor) => !valor)}
+                            className={cn(
+                                aplicados.length > 0 &&
+                                    'border-primario bg-info-fondo text-primario hover:bg-info-fondo/70',
+                            )}
+                        >
+                            <SlidersHorizontal />
+                            {aplicados.length > 0
+                                ? `Filtros (${aplicados.length})`
+                                : 'Filtros'}
+                        </Button>
                     </div>
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="filtro-municipio">Municipio</Label>
-                        <NativeSelect
-                            id="filtro-municipio"
-                            value={filtros.municipio ?? ''}
-                            onChange={(e) => {
-                                const municipio = numero(e.target.value);
-                                const puesto = catalogos.puestos.find(
-                                    (p) => p.id === filtros.puesto,
-                                );
 
-                                cambiar({
-                                    municipio,
-                                    puesto:
-                                        municipio === null ||
-                                        puesto?.municipio_id === municipio
-                                            ? filtros.puesto
-                                            : null,
-                                });
-                            }}
-                        >
-                            <option value="">Todos los municipios</option>
-                            {catalogos.municipios.map((m) => (
-                                <option key={m.id} value={m.id}>
-                                    {`${m.nombre} (${m.departamento})`}
-                                </option>
+                    {/* Pills de lo aplicado; con solo la búsqueda queda "Limpiar filtros". */}
+                    {hayFiltros({ ...filtros, q }) && (
+                        <div className="flex flex-wrap items-center gap-2">
+                            {aplicados.map((pill) => (
+                                <button
+                                    key={pill.clave}
+                                    type="button"
+                                    aria-label={`Quitar filtro ${pill.texto}`}
+                                    onClick={() => cambiar(pill.quitar)}
+                                    className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-info-fondo px-3 text-sm font-semibold text-info outline-none hover:bg-info-fondo/70 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                >
+                                    {pill.texto}
+                                    <X aria-hidden className="size-4" />
+                                </button>
                             ))}
-                        </NativeSelect>
-                    </div>
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="filtro-puesto">Puesto</Label>
-                        <NativeSelect
-                            id="filtro-puesto"
-                            value={filtros.puesto ?? ''}
-                            onChange={(e) =>
-                                cambiar({ puesto: numero(e.target.value) })
-                            }
-                        >
-                            <option value="">Todos los puestos</option>
-                            {puestos.map((p) => (
-                                <option key={p.id} value={p.id}>
-                                    {p.nombre}
-                                </option>
-                            ))}
-                        </NativeSelect>
-                    </div>
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="filtro-barrio">Barrio o vereda</Label>
-                        <NativeSelect
-                            id="filtro-barrio"
-                            value={filtros.barrio ?? ''}
-                            onChange={(e) =>
-                                cambiar({ barrio: numero(e.target.value) })
-                            }
-                        >
-                            <option value="">Todos los barrios</option>
-                            {catalogos.barrios.map((b) => (
-                                <option key={b.id} value={b.id}>
-                                    {b.nombre}
-                                </option>
-                            ))}
-                        </NativeSelect>
-                    </div>
-                    {supervisor && (
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="filtro-lider">Líder</Label>
-                            <NativeSelect
-                                id="filtro-lider"
-                                value={filtros.lider ?? ''}
-                                onChange={(e) =>
-                                    cambiar({ lider: numero(e.target.value) })
-                                }
-                            >
-                                <option value="">Todos los líderes</option>
-                                {catalogos.lideres.map((l) => (
-                                    <option key={l.id} value={l.id}>
-                                        {`${l.codigo} · ${l.nombre}`}
-                                    </option>
-                                ))}
-                            </NativeSelect>
-                        </div>
-                    )}
-                    {admin && (
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="filtro-coordinador">
-                                Coordinador
-                            </Label>
-                            <NativeSelect
-                                id="filtro-coordinador"
-                                value={filtros.coordinador ?? ''}
-                                onChange={(e) =>
-                                    cambiar({
-                                        coordinador: numero(e.target.value),
-                                    })
-                                }
-                            >
-                                <option value="">
-                                    Todos los coordinadores
-                                </option>
-                                {catalogos.coordinadores.map((c) => (
-                                    <option key={c.id} value={c.id}>
-                                        {`${c.codigo} · ${c.nombre}`}
-                                    </option>
-                                ))}
-                            </NativeSelect>
-                        </div>
-                    )}
-                    {supervisor && (
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="filtro-estado">Estado</Label>
-                            <NativeSelect
-                                id="filtro-estado"
-                                value={filtros.estado}
-                                onChange={(e) =>
-                                    cambiar({
-                                        estado: e.target.value as EstadoFiltro,
-                                    })
-                                }
-                            >
-                                {ESTADOS.map((estado) => (
-                                    <option
-                                        key={estado.valor}
-                                        value={estado.valor}
-                                    >
-                                        {estado.etiqueta}
-                                    </option>
-                                ))}
-                            </NativeSelect>
-                        </div>
-                    )}
-                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 sm:col-span-2 lg:col-span-4">
-                        <div className="flex min-h-11 items-center gap-3">
-                            <Checkbox
-                                id="filtro-sin-mesa"
-                                checked={filtros.sin_mesa}
-                                onCheckedChange={(valor) =>
-                                    cambiar({ sin_mesa: valor === true })
-                                }
-                            />
-                            <Label
-                                htmlFor="filtro-sin-mesa"
-                                className="font-normal"
-                            >
-                                Sin mesa
-                            </Label>
-                        </div>
-                        <div className="flex min-h-11 items-center gap-3">
-                            <Checkbox
-                                id="filtro-duplicados"
-                                checked={filtros.duplicados}
-                                onCheckedChange={(valor) =>
-                                    cambiar({ duplicados: valor === true })
-                                }
-                            />
-                            <Label
-                                htmlFor="filtro-duplicados"
-                                className="font-normal"
-                            >
-                                Duplicados
-                            </Label>
-                        </div>
-                        {hayFiltros({ ...filtros, q }) && (
-                            <Button
-                                variant="outline"
-                                className="sm:ml-auto"
-                                onClick={limpiar}
-                            >
+                            <Button variant="ghost" size="sm" onClick={limpiar}>
                                 Limpiar filtros
                             </Button>
-                        )}
-                    </div>
-                </div>
+                        </div>
+                    )}
+
+                    {abierto && (
+                        <div
+                            id="panel-filtros"
+                            className="grid gap-3 border-t border-borde pt-3 sm:grid-cols-2 lg:grid-cols-4"
+                        >
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="filtro-municipio">
+                                    Municipio
+                                </Label>
+                                <NativeSelect
+                                    id="filtro-municipio"
+                                    value={filtros.municipio ?? ''}
+                                    onChange={(e) => {
+                                        const municipio = numero(
+                                            e.target.value,
+                                        );
+                                        const puesto = catalogos.puestos.find(
+                                            (p) => p.id === filtros.puesto,
+                                        );
+
+                                        cambiar({
+                                            municipio,
+                                            puesto:
+                                                municipio === null ||
+                                                puesto?.municipio_id ===
+                                                    municipio
+                                                    ? filtros.puesto
+                                                    : null,
+                                        });
+                                    }}
+                                >
+                                    <option value="">
+                                        Todos los municipios
+                                    </option>
+                                    {catalogos.municipios.map((m) => (
+                                        <option key={m.id} value={m.id}>
+                                            {`${m.nombre} (${m.departamento})`}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="filtro-puesto">Puesto</Label>
+                                <NativeSelect
+                                    id="filtro-puesto"
+                                    value={filtros.puesto ?? ''}
+                                    onChange={(e) =>
+                                        cambiar({
+                                            puesto: numero(e.target.value),
+                                        })
+                                    }
+                                >
+                                    <option value="">Todos los puestos</option>
+                                    {puestos.map((p) => (
+                                        <option key={p.id} value={p.id}>
+                                            {p.nombre}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="filtro-barrio">
+                                    Barrio o vereda
+                                </Label>
+                                <NativeSelect
+                                    id="filtro-barrio"
+                                    value={filtros.barrio ?? ''}
+                                    onChange={(e) =>
+                                        cambiar({
+                                            barrio: numero(e.target.value),
+                                        })
+                                    }
+                                >
+                                    <option value="">Todos los barrios</option>
+                                    {catalogos.barrios.map((b) => (
+                                        <option key={b.id} value={b.id}>
+                                            {b.nombre}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                            </div>
+                            {supervisor && (
+                                <div className="grid gap-1.5">
+                                    <Label htmlFor="filtro-lider">Líder</Label>
+                                    <NativeSelect
+                                        id="filtro-lider"
+                                        value={filtros.lider ?? ''}
+                                        onChange={(e) =>
+                                            cambiar({
+                                                lider: numero(e.target.value),
+                                            })
+                                        }
+                                    >
+                                        <option value="">
+                                            Todos los líderes
+                                        </option>
+                                        {catalogos.lideres.map((l) => (
+                                            <option key={l.id} value={l.id}>
+                                                {`${l.codigo} · ${l.nombre}`}
+                                            </option>
+                                        ))}
+                                    </NativeSelect>
+                                </div>
+                            )}
+                            {admin && (
+                                <div className="grid gap-1.5">
+                                    <Label htmlFor="filtro-coordinador">
+                                        Coordinador
+                                    </Label>
+                                    <NativeSelect
+                                        id="filtro-coordinador"
+                                        value={filtros.coordinador ?? ''}
+                                        onChange={(e) =>
+                                            cambiar({
+                                                coordinador: numero(
+                                                    e.target.value,
+                                                ),
+                                            })
+                                        }
+                                    >
+                                        <option value="">
+                                            Todos los coordinadores
+                                        </option>
+                                        {catalogos.coordinadores.map((c) => (
+                                            <option key={c.id} value={c.id}>
+                                                {`${c.codigo} · ${c.nombre}`}
+                                            </option>
+                                        ))}
+                                    </NativeSelect>
+                                </div>
+                            )}
+                            {supervisor && (
+                                <div className="grid gap-1.5">
+                                    <Label htmlFor="filtro-estado">
+                                        Estado
+                                    </Label>
+                                    <NativeSelect
+                                        id="filtro-estado"
+                                        value={filtros.estado}
+                                        onChange={(e) =>
+                                            cambiar({
+                                                estado: e.target
+                                                    .value as EstadoFiltro,
+                                            })
+                                        }
+                                    >
+                                        {ESTADOS.map((estado) => (
+                                            <option
+                                                key={estado.valor}
+                                                value={estado.valor}
+                                            >
+                                                {estado.etiqueta}
+                                            </option>
+                                        ))}
+                                    </NativeSelect>
+                                </div>
+                            )}
+                            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 sm:col-span-2 lg:col-span-4">
+                                <div className="flex min-h-11 items-center gap-3">
+                                    <Checkbox
+                                        id="filtro-sin-mesa"
+                                        checked={filtros.sin_mesa}
+                                        onCheckedChange={(valor) =>
+                                            cambiar({
+                                                sin_mesa: valor === true,
+                                            })
+                                        }
+                                    />
+                                    <Label
+                                        htmlFor="filtro-sin-mesa"
+                                        className="font-normal"
+                                    >
+                                        Sin mesa
+                                    </Label>
+                                </div>
+                                <div className="flex min-h-11 items-center gap-3">
+                                    <Checkbox
+                                        id="filtro-duplicados"
+                                        checked={filtros.duplicados}
+                                        onCheckedChange={(valor) =>
+                                            cambiar({
+                                                duplicados: valor === true,
+                                            })
+                                        }
+                                    />
+                                    <Label
+                                        htmlFor="filtro-duplicados"
+                                        className="font-normal"
+                                    >
+                                        Duplicados
+                                    </Label>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </section>
 
                 {filas.data.length === 0 ? (
                     <p className="rounded-tarjeta bg-superficie p-6 text-center text-suave shadow-tarjeta">
