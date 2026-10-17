@@ -324,6 +324,8 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - La columna con barra es Personas si el informe la tiene; si no, Registros. El largo de cada barra es proporcional al mayor valor de la tabla.
 - Un informe no permitido para el rol (o un tipo inexistente) se trata como inexistente.
 - UI: pestañas Resumen, Por municipio, Por barrio, Por puesto, Por mesa, [Por líder], [Por coordinador], [Duplicados], Sin mesa. Tabla con columna-barra (Personas o Registros), fila **Total** en municipios/barrios/puestos/coordinadores/líderes (sin total de "Personas"). Encabezado "{título} · {n} fila(s)". Vacío "No hay datos para este informe.".
+- En pantalla se muestran a lo más **500 filas** (el Excel trae todas); el encabezado cuenta todas y la fila Total suma todas. Si hay más: "Se muestran las primeras 500 de {n} filas." y, para quien exporta, " Descargue el Excel para verlas todas.".
+- Soporte: ve y exporta como el administrador. Nunca aparece en los informes ni en la Base: no tiene personas a su nombre (RN-20).
 
 ### RF-INF-04 · Exportar a Excel (sup.)
 - `exportar/{tipo}` un informe o `completo`: hojas Base, Por municipio, Por barrio, Por puesto, Por mesa, Por líder, [Por coordinador (admin)], Duplicados, Sin mesa.
@@ -331,6 +333,8 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - Cada hoja usa las mismas filas y el mismo orden que el informe en pantalla (RF-INF-03), con los filtros aplicados. Para `completo`, todas las hojas comparten los filtros.
 - El líder no exporta (Gate `supervisar`). Audita `exportacion` con el detalle "`{tipo}: {n} filas; filtros: {lista}`", donde `{n}` es la suma de filas de todas las hojas y `{lista}` son los filtros aplicados, separados por coma, con valores legibles: `municipio=Nombre (Departamento)`, `barrio=Nombre`, `puesto=Nombre`, `líder=Código`, `coordinador=Código`. Sin filtros: "`{tipo}: {n} filas; sin filtros`". Ejemplo: `completo: 57 filas; filtros: municipio=Granada (Meta), líder=L-003`.
 - UI: "⬇ Este informe (Excel)" (no en resumen) y "⬇ Todo en Excel"; respetan los filtros.
+- A lo más **10 descargas por minuto** por usuario (cada una puede leer toda la base); la siguiente responde 429.
+- Seguridad: todo texto se escribe como texto, nunca como fórmula (un nombre que empieza por "=" queda tal cual), y sin caracteres de control.
 
 ### RF-INF-05 · Formato Excel (común a todas las exportaciones)
 - Fila 1 título (negrita 14) si hay título; fila 3 encabezados (blanco negrita, fondo `#0A0F2C`, el azul noche de la marca); datos desde la fila siguiente; panel congelado bajo encabezado; autofiltro sobre el rango; anchos por columna; columnas numéricas como número; celdas vacías omitidas; caracteres de control eliminados; nombres de hoja ≤ 31 sin `\ / ? * [ ] :`.
