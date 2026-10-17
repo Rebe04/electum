@@ -11,6 +11,7 @@ use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\ListaController;
 use App\Http\Controllers\PuestoController;
+use App\Http\Controllers\ReferidoController;
 use App\Http\Controllers\ResponsabilidadController;
 use App\Http\Controllers\UsuarioController;
 use Illuminate\Support\Facades\Route;
@@ -30,6 +31,12 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
     Route::middleware('clave.cambiada')->group(function () {
         Route::get('/', InicioController::class)->name('inicio');
         Route::get('/cuenta', [CuentaController::class, 'show'])->name('cuenta');
+
+        // doc 05 §2.3 · Registro y consulta. Las rutas literales de /referidos van antes que /referidos/{referido}.
+        Route::middleware('can:registrar')->group(function () {
+            Route::get('/registrar', [ReferidoController::class, 'create'])->name('referidos.create');
+            Route::post('/referidos', [ReferidoController::class, 'store'])->name('referidos.store');
+        });
 
         // doc 05 §2.4 · Supervisores.
         Route::middleware('can:supervisar')->group(function () {

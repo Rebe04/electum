@@ -58,7 +58,7 @@ it('falla el comando campana:verificar si el municipio no existe', function () {
     seed(DatabaseSeeder::class);
 
     expect(Artisan::call('campana:verificar'))->toBe(0)
-        ->and(Artisan::output())->toContain('Municipio predeterminado: San Martín (Meta)');
+        ->and(Artisan::output())->toContain('Municipio predeterminado: San Martín (Meta)', 'Colación española: es-x-icu');
 
     config(['campana.municipio_predeterminado' => 'Meta/Springfield']);
 

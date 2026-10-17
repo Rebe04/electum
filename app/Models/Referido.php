@@ -6,9 +6,11 @@ namespace App\Models;
 
 use App\Enums\EstadoReferido;
 use App\Enums\Rol;
+use App\Observers\ReferidoObserver;
 use App\Support\Normalizador;
 use Carbon\CarbonImmutable;
 use Database\Factories\ReferidoFactory;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -39,6 +41,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read string|null $puesto_nombre
  * @property-read string|null $municipio_nombre
  */
+#[ObservedBy(ReferidoObserver::class)]
 class Referido extends Model
 {
     /** @use HasFactory<ReferidoFactory> */
