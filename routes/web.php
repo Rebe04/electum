@@ -18,8 +18,10 @@ use App\Http\Controllers\ImportacionController;
 use App\Http\Controllers\InformeController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\ListaController;
+use App\Http\Controllers\MisMesasController;
 use App\Http\Controllers\PuestoController;
 use App\Http\Controllers\ReferidoController;
+use App\Http\Controllers\ReporteMesaController;
 use App\Http\Controllers\ResponsabilidadController;
 use App\Http\Controllers\TableroController;
 use App\Http\Controllers\TestigoController;
@@ -89,6 +91,14 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
                 ->whereNumber('referido')->can('descartar', 'referido');
             Route::post('/referidos/{referido}/restaurar', [ReferidoController::class, 'restaurar'])->name('referidos.restaurar')
                 ->whereNumber('referido')->can('restaurar', 'referido');
+        });
+
+        // doc 05 §2.6 · Testigo. Mis mesas es una página; el resto responde JSON (cola sin señal).
+        Route::middleware('can:reportar-e14')->group(function () {
+            Route::get('/mesas', [MisMesasController::class, 'index'])->name('mesas.index');
+            Route::get('/mis-mesas', [MisMesasController::class, 'datos'])->name('mesas.datos');
+            Route::get('/mis-mesas/{mesa}', [MisMesasController::class, 'show'])->name('mesas.show')->whereNumber('mesa');
+            Route::post('/reportes', [ReporteMesaController::class, 'store'])->middleware('throttle:reportes')->name('reportes.store');
         });
 
         // doc 05 §2.5 · Administrador.

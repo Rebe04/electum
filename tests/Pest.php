@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Auditoria;
 use App\Models\Barrio;
+use App\Models\Candidato;
 use App\Models\Municipio;
 use App\Models\Puesto;
 use App\Models\Referido;
@@ -18,6 +19,7 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as FoundationTestCase;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -140,7 +142,6 @@ function registrarPantallasDelMenu(): void
 {
     $pantallas = [
         'diae.index' => ['/dia-e', 'supervisar'],
-        'mesas.index' => ['/mesas', 'reportar-e14'],
     ];
 
     foreach ($pantallas as $nombre => [$uri, $gate]) {
@@ -439,4 +440,56 @@ function testigoDe(array $e, Usuario $registra, array $atributos = []): Testigo
     return Testigo::factory()->registradoPor($registra)->create([
         'puesto_id' => $e['puesto']->id, 'responsabilidad_id' => $e['responsabilidad']->id, ...$atributos,
     ]);
+}
+
+/**
+ * Usuario testigo con su testigo activo enlazado (RF-DIA-01), en "Colegio Central" (San Martín,
+ * 6 mesas) salvo que se pase otro puesto.
+ *
+ * @param  array<string, mixed>  $testigo  atributos del testigo (p. ej. `mesas`)
+ */
+function testigoQueReporta(array $testigo = [], ?Puesto $puesto = null): Usuario
+{
+    $puesto ??= Puesto::query()->firstOrCreate(['nombre' => 'Colegio Central', 'municipio_id' => sanMartin()->id], ['mesas' => 6]);
+    $usuario = Usuario::factory()->testigo()->create();
+    Testigo::factory()->create(['puesto_id' => $puesto->id, 'usuario_id' => $usuario->id, ...$testigo]);
+
+    return $usuario;
+}
+
+/**
+ * "Lista A" y "Lista B", activos y en ese orden del tarjetón.
+ *
+ * @return array{0: Candidato, 1: Candidato}
+ */
+function candidatosE14(): array
+{
+    return [
+        Candidato::factory()->create(['nombre' => 'Lista A', 'orden' => 1]),
+        Candidato::factory()->create(['nombre' => 'Lista B', 'orden' => 2]),
+    ];
+}
+
+/**
+ * Datos de un E-14 que cuadra (50 + 30 + 5 + 3 + 2 = 90 en la urna), con foto.
+ *
+ * @param  list<Candidato>  $candidatos
+ * @param  array<string, mixed>  $cambios
+ * @return array<string, mixed>
+ */
+function datosE14(array $candidatos, array $cambios = []): array
+{
+    return [
+        'mesa' => 1,
+        'cliente_id' => (string) Str::uuid(),
+        'sufragantes' => 100,
+        'votos_urna' => 90,
+        'votos' => [$candidatos[0]->id => 50, $candidatos[1]->id => 30],
+        'blanco' => 5,
+        'nulos' => 3,
+        'no_marcados' => 2,
+        'observaciones' => null,
+        'foto' => UploadedFile::fake()->image('e14.jpg', 800, 1000),
+        ...$cambios,
+    ];
 }

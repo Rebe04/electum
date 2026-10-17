@@ -54,7 +54,7 @@ dataset('menú por rol', [
 describe('RF-SIS-07 Menú por rol', function () {
     it('muestra solo las pantallas del rol, en el orden y con los rótulos de la spec', function (string $rol, array $esperado) {
         registrarPantallasDelMenu();
-        $usuario = Usuario::factory()->{$rol}()->create();
+        $usuario = $rol === 'testigo' ? testigoQueReporta() : Usuario::factory()->{$rol}()->create();
 
         $menu = array_map(fn (array $e) => ['id' => $e[0], 'titulo' => $e[1], 'href' => $e[2]], $esperado);
 

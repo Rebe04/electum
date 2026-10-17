@@ -8,7 +8,9 @@ describe('RF-SIS-07 Pantalla de inicio', function () {
     it('lleva a la primera pantalla del menú del rol; el líder entra a Registrar (MEJORA-07)', function (string $rol, string $destino) {
         registrarPantallasDelMenu();
 
-        ingresarComo(Usuario::factory()->{$rol}()->create())->get(route('inicio'))->assertRedirect($destino);
+        $usuario = $rol === 'testigo' ? testigoQueReporta() : Usuario::factory()->{$rol}()->create();
+
+        ingresarComo($usuario)->get(route('inicio'))->assertRedirect($destino);
     })->with([
         'admin' => ['admin', '/inicio'],
         'coordinador' => ['coordinador', '/inicio'],
@@ -18,8 +20,7 @@ describe('RF-SIS-07 Pantalla de inicio', function () {
         'encuestador' => ['encuestador', '/cuenta'],
     ]);
 
-    it('sin pantallas construidas lleva a Mi cuenta', function () {
-        // Mis mesas del testigo aún no existe (F12).
+    it('un testigo sin testigo activo enlazado va a Mi cuenta (RF-DIA-01)', function () {
         ingresarComo(Usuario::factory()->testigo()->create())->get(route('inicio'))->assertRedirect('/cuenta');
     });
 
