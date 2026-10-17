@@ -26,12 +26,15 @@ final class RegistrarReferido
      *
      * @throws ValidationException
      */
-    public function handle(Usuario $quien, array $datos, bool $autorizo, bool $confirmado): array
+    public function handle(Usuario $quien, array $datos, bool $autorizo, bool $confirmado, ?Usuario $lider = null): array
     {
-        $estado = $this->revisarCedula->handle($datos['cedula'], $quien->id);
+        // El soporte registra a nombre del líder que eligió (RN-20); los demás, a su nombre.
+        $lider ??= $quien;
+        $propio = __($lider->is($quien) ? 'referidos.cedula_propia' : 'referidos.cedula_del_lider');
+        $estado = $this->revisarCedula->handle($datos['cedula'], $lider->id);
 
         if ($estado === EstadoCedula::Propio) {
-            throw ValidationException::withMessages(['cedula' => __('referidos.cedula_propia')]);
+            throw ValidationException::withMessages(['cedula' => $propio]);
         }
 
         if ($estado === EstadoCedula::Duplicado && ! $confirmado) {
@@ -41,13 +44,13 @@ final class RegistrarReferido
         try {
             $referido = DB::transaction(fn (): Referido => Referido::query()->create([
                 ...$datos,
-                'lider_id' => $quien->id,
+                'lider_id' => $lider->id,
                 'registrado_por' => $quien->id,
                 'autorizacion_datos' => $autorizo,
             ]));
         } catch (UniqueConstraintViolationException) {
             // Otro envío del mismo líder entró primero (índice único parcial líder + cédula).
-            throw ValidationException::withMessages(['cedula' => __('referidos.cedula_propia')]);
+            throw ValidationException::withMessages(['cedula' => $propio]);
         }
 
         return ['referido' => $referido, 'duplicado' => $estado === EstadoCedula::Duplicado];

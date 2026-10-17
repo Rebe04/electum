@@ -86,29 +86,39 @@ final class ReferidoController extends Controller
     }
 
     /**
-     * RF-REF-03, RF-REF-11: formulario con los puestos y barrios activos. La lista completa de
-     * municipios llega diferida y el navegador la conserva entre visitas. La URL de la
-     * Registraduría y la autorización de datos son props compartidas (`app`).
+     * RF-REF-03, RF-REF-11: formulario con los puestos y barrios activos y, para el soporte, los
+     * líderes. La lista completa de municipios llega diferida y el navegador la conserva entre
+     * visitas. La URL de la Registraduría y la autorización de datos son props compartidas (`app`).
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
+        /** @var Usuario $quien */
+        $quien = $request->user();
+
         return Inertia::render('Registrar/Create', [
             'catalogos' => [
                 'puestos' => Puesto::query()->activos()->orderByRaw(Colacion::es('nombre'))
                     ->get(['id', 'nombre', 'municipio_id', 'mesas']),
                 'barrios' => Barrio::query()->activos()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre']),
                 'municipio_predeterminado' => MunicipioPredeterminado::id(),
+                // Solo el soporte elige el líder responsable (RN-20): usuarios activos que pueden tener personas.
+                'lideres' => $quien->soporte
+                    ? Usuario::query()->whereIn('rol', [Rol::Lider->value, Rol::Coordinador->value, Rol::Admin->value])
+                        ->where('soporte', false)->where('activo', true)
+                        ->orderByRaw('lower(codigo)')->get(['id', 'codigo', 'nombre', 'rol', 'activo'])
+                    : [],
             ],
             'municipios' => Inertia::defer(fn () => Municipio::query()->alfabetico()->get(['id', 'departamento', 'nombre']))->once(),
         ]);
     }
 
-    /** RF-REF-03: a nombre de quien registra; el formulario se limpia al volver. */
+    /** RF-REF-03: a nombre de quien registra (el soporte, del líder que elige); el formulario se limpia al volver. */
     public function store(RegistrarReferidoRequest $request, RegistrarReferido $registrar): RedirectResponse
     {
         /** @var Usuario $quien */
         $quien = $request->user();
-        ['duplicado' => $duplicado] = $registrar->handle($quien, $request->datos(), $request->autorizoDatos(), $request->confirmaDuplicado());
+        $lider = $request->liderResponsable() === null ? null : Usuario::query()->findOrFail($request->liderResponsable());
+        ['duplicado' => $duplicado] = $registrar->handle($quien, $request->datos(), $request->autorizoDatos(), $request->confirmaDuplicado(), $lider);
 
         Inertia::flash('toast', $duplicado
             ? ['tipo' => 'aviso', 'mensaje' => __('referidos.registrado_duplicado')]

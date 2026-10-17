@@ -39,6 +39,8 @@ export type CatalogosRegistrar = {
     puestos: PuestoOpcion[];
     barrios: BarrioOpcion[];
     municipio_predeterminado: number;
+    /** Solo para el soporte (RN-20): elige el líder responsable; vacía para los demás. */
+    lideres: LiderOpcion[];
 };
 
 /** Fila de Registros (RF-REF-05). `otros` solo llega a los supervisores (RN-15). */

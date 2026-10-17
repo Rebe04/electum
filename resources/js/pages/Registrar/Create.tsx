@@ -1,12 +1,14 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import Campo from '@/components/campo';
 import CamposReferido from '@/components/referidos/campos-referido';
 import ConfirmarDuplicado from '@/components/referidos/confirmar-duplicado';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Spinner } from '@/components/ui/spinner';
 import { useVerificarCedula } from '@/hooks/use-verificar-cedula';
 import { store } from '@/routes/referidos';
@@ -19,13 +21,17 @@ type Props = {
     municipios?: MunicipioOpcion[];
 };
 
-type FormRegistrar = DatosReferido & { autorizacion_datos: boolean };
+type FormRegistrar = DatosReferido & {
+    autorizacion_datos: boolean;
+    /** Solo lo envía el soporte (RN-20). */
+    lider_id: number | null;
+};
 
 const tarjeta = 'rounded-tarjeta bg-superficie p-4 shadow-tarjeta';
 
 /**
  * Registrar persona (RF-REF-01…04, RF-REF-10, doc 06 §5.3). Se registra a nombre de quien
- * registra. Tras guardar, el formulario vuelve a empezar (también el municipio, para no arrastrar
+ * registra; el soporte, que nunca tiene personas a su nombre, elige el líder responsable (RN-20). Tras guardar, el formulario vuelve a empezar (también el municipio, para no arrastrar
  * el lugar de una persona a la siguiente) y el foco va a Nombre.
  */
 export default function RegistrarCreate({ catalogos, municipios }: Props) {
@@ -43,7 +49,9 @@ export default function RegistrarCreate({ catalogos, municipios }: Props) {
         mesa: '',
         barrio_id: null,
         autorizacion_datos: false,
+        lider_id: null,
     });
+    const eligeLider = catalogos.lideres.length > 0;
 
     if (catalogos.barrios.length === 0) {
         return (
@@ -105,6 +113,37 @@ export default function RegistrarCreate({ catalogos, municipios }: Props) {
                 </div>
 
                 <form onSubmit={guardar} className={`${tarjeta} grid gap-4`}>
+                    {eligeLider && (
+                        <Campo
+                            id="registrar-lider"
+                            etiqueta="Líder responsable"
+                            nota="La persona queda a nombre de este líder."
+                            error={form.errors.lider_id}
+                        >
+                            {(control) => (
+                                <NativeSelect
+                                    {...control}
+                                    value={form.data.lider_id ?? ''}
+                                    required
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'lider_id',
+                                            e.target.value === ''
+                                                ? null
+                                                : Number(e.target.value),
+                                        )
+                                    }
+                                >
+                                    <option value="">Elija el líder</option>
+                                    {catalogos.lideres.map((l) => (
+                                        <option key={l.id} value={l.id}>
+                                            {`${l.codigo} · ${l.nombre}`}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                            )}
+                        </Campo>
+                    )}
                     <CamposReferido
                         id="registrar"
                         datos={form.data}
