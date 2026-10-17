@@ -40,4 +40,20 @@ describe('RF-INF-02…03 Rendimiento de los informes', function () {
 
         expect(collect($tiempos)->filter(fn (float $ms) => $ms >= 300)->all())->toBe([]);
     })->group('rendimiento');
+
+    it('exporta todo (100.000 registros en la Base) en streaming, con poca memoria', function () {
+        $admin = Usuario::factory()->admin()->create();
+        $lideres = Usuario::factory()->count(500)->lider()->create();
+        cienMilReferidos($lideres, Puesto::factory()->create(['municipio_id' => sanMartin()->id]), Barrio::factory()->create());
+
+        $memoria = memory_get_usage(true);
+        $inicio = hrtime(true);
+        $libro = ingresarComo($admin)->get(route('exportar', ['tipo' => 'completo']))->assertOk()->streamedContent();
+        $segundos = (hrtime(true) - $inicio) / 1e9;
+        $megas = (memory_get_peak_usage(true) - $memoria) / 1048576;
+
+        fwrite(STDERR, sprintf(PHP_EOL.'  exportación completa: %.1f s, %.1f MB de memoria, archivo de %.1f MB'.PHP_EOL, $segundos, $megas, strlen($libro) / 1048576));
+
+        expect($segundos)->toBeLessThan(30)->and($megas)->toBeLessThan(128);
+    })->group('rendimiento');
 });
