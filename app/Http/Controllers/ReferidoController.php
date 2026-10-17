@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\Referidos\ActualizarReferido;
+use App\Actions\Referidos\DescartarReferido;
 use App\Actions\Referidos\RegistrarReferido;
+use App\Actions\Referidos\RestaurarReferido;
 use App\Enums\Rol;
+use App\Http\Requests\Referidos\ActualizarReferidoRequest;
+use App\Http\Requests\Referidos\DescartarReferidoRequest;
 use App\Http\Requests\Referidos\RegistrarReferidoRequest;
 use App\Models\Barrio;
 use App\Models\Municipio;
@@ -97,6 +102,47 @@ final class ReferidoController extends Controller
         Inertia::flash('toast', $duplicado
             ? ['tipo' => 'aviso', 'mensaje' => __('referidos.registrado_duplicado')]
             : ['tipo' => 'exito', 'mensaje' => __('referidos.registrado')]);
+
+        return back();
+    }
+
+    /** RF-REF-06: editar y, si es supervisor, reasignar (el alcance lo revisa ReferidoPolicy). */
+    public function update(ActualizarReferidoRequest $request, Referido $referido, ActualizarReferido $actualizar): RedirectResponse
+    {
+        /** @var Usuario $quien */
+        $quien = $request->user();
+        $actualizar->handle($quien, $referido, $request->datos(), $request->liderDestino(), $request->confirmaDuplicado());
+
+        return $this->conAviso('referidos.guardado');
+    }
+
+    /** RF-REF-07: descartar (sup.). */
+    public function descartar(DescartarReferidoRequest $request, Referido $referido, DescartarReferido $descartar): RedirectResponse
+    {
+        $descartar->handle($referido, $request->motivo());
+
+        return $this->conAviso('referidos.descartado');
+    }
+
+    /** RF-REF-08: restaurar (sup.). */
+    public function restaurar(Referido $referido, RestaurarReferido $restaurar): RedirectResponse
+    {
+        $restaurar->handle($referido);
+
+        return $this->conAviso('referidos.restaurado');
+    }
+
+    /** RF-REF-09: eliminar definitivamente (admin); lo audita ReferidoObserver. */
+    public function destroy(Referido $referido): RedirectResponse
+    {
+        $referido->delete();
+
+        return $this->conAviso('referidos.eliminado');
+    }
+
+    private function conAviso(string $mensaje): RedirectResponse
+    {
+        Inertia::flash('toast', ['tipo' => 'exito', 'mensaje' => __($mensaje)]);
 
         return back();
     }

@@ -39,6 +39,8 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::get('/registros', [ReferidoController::class, 'index'])->name('referidos.index');
             Route::post('/referidos', [ReferidoController::class, 'store'])->name('referidos.store');
             Route::get('/referidos/verificar', VerificarCedulaController::class)->middleware('throttle:verificar-cedula')->name('referidos.verificar');
+            Route::put('/referidos/{referido}', [ReferidoController::class, 'update'])->name('referidos.update')
+                ->whereNumber('referido')->can('update', 'referido');
         });
 
         // doc 05 §2.4 · Supervisores.
@@ -46,6 +48,10 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::get('/usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
             Route::post('/usuarios/{usuario}/restablecer-clave', [UsuarioController::class, 'restablecerClave'])->name('usuarios.restablecer')
                 ->whereNumber('usuario')->can('restablecerClave', 'usuario');
+            Route::post('/referidos/{referido}/descartar', [ReferidoController::class, 'descartar'])->name('referidos.descartar')
+                ->whereNumber('referido')->can('descartar', 'referido');
+            Route::post('/referidos/{referido}/restaurar', [ReferidoController::class, 'restaurar'])->name('referidos.restaurar')
+                ->whereNumber('referido')->can('restaurar', 'referido');
         });
 
         // doc 05 §2.5 · Administrador.
@@ -56,6 +62,8 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
                 ->whereNumber('usuario')->can('update', 'usuario');
             Route::post('/usuarios/{usuario}/cerrar-sesiones', [UsuarioController::class, 'cerrarSesiones'])->name('usuarios.cerrar-sesiones')
                 ->whereNumber('usuario')->can('cerrarSesiones', 'usuario');
+            Route::delete('/referidos/{referido}', [ReferidoController::class, 'destroy'])->name('referidos.destroy')
+                ->whereNumber('referido')->can('delete', 'referido');
 
             Route::get('/listas', [ListaController::class, 'index'])->name('listas.index');
             Route::resource('puestos', PuestoController::class)->only(['store', 'update', 'destroy']);

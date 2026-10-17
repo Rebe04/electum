@@ -223,19 +223,22 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 
 ### RF-REF-06 · Editar
 - Alcance (fuera de alcance ⇒ inexistente). Un registro descartado no se edita: debe restaurarse antes.
-- Sup. puede reasignar `lider_id` a un usuario activo dentro de su alcance con rol líder, coordinador o admin (nunca testigo ni encuestador); otro destino es un error de validación. En la UI el selector "Líder responsable" excluye admins salvo el actual/él mismo; nota "Cambie el líder para reasignar esta persona.".
-- Si cambia cédula o líder: control de duplicados (error en la cédula si el mismo líder ya la tiene o si el líder destino ya tiene a esa persona) y confirmación de duplicado como en RF-REF-03.
+- Sup. puede reasignar `lider_id` a un usuario activo dentro de su alcance con rol líder, coordinador o admin (nunca testigo, encuestador ni el usuario de soporte); otro destino es un error de validación. Dejar el líder actual siempre es válido, aunque esté inactivo. El líder no reasigna: si envía `lider_id`, se ignora. En la UI el selector "Líder responsable" excluye admins salvo el actual/él mismo; nota "Cambie el líder para reasignar esta persona.".
+- Si cambia cédula o líder: control de duplicados (error en la cédula si el mismo líder ya la tiene o si el líder destino ya tiene a esa persona; texto sugerido para el destino: "El líder responsable ya tiene registrada a esta persona (misma cédula).") y confirmación de duplicado como en RF-REF-03, con el mismo respaldo del índice único ante una carrera. Si no cambian, no se revisa.
 - `actualizado_en`, `actualizado_por`. Audita `edicion` con el detalle "`referido #{id}: {cambios}`". Cada cambio se escribe `campo: antes → después` y los cambios se separan con `; `, en este orden: `nombre`, `cédula`, `teléfono`, `municipio` ("Nombre (Departamento)"), `puesto` (nombre de la lista o texto escrito), `mesa`, `barrio`, `líder` (código del líder). Un valor vacío se escribe `—`. Si nada cambió: "`referido #{id}: sin cambios`". Ejemplo: `referido #12: mesa: — → 4; líder: L-001 → L-002`. Aviso "Cambios guardados". Modal "Editar registro" con "Cancelar" / "Guardar cambios".
 - La autorización de datos no se pide al editar.
+- Soporte: puede editar un registro descartado sin restaurarlo y reasignar a un usuario inactivo. No se salta: el duplicado del mismo líder (índice único), la confirmación del duplicado, ni el rol del destino (nunca testigo, encuestador ni él mismo).
 
 ### RF-REF-07 · Descartar (sup.)
-- Un registro ya descartado no se descarta de nuevo. Motivo opcional ≤ 200, por defecto "Descartado manualmente". Audita `descarte`. UI: modal "Descartar registro": "El registro de {nombre} dejará de contar en informes. Podrá restaurarlo después." placeholder "Ej.: número equivocado, persona no existe…". Aviso "Registro descartado".
+- Un registro ya descartado no se descarta de nuevo. Motivo opcional ≤ 200, por defecto "Descartado manualmente". Audita `descarte` "`referido #{id}, cédula {c}: {motivo}`". UI: modal "Descartar registro": "El registro de {nombre} dejará de contar en informes. Podrá restaurarlo después." placeholder "Ej.: número equivocado, persona no existe…". Aviso "Registro descartado".
 
 ### RF-REF-08 · Restaurar (sup.)
-- Un registro ya activo no se restaura. Si el mismo líder ya tiene otro registro activo con esa cédula, no se puede restaurar (error de validación). Audita `restauracion`. Aviso "Registro restaurado".
+- Un registro ya activo no se restaura. Si el mismo líder ya tiene otro registro activo con esa cédula, no se puede restaurar (error de validación). Audita `restauracion` "`referido #{id}, cédula {c}`". Aviso "Registro restaurado". Restaurar borra el motivo del descarte.
+- Soporte (RF-REF-07 y RF-REF-08): no se salta ninguna regla (descartar un descartado, restaurar un activo, conflicto al restaurar respaldado por el índice único).
 
 ### RF-REF-09 · Eliminar definitivamente (admin)
-- Confirmación "Eliminar definitivamente": "Se borrará para siempre el registro de {nombre}. Esta acción no se puede deshacer." Audita `eliminacion_definitiva` "`referido #{id}, cédula {c}`". Aviso "Registro eliminado".
+- Confirmación "Eliminar definitivamente": "Se borrará para siempre el registro de {nombre}. Esta acción no se puede deshacer." Audita `eliminacion_definitiva` "`referido #{id}, cédula {c}`". Aviso "Registro eliminado". Se puede eliminar un registro activo o descartado.
+- Soporte: elimina como cualquier administrador.
 
 ### RF-REF-10 · Botón Registraduría
 - "Consultar puesto y mesa en la Registraduría ↗" abre `REGISTRADURIA_URL` en pestaña nueva (`noopener noreferrer`) y copia la cédula (solo dígitos) al portapapeles: aviso "Cédula copiada: péguela en la página de la Registraduría". Nota: "Abre la consulta oficial en otra pestaña. Copie allí la cédula de la persona y anote el puesto y la mesa." La app no consulta ni guarda nada de esa página.
