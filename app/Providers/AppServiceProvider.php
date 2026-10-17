@@ -63,6 +63,10 @@ class AppServiceProvider extends ServiceProvider
         // nombre: un `throttle:N,M` sin nombre compartiría el contador con el cambio de clave.
         RateLimiter::for('verificar-cedula', fn (Request $request) => Limit::perMinute(120)
             ->by('verificar-cedula:'.$request->user()?->getAuthIdentifier()));
+
+        // Cada descarga de Excel puede leer toda la base (RF-INF-04): a lo más 10 por minuto por usuario.
+        RateLimiter::for('exportaciones', fn (Request $request) => Limit::perMinute(10)
+            ->by('exportaciones:'.$request->user()?->getAuthIdentifier()));
     }
 
     /**

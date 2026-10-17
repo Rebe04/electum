@@ -5,8 +5,6 @@ declare(strict_types=1);
 use App\Support\Excel\Columna;
 use App\Support\Excel\Hoja;
 use App\Support\Excel\LibroExcel;
-use OpenSpout\Reader\XLSX\Options;
-use OpenSpout\Reader\XLSX\Reader;
 
 // RF-INF-05: formato común de todas las exportaciones.
 
@@ -22,46 +20,6 @@ function escribirLibro(array $hojas): array
     $filas = (new LibroExcel)->escribir($ruta, $hojas);
 
     return [$ruta, $filas];
-}
-
-/**
- * Hojas del archivo: nombre => filas (valores de cada celda, con su tipo PHP).
- *
- * @return array<string, list<array<int, mixed>>>
- */
-function leerLibro(string $ruta): array
-{
-    $lector = new Reader(new Options(SHOULD_PRESERVE_EMPTY_ROWS: true));
-    $lector->open($ruta);
-    $hojas = [];
-
-    foreach ($lector->getSheetIterator() as $hoja) {
-        $filas = [];
-        foreach ($hoja->getRowIterator() as $fila) {
-            // Sin las celdas vacías del final (el lector completa hasta el ancho de la hoja).
-            $valores = $fila->toArray();
-            while ($valores !== [] && end($valores) === '') {
-                array_pop($valores);
-            }
-            $filas[] = array_values($valores);
-        }
-        $hojas[$hoja->getName()] = $filas;
-    }
-
-    $lector->close();
-
-    return $hojas;
-}
-
-/** XML de una parte del archivo (p. ej. `xl/worksheets/sheet1.xml`). */
-function parteDelLibro(string $ruta, string $parte): string
-{
-    $zip = new ZipArchive;
-    $zip->open($ruta);
-    $xml = (string) $zip->getFromName($parte);
-    $zip->close();
-
-    return $xml;
 }
 
 /** @param  iterable<array<int, string|int|float|null>>  $filas */

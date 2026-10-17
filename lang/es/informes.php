@@ -5,6 +5,7 @@ declare(strict_types=1);
 // Textos de Informes y exportación (RF-INF-01…05).
 return [
     'resumen' => 'Resumen',
+    'titulo_hoja' => ':titulo — :campana — generado :fecha por :codigo',
     'titulos' => [
         'base' => 'Base de referenciados',
         'municipios' => 'Personas por municipio de votación',

@@ -22,6 +22,8 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Support\SessionKey;
+use OpenSpout\Reader\XLSX\Options;
+use OpenSpout\Reader\XLSX\Reader;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
@@ -283,4 +285,44 @@ function escenarioInformes(): array
     ];
 
     return ['usuarios' => $u, 'r' => $r, 'sanMartin' => $sanMartin, 'granada' => $granada, 'puesto' => $puesto, 'centro' => $centro, 'esperanza' => $esperanza];
+}
+
+/**
+ * Hojas del archivo: nombre => filas (valores de cada celda, con su tipo PHP).
+ *
+ * @return array<string, list<array<int, mixed>>>
+ */
+function leerLibro(string $ruta): array
+{
+    $lector = new Reader(new Options(SHOULD_PRESERVE_EMPTY_ROWS: true));
+    $lector->open($ruta);
+    $hojas = [];
+
+    foreach ($lector->getSheetIterator() as $hoja) {
+        $filas = [];
+        foreach ($hoja->getRowIterator() as $fila) {
+            // Sin las celdas vacías del final (el lector completa hasta el ancho de la hoja).
+            $valores = $fila->toArray();
+            while ($valores !== [] && end($valores) === '') {
+                array_pop($valores);
+            }
+            $filas[] = array_values($valores);
+        }
+        $hojas[$hoja->getName()] = $filas;
+    }
+
+    $lector->close();
+
+    return $hojas;
+}
+
+/** XML de una parte del archivo (p. ej. `xl/worksheets/sheet1.xml`). */
+function parteDelLibro(string $ruta, string $parte): string
+{
+    $zip = new ZipArchive;
+    $zip->open($ruta);
+    $xml = (string) $zip->getFromName($parte);
+    $zip->close();
+
+    return $xml;
 }
