@@ -11,6 +11,7 @@ const simulado = vi.hoisted(() => ({
     enviar: vi.fn<(envio: EnvioE14) => Promise<ResultadoEnvio>>(),
     avisos: vi.fn(),
     visitar: vi.fn(),
+    leer: vi.fn(() => Promise.reject(new Error('sin red'))),
 }));
 
 vi.mock('@inertiajs/react', () => ({
@@ -23,9 +24,7 @@ vi.mock('@inertiajs/core', async (original) => ({
     ...(await original<typeof import('@inertiajs/core')>()),
     // Sin servidor: las lecturas de /mis-mesas fallan por red.
     http: {
-        getClient: () => ({
-            request: () => Promise.reject(new Error('sin red')),
-        }),
+        getClient: () => ({ request: simulado.leer }),
     },
 }));
 
@@ -138,6 +137,21 @@ describe('Mis mesas (RF-DIA-02)', () => {
         expect(
             screen.getByRole('heading', { name: 'Mesa 12' }),
         ).toBeInTheDocument();
+    });
+});
+
+describe('Sin señal (RF-DIA-05)', () => {
+    it('al volver la señal pide la información actual de Mis mesas', async () => {
+        render(<MesasIndex {...datos()} />);
+        simulado.leer.mockClear();
+
+        window.dispatchEvent(new Event('online'));
+
+        await waitFor(() =>
+            expect(simulado.leer).toHaveBeenCalledWith(
+                expect.objectContaining({ method: 'get', url: '/mis-mesas' }),
+            ),
+        );
     });
 });
 

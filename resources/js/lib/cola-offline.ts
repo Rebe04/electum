@@ -216,6 +216,11 @@ export function sincronizar(
     return enCurso;
 }
 
+/** Espera a que termine la sincronización en curso, si la hay (sin empezar una nueva). */
+export async function esperarSincronizacion(): Promise<void> {
+    await enCurso;
+}
+
 export async function fotoGuardada(
     foto: Blob | null,
 ): Promise<FotoGuardada | null> {

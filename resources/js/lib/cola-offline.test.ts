@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
+    esperarSincronizacion,
     fotoDe,
     fotoGuardada,
     guardarPendiente,
@@ -121,7 +122,14 @@ describe('cola sin señal (RF-DIA-05)', () => {
         const primera = sincronizar(7, enviar);
         const segunda = sincronizar(7, enviar);
         await vi.waitFor(() => expect(enviar).toHaveBeenCalledTimes(1));
+        let esperada = false;
+        const espera = esperarSincronizacion().then(() => {
+            esperada = true;
+        });
+        await Promise.resolve();
+        expect(esperada).toBe(false);
         soltar();
+        await espera;
 
         expect(await primera).toBe(await segunda);
         expect(enviar).toHaveBeenCalledTimes(1);

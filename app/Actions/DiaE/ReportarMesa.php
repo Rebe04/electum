@@ -50,7 +50,6 @@ final class ReportarMesa
         }
 
         $this->borrar($anterior);
-        ReporteMesaEnviado::dispatch($por, $reporte, ! $reporte->wasRecentlyCreated);
 
         return [$reporte, false];
     }
@@ -102,6 +101,10 @@ final class ReportarMesa
             array_keys($votos),
             $votos,
         ));
+
+        // La auditoría va en la misma transacción: si no se puede escribir, el reporte tampoco queda
+        // y el reintento de la cola lo vuelve a intentar completo.
+        ReporteMesaEnviado::dispatch($por, $reporte, ! $reporte->wasRecentlyCreated);
 
         return [$reporte, $anterior, false];
     }

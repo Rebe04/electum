@@ -1,10 +1,11 @@
 import { http, HttpResponseError } from '@inertiajs/core';
 import { Head, router, usePage } from '@inertiajs/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import FormularioE14 from '@/components/dia-e/formulario-e14';
 import ListaMesas from '@/components/dia-e/lista-mesas';
 import { mostrarAviso } from '@/lib/avisos';
 import {
+    esperarSincronizacion,
     fotoDe,
     fotoGuardada,
     guardarPendiente,
@@ -71,6 +72,9 @@ export default function MesasIndex(props: MisMesas) {
     const [pendientes, setPendientes] = useState<PendienteE14[]>([]);
     const [vista, setVista] = useState<number | null>(null);
     const [sincronizando, setSincronizando] = useState(false);
+    // Para el reloj y el evento `online`, sin volver a crearlos en cada cambio.
+    const viendoGuardado = useRef(false);
+    viendoGuardado.current = sinSenal;
 
     const cargarPendientes = useCallback(async () => {
         setPendientes(await pendientesDe(usuario));
@@ -154,18 +158,25 @@ export default function MesasIndex(props: MisMesas) {
             await sincronizarCola();
         })();
 
-        const reloj = window.setInterval(
-            () => void sincronizarCola(),
-            REINTENTO_MS,
-        );
-        const alVolver = () => void sincronizarCola();
+        // Con la información guardada a la vista, también se intenta descargar la actual.
+        const reloj = window.setInterval(() => {
+            if (viendoGuardado.current) {
+                void refrescar();
+            }
+
+            void sincronizarCola();
+        }, REINTENTO_MS);
+        const alVolver = () => {
+            void refrescar();
+            void sincronizarCola();
+        };
         window.addEventListener('online', alVolver);
 
         return () => {
             window.clearInterval(reloj);
             window.removeEventListener('online', alVolver);
         };
-    }, [props, usuario, cargarPendientes, sincronizarCola]);
+    }, [props, usuario, cargarPendientes, sincronizarCola, refrescar]);
 
     async function quitarDeLaMesa(mesa: number): Promise<void> {
         for (const previo of await pendientesDe(usuario)) {
@@ -192,6 +203,9 @@ export default function MesasIndex(props: MisMesas) {
     async function enviar(
         envio: EnvioE14,
     ): Promise<Record<string, string> | null> {
+        // Un reporte de esta mesa que esperaba en la cola no debe llegar después y pisar este.
+        await esperarSincronizacion();
+        await quitarDeLaMesa(envio.mesa);
         const resultado = await enviarE14(envio);
 
         if (resultado.tipo === 'rechazado') {
