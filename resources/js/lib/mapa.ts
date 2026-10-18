@@ -89,8 +89,9 @@ export function vistaDepartamento(
 }
 
 /**
- * Nivel 2: veredas, casco urbano y borde del municipio. El casco suma los barrios y se colorea
- * con el mayor entre su total y la vereda más alta.
+ * Nivel 2: veredas, casco urbano y borde del municipio. El casco suma los barrios; la escala
+ * llega hasta el mayor entre su total y la vereda más alta, y sin referidos queda en gris. Se
+ * dibuja encima de las veredas.
  */
 export function vistaVeredas(
     nivel: NivelGeo,
@@ -135,7 +136,8 @@ export function vistaVeredas(
                   nombre: 'Casco urbano',
                   trazado: nivel.casco.trazado,
                   rotulo: nivel.casco.rotulo,
-                  color: colorDe(Math.max(casco, masAlta), maximo),
+                  color: colorDe(casco, maximo),
+                  encima: true,
               },
           ]
         : [];

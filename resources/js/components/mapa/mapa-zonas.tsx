@@ -14,6 +14,11 @@ export type ZonaDibujo = {
     trazado: string;
     rotulo: Punto;
     color: string;
+    /**
+     * Se dibuja sobre las demás aunque su rótulo vaya primero: el casco urbano queda dentro de
+     * las veredas y, si no, no se vería ni se podría tocar.
+     */
+    encima?: boolean;
 };
 
 type Props = {
@@ -164,6 +169,12 @@ export default function MapaZonas({
         return () => observador.disconnect();
     }, []);
 
+    const zoomActual = useRef(1);
+
+    useEffect(() => {
+        zoomActual.current = vista.k;
+    }, [vista.k]);
+
     // La rueda necesita un oyente no pasivo para no desplazar la página.
     useEffect(() => {
         const elemento = svg.current;
@@ -173,8 +184,19 @@ export default function MapaZonas({
         }
 
         const rueda = (evento: WheelEvent) => {
+            const acercar = evento.deltaY < 0;
+
+            // Si el zoom no cambia (desplazamiento horizontal, o ya en el tope), la página se mueve.
+            if (
+                evento.deltaY === 0 ||
+                (acercar && zoomActual.current >= ZOOM_MAXIMO) ||
+                (!acercar && zoomActual.current <= 1)
+            ) {
+                return;
+            }
+
             evento.preventDefault();
-            const factor = evento.deltaY < 0 ? ZOOM_RUEDA : 1 / ZOOM_RUEDA;
+            const factor = acercar ? ZOOM_RUEDA : 1 / ZOOM_RUEDA;
 
             setVista((v) =>
                 zoomEn(
@@ -241,9 +263,10 @@ export default function MapaZonas({
         return lista;
     }, [zonas, partes, letra]);
 
-    // La zona resaltada se dibuja al final para que su borde quede encima.
+    // Las de `encima` (el casco) sobre las demás y la zona resaltada al final, con su borde encima.
     const orden = [
-        ...zonas.filter((z) => z.id !== seleccionada),
+        ...zonas.filter((z) => !z.encima && z.id !== seleccionada),
+        ...zonas.filter((z) => z.encima && z.id !== seleccionada),
         ...zonas.filter((z) => z.id === seleccionada),
     ];
 
@@ -421,6 +444,8 @@ export default function MapaZonas({
             // Toma la proporción del lienzo: un municipio ancho no deja espacio vacío en el celular.
             // El alto máximo lo pone quien lo usa.
             style={{ aspectRatio: `${ancho} / ${alto}` }}
+            role="group"
+            aria-label="Mapa: + y − acercan o alejan, las flechas lo mueven, 0 vuelve a todo el mapa"
             tabIndex={0}
             onKeyDown={teclas}
         >

@@ -140,4 +140,35 @@ describe('RF-MAP-03 · MapaZonas', () => {
         expect(screen.getByText('IV Centenario')).toBeInTheDocument();
         expect(screen.queryByText('Muy chiquita')).not.toBeInTheDocument();
     });
+    it('una zona marcada encima (el casco) se dibuja sobre las demás y se puede tocar', () => {
+        const onSeleccionar = vi.fn();
+        const vista = render(
+            <MapaZonas
+                lienzo={[200, 100]}
+                zonas={[
+                    {
+                        id: 'casco',
+                        nombre: 'Casco urbano',
+                        trazado: 'M40,40H60V60H40Z',
+                        rotulo: [50, 50],
+                        color: '#2b2fb8',
+                        encima: true,
+                    },
+                    ...zonas,
+                ]}
+                descripcion="Veredas de prueba"
+                seleccionada={null}
+                onSeleccionar={onSeleccionar}
+            />,
+        );
+        const caminos = vista.container.querySelectorAll('path[data-zona]');
+        const casco = caminos[caminos.length - 1];
+
+        expect(casco).toHaveAttribute('data-zona', 'casco');
+
+        fireEvent.pointerDown(casco, { pointerId: 1, clientX: 5, clientY: 5 });
+        fireEvent.pointerUp(casco, { pointerId: 1, clientX: 5, clientY: 5 });
+
+        expect(onSeleccionar).toHaveBeenLastCalledWith('casco');
+    });
 });

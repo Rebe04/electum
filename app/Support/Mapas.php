@@ -14,7 +14,7 @@ use SplFileInfo;
  * `{departamento}/{municipio}.json` dentro de public/geo. Agregar un municipio es agregar sus
  * archivos; nada depende de nombres fijos en el código (D-6).
  */
-final readonly class Mapas
+final class Mapas
 {
     /** Versión del formato que entiende la aplicación. */
     public const FORMATO = 1;
@@ -25,7 +25,10 @@ final readonly class Mapas
     /** Artículos que se quitan al comparar nombres (RF-MAP-03, paso 5). */
     private const ARTICULOS = ['el', 'la', 'los', 'las'];
 
-    public function __construct(private ?string $carpeta = null) {}
+    /** @var array<string, array<string, mixed>|null> archivos ya leídos en esta petición */
+    private array $leidos = [];
+
+    public function __construct(private readonly ?string $carpeta = null) {}
 
     public function carpeta(): string
     {
@@ -196,17 +199,20 @@ final readonly class Mapas
     /** @return array<string, mixed>|null */
     private function leer(string $ruta): ?array
     {
-        if (! is_file($ruta)) {
-            return null;
+        if (array_key_exists($ruta, $this->leidos)) {
+            return $this->leidos[$ruta];
         }
 
         try {
-            $datos = json_decode((string) file_get_contents($ruta), true, 64, JSON_THROW_ON_ERROR);
+            $datos = is_file($ruta) ? json_decode((string) file_get_contents($ruta), true, 64, JSON_THROW_ON_ERROR) : null;
         } catch (JsonException) {
-            return null;
+            $datos = null;
         }
 
-        /** @var array<string, mixed>|null */
-        return is_array($datos) ? $datos : null;
+        // Un archivo de otra versión del formato no se usa (doc 04 §7.2).
+        /** @var array<string, mixed>|null $leido */
+        $leido = is_array($datos) && ($datos['formato'] ?? null) === self::FORMATO ? $datos : null;
+
+        return $this->leidos[$ruta] = $leido;
     }
 }

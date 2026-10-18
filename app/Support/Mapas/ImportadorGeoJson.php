@@ -183,6 +183,26 @@ final class ImportadorGeoJson
             }
         }
 
+        // Una zona muy delgada puede no tener ningún punto de la rejilla: se prueban los puntos
+        // medios entre sus vértices.
+        if ($mejor === null) {
+            $vertices = array_slice($mayor, 0, 60);
+
+            foreach ($vertices as $i => $a) {
+                foreach (array_slice($vertices, $i + 2) as $b) {
+                    [$x, $y] = [round(($a[0] + $b[0]) / 2, 1), round(($a[1] + $b[1]) / 2, 1)];
+
+                    if ($zona->contiene($x, $y) && $parte->contiene($x, $y)) {
+                        $d = $this->distanciaAlBorde($contornos, $x, $y);
+
+                        if ($d > $distancia) {
+                            [$mejor, $distancia] = [[$x, $y], $d];
+                        }
+                    }
+                }
+            }
+        }
+
         [$x, $y] = $mejor ?? $mayor[0];
 
         return [$this->compacto($x), $this->compacto($y)];

@@ -244,6 +244,23 @@ describe('RF-MAP-04 · mapas:importar (doc 04 §7.6)', function () {
         'archivo que no existe' => [['--veredas' => '/no/existe.geojson'], 'No se encontró el archivo /no/existe.geojson.'],
     ]);
 
+    it('un casco tan pequeño que no deja forma en el lienzo es un error claro', function () {
+        ['entrada' => $entrada] = carpetasDeImportacion();
+        $capas = capasSanMartin($entrada);
+        $veredas = guardarGeo($entrada, 'veredas-chicas.geojson', capaGeo([
+            ['La Castañeda', rectanguloGeo(-73.80, 3.60, -73.70, 3.70)],
+            ['Zona urbana', rectanguloGeo(-73.75, 3.65, -73.749999, 3.650001)],
+        ]));
+
+        [$codigo, $salida] = importarMapa([
+            'departamento' => 'Meta', 'municipio' => 'San Martín', '--veredas' => $veredas,
+            '--borde' => $capas['borde'], '--nombre' => 'NOMBRE_VER', '--casco' => 'Zona urbana', '--fuente' => 'Prueba',
+        ]);
+
+        expect($codigo)->toBe(1)
+            ->and($salida)->toContain('La zona "Zona urbana" es tan pequeña que no queda forma en el lienzo: aumente --lado.');
+    });
+
     it('importa el departamento por municipios', function () {
         ['mapas' => $mapas, 'entrada' => $entrada] = carpetasDeImportacion();
         $municipios = guardarGeo($entrada, 'mgn.geojson', capaGeo([

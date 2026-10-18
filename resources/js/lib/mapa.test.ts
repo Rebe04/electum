@@ -81,7 +81,7 @@ describe('RF-MAP-03 · vistas de los niveles', () => {
         );
     });
 
-    it('en las veredas el casco va primero y se colorea con el mayor entre su total y la vereda más alta', () => {
+    it('en las veredas el casco va primero y la escala llega hasta el mayor entre su total y la vereda más alta', () => {
         const vista = vistaVeredas(veredas, datos, 'San Martín');
 
         expect(vista.zonas[0]).toMatchObject({
@@ -110,14 +110,18 @@ describe('RF-MAP-03 · vistas de los niveles', () => {
         expect(vista.nota).toBe('Aproximado.');
     });
 
-    it('con el casco en cero se colorea como la vereda más alta', () => {
+    it('el casco se dibuja encima y, sin referidos, queda en gris', () => {
         const vista = vistaVeredas(
             veredas,
             { ...datos, casco: 0 },
             'San Martín',
         );
 
-        expect(vista.zonas[0].color).toBe(vista.zonas[1].color);
+        expect(vista.zonas[0]).toMatchObject({
+            id: CASCO,
+            color: SIN_DATO,
+            encima: true,
+        });
         expect(vista.maximo).toBe(1);
     });
 

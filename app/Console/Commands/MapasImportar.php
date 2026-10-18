@@ -161,6 +161,10 @@ class MapasImportar extends Command
         $limite = $importador->todos($borde);
         $proyeccion = new Proyeccion([...$this->puntos($capa['zonas']), ...$this->puntos([$casco]), ...$this->puntos([$limite])], $lado);
         $contornosCasco = $importador->contornos($casco, $proyeccion);
+
+        if ($contornosCasco === []) {
+            throw new MapaNoImportable(__('mapas.importar.casco_vacio', ['casco' => $nombreCasco]));
+        }
         $this->line(__('mapas.importar.casco', ['casco' => $nombreCasco]));
 
         return [

@@ -54,7 +54,8 @@ final class TableroController extends Controller
                 'cruces' => fn (): int => $cruces->contar($quien),
                 'mesas' => fn (): array => $cobertura->totales(),
                 'lideres' => Inertia::defer(fn (): array => $this->lideres($informes, $quien, $sinFiltros, $admin), 'lideres'),
-                'mapa' => Inertia::defer(fn (): ?array => $this->mapa($mapas, $mapa, $quien), 'mapa'),
+                // En el grupo de los barrios: Inicio sigue siendo a lo más tres peticiones (RF-INF-06).
+                'mapa' => Inertia::defer(fn (): ?array => $this->mapa($mapas, $mapa, $quien), 'barrios'),
             ] : []),
         ]);
     }
@@ -77,8 +78,10 @@ final class TableroController extends Controller
         $niveles = [];
 
         // El casco urbano primero.
+        $disponibles = $mapas->niveles($municipio->departamento, $municipio->nombre);
+
         foreach (['barrios', 'veredas'] as $clave) {
-            foreach ($mapas->niveles($municipio->departamento, $municipio->nombre) as $nivel) {
+            foreach ($disponibles as $nivel) {
                 if ($nivel['clave'] === $clave) {
                     $niveles[] = [...$nivel, 'titulo' => __("mapa.pestanas_inicio.{$clave}")];
                 }

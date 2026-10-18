@@ -397,6 +397,7 @@ Los mapas no van en la base de datos: son archivos estáticos en `public/geo/`. 
 - Cada trazado es válido: solo usa los comandos permitidos, sus contornos están cerrados y sus coordenadas caen dentro del lienzo.
 - Cada rótulo cae dentro de su zona.
 - No hay nombres ni alias repetidos dentro de un mismo nivel.
+- Los nombres caben en la lista de barrios (RF-LIS-07): hasta 100 caracteres los barrios y 93 las veredas, que se cargan como "Vereda {nombre}".
 - En el archivo de departamento, informa qué municipios de la tabla no tienen zona y qué zonas no corresponden a ningún municipio.
 - El fondo existe, tiene las medidas del lienzo y no supera el peso máximo.
 
@@ -421,7 +422,7 @@ php artisan mapas:importar Meta --municipios=mgn_meta.geojson --nombre=MPIO_CNMB
 - **Entrada:** GeoJSON en longitud y latitud (WGS 84), con geometrías `Polygon` o `MultiPolygon`. `--nombre` indica qué propiedad trae el nombre de la zona (por defecto `NOMBRE`); si la capa de barrios lo trae en otra, se indica con `--nombre-barrios`. Si ninguna geometría trae esa propiedad, el archivo se rechaza; las que no tienen nombre o no son polígonos se descartan y se cuentan en el resumen.
 - **Proyección:** proyecta las coordenadas con la latitud media del mapa (a escala de un municipio la deformación no se nota) y las escala al lienzo.
   - El lado mayor mide 1600 por defecto (se cambia con `--lado`), se conserva la proporción y se deja un margen del 2 %.
-  - Veredas, borde y casco comparten el mismo lienzo. Los barrios tienen el suyo, ajustado al casco urbano.
+  - Veredas, borde y casco comparten el mismo lienzo. Los barrios tienen el suyo, ajustado a la capa de barrios (el casco urbano).
 - **Limpieza:**
   - Simplifica los contornos con una tolerancia de 1 unidad del lienzo y redondea a un decimal.
   - Une en una sola zona las geometrías que tienen el mismo nombre, como partes separadas.

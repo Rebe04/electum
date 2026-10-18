@@ -54,6 +54,7 @@ return [
         'alias_repetido' => ':zona: el alias ":alias" se repite con ":otro".',
         'rotulo_invalido' => ':zona: "rotulo" debe ser [x, y].',
         'rotulo' => ':zona: el rótulo no cae dentro de la zona.',
+        'largo' => ':zona: el nombre pasa de :maximo caracteres.',
         'no_es_municipio' => ':zona: no es un municipio de :departamento.',
     ],
 
@@ -68,6 +69,7 @@ return [
         'falta_borde' => 'Con veredas, --borde es obligatorio.',
         'falta_casco' => 'Con veredas, --casco es obligatorio: el nombre de la zona del casco urbano.',
         'casco_inexistente' => 'No hay ninguna zona ":casco" en :archivo para el casco urbano.',
+        'casco_vacio' => 'La zona ":casco" es tan pequeña que no queda forma en el lienzo: aumente --lado.',
         'lado' => '--lado debe ser un entero entre 300 y 4000.',
         'existe' => 'Ya existe :archivo. Use --forzar para reemplazarlo.',
         'nivel' => ':nivel: :zonas zonas.',

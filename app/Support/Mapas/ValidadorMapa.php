@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Mapas;
 
 use App\Exceptions\TrazadoInvalido;
+use App\Http\Requests\Listas\AgregarElementosRequest;
 use App\Models\Municipio;
 use App\Support\Mapas;
 use JsonException;
@@ -188,7 +189,9 @@ final class ValidadorMapa
             $this->revisarFondo($etiqueta, $nivel['fondo'], $carpeta, $lienzo);
         }
 
-        $this->revisarZonas($nivel, $etiqueta, $lienzo);
+        // Los nombres se cargan en la lista de barrios (RF-LIS-07), las veredas con "Vereda ".
+        $largo = AgregarElementosRequest::LARGO_MAXIMO - ($clave === 'veredas' ? mb_strlen('Vereda ') : 0);
+        $this->revisarZonas($nivel, $etiqueta, $lienzo, $largo);
     }
 
     /** @param  array{int, int}|null  $lienzo */
@@ -238,9 +241,10 @@ final class ValidadorMapa
      *
      * @param  array<array-key, mixed>  $contenedor
      * @param  array{int, int}|null  $lienzo
+     * @param  int|null  $largoMaximo  largo del nombre que cabe en la lista de barrios (RF-LIS-07)
      * @return list<string>
      */
-    private function revisarZonas(array $contenedor, string $etiqueta, ?array $lienzo): array
+    private function revisarZonas(array $contenedor, string $etiqueta, ?array $lienzo, ?int $largoMaximo = null): array
     {
         $zonas = $contenedor['zonas'] ?? null;
         if (! is_array($zonas) || ! array_is_list($zonas) || $zonas === []) {
@@ -266,6 +270,10 @@ final class ValidadorMapa
 
             $rotulada = "{$etiqueta} › {$nombre}";
             $clave = Mapas::normalizar($nombre);
+
+            if ($largoMaximo !== null && mb_strlen($nombre) > $largoMaximo) {
+                $this->error('mapas.zona.largo', ['zona' => $rotulada, 'maximo' => $largoMaximo]);
+            }
 
             if (isset($usados[$clave])) {
                 $this->error('mapas.zona.repetido', ['zona' => $rotulada, 'otro' => $usados[$clave]]);

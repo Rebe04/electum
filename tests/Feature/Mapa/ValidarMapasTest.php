@@ -206,6 +206,9 @@ describe('RF-MAP-04 · mapas:validar', function () {
         'sin veredas ni barrios' => [function (array &$d) {
             unset($d['veredas'], $d['barrios']);
         }, 'El archivo del municipio debe traer "veredas", "barrios" o ambos.'],
+        'nombre de vereda demasiado largo' => [function (array &$d) {
+            $d['veredas']['zonas'][0]['nombre'] = str_repeat('a', 94);
+        }, 'Veredas › '.str_repeat('a', 94).': el nombre pasa de 93 caracteres.'],
         'fondo que no existe' => [function (array &$d) {
             $d['barrios']['fondo'] = 'no-esta.jpg';
         }, 'Barrios: el fondo "no-esta.jpg" no existe junto al archivo.'],
@@ -289,5 +292,16 @@ describe('RF-MAP-04 · mapas:validar', function () {
 
         expect($codigo)->toBe(1, $salida)
             ->and($salida)->toContain('No se encontró el archivo');
+    });
+
+    it('la aplicación no usa un archivo de otra versión del formato', function () {
+        $carpeta = carpetaGeo();
+        $datos = mapaMunicipio();
+        $datos['formato'] = 2;
+        guardarMapa("{$carpeta}/meta/san-martin.json", $datos);
+        $mapas = new Mapas($carpeta);
+
+        expect($mapas->municipio('Meta', 'San Martín'))->toBeNull()
+            ->and($mapas->niveles('Meta', 'San Martín'))->toBe([]);
     });
 });
