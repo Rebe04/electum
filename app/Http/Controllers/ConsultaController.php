@@ -11,9 +11,12 @@ use App\Actions\Consultas\EliminarConsulta;
 use App\Enums\EstadoConsulta;
 use App\Enums\Rol;
 use App\Http\Requests\Consultas\GuardarConsultaRequest;
+use App\Models\Barrio;
 use App\Models\Candidato;
 use App\Models\Consulta;
+use App\Models\ConsultaAsignacion;
 use App\Models\Usuario;
+use App\Support\Colacion;
 use App\Support\FechaLocal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -63,9 +66,10 @@ final class ConsultaController extends Controller
     public function show(Request $request, Consulta $consulta): Response
     {
         $pestana = $request->query('pestana');
+        $pestana = is_string($pestana) && in_array($pestana, self::PESTANAS, true) ? $pestana : self::PESTANAS[0];
 
         return Inertia::render('Consultas/Show', [
-            'pestana' => is_string($pestana) && in_array($pestana, self::PESTANAS, true) ? $pestana : self::PESTANAS[0],
+            'pestana' => $pestana,
             'consulta' => [
                 'id' => $consulta->id,
                 'nombre' => $consulta->nombre,
@@ -76,6 +80,7 @@ final class ConsultaController extends Controller
                 'creada' => $this->fecha($consulta),
                 'tiene_respuestas' => $consulta->tieneRespuestas(),
             ],
+            'metas' => $pestana === 'metas' ? $this->metas($consulta) : null,
         ]);
     }
 
@@ -109,6 +114,24 @@ final class ConsultaController extends Controller
         Inertia::flash('toast', ['tipo' => 'exito', 'mensaje' => __('consultas.eliminada')]);
 
         return to_route('consultas.index');
+    }
+
+    /**
+     * RF-CON-05: las asignaciones y, para elegir, todos los encuestadores y barrios (la pantalla
+     * ofrece los activos y conserva los inactivos ya asignados).
+     *
+     * @return array{asignaciones: array<int, array{encuestador_id: int, barrio_id: int, meta: int}>, encuestadores: array<int, array{id: int, codigo: string, nombre: string, activo: bool}>, barrios: array<int, array{id: int, nombre: string, activo: bool}>}
+     */
+    private function metas(Consulta $consulta): array
+    {
+        return [
+            'asignaciones' => $consulta->asignaciones()->orderBy('encuestador_id')->orderBy('barrio_id')->get()
+                ->map(fn (ConsultaAsignacion $a): array => ['encuestador_id' => $a->encuestador_id, 'barrio_id' => $a->barrio_id, 'meta' => $a->meta])->all(),
+            'encuestadores' => Usuario::query()->deRol(Rol::Encuestador)->orderByRaw(Colacion::sinMayusculas('codigo'))->get(['id', 'codigo', 'nombre', 'activo'])
+                ->map(fn (Usuario $u): array => ['id' => $u->id, 'codigo' => $u->codigo, 'nombre' => $u->nombre, 'activo' => $u->activo])->all(),
+            'barrios' => Barrio::query()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre', 'activo'])
+                ->map(fn (Barrio $b): array => ['id' => $b->id, 'nombre' => $b->nombre, 'activo' => $b->activo])->all(),
+        ];
     }
 
     private function conAviso(string $mensaje): RedirectResponse

@@ -21,6 +21,15 @@ return [
     'cerrada' => 'Consulta cerrada',
     'reabierta' => 'Consulta reabierta',
     'eliminada' => 'Consulta eliminada',
+    'asignaciones' => [
+        'incompletas' => 'Complete el encuestador y el barrio de cada fila, o quite las filas vacías.',
+        'no_encuestador' => 'Uno de los usuarios asignados no es encuestador.',
+        'sin_barrio' => 'Uno de los barrios no existe.',
+        'meta' => 'La meta debe ser un número entre 0 y 5.000.',
+        'demasiadas' => 'Máximo 2.000 asignaciones por consulta.',
+        'guardadas' => ':n asignaciones guardadas',
+        'detalle' => ':nombre: :n asignaciones',
+    ],
     // RF-CON-03: valores iniciales al crear.
     'en_blanco' => 'En blanco',
     'no_sabe' => 'No sabe / No responde',

@@ -37,3 +37,25 @@ export type ConsultaDetalle = {
     /** Incluidas las anuladas: no se quitan ni renombran opciones, ni se elimina. */
     tiene_respuestas: boolean;
 };
+
+export type Asignacion = {
+    encuestador_id: number;
+    barrio_id: number;
+    meta: number;
+};
+
+export type OpcionEncuestador = {
+    id: number;
+    codigo: string;
+    nombre: string;
+    activo: boolean;
+};
+
+export type OpcionBarrio = { id: number; nombre: string; activo: boolean };
+
+/** Pestaña "Barrios y metas" (RF-CON-05); solo llega en esa pestaña. */
+export type MetasConsulta = {
+    asignaciones: Asignacion[];
+    encuestadores: OpcionEncuestador[];
+    barrios: OpcionBarrio[];
+};

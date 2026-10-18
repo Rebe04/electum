@@ -36,7 +36,8 @@ Método **SDD**: cada fase toma requisitos de la spec (doc 02), escribe primero 
 | F13 | Auditoría | F2 | 0,5 | M5 |
 | F14 | PWA, accesibilidad, CSP y rendimiento | F12, F19 | 2,5 | M5 |
 | F15 | Respaldos y comandos de operación | F1 | 1 | M5 |
-| F16 | Despliegue en Forge + DigitalOcean y simulacro | F14, F15 | 2 | M5 |
+| F20 | Comparación detallada con el sistema base (antes de desplegar) | F14, F19 | 1,5 | M5 |
+| F16 | Despliegue en Forge + DigitalOcean y simulacro | F14, F15, F20 | 2 | M5 |
 | F17 | (Condicional) Migración de datos del sistema anterior | F16 | 2 | M5 |
 | | **Total** | | **≈ 53 días + 15 % de contingencia ≈ 12 semanas** | |
 
@@ -349,6 +350,21 @@ Tareas:
 2. Scheduler: `backup:run` cada `RESPALDO_CADA_HORAS` (por defecto diario), `backup:clean`, `backup:monitor`.
 3. Documentar y probar **restauración** en un entorno limpio (doc 09 §8).
 4. Comandos finales: `campana:instalar`, `campana:crear-admin`, `backup:run` (manual).
+
+---
+
+## F20 · Comparación detallada con el sistema base (antes de desplegar)
+
+Pedida por el dueño el 2026-10-18. Se hace **al final de todo el desarrollo, justo antes de desplegar** en el servidor para pruebas (antes de F16). El objetivo es que el socio, al usar esta versión, sienta que usa el sistema que él hizo, pero mejorado.
+
+Tareas:
+1. Inventario de funciones del sistema base (ELECTUM DATA 2.0.0, copia local en `legacy/electum-data`): pantallas, acciones, roles, reglas, mensajes, exportaciones, comportamiento sin señal.
+2. Comparar una por una contra esta versión: qué hace igual, qué hace distinto (y si la diferencia es una decisión de la spec), qué falta.
+3. Comparar el esquema de datos (SQLite del sistema base, desde su `db.js` o una base real si el dueño la entrega) con el de PostgreSQL: campos, restricciones e índices, y que no se pierda información al migrar (doc 10).
+4. Comparar seguridad (autenticación, sesiones, permisos, CSP, límites de envío, archivos privados) y rendimiento (consultas con volumen, tamaño de las páginas, tiempos de respuesta).
+5. Informe al dueño con los hallazgos: lo que falta, lo que hay que cambiar y lo que quedó mejor. Lo que falte se convierte en tareas antes de F16.
+
+Se pueden usar varios agentes en paralelo (uno por módulo) y un revisor final.
 
 ---
 

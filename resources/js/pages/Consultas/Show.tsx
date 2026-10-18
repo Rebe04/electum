@@ -1,20 +1,26 @@
 import { Head, Link } from '@inertiajs/react';
 import { useEffect } from 'react';
 import Chip from '@/components/chip';
+import BarriosMetas from '@/components/consultas/barrios-metas';
 import ConfiguracionConsulta from '@/components/consultas/configuracion-consulta';
 import SelloInterno from '@/components/consultas/sello-interno';
 import { PESTANAS, recordarPestana } from '@/lib/consultas';
 import { cn } from '@/lib/utils';
 import { index, show } from '@/routes/consultas';
-import type { ConsultaDetalle, PestanaConsulta } from '@/types/consultas';
+import type {
+    ConsultaDetalle,
+    MetasConsulta,
+    PestanaConsulta,
+} from '@/types/consultas';
 
 type Props = {
     pestana: PestanaConsulta;
     consulta: ConsultaDetalle;
+    metas?: MetasConsulta | null;
 };
 
 // RF-CON-02 · doc 06 §5.15: la consulta por pestañas (`?pestana=`).
-export default function ConsultasShow({ pestana, consulta }: Props) {
+export default function ConsultasShow({ pestana, consulta, metas }: Props) {
     useEffect(() => recordarPestana(pestana), [pestana]);
 
     const estilo = (actual: boolean) =>
@@ -67,6 +73,13 @@ export default function ConsultasShow({ pestana, consulta }: Props) {
                     ))}
                 </nav>
 
+                {pestana === 'metas' && metas && (
+                    <BarriosMetas
+                        key={consulta.id}
+                        consultaId={consulta.id}
+                        metas={metas}
+                    />
+                )}
                 {pestana === 'configuracion' && (
                     <ConfiguracionConsulta
                         key={consulta.id}

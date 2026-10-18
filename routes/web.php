@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AccesoTestigoController;
+use App\Http\Controllers\AsignacionConsultaController;
 use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\Auth\CambioClaveController;
 use App\Http\Controllers\Auth\SesionController;
@@ -137,6 +138,8 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::resource('consultas', ConsultaController::class)->only(['index', 'store', 'show', 'update', 'destroy'])
                 ->whereNumber('consulta');
             Route::post('/consultas/{consulta}/estado', [ConsultaController::class, 'estado'])->name('consultas.estado')
+                ->whereNumber('consulta');
+            Route::put('/consultas/{consulta}/asignaciones', AsignacionConsultaController::class)->name('consultas.asignaciones')
                 ->whereNumber('consulta');
         });
     });
