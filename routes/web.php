@@ -23,6 +23,7 @@ use App\Http\Controllers\ImportacionController;
 use App\Http\Controllers\InformeController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\ListaController;
+use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\MapaController;
 use App\Http\Controllers\MisBarriosController;
 use App\Http\Controllers\MisMesasController;
@@ -36,6 +37,9 @@ use App\Http\Controllers\TestigoController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\VerificarCedulaController;
 use Illuminate\Support\Facades\Route;
+
+// RF-SIS-04: manifest de la PWA (público, el navegador lo pide para instalar la app).
+Route::get('/manifest.webmanifest', ManifestController::class)->name('manifest');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [SesionController::class, 'create'])->name('login');

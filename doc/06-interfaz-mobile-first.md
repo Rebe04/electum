@@ -199,9 +199,21 @@ Index: lista con chips de estado y botón "+ Nueva consulta" (modal `FormConsult
 
 ## 8. PWA (RF-SIS-08)
 
-- `manifest.webmanifest` (RF-SIS-04) generado por `vite-plugin-pwa`; `start_url: '/'`, `scope: '/'`, `display: 'standalone'`, `theme_color #0A0F2C`, `background_color #0A0F2C`.
-- Service worker: `registerType: 'prompt'` (no recargar a mitad de un reporte o de una consulta); *precache* de assets de Vite y de los datos geográficos estáticos; `NetworkFirst` para navegaciones (`/mesas`, `/mis-barrios`, `/login`) con *fallback* a la última respuesta; nunca cachear `POST` ni respuestas JSON con datos de la campaña (los datos sin señal de `/mis-mesas` y `/mis-barrios` los guarda la propia página en IndexedDB, por usuario).
-- Pruebas manuales del modo avión en Android (Chrome) e iOS (Safari) antes del Día E.
+- **Manifest** (RF-SIS-04): lo sirve Laravel en `/manifest.webmanifest` con el nombre de la campaña (`APP_NAME`), sin recompilar. Valores: `start_url: '/'`, `scope: '/'`, `display: 'standalone'`, `theme_color #0A0F2C`, `background_color #0A0F2C` e icono `/icono.svg`.
+- **Service worker** (`resources/js/sw.ts`, estrategia `injectManifest` de `vite-plugin-pwa`):
+  - Se publica en `/sw.js` (alcance `/`) y lo registra `lib/pwa.ts` con `workbox-window`, solo en producción.
+  - Una versión nueva no recarga sola: un aviso persistente ofrece "Actualizar", para no interrumpir un reporte ni una consulta a medias.
+  - **Precache** de los archivos de Vite (JS, CSS, fuentes, iconos).
+  - **Datos geográficos estáticos** (`/geo/`): copia que se actualiza en segundo plano.
+  - **Navegaciones:** primero la red. Las de `/mesas`, `/mis-barrios` y `/login` se guardan solo con estado 200, bajo la ruta final (si `/` redirige a `/mis-barrios`, se guarda como `/mis-barrios`). Sin señal se abre la copia de la página pedida y, si no la hay (por ejemplo `/`, el inicio de la app instalada), la de Mis barrios, Mis mesas o el ingreso, en ese orden. Si no hay ninguna copia, una página mínima "Sin señal".
+  - **Nunca guarda** `POST` ni respuestas JSON (visitas de Inertia, `/mis-mesas`, `/mis-barrios/datos`): esos datos los guarda la propia página en IndexedDB, por usuario.
+- **Copias de las páginas:**
+  - Inertia navega por XHR después de ingresar, así que Mis mesas y Mis barrios piden su propio HTML al abrirse con señal y lo dejan en el almacén `paginas`, también la primera vez, cuando el service worker toma el control.
+  - Al salir se borra ese almacén, para que en un celular compartido nadie abra sin señal la página de otra persona. Las colas en IndexedDB se conservan: están separadas por usuario.
+- **Servidor:** `/sw.js` se sirve sin caché larga (doc 09). El manifest tiene `Cache-Control: public, max-age=3600`.
+- **Pruebas:**
+  - E2E `tests/e2e/app-sin-senal.spec.ts`: el encuestador y el testigo abren la app sin señal después de usarla con señal, y al salir se borra la copia.
+  - Prueba manual del modo avión en Android (Chrome) e iOS (Safari) antes del Día E.
 
 ## 9. Rendimiento
 

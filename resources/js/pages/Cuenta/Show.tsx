@@ -3,6 +3,7 @@ import Campo from '@/components/campo';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { olvidarPaginas } from '@/lib/paginas-sin-senal';
 import { logout } from '@/routes';
 import { update } from '@/routes/clave';
 
@@ -37,7 +38,11 @@ export default function CuentaShow() {
                         variant="outline"
                         className="mt-4 w-full sm:w-auto"
                     >
-                        <Link href={logout()} as="button">
+                        <Link
+                            href={logout()}
+                            onClick={() => void olvidarPaginas()}
+                            as="button"
+                        >
                             Cerrar sesión
                         </Link>
                     </Button>

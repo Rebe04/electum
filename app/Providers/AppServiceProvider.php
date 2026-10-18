@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Inertia\ExceptionResponse;
@@ -52,6 +53,12 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->definirCapacidades();
         $this->configurarErrores();
+
+        // Las pruebas E2E usan siempre lo compilado (con el service worker), aunque en la misma
+        // máquina esté abierto el servidor de desarrollo de Vite (public/hot).
+        if ($this->app->environment('e2e')) {
+            Vite::useHotFile(storage_path('framework/vite.hot.e2e'));
+        }
 
         // RF-AUT-02: una cuenta desactivada no ingresa y su sesión abierta deja de resolverse.
         Auth::provider('usuarios_activos', fn (Application $app, array $config) => (new EloquentUserProvider($app['hash'], $config['model']))

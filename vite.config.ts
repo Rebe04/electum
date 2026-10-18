@@ -4,6 +4,7 @@ import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
+import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 import {
     PAQUETES_CON_ESTILO,
@@ -25,6 +26,25 @@ export default defineConfig({
         tailwindcss(),
         wayfinder({
             formVariants: true,
+        }),
+        // RF-SIS-08 (doc 06 §8): el service worker (resources/js/sw.ts) va en la raíz, con alcance
+        // "/", y guarda los archivos de la app; las páginas sin señal y los mapas los maneja él.
+        VitePWA({
+            strategies: 'injectManifest',
+            srcDir: 'resources/js',
+            filename: 'sw.ts',
+            registerType: 'prompt',
+            injectRegister: false,
+            outDir: 'public',
+            buildBase: '/build/',
+            base: '/',
+            scope: '/',
+            // El manifest lo sirve Laravel (/manifest.webmanifest) con el nombre de la campaña.
+            manifest: false,
+            injectManifest: {
+                globPatterns: ['**/*.{js,css,woff2,svg,png}'],
+            },
+            devOptions: { enabled: false },
         }),
     ]),
     server: {

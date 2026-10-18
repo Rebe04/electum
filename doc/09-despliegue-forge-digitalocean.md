@@ -163,6 +163,17 @@ $FORGE_PHP artisan up
 
 Cabeceras de seguridad: las emite Laravel (middleware), no Nginx, para tenerlas también en local; Nginx solo agrega `server_tokens off` (Forge ya lo trae).
 
+Service worker (RF-SIS-08, doc 06 §8): `/sw.js` es un archivo de `public/` generado por `npm run build`. Para que los celulares reciban una versión nueva sin esperar, Nginx no debe guardarlo en caché. Agregue al bloque `server` del site, en Forge → Site → Nginx config:
+
+```nginx
+location = /sw.js {
+    add_header Cache-Control "no-cache";
+    try_files $uri =404;
+}
+```
+
+La app sin señal solo funciona con HTTPS (o en `localhost`).
+
 ## 8. Respaldos y restauración
 
 - **Automáticos** (RF-SIS-05): `spatie/laravel-backup` programado en el *scheduler* (por defecto diario a las 02:00 hora Colombia; `RESPALDO_CADA_HORAS`) ⇒ zip cifrado (`BACKUP_ARCHIVE_PASSWORD`, AES-256) con el `pg_dump` de la base y `storage/app/private` (fotos). Las tablas `sessions`, `cache` y `cache_locks` van sin contenido. El zip se verifica antes de guardarlo y sus temporales (`storage/app/backup-temp`) se crean `0600`/`0700`.

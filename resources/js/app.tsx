@@ -4,6 +4,7 @@ import { Toaster } from '@/components/ui/sonner';
 import AppLayout from '@/layouts/app-layout';
 import AccesoLayout from '@/layouts/acceso-layout';
 import { escucharAvisos } from '@/lib/avisos';
+import { registrarServiceWorker } from '@/lib/pwa';
 import type { AppInfo } from '@/types';
 
 // Nonce de la CSP (doc 06 §7): el navegador oculta el atributo pero lo expone en la propiedad.
@@ -17,6 +18,7 @@ if (nonce) {
 }
 
 escucharAvisos();
+registrarServiceWorker();
 
 function tieneApp(props: object): props is { app: AppInfo } {
     return (
