@@ -12,5 +12,7 @@ return [
     'nombre_repetido' => 'Ya hay otro elemento con ese nombre en esta lista.',
     'guardado' => 'Cambios guardados',
     'eliminado' => '":nombre" eliminado',
+    'oficiales_agregados' => ':creados agregado(s) de :total',
+    'sin_mapa_oficial' => 'No hay mapa oficial para ese municipio.',
     'en_uso' => '":nombre" está en uso: desactívelo para que no aparezca más.',
 ];

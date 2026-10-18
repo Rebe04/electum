@@ -35,6 +35,15 @@ export type CandidatoLista = {
     usos: number;
 };
 
+/** Municipio con mapa cuyos barrios y veredas se pueden cargar como oficiales (RF-LIS-07). */
+export type OficialesMunicipio = {
+    /** "Departamento/Municipio". */
+    municipio: string;
+    nombre: string;
+    barrios: number;
+    veredas: number;
+};
+
 export type MunicipioOpcion = {
     id: number;
     departamento: string;

@@ -142,6 +142,32 @@ final readonly class Mapas
     }
 
     /**
+     * Municipios con archivo de veredas o barrios (RF-LIS-07), en el orden de los archivos.
+     *
+     * @return list<array{departamento: string, municipio: string}>
+     */
+    public function municipiosConMapa(): array
+    {
+        $lista = [];
+
+        foreach ($this->archivos() as $relativa) {
+            $datos = str_contains($relativa, '/') ? $this->leer($this->carpeta().'/'.$relativa) : null;
+            $departamento = $datos['departamento'] ?? null;
+            $municipio = $datos['municipio'] ?? null;
+
+            if (! is_string($departamento) || ! is_string($municipio)) {
+                continue;
+            }
+
+            if (($this->zonas($departamento, $municipio, 'veredas') ?? []) !== [] || ($this->zonas($departamento, $municipio, 'barrios') ?? []) !== []) {
+                $lista[] = ['departamento' => $departamento, 'municipio' => $municipio];
+            }
+        }
+
+        return $lista;
+    }
+
+    /**
      * Todos los archivos de mapa (rutas relativas a la carpeta), en orden.
      *
      * @return list<string>

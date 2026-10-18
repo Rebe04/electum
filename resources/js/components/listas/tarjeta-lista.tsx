@@ -13,6 +13,8 @@ type Props = {
     titulo: string;
     total: number;
     ayuda?: string;
+    /** Contenido entre el título y la carga en bloque (p. ej. cargar los oficiales, RF-LIS-07). */
+    extra?: ReactNode;
     etiqueta: string;
     placeholder: string;
     nota?: string;
@@ -29,6 +31,7 @@ export default function TarjetaLista({
     titulo,
     total,
     ayuda,
+    extra,
     etiqueta,
     placeholder,
     nota,
@@ -48,6 +51,8 @@ export default function TarjetaLista({
                 </h2>
                 {ayuda && <p className="text-sm text-suave">{ayuda}</p>}
             </div>
+
+            {extra}
 
             <Form
                 {...accion}

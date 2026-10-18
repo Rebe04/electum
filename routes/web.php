@@ -7,6 +7,7 @@ use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\Auth\CambioClaveController;
 use App\Http\Controllers\Auth\SesionController;
 use App\Http\Controllers\BarrioController;
+use App\Http\Controllers\BarrioOficialController;
 use App\Http\Controllers\CandidatoController;
 use App\Http\Controllers\CargaMasivaUsuarioController;
 use App\Http\Controllers\CuentaController;
@@ -125,6 +126,7 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::get('/auditoria', [AuditoriaController::class, 'index'])->name('auditoria.index');
             Route::get('/listas', [ListaController::class, 'index'])->name('listas.index');
             Route::resource('puestos', PuestoController::class)->only(['store', 'update', 'destroy']);
+            Route::post('/barrios/oficiales', BarrioOficialController::class)->name('barrios.oficiales');
             Route::resource('barrios', BarrioController::class)->only(['store', 'update', 'destroy']);
             Route::resource('responsabilidades', ResponsabilidadController::class)->only(['store', 'update', 'destroy'])
                 ->parameters(['responsabilidades' => 'responsabilidad']);

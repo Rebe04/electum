@@ -11,6 +11,7 @@ type Opciones = {
 
 const inertia = vi.hoisted(() => ({
     put: vi.fn(),
+    post: vi.fn(),
     delete: vi.fn(),
 }));
 const avisos = vi.hoisted(() => ({ mostrarAviso: vi.fn() }));
@@ -62,6 +63,14 @@ const props = {
         { id: 11, departamento: 'Meta', nombre: 'Granada' },
     ],
     municipio_predeterminado: 10,
+    oficiales: [
+        {
+            municipio: 'Meta/San Martín',
+            nombre: 'San Martín',
+            barrios: 45,
+            veredas: 28,
+        },
+    ],
 };
 
 function tarjeta(nombre: RegExp) {
@@ -187,5 +196,50 @@ describe('RF-LIS-04 Eliminar', () => {
             tipo: 'error',
             mensaje: '"Centro" está en uso.',
         });
+    });
+});
+
+describe('RF-LIS-07 Barrios y veredas oficiales', () => {
+    it('confirma y carga los oficiales del municipio con mapa', async () => {
+        inertia.post.mockImplementation(
+            (_url: string, _datos: unknown, o: Opciones) => o.onFinish?.(),
+        );
+        render(<ListasIndex {...props} />);
+
+        expect(
+            within(tarjeta(/Barrios y veredas/)).getByText(
+                'Use los nombres del mapa para que cada registro aparezca en su barrio o vereda.',
+            ),
+        ).toBeInTheDocument();
+        await userEvent.click(
+            screen.getByRole('button', {
+                name: 'Cargar los oficiales de San Martín',
+            }),
+        );
+        const dialogo = await screen.findByRole('alertdialog', {
+            name: 'Cargar barrios y veredas oficiales',
+        });
+        expect(
+            within(dialogo).getByText(
+                'Se agregarán los 45 barrios y las 28 veredas de San Martín con los mismos nombres del mapa. Los que ya existan no se repiten.',
+            ),
+        ).toBeInTheDocument();
+        await userEvent.click(
+            within(dialogo).getByRole('button', { name: 'Cargar' }),
+        );
+
+        expect(inertia.post).toHaveBeenCalledWith(
+            '/barrios/oficiales',
+            { municipio: 'Meta/San Martín' },
+            expect.objectContaining({ errorBag: 'oficiales' }),
+        );
+    });
+
+    it('sin municipios con mapa no hay botón', () => {
+        render(<ListasIndex {...props} oficiales={[]} />);
+
+        expect(
+            screen.queryByRole('button', { name: /Cargar los oficiales/ }),
+        ).not.toBeInTheDocument();
     });
 });
