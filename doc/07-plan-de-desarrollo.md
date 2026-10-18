@@ -34,7 +34,7 @@ Método **SDD**: cada fase toma requisitos de la spec (doc 02), escribe primero 
 | F18 | Mapa de la campaña y barrios oficiales (completada) | F6 | 4 | M3 |
 | F19 | Consultas de intención de voto (encuestador) (completada) | F5, F18, F8 | 5 | M4 |
 | F13 | Auditoría | F2 | 0,5 | M5 |
-| F14 | PWA, accesibilidad, CSP y rendimiento | F12, F19 | 2,5 | M5 |
+| F14 | PWA, accesibilidad, CSP y rendimiento (completada; Lighthouse pasa a F16) | F12, F19 | 2,5 | M5 |
 | F15 | Respaldos y comandos de operación | F1 | 1 | M5 |
 | F20 | Comparación detallada con el sistema base (antes de desplegar) | F14, F19 | 1,5 | M5 |
 | F16 | Despliegue en Forge + DigitalOcean y simulacro | F14, F15, F20 | 2 | M5 |
@@ -328,7 +328,7 @@ Tareas: `AuditoriaController@index` (filtros, 100 por página, lista de acciones
 
 ---
 
-## F14 · PWA, accesibilidad, CSP y rendimiento
+## F14 · PWA, accesibilidad, CSP y rendimiento (completada; Lighthouse pasa a F16)
 
 RF: RF-SIS-08, RNF-01…06, RF-SIS-03/04.
 
@@ -338,6 +338,19 @@ Tareas:
 3. Revisión de accesibilidad (axe en Playwright) en Login, Registrar, Registros, Mis mesas, Mis barrios, Mapa, Día E.
 4. Lighthouse móvil ≥ 90 (Rendimiento/Accesibilidad) en Login, Registrar y Mis mesas.
 5. Índices y consultas: `EXPLAIN ANALYZE` de listados, informes y tablero con datos de volumen.
+
+Hecho el 2026-10-18:
+1. **PWA:** service worker propio y manifest servido por Laravel (doc 06 §8). E2E `app-sin-senal.spec.ts`: el encuestador y el testigo abren la app sin señal.
+2. **CSP y consola:** cero violaciones de la CSP y ningún error en la consola en todas las pantallas de los 5 roles (E2E `calidad.spec.ts`).
+3. **Accesibilidad:** axe (WCAG 2.1 AA) sin hallazgos en ingreso, Registrar, Registros, Mapa, Día E, Mis mesas, Mis barrios y Consultas.
+4. **Lighthouse:** pasa a F16. Se mide en staging con HTTPS, compresión y la caché de Nginx; en `php -S` local no es representativo.
+5. **Volumen:** las pruebas de rendimiento de las fases 6 a 18, más `RendimientoConsultasTest`. Con 50.000 respuestas:
+   - Trabajo de campo: 345 ms.
+   - Resultados y Mapa: 77 ms.
+   - Envío de una respuesta desde el celular: 7 ms.
+   - Excel: 4,3 s con 6 MB de memoria.
+
+   Se corren con `php artisan test --group=rendimiento`.
 
 ---
 
@@ -373,8 +386,9 @@ Se pueden usar varios agentes en paralelo (uno por módulo) y un revisor final.
 Ver doc 09. Tareas:
 1. Crear servidor (staging) en Forge sobre DigitalOcean; site, base de datos, Redis, SSL, variables, deploy script, scheduler, firewall.
 2. `campana:instalar` en staging; carga de datos de prueba.
-3. **Simulacro del Día E**: N testigos simulados (script k6 o Playwright en paralelo) enviando fotos de 1–2 MB; medir tiempos, errores, uso de CPU/RAM; ajustar `pm.max_children`, `client_max_body_size`, `upload_max_filesize`, `post_max_size`.
-4. Servidor de producción por campaña; checklist de salida a producción (doc 09 §10).
+3. **Lighthouse móvil ≥ 90** (Rendimiento y Accesibilidad) en Login, Registrar y Mis mesas, sobre staging (tarea que viene de F14).
+4. **Simulacro del Día E**: N testigos simulados (script k6 o Playwright en paralelo) enviando fotos de 1–2 MB; medir tiempos, errores, uso de CPU/RAM; ajustar `pm.max_children`, `client_max_body_size`, `upload_max_filesize`, `post_max_size`.
+5. Servidor de producción por campaña; checklist de salida a producción (doc 09 §10).
 
 **Pendiente heredado de F2:** el script de despliegue de doc 09 ejecuta `php artisan campana:verificar` después de `migrate --force` sin `--seed` y sin `set -e`: en el primer despliegue la tabla `municipios` está vacía y el sitio quedaría en mantenimiento. Usar `php artisan migrate --force --seed` (los seeders son idempotentes) y `set -e` al inicio del script.
 
