@@ -36,7 +36,12 @@ export default function TablaInforme({ tabla, exporta }: Props) {
                     No hay datos para este informe.
                 </p>
             ) : (
-                <div className="overflow-x-auto">
+                <div
+                    className="overflow-x-auto"
+                    role="region"
+                    aria-label={`Tabla: ${tabla.titulo}`}
+                    tabIndex={0}
+                >
                     <table className="w-full min-w-max border-collapse text-sm">
                         <thead>
                             <tr className="border-b border-borde text-left text-suave">

@@ -180,7 +180,12 @@ export default function DiaEIndex({ admin, tablero, reporte }: Props) {
                     >
                         Avance por puesto
                     </h2>
-                    <div className="overflow-x-auto">
+                    <div
+                        className="overflow-x-auto"
+                        role="region"
+                        aria-labelledby="avance"
+                        tabIndex={0}
+                    >
                         <table className="w-full min-w-[560px] text-sm">
                             <thead>
                                 <tr>

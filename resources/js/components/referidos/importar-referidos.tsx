@@ -374,7 +374,12 @@ export default function ImportarReferidos({ onCerrar, lideres }: Props) {
                             <h3 className="font-semibold">
                                 Muestra de lo que se va a cargar
                             </h3>
-                            <div className="overflow-x-auto">
+                            <div
+                                className="overflow-x-auto"
+                                role="region"
+                                aria-label="Muestra de lo que se va a cargar"
+                                tabIndex={0}
+                            >
                                 <table className={tabla}>
                                     <thead>
                                         <tr>

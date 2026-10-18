@@ -462,7 +462,12 @@ function Cobertura({ cobertura }: { cobertura: CoberturaMesas }) {
                         No hay puestos de votación cargados.
                     </p>
                 ) : (
-                    <div className="overflow-x-auto">
+                    <div
+                        className="overflow-x-auto"
+                        role="region"
+                        aria-label="Cobertura de mesas por puesto"
+                        tabIndex={0}
+                    >
                         <table className="w-full min-w-max border-collapse text-sm">
                             <thead>
                                 <tr className="border-b border-borde text-left text-suave">
