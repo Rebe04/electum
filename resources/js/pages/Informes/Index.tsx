@@ -11,6 +11,7 @@ import { filtrosAplicados } from '@/lib/registros';
 import { cn } from '@/lib/utils';
 import { exportar } from '@/routes';
 import { index } from '@/routes/informes';
+import { index as registros } from '@/routes/referidos';
 import type {
     FiltrosInforme,
     PestanaInforme,
@@ -195,7 +196,22 @@ export default function InformesIndex({
                 </section>
 
                 {resumen && <Resumen resumen={resumen} />}
-                {tabla && <TablaInforme tabla={tabla} exporta={supervisor} />}
+                {tabla && (
+                    <TablaInforme
+                        tabla={tabla}
+                        exporta={supervisor}
+                        verTodas={
+                            tipo === 'sin_mesa'
+                                ? {
+                                      texto: 'Verlas todas en Mis registros (filtro "Sin mesa").',
+                                      href: registros.url({
+                                          query: { sin_mesa: 1 },
+                                      }),
+                                  }
+                                : undefined
+                        }
+                    />
+                )}
             </div>
         </>
     );

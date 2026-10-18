@@ -34,6 +34,8 @@ return [
     'respaldo_cada_horas' => filter_var(env('RESPALDO_CADA_HORAS'), FILTER_VALIDATE_INT, ['options' => ['default' => 24, 'min_range' => 1]]),
 
     'respaldos_conservar' => filter_var(env('RESPALDOS_CONSERVAR'), FILTER_VALIDATE_INT, ['options' => ['default' => 30, 'min_range' => 1]]),
+    // En el disco del servidor se guardan menos (cada respaldo trae todas las fotos); los demás en Spaces.
+    'respaldos_conservar_local' => filter_var(env('RESPALDOS_CONSERVAR_LOCAL'), FILTER_VALIDATE_INT, ['options' => ['default' => 7, 'min_range' => 1]]),
 
     'admin_clave_inicial' => env('ADMIN_CLAVE_INICIAL', ''),
 
