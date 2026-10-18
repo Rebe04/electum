@@ -57,6 +57,18 @@ return [
         'detalle_anuladas' => ':nombre: :n respuestas. :motivo',
         'detalle_restaurada' => ':nombre: respuesta :id',
     ],
+    // RF-CON-08…10.
+    'filtros' => [
+        'todos' => 'todos los barrios',
+        'barrio' => 'barrio: :barrio',
+        'desde' => 'desde :fecha',
+        'hasta' => 'hasta :fecha',
+    ],
+    'resultados' => [
+        'detalle_vistos' => ':nombre (:filtros)',
+        'adelante_por' => ':lider adelante por :puntos puntos',
+        'empate' => 'empate técnico (ventaja dentro del margen)',
+    ],
     // RF-CON-03: valores iniciales al crear.
     'en_blanco' => 'En blanco',
     'no_sabe' => 'No sabe / No responde',

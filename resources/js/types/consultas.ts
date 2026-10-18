@@ -130,3 +130,62 @@ export type CampoConsulta = {
     }[];
     anuladas: (FilaRespuesta & { encuestador: string; motivo: string })[];
 };
+
+export type FiltrosConsulta = {
+    barrio: number | null;
+    desde: string | null;
+    hasta: string | null;
+};
+
+export type Conteo = { opcion: string; n: number; pct: number };
+
+/** Quién va adelante en un barrio o zona (RF-CON-08, RF-CON-09). */
+export type ResumenZona = {
+    n: number;
+    margen: number | null;
+    suficiente: boolean;
+    lider: string | null;
+    pct_lider: number;
+    segundo: string | null;
+    pct_segundo: number;
+    ventaja: number;
+    blando_pct: number;
+    propio_pct: number | null;
+};
+
+/** Pestaña "Resultados" (RF-CON-08); también llega en "Mapa". */
+export type ResultadosConsulta = {
+    n: number;
+    margen: number | null;
+    confianza: number;
+    intencion: Conteo[];
+    segunda: Conteo[];
+    decision: Conteo[];
+    problema: Conteo[];
+    edad: { edad: string; n: number; pct: number; intencion: Conteo[] }[];
+    blando: {
+        opcion: string;
+        votantes: number;
+        blandos: number;
+        pct: number;
+    }[];
+    segunda_blandos: { rivales: boolean; n: number; opciones: Conteo[] };
+    barrios: (ResumenZona & { barrio_id: number; barrio: string })[];
+    /** null sin candidato de la campaña. */
+    reforzar: { barrio: string; detalle: string }[] | null;
+};
+
+/** Pestaña "Mapa" (RF-CON-09); null si el municipio no tiene mapa. */
+export type MapaResultados = {
+    niveles: {
+        clave: 'barrios' | 'veredas';
+        titulo: string;
+        archivo: string;
+    }[];
+    municipio: string;
+    candidatos: string[];
+    barrios: (ResumenZona & { nombre: string })[];
+    veredas: (ResumenZona & { nombre: string })[];
+    casco: ResumenZona;
+    no_ubicados: string[];
+};

@@ -404,7 +404,38 @@ El rango de edad de Centro y Norte recorre 18–29, 30–44, 45–59 y 60 o más
 - E-002: barrios "Centro, Sur", hoy 4 (la de las 23:30 del 19 no es de hoy), total 6, meta 40, alerta "4 respuestas idénticas seguidas" (las 4 de Sur).
 - Las 10 anuladas no dan alerta aunque son 10 en 10 minutos.
 
-Cifra de control heredada: con n = 42 el margen de error es 15,1 puntos.
+**Resultados (RF-CON-08)**, sin filtros:
+- 42 válidas; margen de error 15,1 puntos (1,96 × √(0,25 ÷ 42) × 100; cifra de control heredada).
+- Intención: Ana 20 (47,6 %), Beto 16 (38,1 %), Carla 6 (14,3 %).
+- Segunda opción: Ana 16 (38,1 %), Beto 14 (33,3 %), Carla 6 (14,3 %), Ninguna 6 (14,3 %). En el empate, Carla va antes que Ninguna porque ese es el orden de las opciones.
+- Decisión: Totalmente decidido 23 (54,8 %), Puede cambiar 15 (35,7 %), No ha decidido 4 (9,5 %).
+- Problema: Empleo 21 (50,0 %), Vías 14 (33,3 %), Salud 7 (16,7 %).
+- Edad, con los 3 primeros en intención:
+
+  | Rango | Respuestas | Los 3 primeros en intención |
+  |---|---|---|
+  | 18–29 | 14 (33,3 %) | Ana 8, Beto 5, Carla 1 |
+  | 30–44 | 10 (23,8 %) | Beto 5, Ana 4, Carla 1 |
+  | 45–59 | 9 (21,4 %) | Ana 4, Beto 3, Carla 2 |
+  | 60 o más | 9 (21,4 %) | Ana 4, Beto 3, Carla 2 |
+
+- Voto blando: Ana 7 de 20 (35,0 %), Beto 8 de 16 (50,0 %), Carla 4 de 6 (66,7 %).
+- Segunda opción del voto blando de los rivales: 12 respuestas; Ana 6 (50,0 %) y Ninguna 6 (50,0 %).
+- Por barrio:
+
+  | Barrio | Respuestas | Margen | Va adelante | Ventaja | Voto blando | Ana |
+  |---|---|---|---|---|---|---|
+  | Centro | 32 | 17,3 | Beto 43,8 % | 6,3 puntos | 40,6 % | 37,5 % |
+  | Norte | 6 | 40,0 | "Pocas consultas" | — | 33,3 % | 66,7 % |
+  | Sur | 4 | 49,0 | "Pocas consultas" | — | 100,0 % | 100,0 % |
+
+- Para reforzar: Centro, "Beto adelante por 6,3 puntos". Si el candidato de la campaña fuera Beto, Centro sería "empate técnico", porque su ventaja de 6,3 puntos es menor que el margen de 17,3.
+
+**Variantes**
+- Sin candidato de la campaña no hay "Para reforzar", y la segunda opción se calcula sobre las 19 respuestas blandas.
+- Con "desde 2026-10-20" quedan 10 respuestas (Norte y Sur; la de las 23:30 del 19 no entra) y el margen es 31,0 puntos.
+- Con "hasta 2026-10-19" quedan 32.
+- Con el barrio Sur quedan 4.
 
 ### Escenario E · Tablero del Día E (RF-DIA-06, RF-DIA-07)
 

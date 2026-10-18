@@ -8,6 +8,7 @@ use App\Actions\Consultas\ActualizarConsulta;
 use App\Actions\Consultas\CambiarEstadoConsulta;
 use App\Actions\Consultas\CrearConsulta;
 use App\Actions\Consultas\EliminarConsulta;
+use App\Actions\Consultas\VerResultados;
 use App\Enums\EstadoConsulta;
 use App\Enums\Rol;
 use App\Http\Requests\Consultas\GuardarConsultaRequest;
@@ -16,9 +17,14 @@ use App\Models\Candidato;
 use App\Models\Consulta;
 use App\Models\ConsultaAsignacion;
 use App\Models\Usuario;
+use App\Queries\ResultadosConsulta;
 use App\Queries\TrabajoDeCampo;
 use App\Support\Colacion;
 use App\Support\FechaLocal;
+use App\Support\FiltrosConsulta;
+use App\Support\Mapas;
+use App\Support\Mapas\Ubicador;
+use App\Support\MunicipioPredeterminado;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -64,7 +70,7 @@ final class ConsultaController extends Controller
     }
 
     /** RF-CON-02: la consulta con sus pestañas (`?pestana=`). */
-    public function show(Request $request, Consulta $consulta, TrabajoDeCampo $campo): Response
+    public function show(Request $request, Consulta $consulta, TrabajoDeCampo $campo, VerResultados $ver, ResultadosConsulta $resultados, Mapas $mapas): Response
     {
         $pestana = $request->query('pestana');
         $pestana = is_string($pestana) && in_array($pestana, self::PESTANAS, true) ? $pestana : self::PESTANAS[0];
@@ -82,6 +88,7 @@ final class ConsultaController extends Controller
                 'tiene_respuestas' => $consulta->tieneRespuestas(),
             ],
             'campo' => $pestana === 'campo' ? $campo->calcular($consulta) : null,
+            ...$this->resultados($request, $consulta, $pestana, $ver, $resultados, $mapas),
             'metas' => $pestana === 'metas' ? $this->metas($consulta) : null,
         ]);
     }
@@ -116,6 +123,65 @@ final class ConsultaController extends Controller
         Inertia::flash('toast', ['tipo' => 'exito', 'mensaje' => __('consultas.eliminada')]);
 
         return to_route('consultas.index');
+    }
+
+    /**
+     * Pestañas Resultados y Mapa (RF-CON-08, RF-CON-09): mismos filtros (validados) y la misma
+     * auditoría; el mapa además trae los totales por zona del plano del municipio predeterminado.
+     *
+     * @return array{resultados: array<string, mixed>|null, mapa: array<string, mixed>|null, filtros?: array<string, mixed>, barrios_filtro?: list<array{id: int, nombre: string, activo: bool}>}
+     */
+    private function resultados(Request $request, Consulta $consulta, string $pestana, VerResultados $ver, ResultadosConsulta $resultados, Mapas $mapas): array
+    {
+        if ($pestana !== 'resultados' && $pestana !== 'mapa') {
+            return ['resultados' => null, 'mapa' => null];
+        }
+
+        /** @var Usuario $quien */
+        $quien = $request->user();
+        $filtros = FiltrosConsulta::desde($request);
+
+        return [
+            'filtros' => $filtros->toArray(),
+            'barrios_filtro' => array_values(Barrio::query()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre', 'activo'])
+                ->map(fn (Barrio $b): array => ['id' => $b->id, 'nombre' => $b->nombre, 'activo' => $b->activo])->all()),
+            'resultados' => $ver->handle($quien, $consulta, $filtros),
+            'mapa' => $pestana === 'mapa' ? $this->mapa($consulta, $filtros, $resultados, $mapas) : null,
+        ];
+    }
+
+    /**
+     * RF-CON-09: el plano del municipio predeterminado (RF-MAP-04) con quién va adelante por zona.
+     * Barrios siempre; veredas solo si alguna tiene consultas. Null si el municipio no tiene mapa.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function mapa(Consulta $consulta, FiltrosConsulta $filtros, ResultadosConsulta $resultados, Mapas $mapas): ?array
+    {
+        $municipio = MunicipioPredeterminado::municipio();
+        $ubicador = Ubicador::de($mapas, $municipio->departamento, $municipio->nombre);
+
+        if ($ubicador === null) {
+            return null;
+        }
+
+        $zonas = $resultados->porZona($consulta, $filtros, $ubicador);
+        $niveles = [];
+
+        foreach (['barrios', 'veredas'] as $clave) {
+            foreach ($mapas->niveles($municipio->departamento, $municipio->nombre) as $nivel) {
+                if ($nivel['clave'] === $clave && ($clave === 'barrios' || $zonas['veredas'] !== [])) {
+                    $niveles[] = [...$nivel, 'titulo' => __("mapa.pestanas_inicio.{$clave}")];
+                }
+            }
+        }
+
+        return [
+            'niveles' => $niveles,
+            'municipio' => $municipio->nombre,
+            'candidatos' => $consulta->candidatos,
+            ...$zonas,
+        ];
     }
 
     /**

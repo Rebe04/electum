@@ -1,8 +1,11 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect } from 'react';
 import Chip from '@/components/chip';
 import BarriosMetas from '@/components/consultas/barrios-metas';
 import ConfiguracionConsulta from '@/components/consultas/configuracion-consulta';
+import FiltrosResultados from '@/components/consultas/filtros-resultados';
+import MapaResultados from '@/components/consultas/mapa-resultados';
+import ResultadosConsulta from '@/components/consultas/resultados-consulta';
 import SelloInterno from '@/components/consultas/sello-interno';
 import TrabajoCampo from '@/components/consultas/trabajo-campo';
 import { PESTANAS, recordarPestana } from '@/lib/consultas';
@@ -11,8 +14,12 @@ import { index, show } from '@/routes/consultas';
 import type {
     CampoConsulta,
     ConsultaDetalle,
+    FiltrosConsulta,
+    MapaResultados as DatosMapa,
     MetasConsulta,
+    OpcionBarrio,
     PestanaConsulta,
+    ResultadosConsulta as DatosResultados,
 } from '@/types/consultas';
 
 type Props = {
@@ -20,6 +27,10 @@ type Props = {
     consulta: ConsultaDetalle;
     campo?: CampoConsulta | null;
     metas?: MetasConsulta | null;
+    resultados?: DatosResultados | null;
+    mapa?: DatosMapa | null;
+    filtros?: FiltrosConsulta;
+    barrios_filtro?: OpcionBarrio[];
 };
 
 // RF-CON-02 · doc 06 §5.15: la consulta por pestañas (`?pestana=`).
@@ -28,7 +39,12 @@ export default function ConsultasShow({
     consulta,
     campo,
     metas,
+    resultados,
+    mapa,
+    filtros,
+    barrios_filtro,
 }: Props) {
+    const errores = usePage().props.errors ?? {};
     useEffect(() => recordarPestana(pestana), [pestana]);
 
     const estilo = (actual: boolean) =>
@@ -81,6 +97,30 @@ export default function ConsultasShow({
                     ))}
                 </nav>
 
+                {(pestana === 'resultados' || pestana === 'mapa') &&
+                    resultados &&
+                    filtros && (
+                        <FiltrosResultados
+                            key={`${consulta.id}-${pestana}`}
+                            consultaId={consulta.id}
+                            pestana={pestana}
+                            filtros={filtros}
+                            barrios={barrios_filtro ?? []}
+                            errores={errores}
+                        />
+                    )}
+                {pestana === 'resultados' && resultados && (
+                    <ResultadosConsulta
+                        resultados={resultados}
+                        candidatos={consulta.candidatos}
+                    />
+                )}
+                {pestana === 'mapa' && resultados && (
+                    <MapaResultados
+                        mapa={mapa ?? null}
+                        reforzar={resultados.reforzar}
+                    />
+                )}
                 {pestana === 'campo' && campo && (
                     <TrabajoCampo consultaId={consulta.id} campo={campo} />
                 )}
