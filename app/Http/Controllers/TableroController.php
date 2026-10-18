@@ -10,8 +10,13 @@ use App\Models\Usuario;
 use App\Queries\CoberturaMesas;
 use App\Queries\CrucesDuplicados;
 use App\Queries\Informes;
+use App\Queries\MapaCampana;
 use App\Support\FechaLocal;
 use App\Support\FiltrosInforme;
+use App\Support\FiltrosMapa;
+use App\Support\Mapas;
+use App\Support\Mapas\Ubicador;
+use App\Support\MunicipioPredeterminado;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -26,9 +31,10 @@ final class TableroController extends Controller
     /**
      * RF-INF-06 (MEJORA-07): Inicio. Cifras de los registros contados sin filtros (las mismas de
      * Informes); a los supervisores, también cruces, cobertura y la tabla de líderes. Los barrios y
-     * los líderes llegan diferidos. Al líder nunca se le arma nada de otros líderes.
+     * los líderes llegan diferidos, y a los supervisores el mapa del municipio. Al líder nunca se
+     * le arma nada de otros líderes.
      */
-    public function __invoke(Request $request, Informes $informes, CrucesDuplicados $cruces, CoberturaMesas $cobertura): Response
+    public function __invoke(Request $request, Informes $informes, CrucesDuplicados $cruces, CoberturaMesas $cobertura, Mapas $mapas, MapaCampana $mapa): Response
     {
         /** @var Usuario $quien */
         $quien = $request->user();
@@ -48,8 +54,47 @@ final class TableroController extends Controller
                 'cruces' => fn (): int => $cruces->contar($quien),
                 'mesas' => fn (): array => $cobertura->totales(),
                 'lideres' => Inertia::defer(fn (): array => $this->lideres($informes, $quien, $sinFiltros, $admin), 'lideres'),
+                // En el grupo de los barrios: Inicio sigue siendo a lo más tres peticiones (RF-INF-06).
+                'mapa' => Inertia::defer(fn (): ?array => $this->mapa($mapas, $mapa, $quien), 'barrios'),
             ] : []),
         ]);
+    }
+
+    /**
+     * Mapa del municipio predeterminado (RF-INF-06): pestañas "Casco urbano" y "Veredas" según su
+     * archivo, con las zonas del alcance sin filtros (RF-MAP-02); null si no tiene esos niveles.
+     *
+     * @return array{niveles: list<array{clave: string, titulo: string, archivo: string}>, municipio: string, datos: array{barrios: list<array{nombre: string, referidos: int, lideres: int}>, veredas: list<array{nombre: string, referidos: int, lideres: int}>|null, casco: int|null}}|null
+     */
+    private function mapa(Mapas $mapas, MapaCampana $mapa, Usuario $quien): ?array
+    {
+        $municipio = MunicipioPredeterminado::municipio();
+        $ubicador = Ubicador::de($mapas, $municipio->departamento, $municipio->nombre);
+
+        if ($ubicador === null) {
+            return null;
+        }
+
+        $niveles = [];
+
+        // El casco urbano primero.
+        $disponibles = $mapas->niveles($municipio->departamento, $municipio->nombre);
+
+        foreach (['barrios', 'veredas'] as $clave) {
+            foreach ($disponibles as $nivel) {
+                if ($nivel['clave'] === $clave) {
+                    $niveles[] = [...$nivel, 'titulo' => __("mapa.pestanas_inicio.{$clave}")];
+                }
+            }
+        }
+
+        ['barrios' => $barrios, 'veredas' => $veredas, 'casco' => $casco] = $mapa->zonas($quien, new FiltrosMapa, $ubicador);
+
+        return [
+            'niveles' => $niveles,
+            'municipio' => $municipio->nombre,
+            'datos' => ['barrios' => $barrios, 'veredas' => $veredas, 'casco' => $casco],
+        ];
     }
 
     /** @return array{filas: list<array{barrio: string, personas: int}>, total: int} */

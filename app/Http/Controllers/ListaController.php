@@ -9,6 +9,7 @@ use App\Models\Candidato;
 use App\Models\Municipio;
 use App\Models\Puesto;
 use App\Models\Responsabilidad;
+use App\Support\Mapas;
 use App\Support\MunicipioPredeterminado;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -16,7 +17,7 @@ use Inertia\Response;
 final class ListaController extends Controller
 {
     /** RF-LIS-01: los tres catálogos y los candidatos (RF-LIS-06) con sus usos, y los municipios para cargar puestos. */
-    public function index(): Response
+    public function index(Mapas $mapas): Response
     {
         return Inertia::render('Listas/Index', [
             'puestos' => Puesto::query()->paraListas()->get()->map(fn (Puesto $puesto): array => [
@@ -50,6 +51,13 @@ final class ListaController extends Controller
             // La lista completa no cambia: el navegador la conserva entre visitas.
             'municipios' => Inertia::once(fn () => Municipio::query()->orderBy('departamento')->orderBy('nombre')->get(['id', 'departamento', 'nombre'])),
             'municipio_predeterminado' => MunicipioPredeterminado::id(),
+            // RF-LIS-07: municipios con mapa de barrios o veredas, para cargar sus nombres oficiales.
+            'oficiales' => array_map(fn (array $m): array => [
+                'municipio' => "{$m['departamento']}/{$m['municipio']}",
+                'nombre' => $m['municipio'],
+                'barrios' => count($mapas->zonas($m['departamento'], $m['municipio'], 'barrios') ?? []),
+                'veredas' => count($mapas->zonas($m['departamento'], $m['municipio'], 'veredas') ?? []),
+            ], $mapas->municipiosConMapa()),
         ]);
     }
 }

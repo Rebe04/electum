@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Enums\Rol;
 use App\Models\Usuario;
+use App\Support\Mapas;
 use App\Support\TextosError;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -39,7 +40,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Los archivos de mapa se leen una vez por petición aunque varias clases los pidan (RF-MAP-04).
+        $this->app->scoped(Mapas::class);
     }
 
     /**

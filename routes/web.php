@@ -7,6 +7,7 @@ use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\Auth\CambioClaveController;
 use App\Http\Controllers\Auth\SesionController;
 use App\Http\Controllers\BarrioController;
+use App\Http\Controllers\BarrioOficialController;
 use App\Http\Controllers\CandidatoController;
 use App\Http\Controllers\CargaMasivaUsuarioController;
 use App\Http\Controllers\CuentaController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\ImportacionController;
 use App\Http\Controllers\InformeController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\ListaController;
+use App\Http\Controllers\MapaController;
 use App\Http\Controllers\MisMesasController;
 use App\Http\Controllers\PuestoController;
 use App\Http\Controllers\ReferidoController;
@@ -64,6 +66,8 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
         // doc 05 §2.4 · Supervisores.
         Route::middleware('can:supervisar')->group(function () {
             Route::get('/duplicados', [DuplicadoController::class, 'index'])->name('duplicados.index');
+            // Recorre los registros del alcance como un informe: comparte su límite.
+            Route::get('/mapa', [MapaController::class, 'index'])->middleware('throttle:informes')->name('mapa.index');
             Route::post('/duplicados/resolver', [DuplicadoController::class, 'resolver'])->name('duplicados.resolver');
             Route::get('/exportar/{tipo}', ExportacionController::class)->middleware(['throttle:exportaciones', 'descarga'])->name('exportar')
                 ->where('tipo', '[a-z_]+');
@@ -122,6 +126,7 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::get('/auditoria', [AuditoriaController::class, 'index'])->name('auditoria.index');
             Route::get('/listas', [ListaController::class, 'index'])->name('listas.index');
             Route::resource('puestos', PuestoController::class)->only(['store', 'update', 'destroy']);
+            Route::post('/barrios/oficiales', BarrioOficialController::class)->name('barrios.oficiales');
             Route::resource('barrios', BarrioController::class)->only(['store', 'update', 'destroy']);
             Route::resource('responsabilidades', ResponsabilidadController::class)->only(['store', 'update', 'destroy'])
                 ->parameters(['responsabilidades' => 'responsabilidad']);

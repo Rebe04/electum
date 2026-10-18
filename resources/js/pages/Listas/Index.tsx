@@ -19,6 +19,7 @@ import type {
     CandidatoLista,
     Catalogo,
     MunicipioOpcion,
+    OficialesMunicipio,
     Puesto,
     Responsabilidad,
 } from '@/types/listas';
@@ -30,6 +31,7 @@ type Props = {
     candidatos: CandidatoLista[];
     municipios: MunicipioOpcion[];
     municipio_predeterminado: number;
+    oficiales: OficialesMunicipio[];
 };
 
 type Elemento = { id: number; nombre: string; activo: boolean };
@@ -67,11 +69,13 @@ export default function ListasIndex({
     candidatos,
     municipios,
     municipio_predeterminado,
+    oficiales,
 }: Props) {
     const [municipio, setMunicipio] = useState<number | null>(
         municipio_predeterminado,
     );
     const [accion, setAccion] = useState<Accion | null>(null);
+    const [oficial, setOficial] = useState<OficialesMunicipio | null>(null);
     // Activar/Desactivar y ↑ ↓ esperan la respuesta: dos clics seguidos no envían dos cambios.
     const [ocupado, setOcupado] = useState(false);
     const cerrar = () => setAccion(null);
@@ -113,6 +117,29 @@ export default function ListasIndex({
                 },
                 onFinish: () => resolve(true),
             });
+        });
+    }
+
+    /** RF-LIS-07: agrega los nombres del mapa; un error (sin mapa) se avisa. */
+    function cargarOficiales(municipio: OficialesMunicipio) {
+        return new Promise<boolean>((resolve) => {
+            router.post(
+                rutasBarrios.oficiales.url(),
+                { municipio: municipio.municipio },
+                {
+                    preserveScroll: true,
+                    errorBag: 'oficiales',
+                    onError: (errores) => {
+                        if (errores.municipio) {
+                            mostrarAviso({
+                                tipo: 'error',
+                                mensaje: errores.municipio,
+                            });
+                        }
+                    },
+                    onFinish: () => resolve(true),
+                },
+            );
         });
     }
 
@@ -215,6 +242,26 @@ export default function ListasIndex({
                         clave="barrios"
                         titulo="Barrios y veredas"
                         total={barrios.length}
+                        extra={
+                            oficiales.length > 0 && (
+                                <div className="grid gap-2">
+                                    <p className="text-sm text-suave">
+                                        Use los nombres del mapa para que cada
+                                        registro aparezca en su barrio o vereda.
+                                    </p>
+                                    {oficiales.map((o) => (
+                                        <Button
+                                            key={o.municipio}
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() => setOficial(o)}
+                                        >
+                                            {`Cargar los oficiales de ${o.nombre}`}
+                                        </Button>
+                                    ))}
+                                </div>
+                            )
+                        }
                         etiqueta="Barrios o veredas (uno por línea)"
                         placeholder="Uno por línea"
                         accion={rutasBarrios.store.form()}
@@ -321,6 +368,19 @@ export default function ListasIndex({
                     onCerrar={cerrar}
                 />
             )}
+            <Confirmar
+                abierto={oficial !== null}
+                onCerrar={() => setOficial(null)}
+                titulo="Cargar barrios y veredas oficiales"
+                mensaje={
+                    oficial
+                        ? `Se agregarán los ${num(oficial.barrios)} barrios y las ${num(oficial.veredas)} veredas de ${oficial.nombre} con los mismos nombres del mapa. Los que ya existan no se repiten.`
+                        : ''
+                }
+                textoConfirmar="Cargar"
+                onConfirmar={() => (oficial ? cargarOficiales(oficial) : false)}
+            />
+
             <Confirmar
                 abierto={accion?.tipo === 'eliminar'}
                 onCerrar={cerrar}

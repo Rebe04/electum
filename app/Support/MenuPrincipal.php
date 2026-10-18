@@ -25,6 +25,7 @@ final class MenuPrincipal
         ['id' => 'testigos', 'ruta' => 'testigos.index', 'gate' => 'supervisar'],
         ['id' => 'diae', 'ruta' => 'diae.index', 'gate' => 'supervisar'],
         ['id' => 'informes', 'ruta' => 'informes.index', 'gate' => 'registrar'],
+        ['id' => 'mapa', 'ruta' => 'mapa.index', 'gate' => 'supervisar'],
         ['id' => 'usuarios', 'ruta' => 'usuarios.index', 'gate' => 'supervisar'],
         ['id' => 'listas', 'ruta' => 'listas.index', 'gate' => 'administrar'],
         ['id' => 'auditoria', 'ruta' => 'auditoria.index', 'gate' => 'administrar'],

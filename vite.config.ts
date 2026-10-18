@@ -78,6 +78,8 @@ export default defineConfig({
             'doc/**',
             'CLAUDE.md',
             'database/data/**',
+            // Archivos de mapa (doc 04 §7): datos generados, compactos.
+            'public/geo/**',
             'lang/**',
         ],
         sortTailwindcss: {

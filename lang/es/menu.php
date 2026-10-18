@@ -13,6 +13,7 @@ return [
     'diae' => 'Día E',
     'informes' => 'Informes',
     'informes_lider' => 'Mi resumen',
+    'mapa' => 'Mapa',
     'usuarios' => 'Usuarios',
     'usuarios_coordinador' => 'Mis líderes',
     'listas' => 'Listas',
