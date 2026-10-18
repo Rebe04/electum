@@ -48,8 +48,8 @@ dataset('menú por rol', [
         ['mesas', 'Mis mesas', '/mesas'],
         ['cuenta', 'Mi cuenta', '/cuenta'],
     ]],
-    // RN-18: "Mis barrios" llega con F19.
     'encuestador' => ['encuestador', [
+        ['misbarrios', 'Mis barrios', '/mis-barrios'],
         ['cuenta', 'Mi cuenta', '/cuenta'],
     ]],
 ]);

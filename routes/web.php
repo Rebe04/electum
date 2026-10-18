@@ -23,11 +23,13 @@ use App\Http\Controllers\InformeController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\ListaController;
 use App\Http\Controllers\MapaController;
+use App\Http\Controllers\MisBarriosController;
 use App\Http\Controllers\MisMesasController;
 use App\Http\Controllers\PuestoController;
 use App\Http\Controllers\ReferidoController;
 use App\Http\Controllers\ReporteMesaController;
 use App\Http\Controllers\ResponsabilidadController;
+use App\Http\Controllers\RespuestaConsultaController;
 use App\Http\Controllers\TableroController;
 use App\Http\Controllers\TestigoController;
 use App\Http\Controllers\UsuarioController;
@@ -110,6 +112,13 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::get('/mis-mesas', [MisMesasController::class, 'datos'])->name('mesas.datos');
             Route::get('/mis-mesas/{mesa}', [MisMesasController::class, 'show'])->name('mesas.show')->whereNumber('mesa');
             Route::post('/reportes', [ReporteMesaController::class, 'store'])->middleware('throttle:reportes')->name('reportes.store');
+        });
+
+        // doc 05 §2.6-bis · Encuestador (RN-18). Mis barrios es una página; el resto responde JSON (cola sin señal).
+        Route::middleware('can:encuestar')->group(function () {
+            Route::get('/mis-barrios', [MisBarriosController::class, 'index'])->name('barrios.mios');
+            Route::get('/mis-barrios/datos', [MisBarriosController::class, 'datos'])->name('barrios.mios.datos');
+            Route::post('/mis-barrios/respuestas', [RespuestaConsultaController::class, 'store'])->middleware('throttle:respuestas-consulta')->name('respuestas.store');
         });
 
         // doc 05 §2.5 · Administrador.

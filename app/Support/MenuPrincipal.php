@@ -31,6 +31,7 @@ final class MenuPrincipal
         ['id' => 'listas', 'ruta' => 'listas.index', 'gate' => 'administrar'],
         ['id' => 'auditoria', 'ruta' => 'auditoria.index', 'gate' => 'administrar'],
         ['id' => 'mesas', 'ruta' => 'mesas.index', 'gate' => 'reportar-e14'],
+        ['id' => 'misbarrios', 'ruta' => 'barrios.mios', 'gate' => 'encuestar'],
         ['id' => 'cuenta', 'ruta' => 'cuenta', 'gate' => null],
     ];
 

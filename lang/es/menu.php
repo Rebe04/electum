@@ -15,6 +15,7 @@ return [
     'informes_lider' => 'Mi resumen',
     'mapa' => 'Mapa',
     'consultas' => 'Consultas',
+    'misbarrios' => 'Mis barrios',
     'usuarios' => 'Usuarios',
     'usuarios_coordinador' => 'Mis líderes',
     'listas' => 'Listas',

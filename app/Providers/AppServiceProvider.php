@@ -90,6 +90,11 @@ class AppServiceProvider extends ServiceProvider
         // Cada descarga de Excel puede leer toda la base (RF-INF-04): a lo más 10 por minuto por usuario.
         RateLimiter::for('exportaciones', fn (Request $request) => Limit::perMinute(10)
             ->by('exportaciones:'.$request->user()?->getAuthIdentifier()));
+
+        // RF-CON-12: 40 respuestas de consultas por minuto y usuario (la cola sin señal envía de a una).
+        RateLimiter::for('respuestas-consulta', fn (Request $request) => Limit::perMinute(40)
+            ->by('respuestas-consulta:'.$request->user()?->getAuthIdentifier())
+            ->response(fn (Request $request, array $cabeceras) => response()->json(['message' => __('consultas.demasiados_envios')], 429, $cabeceras)));
     }
 
     /**

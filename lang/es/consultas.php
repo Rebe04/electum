@@ -30,6 +30,21 @@ return [
         'guardadas' => ':n asignaciones guardadas',
         'detalle' => ':nombre: :n asignaciones',
     ],
+    // RF-CON-01: las 5 preguntas fijas (título en pantalla y nombre corto en los errores y el Excel).
+    'preguntas' => [
+        'intencion' => ['titulo' => 'Si las elecciones fueran hoy, ¿por quién votaría?', 'corto' => 'Intención de voto'],
+        'segunda' => ['titulo' => '¿Y su segunda opción?', 'corto' => 'Segunda opción'],
+        'decision' => ['titulo' => '¿Qué tan decidido está?', 'corto' => 'Qué tan decidido está'],
+        'problema' => ['titulo' => '¿Cuál es el problema más importante del municipio?', 'corto' => 'Problema principal'],
+        'edad' => ['titulo' => 'Rango de edad', 'corto' => 'Rango de edad'],
+    ],
+    'ninguna' => 'Ninguna',
+    // RF-CON-12.
+    'demasiados_envios' => 'Demasiados envíos seguidos. Espere un momento.',
+    'consulta_cerrada' => 'Esta consulta ya fue cerrada por el administrador.',
+    'barrio_no_asignado' => 'Ese barrio no está asignado a usted en esta consulta.',
+    'respuesta_invalida' => 'Respuesta no válida en ":pregunta".',
+    'cliente_ajeno' => 'Este envío ya lo registró otro usuario.',
     // RF-CON-03: valores iniciales al crear.
     'en_blanco' => 'En blanco',
     'no_sabe' => 'No sabe / No responde',
