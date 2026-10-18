@@ -8,6 +8,9 @@ use App\Events\TestigoAuditado;
 use App\Models\Testigo;
 use App\Models\Usuario;
 use App\Support\MesasParser;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Crea o edita un testigo (RF-TES-04) y devuelve los avisos no bloqueantes de RF-TES-02: por cada
@@ -18,15 +21,27 @@ final class GuardarTestigo
     /**
      * @param  array{nombre_completo: string, cedula: string, telefono: string, correo: string|null, puesto_id: int, responsabilidad_id: int, mesas: list<int>|null, observaciones: string|null}  $datos
      * @return list<string> avisos de mesas
+     *
+     * @throws ValidationException si otra alta con la misma cédula se guardó a la vez
      */
     public function handle(Usuario $por, ?Testigo $testigo, array $datos): array
     {
-        if ($testigo === null) {
-            $testigo = Testigo::query()->create([...$datos, 'registrado_por' => $por->id, 'activo' => true]);
-            $accion = 'testigo_registrado';
-        } else {
-            $testigo->update([...$datos, 'actualizado_en' => now(), 'actualizado_por' => $por->id]);
-            $accion = 'testigo_editado';
+        $accion = $testigo === null ? 'testigo_registrado' : 'testigo_editado';
+
+        try {
+            // En una transacción: si el índice único rechaza la cédula, solo se deshace este guardado.
+            $testigo = DB::transaction(function () use ($por, $testigo, $datos): Testigo {
+                if ($testigo === null) {
+                    return Testigo::query()->create([...$datos, 'registrado_por' => $por->id, 'activo' => true]);
+                }
+
+                $testigo->update([...$datos, 'actualizado_en' => now(), 'actualizado_por' => $por->id]);
+
+                return $testigo;
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Otro registro con la misma cédula entró en ese instante: el índice único lo impide.
+            throw ValidationException::withMessages(['cedula' => __('validation.unique', ['attribute' => __('testigos.columnas.cedula')])]);
         }
 
         TestigoAuditado::dispatch($por, $accion, __('testigos.detalle', ['id' => $testigo->id, 'cedula' => $testigo->cedula]));

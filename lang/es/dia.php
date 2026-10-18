@@ -25,6 +25,7 @@ return [
     'titulos' => [
         'consolidado' => 'Consolidado E-14 — :reportadas de :total mesas — :fecha',
         'mesas' => 'Reportes por mesa — :fecha',
+        'avance' => 'Avance por puesto — :fecha',
     ],
     'columnas' => [
         'candidato' => 'Candidato o lista', 'votos' => 'Votos', 'porcentaje' => '% de votos válidos',
