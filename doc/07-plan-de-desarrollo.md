@@ -32,7 +32,7 @@ Método **SDD**: cada fase toma requisitos de la spec (doc 02), escribe primero 
 | F11 | Testigos y cobertura | F4, F5 | 2,5 | M4 |
 | F12 | Día E (testigo, E-14 offline, tablero) (completada) | F11, F8 | 4,5 | M4 |
 | F18 | Mapa de la campaña y barrios oficiales (completada) | F6 | 4 | M3 |
-| F19 | Consultas de intención de voto (encuestador) | F5, F18, F8 | 5 | M4 |
+| F19 | Consultas de intención de voto (encuestador) (completada) | F5, F18, F8 | 5 | M4 |
 | F13 | Auditoría | F2 | 0,5 | M5 |
 | F14 | PWA, accesibilidad, CSP y rendimiento | F12, F19 | 2,5 | M5 |
 | F15 | Respaldos y comandos de operación | F1 | 1 | M5 |
@@ -400,7 +400,7 @@ Tareas:
 
 ---
 
-## F19 · Consultas de intención de voto (encuestador)
+## F19 · Consultas de intención de voto (encuestador) (completada)
 
 RF: RF-CON-01…12, RN-18, RN-19. Pruebas: *feature* de RF-CON con el **escenario Q** de doc 08 (márgenes, voto blando, quién va adelante, alertas, anulación, Excel, auditoría de descargas, anonimato, idempotencia, límite 40/min, cerrada y barrio no asignado).
 
@@ -412,7 +412,7 @@ Tareas:
 5. Encuestador: `MisBarriosController@index|datos`, `RespuestaConsultaController@store` (validación en orden, idempotencia, limitador 40/min, hora de captura).
 6. Páginas `Consultas/Index`, `Consultas/Show` (5 pestañas, mapa de resultados con `MapaZonas`) y `MisBarrios/Index` (flujo de 5 preguntas, cola sin señal con `cola-offline.ts`).
 
-DoD extra: E2E (Playwright, viewport móvil) del encuestador: consulta con red, cortar red, dos consultas ⇒ "{n} sin enviar", restaurar red ⇒ enviadas sin duplicados.
+DoD extra: E2E (Playwright, viewport móvil) del encuestador: consulta con red, cortar red, dos consultas ⇒ "{n} sin enviar", restaurar red ⇒ enviadas sin duplicados. Hecho en `tests/e2e/encuestador-sin-senal.spec.ts`, más el recorrido del administrador por las 5 pestañas a 360 px y en escritorio (sin errores en la consola ni desbordes).
 
 ---
 

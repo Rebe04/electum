@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import Chip from '@/components/chip';
 import BarriosMetas from '@/components/consultas/barrios-metas';
 import ConfiguracionConsulta from '@/components/consultas/configuracion-consulta';
@@ -45,7 +45,14 @@ export default function ConsultasShow({
     barrios_filtro,
 }: Props) {
     const errores = usePage().props.errors ?? {};
+    const barra = useRef<HTMLElement>(null);
     useEffect(() => recordarPestana(pestana), [pestana]);
+    // En el celular las pestañas no caben: la activa se trae a la vista.
+    useEffect(() => {
+        barra.current
+            ?.querySelector('[aria-current="page"]')
+            ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    }, [pestana]);
 
     const estilo = (actual: boolean) =>
         cn(
@@ -79,6 +86,7 @@ export default function ConsultasShow({
                 </div>
 
                 <nav
+                    ref={barra}
                     aria-label="Pestañas de la consulta"
                     className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
                 >

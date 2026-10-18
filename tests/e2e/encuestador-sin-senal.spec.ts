@@ -3,7 +3,10 @@ import type { Page } from '@playwright/test';
 
 // RF-CON-11 y RF-CON-12 (doc 07 F19, DoD extra): el encuestador hace una consulta con señal,
 // pierde la señal, hace dos más (quedan en el celular) y al volver la señal se envían solas, sin
-// duplicados. En todo el recorrido no puede haber errores en la consola (incluida la CSP).
+// duplicados. Después el administrador recorre la consulta (RF-CON-02…10) en el celular y en
+// escritorio. En todo el recorrido no puede haber errores en la consola (incluida la CSP).
+
+test.describe.configure({ mode: 'serial' });
 
 /** Errores de la consola, sin los de red esperados mientras no hay señal. */
 function vigilarConsola(page: Page): string[] {
@@ -111,3 +114,77 @@ test('el encuestador consulta con y sin señal, y lo guardado se envía solo al 
     expect(datos.consultas[0]?.barrios[0]?.hechas).toBe(3);
     expect(errores).toEqual([]);
 });
+
+async function ingresar(page: Page, usuario: string): Promise<void> {
+    await page.goto('/login');
+    await page.getByLabel('Usuario').fill(usuario);
+    await page.getByLabel('Contraseña', { exact: true }).fill('E2e12345');
+    await page.getByRole('button', { name: 'Ingresar' }).click();
+    await page.waitForURL((url) => url.pathname !== '/login');
+}
+
+for (const [dispositivo, ancho] of [
+    ['celular', 360],
+    ['escritorio', 1280],
+] as const) {
+    test(`el administrador recorre las pestañas de la consulta (${dispositivo})`, async ({
+        browser,
+    }) => {
+        const contexto = await browser.newContext({
+            viewport: { width: ancho, height: 800 },
+        });
+        const page = await contexto.newPage();
+        const errores = vigilarConsola(page);
+        await ingresar(page, 'A-900');
+
+        await page.goto('/consultas');
+        await expect(
+            page.getByRole('heading', {
+                name: 'Consultas de intención de voto',
+            }),
+        ).toBeVisible();
+        await expect(
+            page.getByText('3 de 30 consultas · 1 encuestador(es)'),
+        ).toBeVisible();
+        await capturar(page, `consultas-${dispositivo}`);
+        await page.getByRole('link', { name: 'Abrir' }).click();
+
+        await expect(
+            page.getByText('Uso interno — No publicar').first(),
+        ).toBeVisible();
+        await expect(page.getByText('Consultas recibidas')).toBeVisible();
+        await capturar(page, `campo-${dispositivo}`);
+        const pestanas = page.getByRole('navigation', {
+            name: 'Pestañas de la consulta',
+        });
+
+        await pestanas.getByRole('link', { name: 'Resultados' }).click();
+        await expect(page.getByText('Consultas válidas')).toBeVisible();
+        await expect(
+            page.getByText(/Con menos de 100 consultas/),
+        ).toBeVisible();
+        await capturar(page, `resultados-${dispositivo}`);
+
+        await pestanas.getByRole('link', { name: 'Mapa', exact: true }).click();
+        await expect(page.getByText('Quién va adelante')).toBeVisible();
+        await capturar(page, `mapa-${dispositivo}`);
+
+        await pestanas.getByRole('link', { name: 'Barrios y metas' }).click();
+        await expect(page.getByText('Meta total: 30 consultas')).toBeVisible();
+        await capturar(page, `metas-${dispositivo}`);
+
+        await pestanas.getByRole('link', { name: 'Configuración' }).click();
+        await expect(
+            page.getByRole('button', { name: 'Guardar cambios' }),
+        ).toBeVisible();
+        await capturar(page, `configuracion-${dispositivo}`);
+
+        // Sin desbordes horizontales en ninguna pestaña.
+        const desborde = await page.evaluate(
+            () => document.documentElement.scrollWidth - window.innerWidth,
+        );
+        expect(desborde).toBeLessThanOrEqual(0);
+        expect(errores).toEqual([]);
+        await contexto.close();
+    });
+}
