@@ -418,7 +418,7 @@ php artisan mapas:importar Meta "San Martín" --veredas=veredas.geojson --barrio
     --borde=limite.geojson --nombre=NOMBRE_VER --casco="Zona urbana" --fuente="IGAC, cartografía 1:25.000"
 php artisan mapas:importar Meta --municipios=mgn_meta.geojson --nombre=MPIO_CNMBR --fuente="DANE — MGN"
 ```
-- **Entrada:** GeoJSON en longitud y latitud (WGS 84), con geometrías `Polygon` o `MultiPolygon`. `--nombre` indica qué propiedad trae el nombre de la zona.
+- **Entrada:** GeoJSON en longitud y latitud (WGS 84), con geometrías `Polygon` o `MultiPolygon`. `--nombre` indica qué propiedad trae el nombre de la zona (por defecto `NOMBRE`); si la capa de barrios lo trae en otra, se indica con `--nombre-barrios`. Si ninguna geometría trae esa propiedad, el archivo se rechaza; las que no tienen nombre o no son polígonos se descartan y se cuentan en el resumen.
 - **Proyección:** proyecta las coordenadas con la latitud media del mapa (a escala de un municipio la deformación no se nota) y las escala al lienzo.
   - El lado mayor mide 1600 por defecto (se cambia con `--lado`), se conserva la proporción y se deja un margen del 2 %.
   - Veredas, borde y casco comparten el mismo lienzo. Los barrios tienen el suyo, ajustado al casco urbano.
@@ -428,7 +428,7 @@ php artisan mapas:importar Meta --municipios=mgn_meta.geojson --nombre=MPIO_CNMB
   - Calcula el punto del rótulo dentro de la parte más grande de cada zona.
   - Copia el nombre tal como viene en la capa. Los alias y la `nota` se agregan después, a mano.
 - **Casco urbano y borde:**
-  - `--casco` dice qué zona de la capa de veredas es el casco urbano. Esa zona se separa de las veredas.
+  - `--casco` dice qué zona de la capa de veredas es el casco urbano (obligatorio si hay veredas). Esa zona se separa de las veredas.
   - `--borde` es el límite del municipio y es obligatorio si hay veredas. También puede salir de la capa de municipios del Marco Geoestadístico Nacional.
   - Sin un fondo georreferenciado, los barrios importados se dibujan sobre un fondo neutro.
 - **Salida:** escribe el archivo en `public/geo/` con el nombre de §7.1 (`--forzar` para reemplazar uno existente), ejecuta `mapas:validar` y muestra un resumen: zonas, partes unidas y geometrías sin nombre o descartadas.

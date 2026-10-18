@@ -57,6 +57,26 @@ return [
         'no_es_municipio' => ':zona: no es un municipio de :departamento.',
     ],
 
+    'importar' => [
+        'geojson' => ':archivo no es un GeoJSON válido (se espera una FeatureCollection).',
+        'sin_propiedad' => 'Ninguna geometría de :archivo tiene la propiedad ":propiedad".',
+        'sin_poligonos' => ':archivo no trae polígonos.',
+        'sin_zonas' => ':archivo no tiene zonas con nombre.',
+        'falta_fuente' => 'Falta --fuente.',
+        'falta_municipio' => 'Indique el municipio, o --municipios para el departamento.',
+        'sin_capas' => 'Indique --veredas, --barrios o ambos.',
+        'falta_borde' => 'Con veredas, --borde es obligatorio.',
+        'falta_casco' => 'Con veredas, --casco es obligatorio: el nombre de la zona del casco urbano.',
+        'casco_inexistente' => 'No hay ninguna zona ":casco" en :archivo para el casco urbano.',
+        'lado' => '--lado debe ser un entero entre 300 y 4000.',
+        'existe' => 'Ya existe :archivo. Use --forzar para reemplazarlo.',
+        'nivel' => ':nivel: :zonas zonas.',
+        'nivel_unidas' => ':nivel: :zonas zonas, :unidas parte(s) unida(s).',
+        'casco' => 'Casco urbano: ":casco".',
+        'descartadas' => ':total geometría(s) sin nombre o descartada(s).',
+        'escrito' => 'Archivo escrito: :archivo',
+    ],
+
     'trazado' => [
         'falta' => ':zona: falta "trazado".',
         'comando' => ':zona: el trazado usa el comando ":comando"; solo se admiten M, L, H, V y Z.',
