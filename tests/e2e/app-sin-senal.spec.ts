@@ -56,6 +56,66 @@ test('el encuestador abre la app sin señal después de haberla usado con señal
         .toBe(true);
 });
 
+test('en un celular compartido, sin señal nunca se abre la página de otra persona', async ({
+    page,
+    context,
+}) => {
+    // El encuestador usa la app y su sesión termina sin que pulse "Salir".
+    await page.goto('/login');
+    await page.getByLabel('Usuario').fill('E-900');
+    await page.getByLabel('Contraseña', { exact: true }).fill('E2e12345');
+    await page.getByRole('button', { name: 'Ingresar' }).click();
+    await expect(page).toHaveURL(/\/mis-barrios$/);
+    await expect
+        .poll(
+            () =>
+                page.evaluate(
+                    async () =>
+                        (await (
+                            await caches.open('paginas')
+                        ).match('/mis-barrios')) !== undefined,
+                ),
+            { timeout: 20_000 },
+        )
+        .toBe(true);
+    await context.clearCookies();
+
+    // Ingresa el testigo en el mismo celular.
+    await page.goto('/login');
+    await page.getByLabel('Usuario').fill('T-900');
+    await page.getByLabel('Contraseña', { exact: true }).fill('E2e12345');
+    await page.getByRole('button', { name: 'Ingresar' }).click();
+    await expect(page).toHaveURL(/\/mesas$/);
+    await expect
+        .poll(
+            () =>
+                page.evaluate(
+                    async () =>
+                        (await (
+                            await caches.open('paginas')
+                        ).match('/mesas')) !== undefined,
+                ),
+            { timeout: 20_000 },
+        )
+        .toBe(true);
+    expect(
+        await page.evaluate(
+            async () =>
+                (await (await caches.open('paginas')).match('/mis-barrios')) ===
+                undefined,
+        ),
+    ).toBe(true);
+
+    // Sin señal, el inicio de la app abre Mis mesas (suya), nunca Mis barrios del encuestador.
+    await context.setOffline(true);
+    const respuesta = await page.goto('/');
+    expect(respuesta?.fromServiceWorker()).toBe(true);
+    await expect(
+        page.getByRole('heading', { name: 'Mis mesas' }),
+    ).toBeVisible();
+    await context.setOffline(false);
+});
+
 test('el testigo abre Mis mesas sin señal después de haberla usado con señal', async ({
     page,
     context,

@@ -209,7 +209,9 @@ Index: lista con chips de estado y botón "+ Nueva consulta" (modal `FormConsult
   - **Nunca guarda** `POST` ni respuestas JSON (visitas de Inertia, `/mis-mesas`, `/mis-barrios/datos`): esos datos los guarda la propia página en IndexedDB, por usuario.
 - **Copias de las páginas:**
   - Inertia navega por XHR después de ingresar, así que Mis mesas y Mis barrios piden su propio HTML al abrirse con señal y lo dejan en el almacén `paginas`, también la primera vez, cuando el service worker toma el control.
-  - Al salir se borra ese almacén, para que en un celular compartido nadie abra sin señal la página de otra persona. Las colas en IndexedDB se conservan: están separadas por usuario.
+  - Las copias son de un solo usuario. El almacén guarda el id del dueño (`/__usuario`). Con señal, se borra cuando ninguna sesión está abierta (salió, venció o lo desactivaron) o cuando ingresa otra persona. "Salir" también lo borra cuando el servidor confirma. Las colas en IndexedDB se conservan: están separadas por usuario.
+  - Si hay copia, la red tiene 5 s; un 5xx también abre la copia (solo en las páginas sin señal y en `/`).
+  - Los archivos con hash que pida una página guardada y no estén en el precache (otra versión) se guardan aparte (`archivos`, hasta 300), para que una copia nunca apunte a archivos borrados.
 - **Servidor:** `/sw.js` se sirve sin caché larga (doc 09). El manifest tiene `Cache-Control: public, max-age=3600`.
 - **Pruebas:**
   - E2E `tests/e2e/app-sin-senal.spec.ts`: el encuestador y el testigo abren la app sin señal después de usarla con señal, y al salir se borra la copia.

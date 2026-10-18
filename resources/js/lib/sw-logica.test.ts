@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
     copiasParaNavegar,
+    esArchivoDeLaApp,
     esArchivoDeMapa,
+    esFallaDelServidor,
     rutaParaGuardar,
 } from '@/lib/sw-logica';
 
@@ -53,5 +55,12 @@ describe('service worker (RF-SIS-08)', () => {
     it('reconoce los archivos de mapa', () => {
         expect(esArchivoDeMapa('/geo/meta/san-martin.json')).toBe(true);
         expect(esArchivoDeMapa('/mis-barrios/datos')).toBe(false);
+    });
+
+    it('un 5xx usa la copia; los archivos con hash de la app se guardan', () => {
+        expect(esFallaDelServidor(503)).toBe(true);
+        expect(esFallaDelServidor(404)).toBe(false);
+        expect(esArchivoDeLaApp('/build/assets/app-abc.js')).toBe(true);
+        expect(esArchivoDeLaApp('/sw.js')).toBe(false);
     });
 });

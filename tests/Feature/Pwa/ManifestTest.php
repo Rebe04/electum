@@ -26,6 +26,12 @@ describe('RF-SIS-04 Manifest de la PWA', function () {
             ]);
     });
 
+    it('no abre sesión ni manda cookies', function () {
+        $respuesta = get('/manifest.webmanifest')->assertOk();
+
+        expect($respuesta->headers->getCookies())->toBe([]);
+    });
+
     it('las páginas enlazan el manifest', function () {
         ingresarComo(Usuario::factory()->admin()->create())->get(route('cuenta'))
             ->assertSee('<link rel="manifest" href="/manifest.webmanifest">', false);

@@ -106,7 +106,7 @@ export default function CambiarClave() {
 
                         <Link
                             href={logout()}
-                            onClick={() => void olvidarPaginas()}
+                            onSuccess={() => void olvidarPaginas()}
                             as="button"
                             className="mx-auto min-h-11 px-4 text-sm text-muted-foreground underline underline-offset-4"
                         >

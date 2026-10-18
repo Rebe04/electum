@@ -1,9 +1,10 @@
-import { createInertiaApp } from '@inertiajs/react';
+import { createInertiaApp, router } from '@inertiajs/react';
 import { setNonce } from 'get-nonce';
 import { Toaster } from '@/components/ui/sonner';
 import AppLayout from '@/layouts/app-layout';
 import AccesoLayout from '@/layouts/acceso-layout';
 import { escucharAvisos } from '@/lib/avisos';
+import { vigilarUsuario } from '@/lib/paginas-sin-senal';
 import { registrarServiceWorker } from '@/lib/pwa';
 import type { AppInfo } from '@/types';
 
@@ -19,6 +20,14 @@ if (nonce) {
 
 escucharAvisos();
 registrarServiceWorker();
+
+// RF-SIS-08: las copias sin señal son del usuario actual; sin sesión u otro usuario, se borran.
+router.on('navigate', (evento) => {
+    const usuario = (
+        evento.detail.page.props as { auth?: { user?: { id: number } | null } }
+    ).auth?.user?.id;
+    void vigilarUsuario(usuario ?? null);
+});
 
 function tieneApp(props: object): props is { app: AppInfo } {
     return (

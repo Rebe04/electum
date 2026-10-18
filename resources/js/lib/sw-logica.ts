@@ -4,6 +4,12 @@
 /** Almacenes del service worker. */
 export const CACHE_PAGINAS = 'paginas';
 export const CACHE_MAPAS = 'mapas';
+/** Archivos de la app (con hash en el nombre) que pidió una página guardada y no están en el precache. */
+export const CACHE_ARCHIVOS = 'archivos';
+export const MAXIMO_ARCHIVOS = 300;
+
+/** Con una copia guardada, cuánto se espera a la red antes de abrir la copia (señal débil). */
+export const ESPERA_RED_MS = 5_000;
 
 /** Páginas que se abren sin señal: las de quien trabaja en la calle y el ingreso. */
 export const PAGINAS_SIN_SENAL = ['/mesas', '/mis-barrios', '/login'] as const;
@@ -40,6 +46,16 @@ export function copiasParaNavegar(ruta: string): string[] {
         ...(esPaginaSinSenal(ruta) ? [ruta] : []),
         ...ORDEN_SUSTITUTA.filter((r) => r !== ruta),
     ];
+}
+
+/** La red respondió, pero con un error del servidor: se prefiere la copia (doc 06 §8). */
+export function esFallaDelServidor(status: number): boolean {
+    return status >= 500;
+}
+
+/** Archivos de Vite con hash: nunca cambian, se pueden guardar para siempre. */
+export function esArchivoDeLaApp(ruta: string): boolean {
+    return ruta.startsWith('/build/assets/');
 }
 
 /** Datos geográficos estáticos (RF-MAP-04): no son datos de la campaña. */

@@ -123,7 +123,7 @@ export default function AuditoriaIndex({
                         <div
                             className="overflow-x-auto"
                             role="region"
-                            aria-label="Eventos de auditoría"
+                            aria-label="Tabla con desplazamiento horizontal"
                             tabIndex={0}
                         >
                             <table

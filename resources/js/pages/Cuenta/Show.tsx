@@ -40,7 +40,7 @@ export default function CuentaShow() {
                     >
                         <Link
                             href={logout()}
-                            onClick={() => void olvidarPaginas()}
+                            onSuccess={() => void olvidarPaginas()}
                             as="button"
                         >
                             Cerrar sesión
