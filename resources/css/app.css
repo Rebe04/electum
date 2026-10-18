@@ -170,3 +170,19 @@
         @apply text-base;
     }
 }
+
+/*
+ * Impresión (como el sistema base): solo el contenido. Se ocultan botones, pestañas, filtros y
+ * avisos; los menús ya llevan print:hidden.
+ */
+@media print {
+    button,
+    [role='tablist'],
+    nav[aria-label='Pestañas de la consulta'],
+    form[aria-label='Filtros de resultados'],
+    [data-sonner-toaster],
+    #panel-filtros,
+    [data-imprimir='no'] {
+        display: none !important;
+    }
+}
