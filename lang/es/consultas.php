@@ -69,6 +69,42 @@ return [
         'adelante_por' => ':lider adelante por :puntos puntos',
         'empate' => 'empate técnico (ventaja dentro del margen)',
     ],
+    // RF-CON-10.
+    'excel' => [
+        'archivo' => 'USO-INTERNO-NO-PUBLICAR-consulta-:id-:fecha.xlsx',
+        'titulo' => 'USO INTERNO — NO PUBLICAR · :hoja · :consulta (:filtros) · :campana · generado :fecha por :codigo',
+        'hojas' => ['respuestas' => 'Respuestas', 'resumen' => 'Resumen', 'avance' => 'Avance'],
+        'titulos' => [
+            'respuestas' => 'Respuestas (anónimas)',
+            'resumen' => 'Resumen (sin anuladas)',
+            'avance' => 'Avance del trabajo de campo',
+        ],
+        'columnas' => [
+            'numero' => 'N.º', 'hora' => 'Fecha y hora', 'barrio' => 'Barrio / vereda', 'encuestador' => 'Encuestador',
+            'intencion' => '1. Intención de voto', 'segunda' => '2. Segunda opción', 'decision' => '3. Decisión',
+            'problema' => '4. Problema principal', 'edad' => '5. Rango de edad', 'anulada' => 'Anulada',
+            'motivo' => 'Motivo de anulación', 'alerta' => 'Alerta de calidad',
+            'pregunta' => 'Pregunta', 'opcion' => 'Opción', 'cantidad' => 'Cantidad', 'porcentaje' => 'Porcentaje', 'adelante' => 'Quién va adelante',
+            'tipo' => 'Tipo', 'nombre' => 'Nombre', 'barrios' => 'Barrios asignados', 'meta' => 'Meta', 'hechas' => 'Hechas', 'avance' => 'Avance %', 'alertas' => 'Alertas',
+        ],
+        'filas' => [
+            'si' => 'Sí', 'no' => 'No',
+            'validas' => 'Consultas válidas',
+            'margen' => 'Margen de error (95 % de confianza)',
+            'margen_valor' => '± :margen puntos',
+            'preguntas' => [
+                'intencion' => '1. Intención de voto', 'segunda' => '2. Segunda opción', 'decision' => '3. Qué tan decidido está',
+                'problema' => '4. Problema principal', 'edad' => '5. Rango de edad',
+            ],
+            'blando' => 'Voto blando (puede cambiar o no ha decidido)',
+            'por_barrio' => 'Por barrio',
+            'adelante' => ':lider (ventaja :ventaja pts, margen ± :margen)',
+            'pocas' => 'Pocas consultas (mínimo :minimo)',
+            'encuestador' => 'Encuestador',
+            'barrio' => 'Barrio',
+        ],
+        'detalle' => ':nombre (:filtros): :n filas',
+    ],
     // RF-CON-03: valores iniciales al crear.
     'en_blanco' => 'En blanco',
     'no_sabe' => 'No sabe / No responde',

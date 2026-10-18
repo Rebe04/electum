@@ -8,6 +8,7 @@ use App\Actions\Consultas\ActualizarConsulta;
 use App\Actions\Consultas\CambiarEstadoConsulta;
 use App\Actions\Consultas\CrearConsulta;
 use App\Actions\Consultas\EliminarConsulta;
+use App\Actions\Consultas\ExportarConsulta;
 use App\Actions\Consultas\VerResultados;
 use App\Enums\EstadoConsulta;
 use App\Enums\Rol;
@@ -30,6 +31,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Consultas de intención de voto (RF-CON-02…04), solo el administrador (RN-19). */
 final class ConsultaController extends Controller
@@ -200,6 +202,15 @@ final class ConsultaController extends Controller
             'barrios' => Barrio::query()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre', 'activo'])
                 ->map(fn (Barrio $b): array => ['id' => $b->id, 'nombre' => $b->nombre, 'activo' => $b->activo])->all(),
         ];
+    }
+
+    /** RF-CON-10: con los filtros de Resultados (validados); se audita al terminar. */
+    public function exportar(Request $request, Consulta $consulta, ExportarConsulta $exportar): StreamedResponse
+    {
+        /** @var Usuario $quien */
+        $quien = $request->user();
+
+        return $exportar->handle($quien, $consulta, FiltrosConsulta::desde($request));
     }
 
     private function conAviso(string $mensaje): RedirectResponse

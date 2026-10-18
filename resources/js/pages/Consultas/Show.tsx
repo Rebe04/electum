@@ -10,7 +10,7 @@ import SelloInterno from '@/components/consultas/sello-interno';
 import TrabajoCampo from '@/components/consultas/trabajo-campo';
 import { PESTANAS, recordarPestana } from '@/lib/consultas';
 import { cn } from '@/lib/utils';
-import { index, show } from '@/routes/consultas';
+import { exportar, index, show } from '@/routes/consultas';
 import type {
     CampoConsulta,
     ConsultaDetalle,
@@ -107,6 +107,19 @@ export default function ConsultasShow({
                             filtros={filtros}
                             barrios={barrios_filtro ?? []}
                             errores={errores}
+                            descarga={exportar.url(consulta.id, {
+                                query: {
+                                    ...(filtros.barrio && {
+                                        barrio: filtros.barrio,
+                                    }),
+                                    ...(filtros.desde && {
+                                        desde: filtros.desde,
+                                    }),
+                                    ...(filtros.hasta && {
+                                        hasta: filtros.hasta,
+                                    }),
+                                },
+                            })}
                         />
                     )}
                 {pestana === 'resultados' && resultados && (

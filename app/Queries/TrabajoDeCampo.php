@@ -54,6 +54,17 @@ final class TrabajoDeCampo
         ];
     }
 
+    /**
+     * Motivos de alerta por id de respuesta, en toda la consulta (RF-CON-07; la hoja Respuestas
+     * del Excel los muestra aunque tenga filtros).
+     *
+     * @return array<int, list<string>>
+     */
+    public function marcas(Consulta $consulta): array
+    {
+        return AlertasConsulta::marcar($this->respuestas($consulta, anuladas: false));
+    }
+
     /** a ÷ b × 100 con 1 decimal (0 si b = 0), RF-CON-06 y RF-CON-08. */
     public static function pct(int $a, int $b): float
     {

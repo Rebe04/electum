@@ -151,6 +151,9 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
                 ->whereNumber('consulta');
             Route::put('/consultas/{consulta}/asignaciones', AsignacionConsultaController::class)->name('consultas.asignaciones')
                 ->whereNumber('consulta');
+            // Cada descarga lee toda la consulta: comparte el límite de las exportaciones.
+            Route::get('/consultas/{consulta}/exportar', [ConsultaController::class, 'exportar'])->middleware(['throttle:exportaciones', 'descarga'])
+                ->name('consultas.exportar')->whereNumber('consulta');
             Route::post('/consultas/{consulta}/anulaciones', [AnulacionConsultaController::class, 'store'])->name('consultas.anular')
                 ->whereNumber('consulta');
             Route::delete('/consultas/{consulta}/anulaciones/{respuesta}', [AnulacionConsultaController::class, 'destroy'])->name('consultas.restaurar')
