@@ -30,7 +30,7 @@ Método **SDD**: cada fase toma requisitos de la spec (doc 02), escribe primero 
 | F9 | Importación desde Excel/CSV | F8 | 2,5 | M3 |
 | F10 | Ficha del líder y fotos | F5, F6 | 2 | M3 |
 | F11 | Testigos y cobertura | F4, F5 | 2,5 | M4 |
-| F12 | Día E (testigo, E-14 offline, tablero) | F11, F8 | 4,5 | M4 |
+| F12 | Día E (testigo, E-14 offline, tablero) (completada) | F11, F8 | 4,5 | M4 |
 | F18 | Mapa de la campaña y barrios oficiales | F6 | 3 | M3 |
 | F19 | Consultas de intención de voto (encuestador) | F5, F18, F8 | 5 | M4 |
 | F13 | Auditoría | F2 | 0,5 | M5 |
@@ -300,7 +300,7 @@ Tareas:
 
 ---
 
-## F12 · Día de la elección
+## F12 · Día de la elección (completada)
 
 RF: RF-DIA-01…09. Pruebas: *feature* de RF-DIA-01…09.
 

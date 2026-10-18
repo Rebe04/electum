@@ -230,6 +230,8 @@ La lista de §4 reemplaza a cualquier catálogo numerado: la trazabilidad es por
 
 ## 6. E2E (Playwright, móvil)
 
+Cómo se corren: `npm run build && npm run e2e`. `playwright.config.ts` levanta la aplicación con `php -S` (puerto 8123) sobre una base aparte, `referenciados_e2e` (créela una vez; `tests/e2e/preparar.ts` la rehace con `migrate:fresh --seed` y `E2eSeeder`, y se niega a correr si la configuración apunta a otra base). Chromium con las dependencias del sistema: `npx playwright install --with-deps chromium`. En GitHub Actions corren en el job `e2e` de `.github/workflows/tests.yml` (si fallan, el rastro queda como artefacto `rastro-e2e`). El flujo 4 vive en `tests/e2e/testigo-sin-senal.spec.ts` (la recarga sin red espera al service worker de F14).
+
 1. **Primer ingreso**: admin con clave inicial → cambio obligatorio → inicio en "Registrar".
 2. **Registrar con duplicado**: el líder 2 registra la cédula del líder 1 → aviso ámbar al salir del campo → diálogo "Persona ya registrada" → "Registrado (marcado como duplicado)".
 3. **Importar**: descargar la plantilla, subir un archivo con errores, ver KPIs y tabla de errores, guardar.

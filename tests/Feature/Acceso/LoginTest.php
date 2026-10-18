@@ -293,6 +293,30 @@ describe('RF-AUT-01 Ingreso', function () {
         assertAuthenticatedAs($u);
     });
 
+    it('MEJORA-08: los ingresos correctos no cuentan para el límite por IP', function () {
+        $usuarios = Usuario::factory()->count(40)->create();
+
+        foreach ($usuarios as $u) {
+            post(route('login.store'), ['usuario' => $u->usuario, 'password' => UsuarioFactory::CLAVE])
+                ->assertRedirect(route('inicio'));
+            guardWeb()->logout();
+        }
+
+        foreach (range(1, 29) as $i) {
+            post(route('login.store'), ['usuario' => "nadie{$i}", 'password' => 'x'])
+                ->assertInvalid(['usuario' => __('auth.failed')]);
+        }
+
+        post(route('login.store'), ['usuario' => $usuarios[0]->usuario, 'password' => UsuarioFactory::CLAVE])
+            ->assertRedirect(route('inicio'));
+        guardWeb()->logout();
+
+        post(route('login.store'), ['usuario' => 'nadie30', 'password' => 'x'])->assertInvalid(['usuario' => __('auth.failed')]);
+        post(route('login.store'), ['usuario' => $usuarios[1]->usuario, 'password' => UsuarioFactory::CLAVE])
+            ->assertInvalid(['usuario' => 'Demasiados intentos. Intente de nuevo en 15 minutos.']);
+        assertGuest();
+    });
+
     it('compara la contraseña tal cual, sin recortar los espacios al borde', function () {
         $u = Usuario::factory()->create(['password' => ' clave1234 ']);
 

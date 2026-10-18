@@ -8,11 +8,14 @@ use App\Enums\Rol;
 use App\Models\Usuario;
 use App\Support\TextosError;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\Access\Response as GateResponse;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -52,12 +55,18 @@ class AppServiceProvider extends ServiceProvider
         Auth::provider('usuarios_activos', fn (Application $app, array $config) => (new EloquentUserProvider($app['hash'], $config['model']))
             ->withQuery(fn (Builder $query) => $query->where('activo', true)));
 
-        // RF-AUT-01: 30 intentos de ingreso cada 15 minutos por IP; el error vuelve al formulario.
+        // RF-AUT-01: 30 intentos fallidos de ingreso cada 15 minutos por IP; el error vuelve al
+        // formulario. Un ingreso correcto no cuenta (MEJORA-08: testigos tras la misma IP del operador).
         RateLimiter::for('login-ip', fn (Request $request) => Limit::perMinutes(15, 30)
             ->by('login-ip:'.$request->ip())
+            ->after(fn (): bool => Auth::guard('web')->guest())
             ->response(fn () => back()
                 ->withErrors(['usuario' => trans_choice('auth.throttle', 15, ['minutes' => 15])])
                 ->onlyInput('usuario')));
+
+        // RF-DIA-04: 30 envíos del E-14 por minuto y usuario (alcanza para vaciar la cola sin señal).
+        RateLimiter::for('reportes', fn (Request $request) => Limit::perMinute(30)
+            ->by('reportes:'.$request->user()?->getAuthIdentifier()));
 
         // RF-REF-04: 120 verificaciones de cédula por minuto y usuario (429 estándar). Limitador con
         // nombre: un `throttle:N,M` sin nombre compartiría el contador con el cambio de clave.
@@ -112,7 +121,7 @@ class AppServiceProvider extends ServiceProvider
             }
 
             try {
-                $pagina = $error->render('error', ['status' => $status, ...TextosError::de($status)])
+                $pagina = $error->render('error', ['status' => $status, ...TextosError::de($status, self::motivoDenegado($error->exception))])
                     ->withSharedData()->toResponse($error->request);
             } catch (Throwable $e) {
                 // Si la página no se puede armar (p. ej. base de datos caída), queda la respuesta estándar
@@ -146,13 +155,30 @@ class AppServiceProvider extends ServiceProvider
         return route('inicio');
     }
 
+    /** El mensaje propio con el que un Gate negó el acceso (p. ej. RF-DIA-01), si lo tiene. */
+    private static function motivoDenegado(Throwable $e): ?string
+    {
+        do {
+            if ($e instanceof AuthorizationException) {
+                return $e->response()->message();
+            }
+        } while (($e = $e->getPrevious()) !== null);
+
+        return null;
+    }
+
     /** Gates de doc 05 §1: las rutas usan `can:<gate>` dentro del grupo `clave.cambiada`. */
     private function definirCapacidades(): void
     {
         Gate::define('registrar', fn (Usuario $u): bool => in_array($u->rol, [Rol::Admin, Rol::Coordinador, Rol::Lider], true));
         Gate::define('supervisar', fn (Usuario $u): bool => $u->rol->esSupervisor());
         Gate::define('administrar', fn (Usuario $u): bool => $u->rol === Rol::Admin);
-        Gate::define('reportar-e14', fn (Usuario $u): bool => $u->rol === Rol::Testigo);
+        // RF-DIA-01: además del rol, un testigo activo enlazado; si no, se indica llamar a la coordinación.
+        Gate::define('reportar-e14', fn (Usuario $u): GateResponse => match (true) {
+            $u->rol !== Rol::Testigo => GateResponse::deny(),
+            $u->testigo?->activo === true => GateResponse::allow(),
+            default => GateResponse::deny(__('dia.sin_testigo')),
+        });
         Gate::define('encuestar', fn (Usuario $u): bool => $u->rol === Rol::Encuestador);
     }
 
@@ -162,6 +188,9 @@ class AppServiceProvider extends ServiceProvider
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
+
+        // doc 05 §5: las respuestas JSON van sin la envoltura `data`.
+        JsonResource::withoutWrapping();
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),

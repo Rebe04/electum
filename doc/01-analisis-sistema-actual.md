@@ -163,6 +163,7 @@ Las reglas están redactadas en doc 02; esta tabla solo indica dónde buscarlas.
 | H-14 | No hay una pantalla de inicio con el estado de la campaña: el administrador y el coordinador entran a Registrar y las cifras están repartidas entre Informes, Duplicados y Testigos. | **MEJORA-07**: Inicio (tablero) por rol (doc 02 RF-INF-06), pedido por el dueño el 2026-10-17. |
 | H-14 | Mapa: "líderes" de una zona puede contar dos veces al mismo líder; los barrios se igualan por nombre y no hay navegación por teclado. | doc 02 RF-MAP-02: líderes distintos por zona, con la coincidencia en el servidor (D-7); RF-MAP-03. |
 | H-15 | Consultas: "ver resultados" se audita en cada recarga sin registrar los filtros. | doc 02 RF-CON-08: cada consulta de resultados con sus filtros (D-8). |
+| H-17 | El límite de 30 ingresos cada 15 minutos por IP cuenta también los ingresos correctos: el Día E, con muchos testigos detrás de la misma IP del operador móvil, bloquearía la conexión. | **MEJORA-08**: por IP solo cuentan los intentos fallidos (doc 02 RF-AUT-01), decidido por el dueño el 2026-10-17. |
 | H-16 | Barrios oficiales: se comparaban con mayúsculas y tildes exactas, lo que dejaba duplicados cercanos. | doc 02 RF-LIS-07: sin distinguir mayúsculas, como el resto del catálogo. |
 
 ---

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\Rol;
+use App\Support\AlertasE14;
+use App\Support\FechaLocal;
 use Carbon\CarbonImmutable;
 use Database\Factories\ReporteMesaFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -89,6 +91,35 @@ class ReporteMesa extends Model
     public function enviadoPor(): BelongsTo
     {
         return $this->belongsTo(Usuario::class, 'enviado_por');
+    }
+
+    /** Última modificación: la de la última corrección o, si nunca se corrigió, la del envío (RF-DIA-07). */
+    public function hora(): CarbonImmutable
+    {
+        return $this->actualizado_en ?? $this->creado_en;
+    }
+
+    /** La hora en la zona de la campaña, ISO 8601 con su desfase (p. ej. 2026-10-25T08:05:00-05:00). */
+    public function horaLocal(): string
+    {
+        return $this->hora()->setTimezone(FechaLocal::zona())->toIso8601String();
+    }
+
+    /**
+     * Alertas (a) y (b) de RF-DIA-06, con los votos por candidato del reporte.
+     *
+     * @return list<string>
+     */
+    public function alertas(): array
+    {
+        return AlertasE14::de(
+            $this->votos_urna,
+            $this->sufragantes,
+            $this->votos->map(fn (ReporteVoto $v): int => $v->votos)->all(),
+            $this->blanco,
+            $this->nulos,
+            $this->no_marcados,
+        );
     }
 
     /**

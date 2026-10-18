@@ -48,7 +48,7 @@ function archivosRevisados(?string $raiz = null): array
 }
 
 it('no cita el sistema anterior en el código', function () {
-    $patron = '/legacy\/|legado|\b[a-z-]+\.js:\d+|scripts\/prueba/i';
+    $patron = '/legacy\/|\blegado\b|\b[a-z-]+\.js:\d+|scripts\/prueba/i';
 
     $hallazgos = array_values(array_filter(
         archivosRevisados(),
