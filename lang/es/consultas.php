@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+// Consultas de intención de voto (RF-CON). Uso interno (RN-19).
+return [
+    'listas' => [
+        'candidatos' => 'Candidatos',
+        'problemas' => 'Problemas',
+    ],
+    'min_opciones' => 'Escriba al menos 2 opciones en ":lista".',
+    'max_opciones' => 'Máximo 15 opciones en ":lista".',
+    'opcion_larga' => 'Cada opción de ":lista" admite como máximo 60 caracteres.',
+    'opcion_repetida' => 'La opción ":opcion" está repetida en ":lista".',
+    'ninguna_reservada' => '"Ninguna" ya es una opción de la segunda pregunta: no la escriba como candidato.',
+    'propio_fuera' => 'El candidato de la campaña debe estar en la lista de candidatos.',
+    'con_respuestas_opciones' => 'La consulta ya tiene respuestas: puede agregar opciones, pero no quitar ni renombrar las existentes.',
+    'con_respuestas_eliminar' => 'La consulta ya tiene respuestas. Ciérrela en lugar de eliminarla.',
+    'creada' => 'Consulta creada',
+    'guardada' => 'Consulta guardada',
+    'cerrada' => 'Consulta cerrada',
+    'reabierta' => 'Consulta reabierta',
+    'eliminada' => 'Consulta eliminada',
+    // RF-CON-03: valores iniciales al crear.
+    'en_blanco' => 'En blanco',
+    'no_sabe' => 'No sabe / No responde',
+    'problemas_iniciales' => ['Empleo', 'Vías', 'Seguridad', 'Salud', 'Educación', 'Servicios públicos', 'Otro'],
+];

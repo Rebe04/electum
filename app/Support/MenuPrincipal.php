@@ -26,6 +26,7 @@ final class MenuPrincipal
         ['id' => 'diae', 'ruta' => 'diae.index', 'gate' => 'supervisar'],
         ['id' => 'informes', 'ruta' => 'informes.index', 'gate' => 'registrar'],
         ['id' => 'mapa', 'ruta' => 'mapa.index', 'gate' => 'supervisar'],
+        ['id' => 'consultas', 'ruta' => 'consultas.index', 'gate' => 'administrar'],
         ['id' => 'usuarios', 'ruta' => 'usuarios.index', 'gate' => 'supervisar'],
         ['id' => 'listas', 'ruta' => 'listas.index', 'gate' => 'administrar'],
         ['id' => 'auditoria', 'ruta' => 'auditoria.index', 'gate' => 'administrar'],

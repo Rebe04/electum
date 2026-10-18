@@ -10,6 +10,7 @@ use App\Http\Controllers\BarrioController;
 use App\Http\Controllers\BarrioOficialController;
 use App\Http\Controllers\CandidatoController;
 use App\Http\Controllers\CargaMasivaUsuarioController;
+use App\Http\Controllers\ConsultaController;
 use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\DiaEController;
 use App\Http\Controllers\DuplicadoController;
@@ -131,6 +132,12 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::resource('responsabilidades', ResponsabilidadController::class)->only(['store', 'update', 'destroy'])
                 ->parameters(['responsabilidades' => 'responsabilidad']);
             Route::resource('candidatos', CandidatoController::class)->only(['store', 'update', 'destroy']);
+
+            // doc 05 §2.5 · Consultas de intención de voto (RF-CON, RN-19: solo el administrador).
+            Route::resource('consultas', ConsultaController::class)->only(['index', 'store', 'show', 'update', 'destroy'])
+                ->whereNumber('consulta');
+            Route::post('/consultas/{consulta}/estado', [ConsultaController::class, 'estado'])->name('consultas.estado')
+                ->whereNumber('consulta');
         });
     });
 });

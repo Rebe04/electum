@@ -1,0 +1,79 @@
+import { Head, Link } from '@inertiajs/react';
+import { useEffect } from 'react';
+import Chip from '@/components/chip';
+import ConfiguracionConsulta from '@/components/consultas/configuracion-consulta';
+import SelloInterno from '@/components/consultas/sello-interno';
+import { PESTANAS, recordarPestana } from '@/lib/consultas';
+import { cn } from '@/lib/utils';
+import { index, show } from '@/routes/consultas';
+import type { ConsultaDetalle, PestanaConsulta } from '@/types/consultas';
+
+type Props = {
+    pestana: PestanaConsulta;
+    consulta: ConsultaDetalle;
+};
+
+// RF-CON-02 · doc 06 §5.15: la consulta por pestañas (`?pestana=`).
+export default function ConsultasShow({ pestana, consulta }: Props) {
+    useEffect(() => recordarPestana(pestana), [pestana]);
+
+    const estilo = (actual: boolean) =>
+        cn(
+            'inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold whitespace-nowrap',
+            actual
+                ? 'border-consulta bg-consulta text-white'
+                : 'border-borde bg-superficie text-texto hover:bg-consulta-fondo',
+        );
+
+    return (
+        <>
+            <Head title={consulta.nombre} />
+
+            <div className="grid gap-4">
+                <Link
+                    href={index.url()}
+                    className="w-fit text-sm font-semibold text-primario"
+                >
+                    ‹ Todas las consultas
+                </Link>
+                <SelloInterno />
+                <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="font-semibold">{consulta.nombre}</h1>
+                    <Chip
+                        variante={
+                            consulta.estado === 'abierta' ? 'ok' : 'sinmesa'
+                        }
+                    >
+                        {consulta.estado === 'abierta' ? 'Abierta' : 'Cerrada'}
+                    </Chip>
+                </div>
+
+                <nav
+                    aria-label="Pestañas de la consulta"
+                    className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
+                >
+                    {PESTANAS.map((p) => (
+                        <Link
+                            key={p.id}
+                            href={show.url(consulta.id, {
+                                query: { pestana: p.id },
+                            })}
+                            aria-current={p.id === pestana ? 'page' : undefined}
+                            className={estilo(p.id === pestana)}
+                            preserveScroll
+                        >
+                            {p.titulo}
+                        </Link>
+                    ))}
+                </nav>
+
+                {pestana === 'configuracion' && (
+                    <ConfiguracionConsulta
+                        key={consulta.id}
+                        consulta={consulta}
+                    />
+                )}
+            </div>
+        </>
+    );
+}

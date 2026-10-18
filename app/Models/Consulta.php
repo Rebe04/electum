@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Expression;
 
 /**
  * Consulta de intención de voto (doc 04 §2.12, RF-CON). Uso interno (RN-19).
@@ -26,6 +27,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $creada_por
  * @property CarbonImmutable $creada_en
  * @property CarbonImmutable|null $cerrada_en
+ * @property-read int $recibidas respuestas no anuladas (scope paraListado)
+ * @property-read int|string|null $meta suma de las metas (scope paraListado)
+ * @property-read int $encuestadores encuestadores asignados (scope paraListado)
  */
 class Consulta extends Model
 {
@@ -84,5 +88,20 @@ class Consulta extends Model
     protected function abiertas(Builder $query): void
     {
         $query->where($this->qualifyColumn('estado'), EstadoConsulta::Abierta);
+    }
+
+    /**
+     * RF-CON-02: con recibidas (no anuladas), meta total y encuestadores asignados; la más nueva primero.
+     *
+     * @param  Builder<Consulta>  $query
+     */
+    #[Scope]
+    protected function paraListado(Builder $query): void
+    {
+        $query->withCount(['respuestas as recibidas' => fn (Builder $q) => $q->where('anulada', false)])
+            ->withSum('asignaciones as meta', 'meta')
+            ->withCount(['asignaciones as encuestadores' => fn (Builder $q) => $q->select(new Expression('count(distinct encuestador_id)'))])
+            ->orderByDesc($this->qualifyColumn('creada_en'))
+            ->orderByDesc($this->qualifyColumn('id'));
     }
 }

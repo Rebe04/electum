@@ -712,12 +712,13 @@ Reglas generales: RN-18 y RN-19. Una consulta es un sondeo interno con **5 pregu
 
 ### RF-CON-02 · Listar (admin)
 - Título "Consultas de intención de voto", botón "+ Nueva consulta". Aviso: "Consultas internas de la campaña: anónimas (sin nombre, cédula, teléfono ni GPS), con rango de edad. Solo el administrador ve los resultados. Uso interno: no se publican.". Sin encuestadores: "Aún no hay encuestadores. Créelos en Usuarios con el rol \"Encuestador\".".
-- Fila: nombre, chip "Abierta"/"Cerrada", "{recibidas} de {meta} consultas", "{n} encuestador(es)", "Creada AAAA-MM-DD", botón "Abrir". Vacío: "Todavía no hay consultas.".
+- Fila: nombre, chip "Abierta"/"Cerrada", "{recibidas} de {meta} consultas", "{n} encuestador(es)", "Creada AAAA-MM-DD", botón "Abrir". Orden: la más nueva primero. Vacío: "Todavía no hay consultas.".
 - Detalle: enlace "‹ Todas las consultas", sello, pestañas **Trabajo de campo · Resultados · Mapa · Barrios y metas · Configuración** (la pestaña se recuerda al cambiar de consulta; los filtros se reinician).
 
 ### RF-CON-03 · Crear y editar (admin)
 - Campos: **nombre** 1–80 (RN-08; ejemplo "Ej.: Sondeo octubre — San Martín"); **candidatos** (uno por línea; 2 a 15, cada uno ≤ 60, sin vacíos ni repetidos; nota "Incluya \"En blanco\" y \"No sabe / No responde\". La pregunta 2 agrega la opción \"Ninguna\"." — no son obligatorios); **candidato de la campaña** (opcional, "Sin definir"; debe estar entre los candidatos; nota "Sirve para calcular el voto blando y los barrios para reforzar."); **problemas** (pregunta 4; mismas reglas que candidatos). Texto informativo de las preguntas 3 y 5.
 - Valores iniciales al crear: candidatos = candidatos activos del E-14 (en su orden) + "En blanco" + "No sabe / No responde"; problemas = Empleo, Vías, Seguridad, Salud, Educación, Servicios públicos, Otro.
+- Las líneas vacías no cuentan como opciones; dos opciones que solo difieren en mayúsculas son repetidas ("La opción \"{x}\" está repetida en \"{lista}\"."). "Ninguna" no puede ser un candidato: ya es una opción de la pregunta 2 y sus resultados no se podrían distinguir.
 - Errores (de validación): "Escriba al menos 2 opciones en \"{lista}\".", "Máximo 15 opciones en \"{lista}\".", "El candidato de la campaña debe estar en la lista de candidatos.".
 - Si la consulta **tiene respuestas** (incluidas las anuladas): las listas nuevas deben contener todas las opciones anteriores (se pueden agregar y reordenar, no quitar ni renombrar): "La consulta ya tiene respuestas: puede agregar opciones, pero no quitar ni renombrar las existentes." (también como aviso sobre el formulario). El candidato de la campaña se puede cambiar siempre (recalcula los resultados).
 - Crear: modal "Nueva consulta" ("Cancelar"/"Crear"); al crear abre la pestaña "Barrios y metas". Audita `consulta_creada` (detalle: nombre). Editar: pestaña Configuración, "Guardar cambios", aviso "Consulta guardada", audita `consulta_editada` (nombre nuevo).
