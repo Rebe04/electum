@@ -1,7 +1,10 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { openDB } from 'idb';
 import {
+    consultasPendientesDe,
     esperarSincronizacion,
+    guardarConsultaPendiente,
     fotoDe,
     fotoGuardada,
     guardarPendiente,
@@ -10,9 +13,14 @@ import {
     quitarPendiente,
     reiniciarCola,
     sincronizar,
+    sincronizarConsultas,
     ultimaInfo,
 } from '@/lib/cola-offline';
-import type { Decision, PendienteE14 } from '@/lib/cola-offline';
+import type {
+    Decision,
+    PendienteConsulta,
+    PendienteE14,
+} from '@/lib/cola-offline';
 import { camposVacios } from '@/lib/e14';
 
 function pendiente(
@@ -151,5 +159,86 @@ describe('cola sin señal (RF-DIA-05)', () => {
         await reiniciarCola();
         expect(await ultimaInfo('mesas', 7)).toEqual({ mesas: [1, 2] });
         expect(await ultimaInfo('mesas', 8)).toBeNull();
+    });
+});
+
+function consulta(
+    cliente: string,
+    cambios: Partial<PendienteConsulta> = {},
+): PendienteConsulta {
+    return {
+        cliente_id: cliente,
+        usuario: 7,
+        consulta_id: 3,
+        barrio_id: 10,
+        barrio: 'Centro',
+        respuestas: { intencion: 'Ana' },
+        capturada_en: '2026-10-25T13:00:00.000Z',
+        guardado_en: '2026-10-25T13:00:00.000Z',
+        ...cambios,
+    };
+}
+
+describe('cola sin señal de consultas (RF-CON-12)', () => {
+    it('guarda las consultas aparte de los E-14, por usuario y en orden', async () => {
+        await guardarConsultaPendiente(
+            consulta('c2', { guardado_en: '2026-10-25T13:02:00.000Z' }),
+        );
+        await guardarConsultaPendiente(consulta('c1'));
+        await guardarConsultaPendiente(consulta('otra', { usuario: 8 }));
+        await guardarPendiente(pendiente('e14'));
+
+        await reiniciarCola();
+        expect(
+            (await consultasPendientesDe(7)).map((c) => c.cliente_id),
+        ).toEqual(['c1', 'c2']);
+        expect((await pendientesDe(7)).map((p) => p.cliente_id)).toEqual([
+            'e14',
+        ]);
+    });
+
+    it('sincroniza las consultas sin tocar la cola del E-14', async () => {
+        await guardarConsultaPendiente(consulta('c1'));
+        await guardarConsultaPendiente(
+            consulta('c2', { guardado_en: '2026-10-25T13:02:00.000Z' }),
+        );
+        await guardarPendiente(pendiente('e14'));
+        const enviar = vi.fn(
+            async (item: PendienteConsulta): Promise<Decision> =>
+                item.cliente_id === 'c1'
+                    ? { tipo: 'enviado' }
+                    : { tipo: 'descartar', mensaje: 'Cerrada' },
+        );
+
+        const resultado = await sincronizarConsultas(7, enviar);
+        await esperarSincronizacion('consultas');
+
+        expect(resultado.enviados).toBe(1);
+        expect(resultado.descartados.map((d) => d.mensaje)).toEqual([
+            'Cerrada',
+        ]);
+        expect(await consultasPendientesDe(7)).toEqual([]);
+        expect(await pendientesDe(7)).toHaveLength(1);
+    });
+
+    it('una base de la versión anterior conserva sus reportes E-14 al actualizarse', async () => {
+        await reiniciarCola();
+        const vieja = await openDB('referenciados', 1, {
+            upgrade(db) {
+                db.createObjectStore('pendientes', { keyPath: 'cliente_id' });
+                db.createObjectStore('ultima_info', { keyPath: 'clave' });
+            },
+        });
+        await vieja.put('pendientes', pendiente('viejo'));
+        vieja.close();
+
+        await guardarConsultaPendiente(consulta('nueva'));
+
+        expect((await pendientesDe(7)).map((p) => p.cliente_id)).toEqual([
+            'viejo',
+        ]);
+        expect(
+            (await consultasPendientesDe(7)).map((c) => c.cliente_id),
+        ).toEqual(['nueva']);
     });
 });

@@ -59,3 +59,31 @@ export type MetasConsulta = {
     encuestadores: OpcionEncuestador[];
     barrios: OpcionBarrio[];
 };
+
+/** Una pregunta fija con sus opciones (RF-CON-01), tal como la arma el servidor. */
+export type PreguntaConsulta = {
+    campo: 'intencion' | 'segunda' | 'decision' | 'problema' | 'edad';
+    titulo: string;
+    opciones: string[];
+};
+
+export type BarrioAsignado = {
+    id: number;
+    nombre: string;
+    meta: number;
+    /** Sus respuestas no anuladas ya recibidas por el servidor. */
+    hechas: number;
+};
+
+export type ConsultaEnCampo = {
+    id: number;
+    nombre: string;
+    preguntas: PreguntaConsulta[];
+    barrios: BarrioAsignado[];
+};
+
+/** Mis barrios del encuestador (RF-CON-11): la página y `/mis-barrios/datos`. */
+export type MisBarrios = { consultas: ConsultaEnCampo[] };
+
+/** Respuesta de `POST /mis-barrios/respuestas`. */
+export type RespuestaRegistrada = { hechas: number; repetida?: true };
