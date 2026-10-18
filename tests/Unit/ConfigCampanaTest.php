@@ -33,6 +33,7 @@ it('sin variables usa los valores por defecto', function () {
         'sesion_dias_maximo' => 3,
         'respaldo_cada_horas' => 24,
         'respaldos_conservar' => 30,
+        'respaldos_conservar_local' => 7,
         'admin_clave_inicial' => '',
         'zona_horaria' => 'America/Bogota',
     ]);

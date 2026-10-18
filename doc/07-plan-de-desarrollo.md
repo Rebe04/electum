@@ -36,7 +36,7 @@ Método **SDD**: cada fase toma requisitos de la spec (doc 02), escribe primero 
 | F13 | Auditoría | F2 | 0,5 | M5 |
 | F14 | PWA, accesibilidad, CSP y rendimiento (completada; Lighthouse pasa a F16) | F12, F19 | 2,5 | M5 |
 | F15 | Respaldos y comandos de operación | F1 | 1 | M5 |
-| F20 | Comparación detallada con el sistema base (antes de desplegar) | F14, F19 | 1,5 | M5 |
+| F20 | Comparación detallada con el sistema base (antes de desplegar) (completada) | F14, F19 | 1,5 | M5 |
 | F16 | Despliegue en Forge + DigitalOcean y simulacro | F14, F15, F20 | 2 | M5 |
 | F17 | (Condicional) Migración de datos del sistema anterior | F16 | 2 | M5 |
 | | **Total** | | **≈ 53 días + 15 % de contingencia ≈ 12 semanas** | |
@@ -366,7 +366,9 @@ Tareas:
 
 ---
 
-## F20 · Comparación detallada con el sistema base (antes de desplegar)
+## F20 · Comparación detallada con el sistema base (antes de desplegar) (completada)
+
+Resultado en doc 12 (2026-10-18). Las correcciones están en la rama `f20-paridad` y las decisiones pendientes, en doc 12 §5.
 
 Pedida por el dueño el 2026-10-18. Se hace **al final de todo el desarrollo, justo antes de desplegar** en el servidor para pruebas (antes de F16). El objetivo es que el socio, al usar esta versión, sienta que usa el sistema que él hizo, pero mejorado.
 

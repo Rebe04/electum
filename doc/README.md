@@ -15,6 +15,7 @@ Especificación y plan de desarrollo bajo **SDD (Spec-Driven Development)**: pri
 | 09 | [Despliegue Forge + DigitalOcean](09-despliegue-forge-digitalocean.md) | Servidor, Forge, variables, deploy script, respaldos, Día E, operación y montaje de nuevas campañas. |
 | 10 | [Migración de datos](10-migracion-de-datos.md) | (Condicional) Paso de una instalación Node/SQLite en uso a Laravel/PostgreSQL. |
 | 11 | [Entorno local en WSL](11-entorno-local-wsl.md) | Instalación de Ubuntu/WSL, PHP 8.4, Composer, Node, PostgreSQL, Redis, Claude Code; traslado del proyecto e instalación de Laravel en la raíz. **Primer paso de la Fase 0.** |
+| 12 | [Comparación con el sistema base](12-comparacion-con-sistema-base.md) | F20: función por función frente a ELECTUM DATA 2.0.0, lo corregido y las decisiones pendientes. |
 
 ## Convenciones de IDs
 

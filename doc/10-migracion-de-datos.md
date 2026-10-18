@@ -14,7 +14,7 @@ Aplica **solo** si hay una campaña funcionando con la versión Node/SQLite (el 
 ## 2. Comando `legado:importar`
 
 - Lee SQLite con PDO (`pdo_sqlite`, disponible en PHP de Forge) en modo solo lectura.
-- Verifica `PRAGMA user_version = 3`; si es menor, pedir antes actualizar el legado (sus migraciones v2/v3 corren al arrancar).
+- Verifica `PRAGMA user_version = 4` (ELECTUM DATA 2.0.0); si es menor, pedir antes actualizar el legado (sus migraciones corren al arrancar).
 - Trabaja en **una transacción** PostgreSQL; ante cualquier error, revierte todo.
 - Requiere base vacía (`migrate:fresh` **sin** `--seed`, porque los municipios se copian con sus IDs).
 - Conserva los **IDs** originales y luego ajusta secuencias: `SELECT setval(pg_get_serial_sequence('<tabla>','id'), COALESCE(MAX(id),1)) FROM <tabla>;`.
@@ -59,6 +59,23 @@ Orden y conversión:
 Diferencias de SQL al reescribir consultas: `SUM(condición)` de SQLite → `COUNT(*) FILTER (WHERE …)` o `SUM(CASE WHEN … THEN 1 ELSE 0 END)`; `GROUP_CONCAT` → `STRING_AGG`; `ORDER BY … COLLATE NOCASE` → `ORDER BY lower(x)`; `CAST('12A' AS INTEGER)` falla en PostgreSQL (usar `NULLIF(regexp_replace(x, '\D', '', 'g'), '')::int`); `LIKE` distingue mayúsculas en PostgreSQL (usar `ILIKE`; el sistema anterior era insensible en ASCII); `GROUP BY` exige todas las columnas no agregadas.
 
 Fotos: copiar `archivos/lideres/*` y `archivos/e14/*` a `storage/app/private/lideres` y `.../e14` con los **mismos nombres** (las rutas guardadas en `usuarios.foto` y `reportes_mesa.foto` ya son `lideres/<hex>.<ext>` y `e14/<hex>.<ext>`). Permisos `0600`, dueño `forge`. El comando verifica que cada ruta referenciada exista y reporta las faltantes.
+
+### Casos que la comparación F20 encontró (2026-10-18)
+
+La comparación detallada con el sistema base (doc 12) encontró estos casos que el importador debe resolver; sin ellos la importación fallaría o perdería votos y metas. Corre en una sola transacción, así que nunca hay pérdida silenciosa.
+
+1. **Candidatos que solo difieren en mayúsculas o tildes.** En el original `candidatos.nombre` distingue mayúsculas; aquí no. Se unen en uno y se **suman** sus `reporte_votos`, porque la clave `(reporte_id, candidato_id)` chocaría. La unión queda en el informe de la importación.
+2. **Listas que se unen (puestos y barrios que solo difieren en mayúsculas o tildes).** La comparación se hace con `mb_strtolower`, porque el NOCASE de SQLite solo cubre ASCII. Además de referidos y testigos, hay que reapuntar:
+   - `usuarios.puesto_id` y `usuarios.barrio_id` (fichas);
+   - `reportes_mesa.puesto_id`: si choca con el único testigo+puesto+mesa, se conserva el reporte más reciente y el otro va al informe;
+   - `consulta_asignaciones`: si chocan, se **suman** las metas;
+   - `consulta_respuestas.barrio_id`;
+   - si los dos puestos unidos tenían `mesas` distinto, se conserva el mayor.
+3. **Textos:**
+   - se quitan los caracteres NUL (`\u0000`), que PostgreSQL rechaza;
+   - `auditoria.ip` se corta a 45 caracteres;
+   - `referidos.mesa = ''` pasa a NULL (check `referidos_mesa_no_vacia`).
+4. **Auditoría:** `migracion_legado` debe estar en el catálogo `lang/es/auditoria.php` antes de importar.
 
 ## 3. Contraseñas (scrypt → Argon2id)
 
