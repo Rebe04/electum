@@ -46,6 +46,8 @@ final class ResolverCruce
             Referido::query()->whereKey($descartados)->update([
                 'estado' => EstadoReferido::Descartado,
                 'motivo_descarte' => $motivo,
+                'actualizado_en' => now(),
+                'actualizado_por' => $quien->id,
             ]);
 
             CruceResuelto::dispatch($quien, $cedula, $motivo, $descartados);

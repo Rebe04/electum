@@ -45,7 +45,7 @@ export default function TarjetaReferido({ fila, supervisor, acciones }: Props) {
                 <span id={titulo} className="font-semibold break-words">
                     {fila.nombre_completo}
                 </span>
-                {fila.duplicado && (
+                {fila.duplicado && fila.estado === 'activo' && (
                     <Chip
                         variante="dup"
                         titulo={ayudaDuplicado(fila, supervisor)}

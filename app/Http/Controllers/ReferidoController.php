@@ -141,15 +141,19 @@ final class ReferidoController extends Controller
     /** RF-REF-07: descartar (sup.). */
     public function descartar(DescartarReferidoRequest $request, Referido $referido, DescartarReferido $descartar): RedirectResponse
     {
-        $descartar->handle($referido, $request->motivo());
+        /** @var Usuario $quien */
+        $quien = $request->user();
+        $descartar->handle($quien, $referido, $request->motivo());
 
         return $this->conAviso('referidos.descartado');
     }
 
     /** RF-REF-08: restaurar (sup.). */
-    public function restaurar(Referido $referido, RestaurarReferido $restaurar): RedirectResponse
+    public function restaurar(Request $request, Referido $referido, RestaurarReferido $restaurar): RedirectResponse
     {
-        $restaurar->handle($referido);
+        /** @var Usuario $quien */
+        $quien = $request->user();
+        $restaurar->handle($quien, $referido);
 
         return $this->conAviso('referidos.restaurado');
     }

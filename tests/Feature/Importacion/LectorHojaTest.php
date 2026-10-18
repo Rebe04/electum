@@ -99,7 +99,13 @@ describe('Excel: archivos maliciosos', function () {
         $filas = array_fill(0, LectorHoja::MAXIMO_FILAS_LEIDAS + 5, []);
         $ruta = libroXlsx(['Hoja' => [['Nombre'], ...$filas, ['dato al final']]]);
 
-        expect(fn () => leerFilas($ruta))->toThrow(ArchivoInvalido::class, 'más de 5000 filas');
+        expect(fn () => leerFilas($ruta))->toThrow(ArchivoInvalido::class, 'filas con formato más allá de la fila 200.000');
+    });
+
+    it('acepta un libro con miles de filas vacías con formato después de los datos (como el sistema base)', function () {
+        $ruta = libroXlsx(['Hoja' => [['Nombre'], ['Ana'], ...array_fill(0, 30_000, [])]]);
+
+        expect(array_values(array_filter(leerFilas($ruta), fn (array $f) => $f !== [] && $f !== ['']))[1] ?? null)->toBe(['Ana']);
     });
 });
 

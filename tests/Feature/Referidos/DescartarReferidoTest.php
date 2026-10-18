@@ -44,6 +44,9 @@ describe('RF-REF-07 Descartar', function () {
         $referido->refresh();
         expect($referido->estado)->toBe(EstadoReferido::Descartado)
             ->and($referido->motivo_descarte)->toBe('Número equivocado')
+            // Como el sistema base: quién y cuándo quedan también en la fila.
+            ->and($referido->actualizado_por)->toBe($coord->id)
+            ->and($referido->actualizado_en)->not->toBeNull()
             ->and(detallesDeAuditoria('descarte'))->toBe(["referido #{$referido->id}, cédula 1234567: Número equivocado"])
             ->and(detallesDeAuditoria('edicion'))->toBe([]);
         assertDatabaseHas('auditoria', ['accion' => 'descarte', 'usuario_id' => $coord->id]);

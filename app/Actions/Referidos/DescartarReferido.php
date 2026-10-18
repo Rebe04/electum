@@ -6,6 +6,7 @@ namespace App\Actions\Referidos;
 
 use App\Enums\EstadoReferido;
 use App\Models\Referido;
+use App\Models\Usuario;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -16,9 +17,9 @@ use Illuminate\Validation\ValidationException;
 final class DescartarReferido
 {
     /** @throws ValidationException si ya está descartado */
-    public function handle(Referido $referido, string $motivo): void
+    public function handle(Usuario $por, Referido $referido, string $motivo): void
     {
-        DB::transaction(function () use ($referido, $motivo): void {
+        DB::transaction(function () use ($por, $referido, $motivo): void {
             // Bloquea la fila: dos descartes simultáneos no se auditan dos veces.
             $fila = Referido::query()->lockForUpdate()->findOrFail($referido->id);
 
@@ -26,7 +27,8 @@ final class DescartarReferido
                 throw ValidationException::withMessages(['estado' => __('referidos.ya_descartado')]);
             }
 
-            $fila->update(['estado' => EstadoReferido::Descartado, 'motivo_descarte' => $motivo]);
+            // Quién y cuándo quedan también en la fila, como en el sistema base (además de la auditoría).
+            $fila->update(['estado' => EstadoReferido::Descartado, 'motivo_descarte' => $motivo, 'actualizado_en' => now(), 'actualizado_por' => $por->id]);
         });
     }
 }

@@ -53,7 +53,7 @@ class Referido extends Model
 
     public const CREATED_AT = 'creado_en';
 
-    // actualizado_en solo se llena al editar (RF-REF-06).
+    // actualizado_en lo llenan las acciones que cambian el registro (editar, descartar, restaurar, resolver un cruce).
     public const UPDATED_AT = null;
 
     protected $table = 'referidos';

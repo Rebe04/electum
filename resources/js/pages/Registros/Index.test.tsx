@@ -198,6 +198,13 @@ describe('Registros por rol (RF-REF-05, RN-15)', () => {
         ).not.toBeInTheDocument();
     });
 
+    it('un registro descartado no lleva el aviso "Duplicado" (como el sistema base)', () => {
+        como('coordinador');
+        pintar([fila({ otros: 2, estado: 'descartado' })]);
+
+        expect(screen.queryByText('Duplicado')).not.toBeInTheDocument();
+    });
+
     it('el coordinador ve el líder y cuántos más la tienen; descarta pero no elimina', async () => {
         como('coordinador');
         pintar([fila({ otros: 2 })]);

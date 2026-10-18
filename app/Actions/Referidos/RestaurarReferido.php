@@ -7,6 +7,7 @@ namespace App\Actions\Referidos;
 use App\Enums\EstadoCedula;
 use App\Enums\EstadoReferido;
 use App\Models\Referido;
+use App\Models\Usuario;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -21,10 +22,10 @@ final class RestaurarReferido
     public function __construct(private readonly RevisarCedula $revisarCedula) {}
 
     /** @throws ValidationException si ya está activo o choca con otro registro del líder */
-    public function handle(Referido $referido): void
+    public function handle(Usuario $por, Referido $referido): void
     {
         try {
-            DB::transaction(function () use ($referido): void {
+            DB::transaction(function () use ($por, $referido): void {
                 $fila = Referido::query()->lockForUpdate()->findOrFail($referido->id);
 
                 if ($fila->estado === EstadoReferido::Activo) {
@@ -35,7 +36,7 @@ final class RestaurarReferido
                     throw ValidationException::withMessages(['cedula' => __('referidos.restaurar_conflicto')]);
                 }
 
-                $fila->update(['estado' => EstadoReferido::Activo, 'motivo_descarte' => null]);
+                $fila->update(['estado' => EstadoReferido::Activo, 'motivo_descarte' => null, 'actualizado_en' => now(), 'actualizado_por' => $por->id]);
             });
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages(['cedula' => __('referidos.restaurar_conflicto')]);

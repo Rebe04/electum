@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support\Importacion;
 
-use App\Actions\Importacion\RevisarArchivo;
 use App\Exceptions\ArchivoInvalido;
 use DateTimeInterface;
 use Generator;
@@ -28,12 +27,14 @@ final class LectorHoja
 
     /**
      * Filas leídas, vacías incluidas: un archivo con millones de filas vacías no se recorre entero
-     * (las de datos tienen su propio límite, RF-IMP-03).
+     * (las de datos tienen su propio límite, RF-IMP-03). Alto a propósito: un Excel real suele traer
+     * formato (bordes, colores) en miles de filas vacías y el sistema base lo aceptaba; el tamaño
+     * descomprimido ya está acotado.
      */
-    public const int MAXIMO_FILAS_LEIDAS = 20_000;
+    public const int MAXIMO_FILAS_LEIDAS = 200_000;
 
-    /** Columnas por fila y caracteres por celda: lo demás no puede ser un dato válido (≤ 120). */
-    public const int MAXIMO_COLUMNAS = 50;
+    /** Columnas por fila y caracteres por celda (una exportación de otro sistema puede traer muchas). */
+    public const int MAXIMO_COLUMNAS = 200;
 
     public const int MAXIMO_CELDA = 500;
 
@@ -257,7 +258,7 @@ final class LectorHoja
     private static function revisarLimite(int $numero): void
     {
         if ($numero > self::MAXIMO_FILAS_LEIDAS) {
-            throw new ArchivoInvalido(__('importacion.archivo.demasiadas_filas', ['maximo' => RevisarArchivo::MAXIMO_FILAS]));
+            throw new ArchivoInvalido(__('importacion.archivo.filas_con_formato', ['fila' => number_format(self::MAXIMO_FILAS_LEIDAS, 0, ',', '.')]));
         }
     }
 }

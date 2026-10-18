@@ -332,6 +332,15 @@ describe('RF-REF-05 Filtros', function () {
     });
 });
 
+describe('RF-REF-05 Búsqueda', function () {
+    it('corta la búsqueda a 60 caracteres, como el sistema base', function () {
+        $u = escenarioRegistros();
+
+        listarRegistros($u['c1'], ['q' => str_repeat('a', 80)])
+            ->assertInertia(fn (Assert $p) => $p->where('filtros.q', str_repeat('a', 60)));
+    });
+});
+
 describe('RF-REF-05 Filtros guardados en la sesión', function () {
     it('al volver sin filtros, lleva al último listado filtrado', function () {
         $caso = ingresarComo(Usuario::factory()->lider()->create());
