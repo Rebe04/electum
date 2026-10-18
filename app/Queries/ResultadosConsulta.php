@@ -146,14 +146,24 @@ final class ResultadosConsulta
             ->all());
     }
 
+    /**
+     * a ÷ b × 100 con 1 decimal. Se redondea a ÷ b × 1000 a entero y se divide entre 10, como el
+     * sistema base: así las cifras son idénticas (p. ej. 23 de 80 = 28,8 y no 28,7).
+     */
     public static function pct(int $a, int $b): float
     {
-        return $b > 0 ? round($a / $b * 100, 1) : 0.0;
+        return $b > 0 ? round($a / $b * 1000) / 10 : 0.0;
+    }
+
+    /** Un decimal con el mismo redondeo que pct(): ventajas y diferencias en puntos. */
+    public static function decimal(float $valor): float
+    {
+        return round($valor * 10) / 10;
     }
 
     public static function margen(int $n): ?float
     {
-        return $n > 0 ? round(1.96 * sqrt(0.25 / $n) * 100, 1) : null;
+        return $n > 0 ? round(1.96 * sqrt(0.25 / $n) * 1000) / 10 : null;
     }
 
     /**
@@ -216,7 +226,7 @@ final class ResultadosConsulta
             'pct_lider' => $primero['pct'] ?? 0.0,
             'segundo' => $segundo['opcion'] ?? null,
             'pct_segundo' => $segundo['pct'] ?? 0.0,
-            'ventaja' => round(($primero['pct'] ?? 0.0) - ($segundo['pct'] ?? 0.0), 1),
+            'ventaja' => self::decimal(($primero['pct'] ?? 0.0) - ($segundo['pct'] ?? 0.0)),
             'blando_pct' => self::pct(self::blandas($tuplas), $n),
             'propio_pct' => $propio === null ? null : ($delPropio[0]['pct'] ?? 0.0),
         ];
@@ -321,7 +331,7 @@ final class ResultadosConsulta
 
             // Empatada en el primer lugar con otro que va antes en la lista: es empate técnico.
             if ($b['lider'] !== $propio && (float) $b['propio_pct'] < (float) $b['pct_lider']) {
-                $puntos = round((float) $b['pct_lider'] - (float) $b['propio_pct'], 1);
+                $puntos = self::decimal((float) $b['pct_lider'] - (float) $b['propio_pct']);
                 $lista[] = ['barrio' => (string) $b['barrio'], 'detalle' => (string) __('consultas.resultados.adelante_por', [
                     'lider' => $b['lider'], 'puntos' => number_format($puntos, 1, ',', '.'),
                 ])];

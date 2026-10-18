@@ -1,5 +1,5 @@
 // RF-SIS-08: copias de las páginas que se abren sin señal (Mis mesas, Mis barrios, ingreso).
-import { CACHE_PAGINAS, rutaParaGuardar } from '@/lib/sw-logica';
+import { CACHE_PAGINAS, META_COPIA, rutaParaGuardar } from '@/lib/sw-logica';
 
 export { CACHE_PAGINAS };
 
@@ -131,5 +131,19 @@ export async function olvidarPaginas(): Promise<void> {
         }
     } catch {
         // Sin acceso al almacén (modo privado): no hay copias que borrar.
+    }
+}
+
+/** ¿Esta página la sirvió el service worker desde su copia (sin señal o señal débil)? */
+export function esCopiaSinSenal(): boolean {
+    return document.querySelector(`meta[name="${META_COPIA}"]`) !== null;
+}
+
+/** Pide al celular no borrar lo guardado (colas sin señal) cuando le falte espacio. */
+export function pedirAlmacenamientoPersistente(): void {
+    try {
+        void navigator.storage?.persist?.();
+    } catch {
+        // No disponible: el navegador decide.
     }
 }

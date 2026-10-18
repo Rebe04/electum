@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
@@ -41,6 +41,26 @@ export default function FlujoConsulta({
     const [respuestas, setRespuestas] = useState<Record<string, string>>({});
     const [guardando, setGuardando] = useState(false);
     const total = consulta.preguntas.length;
+
+    // Cada paso empieza arriba: con muchas opciones, la siguiente pregunta no queda a media pantalla.
+    useEffect(() => {
+        if (
+            typeof window.scrollTo === 'function' &&
+            !navigator.userAgent.includes('jsdom')
+        ) {
+            window.scrollTo({ top: 0 });
+        }
+    }, [paso]);
+
+    const cancelar = (
+        <Button
+            variant="ghost"
+            className="min-h-11 justify-self-start"
+            onClick={onCancelar}
+        >
+            Cancelar consulta
+        </Button>
+    );
 
     if (paso === 'aviso') {
         return (
@@ -164,6 +184,7 @@ export default function FlujoConsulta({
                 >
                     ‹ Corregir
                 </Button>
+                {cancelar}
             </section>
         );
     }
@@ -228,6 +249,7 @@ export default function FlujoConsulta({
             >
                 {paso === 0 ? '‹ Cambiar barrio' : '‹ Pregunta anterior'}
             </Button>
+            {cancelar}
         </section>
     );
 }

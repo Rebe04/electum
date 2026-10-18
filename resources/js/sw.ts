@@ -18,6 +18,7 @@ import {
     esArchivoDeMapa,
     esFallaDelServidor,
     esPaginaSinSenal,
+    marcarComoCopia,
     ESPERA_RED_MS,
     MAXIMO_ARCHIVOS,
     PAGINA_SIN_COPIA,
@@ -57,7 +58,11 @@ async function copiaPara(ruta: string): Promise<Response | undefined> {
         const guardada = await copia.match(r);
 
         if (guardada) {
-            return guardada;
+            // Marcada: la página sabe que es la copia y muestra la última información guardada.
+            return new Response(marcarComoCopia(await guardada.text()), {
+                status: guardada.status,
+                headers: guardada.headers,
+            });
         }
     }
 

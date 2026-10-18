@@ -63,5 +63,17 @@ export function esArchivoDeMapa(ruta: string): boolean {
     return ruta.startsWith('/geo/');
 }
 
+/** Meta que el service worker agrega a una página servida desde su copia (sin señal o señal débil). */
+export const META_COPIA = 'copia-sin-senal';
+
+/** La página guardada, marcada como copia para que la app sepa que no viene de la red. */
+export function marcarComoCopia(html: string): string {
+    const meta = `<meta name="${META_COPIA}" content="1">`;
+
+    return html.includes('</head>')
+        ? html.replace('</head>', `${meta}</head>`)
+        : meta + html;
+}
+
 /** Página mínima cuando no hay ninguna copia (primera vez sin señal). */
 export const PAGINA_SIN_COPIA = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>Sin señal</title></head><body style="font-family:system-ui,sans-serif;background:#0a0f2c;color:#fff;display:grid;place-content:center;min-height:100vh;margin:0;padding:24px;text-align:center"><h1 style="font-size:1.3rem">Sin señal</h1><p>Abra la aplicación una vez con conexión para poder usarla después sin señal.</p></body></html>`;

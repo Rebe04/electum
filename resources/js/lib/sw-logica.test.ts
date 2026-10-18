@@ -4,6 +4,7 @@ import {
     esArchivoDeLaApp,
     esArchivoDeMapa,
     esFallaDelServidor,
+    marcarComoCopia,
     rutaParaGuardar,
 } from '@/lib/sw-logica';
 
@@ -62,5 +63,15 @@ describe('service worker (RF-SIS-08)', () => {
         expect(esFallaDelServidor(404)).toBe(false);
         expect(esArchivoDeLaApp('/build/assets/app-abc.js')).toBe(true);
         expect(esArchivoDeLaApp('/sw.js')).toBe(false);
+    });
+
+    it('marca la copia servida sin señal', () => {
+        expect(
+            marcarComoCopia(
+                '<html><head><title>x</title></head><body></body></html>',
+            ),
+        ).toBe(
+            '<html><head><title>x</title><meta name="copia-sin-senal" content="1"></head><body></body></html>',
+        );
     });
 });
