@@ -30,6 +30,17 @@ export type DatosMapa = {
     no_ubicados: { total: number; nombres: string[] } | null;
 };
 
+/** Lo que necesita dibujar un nivel; Inicio solo manda las zonas (RF-INF-06). */
+export type DatosNiveles = Pick<DatosMapa, 'barrios' | 'veredas' | 'casco'> &
+    Partial<Pick<DatosMapa, 'municipios'>>;
+
+/** Mapa del municipio en Inicio (RF-INF-06): pestañas Casco urbano y Veredas. */
+export type MapaInicio = {
+    niveles: NivelMapa[];
+    municipio: string;
+    datos: DatosNiveles;
+};
+
 export type FiltrosMapa = {
     coordinador: number | null;
     lider: number | null;

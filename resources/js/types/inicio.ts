@@ -1,4 +1,5 @@
 import type { ResumenInforme } from '@/types/informes';
+import type { MapaInicio } from '@/types/mapa';
 
 /** RF-INF-06: primeras filas de un informe y cuántas tiene en total. */
 export type Primeras<T> = { filas: T[]; total: number };
@@ -31,4 +32,6 @@ export type PropsInicio = {
     /** Diferidas: llegan después de la página. */
     barrios?: Primeras<BarrioInicio>;
     lideres?: Primeras<LiderInicio>;
+    /** Supervisores (RF-INF-06): mapa del municipio; null si no tiene mapa de barrios ni veredas. */
+    mapa?: MapaInicio | null;
 };

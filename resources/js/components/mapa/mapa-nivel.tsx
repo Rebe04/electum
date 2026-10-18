@@ -10,13 +10,13 @@ import { cn } from '@/lib/utils';
 import type {
     ArchivoDepartamento,
     ArchivoMunicipio,
-    DatosMapa,
+    DatosNiveles,
     NivelMapa,
 } from '@/types/mapa';
 
 type Props = {
     nivel: NivelMapa;
-    datos: DatosMapa;
+    datos: DatosNiveles;
     /** Nombre del municipio predeterminado, para los textos. */
     municipio: string;
     className?: string;
@@ -25,11 +25,13 @@ type Props = {
 function vistaDe(
     nivel: NivelMapa,
     archivo: ArchivoDepartamento | ArchivoMunicipio,
-    datos: DatosMapa,
+    datos: DatosNiveles,
     municipio: string,
 ): VistaNivel | null {
     if (nivel.clave === 'departamento') {
-        return 'zonas' in archivo ? vistaDepartamento(archivo, datos) : null;
+        return 'zonas' in archivo
+            ? vistaDepartamento(archivo, { municipios: datos.municipios ?? [] })
+            : null;
     }
 
     const geo = 'municipio' in archivo ? archivo[nivel.clave] : undefined;

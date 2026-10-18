@@ -46,12 +46,26 @@ final class MapaCampana
     public function datos(Usuario $quien, FiltrosMapa $filtros, Municipio $municipio, ?Ubicador $ubicador): array
     {
         $municipios = $this->porMunicipio($quien, $filtros);
-        ['grupos' => $grupos, 'no_ubicados' => $noUbicados] = $this->porZona($quien, $filtros, $ubicador);
 
         return [
             'total' => array_sum(array_column($municipios, 'referidos')),
             'municipios' => $municipios,
             'puestos' => $this->puestos($quien, $filtros, $municipio),
+            ...$this->zonas($quien, $filtros, $ubicador),
+        ];
+    }
+
+    /**
+     * Solo las zonas del plano: lo que dibujan los niveles de veredas y casco urbano (también el
+     * mapa de Inicio, RF-INF-06).
+     *
+     * @return array{barrios: list<Zona>, veredas: list<Zona>|null, casco: int|null, no_ubicados: array{total: int, nombres: list<string>}|null}
+     */
+    public function zonas(Usuario $quien, FiltrosMapa $filtros, ?Ubicador $ubicador): array
+    {
+        ['grupos' => $grupos, 'no_ubicados' => $noUbicados] = $this->porZona($quien, $filtros, $ubicador);
+
+        return [
             'barrios' => $this->ordenar($grupos['barrios']),
             'veredas' => $ubicador?->veredas === null ? null : $this->ordenar($grupos['veredas']),
             'casco' => $ubicador === null ? null : array_sum(array_column($grupos['barrios'], 'referidos')),

@@ -34,6 +34,9 @@ function tableroDe(Usuario $como): array
     return $props;
 }
 
+// El municipio predeterminado (RN-13) existe siempre: el mapa de Inicio lo usa.
+beforeEach(fn () => sanMartin());
+
 describe('RF-INF-06 Inicio (escenario I)', function () {
     it('el administrador ve la campaña completa, con las mismas cifras de los informes', function () {
         $e = escenarioInformes();

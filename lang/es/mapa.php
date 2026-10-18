@@ -9,4 +9,9 @@ return [
         'veredas' => ':municipio por veredas',
         'barrios' => ':municipio: casco urbano',
     ],
+    // Pestañas del mapa en Inicio (RF-INF-06).
+    'pestanas_inicio' => [
+        'barrios' => 'Casco urbano',
+        'veredas' => 'Veredas',
+    ],
 ];

@@ -6,6 +6,7 @@ import Barrita from '@/components/barrita';
 import Chip from '@/components/chip';
 import GraficaDias from '@/components/informes/grafica-dias';
 import Kpi from '@/components/kpi';
+import MapaInicio from '@/components/mapa/mapa-inicio';
 import { Button } from '@/components/ui/button';
 import { NativeSelect } from '@/components/ui/native-select';
 import { haceCuanto, horaCorta, num } from '@/lib/formato';
@@ -13,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { exportar } from '@/routes';
 import { index as duplicados } from '@/routes/duplicados';
 import { index as informes } from '@/routes/informes';
+import { index as verMapa } from '@/routes/mapa';
 import { create as registrar } from '@/routes/referidos';
 import { index as testigos } from '@/routes/testigos';
 import type {
@@ -51,6 +53,7 @@ export default function InicioIndex({
     mesas,
     barrios,
     lideres,
+    mapa,
 }: PropsInicio) {
     const titulo = admin
         ? 'Resumen de la campaña'
@@ -128,15 +131,34 @@ export default function InicioIndex({
                             <h2 id="titulo-barrios" className="font-semibold">
                                 Personas por barrio o vereda
                             </h2>
-                            <Link
-                                href={informes.url({
-                                    query: { tipo: 'barrios' },
-                                })}
-                                className={enlace}
-                            >
-                                Ver informe
-                            </Link>
+                            <div className="flex items-baseline gap-3">
+                                {supervisor && (
+                                    <Link
+                                        href={verMapa.url()}
+                                        className={enlace}
+                                    >
+                                        Ver mapa
+                                    </Link>
+                                )}
+                                <Link
+                                    href={informes.url({
+                                        query: { tipo: 'barrios' },
+                                    })}
+                                    className={enlace}
+                                >
+                                    Ver informe
+                                </Link>
+                            </div>
                         </div>
+                        {/* RF-INF-06: el mapa del municipio solo a los supervisores; la lista sigue debajo. */}
+                        {supervisor && (
+                            <Deferred
+                                data="mapa"
+                                fallback={<Cargando alto="h-64" />}
+                            >
+                                {mapa ? <MapaInicio mapa={mapa} /> : null}
+                            </Deferred>
+                        )}
                         <Deferred
                             data="barrios"
                             fallback={<Cargando alto="h-48" />}

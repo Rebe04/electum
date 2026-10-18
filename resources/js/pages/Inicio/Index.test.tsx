@@ -1,7 +1,15 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from 'vite-plus/test';
+import { olvidarArchivosDeMapa } from '@/hooks/use-archivo-mapa';
 import InicioIndex from '@/pages/Inicio/Index';
 import type { ResumenInforme } from '@/types/informes';
 import type { PropsInicio } from '@/types/inicio';
@@ -225,7 +233,7 @@ describe('RF-INF-06 Inicio del administrador', () => {
         expect(screen.getByText('Sin mesas definidas')).toBeInTheDocument();
     });
 
-    it('mientras llegan los líderes y los barrios muestra bloques de carga', () => {
+    it('mientras llegan los líderes, el mapa y los barrios muestra bloques de carga', () => {
         inertia.cargadas = false;
         render(
             <InicioIndex
@@ -237,7 +245,7 @@ describe('RF-INF-06 Inicio del administrador', () => {
 
         expect(
             screen.getAllByRole('status', { name: 'Cargando' }),
-        ).toHaveLength(2);
+        ).toHaveLength(3);
         expect(screen.queryByRole('table')).not.toBeInTheDocument();
     });
 });
@@ -313,5 +321,121 @@ describe('RF-INF-06 Registros por día', () => {
         // 29 × 2 + 9 = 67 / 30 = 2,23 ⇒ 2.
         expect(screen.getByText('Promedio: 2 por día')).toBeInTheDocument();
         expect(inertia.reload).not.toHaveBeenCalled();
+    });
+});
+
+describe('RF-INF-06 Mapa del municipio en Inicio', () => {
+    const cuadro = (x: number) => `M${x},0H${x + 30}V30H${x}Z`;
+    const archivo = {
+        formato: 1,
+        departamento: 'Meta',
+        municipio: 'San Martín',
+        veredas: {
+            fuente: 'Plano de veredas',
+            lienzo: [100, 30],
+            borde: 'M0,0H100V30H0Z',
+            casco: { trazado: cuadro(60), rotulo: [75, 15] },
+            zonas: [
+                { nombre: 'Altamira', trazado: cuadro(0), rotulo: [15, 15] },
+            ],
+        },
+        barrios: {
+            fuente: 'Plano de barrios',
+            lienzo: [100, 30],
+            zonas: [
+                { nombre: 'El Prado', trazado: cuadro(0), rotulo: [15, 15] },
+            ],
+        },
+    };
+    const mapa: PropsInicio['mapa'] = {
+        municipio: 'San Martín',
+        niveles: [
+            {
+                clave: 'barrios',
+                titulo: 'Casco urbano',
+                archivo: '/geo/meta/san-martin.json?v=1',
+            },
+            {
+                clave: 'veredas',
+                titulo: 'Veredas',
+                archivo: '/geo/meta/san-martin.json?v=1',
+            },
+        ],
+        datos: {
+            barrios: [{ nombre: 'El Prado', referidos: 3, lideres: 2 }],
+            veredas: [{ nombre: 'Altamira', referidos: 1, lideres: 1 }],
+            casco: 3,
+        },
+    };
+
+    beforeEach(() => {
+        olvidarArchivosDeMapa();
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(() =>
+                Promise.resolve({
+                    ok: true,
+                    status: 200,
+                    json: () => Promise.resolve(archivo),
+                }),
+            ),
+        );
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('el supervisor ve el mapa con Casco urbano y Veredas encima de la lista, y el enlace Ver mapa', async () => {
+        const usuario = userEvent.setup();
+        render(<InicioIndex {...supervisor} mapa={mapa} />);
+
+        const tarjeta = screen.getByRole('region', {
+            name: 'Personas por barrio o vereda',
+        });
+        expect(
+            within(tarjeta).getByRole('link', { name: 'Ver mapa' }),
+        ).toHaveAttribute('href', '/mapa');
+        expect(
+            within(tarjeta).getByRole('tab', { name: 'Casco urbano' }),
+        ).toHaveAttribute('aria-selected', 'true');
+        expect(
+            await within(tarjeta).findByRole('img', {
+                name: /casco urbano de San Martín/,
+            }),
+        ).toBeInTheDocument();
+        expect(within(tarjeta).getByText('La Esperanza')).toBeInTheDocument();
+
+        await usuario.click(
+            within(tarjeta).getByRole('tab', { name: 'Veredas' }),
+        );
+
+        expect(
+            await within(tarjeta).findByRole('img', {
+                name: /San Martín por veredas/,
+            }),
+        ).toBeInTheDocument();
+    });
+
+    it('sin mapa del municipio la tarjeta queda solo con la lista', () => {
+        render(<InicioIndex {...supervisor} mapa={null} />);
+
+        const tarjeta = screen.getByRole('region', {
+            name: 'Personas por barrio o vereda',
+        });
+        expect(within(tarjeta).queryByRole('tablist')).not.toBeInTheDocument();
+        expect(
+            within(tarjeta).queryByRole('img', { name: /Mapa/ }),
+        ).not.toBeInTheDocument();
+        expect(within(tarjeta).getByText('La Esperanza')).toBeInTheDocument();
+    });
+
+    it('el líder no ve el mapa ni el enlace', () => {
+        render(<InicioIndex {...lider} />);
+
+        expect(
+            screen.queryByRole('link', { name: 'Ver mapa' }),
+        ).not.toBeInTheDocument();
+        expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     });
 });

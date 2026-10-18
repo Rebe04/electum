@@ -45,7 +45,7 @@ function porValor<T extends { valor: number }>(zonas: T[]): T[] {
 /** Nivel 1: el departamento por municipios (cuenta dónde votan). */
 export function vistaDepartamento(
     geo: ArchivoDepartamento,
-    datos: DatosMapa,
+    datos: Pick<DatosMapa, 'municipios'>,
 ): VistaNivel {
     const votan = new Map(
         datos.municipios
@@ -94,7 +94,7 @@ export function vistaDepartamento(
  */
 export function vistaVeredas(
     nivel: NivelGeo,
-    datos: DatosMapa,
+    datos: Pick<DatosMapa, 'veredas' | 'casco'>,
     municipio: string,
 ): VistaNivel {
     const porNombre = new Map((datos.veredas ?? []).map((v) => [v.nombre, v]));
@@ -166,7 +166,7 @@ export function vistaVeredas(
 /** Nivel 3: barrios del casco urbano sobre el plano oficial. */
 export function vistaBarrios(
     nivel: NivelGeo,
-    datos: DatosMapa,
+    datos: Pick<DatosMapa, 'barrios'>,
     municipio: string,
     archivo: string,
 ): VistaNivel {
