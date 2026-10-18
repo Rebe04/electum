@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Auth\UsuariosActivosProvider;
 use App\Enums\Rol;
 use App\Models\Usuario;
 use App\Support\Mapas;
@@ -11,7 +12,6 @@ use App\Support\TextosError;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\Access\Response as GateResponse;
-use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Application;
@@ -61,7 +61,8 @@ class AppServiceProvider extends ServiceProvider
         }
 
         // RF-AUT-02: una cuenta desactivada no ingresa y su sesión abierta deja de resolverse.
-        Auth::provider('usuarios_activos', fn (Application $app, array $config) => (new EloquentUserProvider($app['hash'], $config['model']))
+        // RF-SIS-10: acepta una vez la clave de una cuenta importada del sistema anterior.
+        Auth::provider('usuarios_activos', fn (Application $app, array $config) => (new UsuariosActivosProvider($app['hash'], $config['model']))
             ->withQuery(fn (Builder $query) => $query->where('activo', true)));
 
         // RF-AUT-01: 30 intentos fallidos de ingreso cada 15 minutos por IP; el error vuelve al

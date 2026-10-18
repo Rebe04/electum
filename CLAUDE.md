@@ -104,6 +104,7 @@ npm run e2e                           # Playwright (móvil) sobre la base refere
 php artisan campana:crear-admin admin "Nombre"   # crear/restablecer administrador
 php artisan campana:soporte                      # crear/restablecer el usuario de soporte (RN-20)
 php artisan backup:run                # respaldo manual
+php artisan legado:importar base.db archivos/ --simular   # migración desde el sistema anterior (doc 10); sin --simular, guarda
 ```
 
 Opcional, solo si se tiene la copia local del sistema de referencia: `cd legacy/electum-data && npm test && PORT=3100 npm start` (Node 22+; puerto 3100 para no chocar con Laravel). No forma parte del flujo de trabajo.

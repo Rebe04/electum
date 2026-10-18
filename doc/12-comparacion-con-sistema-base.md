@@ -16,7 +16,7 @@ Cada una hizo el inventario de las funciones del sistema base y las buscó en es
 
 - **No falta ninguna función del sistema base.** Las cifras de los informes coinciden, salvo donde la spec decidió otra cosa (§4). Desde F20, los porcentajes de las consultas usan el mismo redondeo, así que también coinciden.
 - **El esquema está completo.** Cada tabla y columna del SQLite tiene su lugar en PostgreSQL. Solo se descartan, a propósito, el bloqueo de cuentas en curso y las sesiones abiertas.
-- **Lo único grande que falta es el importador de datos (F17, `legado:importar`).** Solo hace falta si el sistema base ya tiene datos reales. doc 10 ya incluye los casos que encontró esta comparación.
+- **El importador de datos (F17, `legado:importar`) ya está hecho** y se ensayó con bases generadas por el propio sistema base (§6).
 
 ## 2. Mejoras sobre el sistema base
 
@@ -89,7 +89,7 @@ Cada una hizo el inventario de las funciones del sistema base y las buscó en es
 
 ## 5. Pendiente: decisiones del dueño
 
-1. **¿El socio tiene datos reales en el sistema base?** Si los tiene, F17 (importador) es obligatoria antes de usar esta versión. Hay que elegir cómo se manejan las contraseñas (doc 10 §3); se recomienda la opción A, que verifica el scrypt y lo convierte a Argon2id al ingresar.
+1. **¿El socio tiene datos reales en el sistema base?** F17 ya está lista (opción A de contraseñas: cada quien entra con su clave de siempre). Si los tiene, conviene ensayar con una copia de su respaldo (`--simular`) antes del corte.
 2. **Admin frente a admin.** Hoy solo el soporte puede editar, desactivar o cerrar las sesiones de un administrador. ¿Se permite que un admin al menos desactive y cierre las sesiones de otro?
 3. **Reportes E-14 rechazados en la cola.** Hoy se descartan (como en el sistema base). ¿Se guardan como borrador con su foto?
 4. **Reintento en segundo plano fuera de Mis mesas y Mis barrios.** Hoy la cola solo se envía mientras esas pantallas están abiertas, igual que antes salvo en "Mi cuenta". ¿Se mueve el reintento a toda la app?
@@ -104,3 +104,21 @@ Cada una hizo el inventario de las funciones del sistema base y las buscó en es
 - Tiempo de un ingreso fallido (`AUTH_TIMEBOX_DURATION`) frente a `pm.max_children`.
 - Modo avión en Android e iPhone.
 - Señal EDGE en el simulacro del Día E.
+
+## 6. Ensayo con datos del sistema base (F17, 2026-10-18)
+
+Se generaron dos bases con el propio sistema base (su prueba de punta a punta y una campaña de 16.557 registros cargada por su API), se importaron y se compararon sus informes con los de su API (detalle en doc 10 §6).
+
+- **Mismas cifras:** resumen, municipios, barrios, puestos, mesas, líderes, coordinadores, duplicados, sin mesa, Día E y resultados de la consulta. Las únicas diferencias son las uniones de nombres que solo difieren en mayúsculas ("Centro"/"CENTRO", "Coliseo Municipal"/"COLISEO MUNICIPAL", "Candidato Azul"/"CANDIDATO AZUL"), que el comando informa, y el orden de empates ya decidido en la spec.
+- **Mismas claves:** las cuentas del socio entran con su contraseña de siempre.
+- **Unión de puestos y Día E:** si en el sistema base hay dos puestos con el mismo nombre en distinta capitalización, aquí son uno y su "mesa 1" cuenta una vez. Es lo correcto (es el mismo puesto físico), pero el tablero puede mostrar menos mesas que el sistema base. Revisar el informe de la importación.
+- **Límite de ingresos del sistema base:** al generar la campaña, su límite de 30 ingresos por IP cada 15 minutos (que cuenta también los correctos) bloqueó la carga. Esta versión solo cuenta los fallos (MEJORA-08): un puesto con muchos testigos tras la misma red no se bloquea.
+
+**Rendimiento (lo que el ensayo destapó y se corrigió):**
+
+| Pantalla | Antes | Después | Causa |
+|---|---|---|---|
+| Informes y Registros (filtros) con 100.000 registros y los 1.105 municipios | 9,6 s | 0,12–0,26 s | La lista de municipios usados se resolvía con un EXISTS por municipio que PostgreSQL ejecutaba recorriendo todos los registros. Ahora es un `IN` que lee el índice una vez. Las pruebas de volumen solo creaban un municipio; ahora siembran los 1.105. |
+| Inicio del administrador con 100.000 registros | 0,38–0,56 s | 0,13 s | Se agrupaba dos veces toda la tabla para los duplicados (resumen y cruces). Para el administrador sin filtros se cuenta una vez. |
+
+Medido con los datos del ensayo (16.567 registros), con opcache y navegando como lo hace el navegador (Inertia): Informes 0,10–0,24 s, Registros 0,13 s, Día E 0,09 s, consulta 0,09–0,31 s, Mapa 0,14 s. El sistema base responde 5–80 ms a esas mismas consultas (SQLite en el mismo proceso, sin sesión en base de datos ni cabeceras de seguridad); con 100.000 registros esta versión se mantiene bajo 0,3 s por pantalla (pruebas `--group=rendimiento`). Duplicados tarda 0,3–0,6 s solo cuando cada cédula se repite decenas de veces (datos generados); con la repetición normal (2–3) la prueba de 100.000 da 0,13 s.

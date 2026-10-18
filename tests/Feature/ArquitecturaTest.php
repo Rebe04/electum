@@ -49,10 +49,15 @@ function archivosRevisados(?string $raiz = null): array
 
 it('no cita el sistema anterior en el código', function () {
     $patron = '/legacy\/|\blegado\b|\b[a-z-]+\.js:\d+|scripts\/prueba/i';
+    // La migración (RF-SIS-09, doc 10) es el único módulo que nombra al sistema anterior: el comando
+    // `legado:importar` y sus textos. Ni allí se citan sus archivos ni su código.
+    $migracion = ['app/Actions/Migracion/', 'app/Console/Commands/LegadoImportar.php', 'app/Exceptions/LegadoInvalido.php',
+        'app/Support/Migracion/', 'tests/Feature/Migracion/', 'tests/Support/BaseLegado.php'];
+    $sinNombre = '/legacy\/|\b[a-z-]+\.js:\d+|scripts\/prueba/i';
 
     $hallazgos = array_values(array_filter(
         archivosRevisados(),
-        fn (string $ruta) => preg_match($patron, (string) file_get_contents(base_path($ruta))) === 1,
+        fn (string $ruta) => preg_match(Str::startsWith($ruta, $migracion) ? $sinNombre : $patron, (string) file_get_contents(base_path($ruta))) === 1,
     ));
 
     expect($hallazgos)->toBe([]);

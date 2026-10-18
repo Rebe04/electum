@@ -396,9 +396,9 @@ Ver doc 09. Tareas:
 
 ---
 
-## F17 · (Condicional) Migración de datos del sistema anterior
+## F17 · (Condicional) Migración de datos del sistema anterior (completada)
 
-Solo si existe una instalación del sistema anterior (Node) en uso con datos reales. Ver doc 10. Comando `legado:importar {ruta.db} {ruta-archivos}`, verificación de conteos y de muestras, estrategia de contraseñas.
+Solo si existe una instalación del sistema anterior (Node) en uso con datos reales. Ver doc 10. RF: RF-SIS-09 (comando `legado:importar {base} {archivos} {--simular}`, conteos y cifras verificados, auditoría `migracion_legado`), RF-SIS-10 (opción A: la clave anterior entra una vez y se guarda con Argon2id). Pruebas: *feature* en `tests/Feature/Migracion/` sobre bases SQLite del esquema 4 armadas en la prueba (`tests/Support/BaseLegado.php`): IDs y relaciones, municipios por nombre, uniones por mayúsculas (puestos, barrios, candidatos, reportes, metas), textos, fotos (faltantes, no imagen, ruta insegura), simulación, base de otra versión, destino con datos y reversión ante error; unitaria de scrypt con vectores de la RFC 7914 y hashes hechos por el sistema anterior. Ensayo con bases generadas por el propio sistema anterior (doc 10 §6), que además corrigió el rendimiento de los filtros de Informes/Registros y de Inicio (doc 12 §6).
 
 ---
 

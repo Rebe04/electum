@@ -27,6 +27,7 @@ return [
         'lista_editada' => 'Lista: editar',
         'lista_eliminada' => 'Lista: eliminar',
         'admin_inicial_creado' => 'Admin inicial',
+        'migracion_legado' => 'Migración del sistema anterior',
         'testigo_registrado' => 'Testigo registrado',
         'testigo_editado' => 'Testigo editado',
         'testigo_retirado' => 'Testigo retirado',
