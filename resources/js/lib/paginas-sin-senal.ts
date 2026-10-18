@@ -1,5 +1,10 @@
 // RF-SIS-08: copias de las páginas que se abren sin señal (Mis mesas, Mis barrios, ingreso).
-import { CACHE_PAGINAS, META_COPIA, rutaParaGuardar } from '@/lib/sw-logica';
+import {
+    CACHE_PAGINAS,
+    guardarArchivosDeLaPagina,
+    META_COPIA,
+    rutaParaGuardar,
+} from '@/lib/sw-logica';
 
 export { CACHE_PAGINAS };
 
@@ -82,7 +87,9 @@ export async function guardarPaginaActual(senal?: AbortSignal): Promise<void> {
         const ruta = rutaParaGuardar(respuesta);
 
         if (ruta !== null && !respuesta.redirected && !senal?.aborted) {
+            const html = await respuesta.clone().text();
             await (await caches.open(CACHE_PAGINAS)).put(ruta, respuesta);
+            await guardarArchivosDeLaPagina(html);
         }
     } catch {
         // Sin señal, cancelada o sin almacén: queda la copia anterior, si la hay.

@@ -4,6 +4,7 @@ import {
     esArchivoDeLaApp,
     esArchivoDeMapa,
     esFallaDelServidor,
+    archivosDeLaPagina,
     marcarComoCopia,
     rutaParaGuardar,
 } from '@/lib/sw-logica';
@@ -73,5 +74,15 @@ describe('service worker (RF-SIS-08)', () => {
         ).toBe(
             '<html><head><title>x</title><meta name="copia-sin-senal" content="1"></head><body></body></html>',
         );
+    });
+
+    it('encuentra los archivos con hash que usa una página, sin repetir', () => {
+        const html =
+            '<script type="module" src="/build/assets/app-Ab1_c.js" nonce="x"></script><link rel="modulepreload" href="/build/assets/app-Ab1_c.js"><link rel="stylesheet" href="/build/assets/app-9z.css">';
+
+        expect(archivosDeLaPagina(html)).toEqual([
+            '/build/assets/app-Ab1_c.js',
+            '/build/assets/app-9z.css',
+        ]);
     });
 });

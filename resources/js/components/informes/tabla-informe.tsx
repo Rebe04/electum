@@ -132,12 +132,12 @@ export default function TablaInforme({ tabla, exporta, verTodas }: Props) {
                 <p className="text-sm text-suave">
                     {`Se muestran las primeras ${num(filas.length)} de ${num(tabla.total_filas)} filas.${exporta ? ' Descargue el Excel para verlas todas.' : verTodas ? ' ' : ' Use los filtros para verlas por partes.'}`}
                     {!exporta && verTodas && (
-                        <a
+                        <Link
                             href={verTodas.href}
                             className="text-primario underline"
                         >
                             {verTodas.texto}
-                        </a>
+                        </Link>
                     )}
                 </p>
             )}

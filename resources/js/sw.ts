@@ -18,6 +18,7 @@ import {
     esArchivoDeMapa,
     esFallaDelServidor,
     esPaginaSinSenal,
+    guardarArchivosDeLaPagina,
     marcarComoCopia,
     ESPERA_RED_MS,
     MAXIMO_ARCHIVOS,
@@ -74,8 +75,13 @@ function guardarPagina(evento: FetchEvent, respuesta: Response): void {
 
     if (ruta !== null) {
         const paraGuardar = respuesta.clone();
+        const paraLeer = respuesta.clone();
         evento.waitUntil(
-            caches.open(CACHE_PAGINAS).then((c) => c.put(ruta, paraGuardar)),
+            (async () => {
+                await (await caches.open(CACHE_PAGINAS)).put(ruta, paraGuardar);
+                // Sus archivos también, para que la copia abra después de una actualización.
+                await guardarArchivosDeLaPagina(await paraLeer.text());
+            })(),
         );
     }
 }

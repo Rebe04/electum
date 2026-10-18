@@ -58,6 +58,45 @@ export function esArchivoDeLaApp(ruta: string): boolean {
     return ruta.startsWith('/build/assets/');
 }
 
+/** Archivos de la app (con hash) que usa una página guardada: scripts, estilos y precargas. */
+export function archivosDeLaPagina(html: string): string[] {
+    return [...new Set(html.match(/\/build\/assets\/[\w.-]+/g) ?? [])];
+}
+
+/**
+ * Guarda aparte los archivos que usa una página guardada (almacén `archivos`, hasta 300): tras una
+ * actualización, el precache nuevo borra los de la versión anterior y la copia de la página no
+ * podría abrirse sin señal. Sirve en la página y en el service worker.
+ */
+export async function guardarArchivosDeLaPagina(html: string): Promise<void> {
+    const almacen = await caches.open(CACHE_ARCHIVOS);
+
+    for (const url of archivosDeLaPagina(html)) {
+        if (!(await almacen.match(url))) {
+            try {
+                const respuesta = await fetch(url, {
+                    credentials: 'same-origin',
+                });
+
+                if (respuesta.ok) {
+                    await almacen.put(url, respuesta);
+                }
+            } catch {
+                // Sin señal: se intentará la próxima vez que se guarde la página.
+            }
+        }
+    }
+
+    const claves = await almacen.keys();
+
+    for (const vieja of claves.slice(
+        0,
+        Math.max(0, claves.length - MAXIMO_ARCHIVOS),
+    )) {
+        await almacen.delete(vieja);
+    }
+}
+
 /** Datos geográficos estáticos (RF-MAP-04): no son datos de la campaña. */
 export function esArchivoDeMapa(ruta: string): boolean {
     return ruta.startsWith('/geo/');
