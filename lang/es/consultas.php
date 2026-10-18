@@ -45,6 +45,18 @@ return [
     'barrio_no_asignado' => 'Ese barrio no está asignado a usted en esta consulta.',
     'respuesta_invalida' => 'Respuesta no válida en ":pregunta".',
     'cliente_ajeno' => 'Este envío ya lo registró otro usuario.',
+    // RF-CON-07.
+    'alertas' => [
+        'rapidas' => ':n o más consultas en :minutos minutos',
+        'identicas' => ':n respuestas idénticas seguidas',
+    ],
+    'anulacion' => [
+        'ninguna' => 'Ninguna de esas respuestas se puede anular: ya estaban anuladas o no son de esta consulta.',
+        'anuladas' => 'Respuestas anuladas',
+        'restaurada' => 'Respuesta restaurada',
+        'detalle_anuladas' => ':nombre: :n respuestas. :motivo',
+        'detalle_restaurada' => ':nombre: respuesta :id',
+    ],
     // RF-CON-03: valores iniciales al crear.
     'en_blanco' => 'En blanco',
     'no_sabe' => 'No sabe / No responde',

@@ -21,8 +21,18 @@ const hora = new Intl.DateTimeFormat('es-CO', {
     hour12: true,
 });
 
+const unDecimal = new Intl.NumberFormat('es-CO', {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+});
+
 export function num(valor: number): string {
     return numero.format(valor);
+}
+
+/** Cifra con un decimal y coma (RF-CON-08: "64,0"). */
+export function dec1(valor: number): string {
+    return unDecimal.format(valor);
 }
 
 /** Fecha válida, o `null` si no hay fecha (p. ej. "nunca ingresó") o no se puede leer. */

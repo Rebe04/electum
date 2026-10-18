@@ -4,10 +4,12 @@ import Chip from '@/components/chip';
 import BarriosMetas from '@/components/consultas/barrios-metas';
 import ConfiguracionConsulta from '@/components/consultas/configuracion-consulta';
 import SelloInterno from '@/components/consultas/sello-interno';
+import TrabajoCampo from '@/components/consultas/trabajo-campo';
 import { PESTANAS, recordarPestana } from '@/lib/consultas';
 import { cn } from '@/lib/utils';
 import { index, show } from '@/routes/consultas';
 import type {
+    CampoConsulta,
     ConsultaDetalle,
     MetasConsulta,
     PestanaConsulta,
@@ -16,11 +18,17 @@ import type {
 type Props = {
     pestana: PestanaConsulta;
     consulta: ConsultaDetalle;
+    campo?: CampoConsulta | null;
     metas?: MetasConsulta | null;
 };
 
 // RF-CON-02 · doc 06 §5.15: la consulta por pestañas (`?pestana=`).
-export default function ConsultasShow({ pestana, consulta, metas }: Props) {
+export default function ConsultasShow({
+    pestana,
+    consulta,
+    campo,
+    metas,
+}: Props) {
     useEffect(() => recordarPestana(pestana), [pestana]);
 
     const estilo = (actual: boolean) =>
@@ -73,6 +81,9 @@ export default function ConsultasShow({ pestana, consulta, metas }: Props) {
                     ))}
                 </nav>
 
+                {pestana === 'campo' && campo && (
+                    <TrabajoCampo consultaId={consulta.id} campo={campo} />
+                )}
                 {pestana === 'metas' && metas && (
                     <BarriosMetas
                         key={consulta.id}

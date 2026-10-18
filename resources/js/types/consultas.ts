@@ -87,3 +87,46 @@ export type MisBarrios = { consultas: ConsultaEnCampo[] };
 
 /** Respuesta de `POST /mis-barrios/respuestas`. */
 export type RespuestaRegistrada = { hechas: number; repetida?: true };
+
+/** Una respuesta en las tablas de alertas y anuladas (RF-CON-07). */
+export type FilaRespuesta = {
+    id: number;
+    /** Hora local MM-DD HH:MM. */
+    hora: string;
+    barrio: string;
+    /** Las 5 respuestas separadas por " · ". */
+    respuestas: string;
+};
+
+/** Pestaña "Trabajo de campo" (RF-CON-06, RF-CON-07); solo llega en esa pestaña. */
+export type CampoConsulta = {
+    kpis: {
+        recibidas: number;
+        meta: number;
+        avance: number | null;
+        encuestadores_con_alertas: number;
+        anuladas: number;
+    };
+    barrios: {
+        barrio_id: number;
+        nombre: string;
+        meta: number;
+        hechas: number;
+        pct: number;
+    }[];
+    encuestadores: {
+        id: number;
+        encuestador: string;
+        barrios: string;
+        hoy: number;
+        total: number;
+        meta: number;
+        alertas: string[];
+    }[];
+    alertas: {
+        encuestador_id: number;
+        encuestador: string;
+        respuestas: (FilaRespuesta & { motivos: string[] })[];
+    }[];
+    anuladas: (FilaRespuesta & { encuestador: string; motivo: string })[];
+};

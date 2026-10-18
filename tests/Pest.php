@@ -6,6 +6,9 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\Auditoria;
 use App\Models\Barrio;
 use App\Models\Candidato;
+use App\Models\Consulta;
+use App\Models\ConsultaAsignacion;
+use App\Models\ConsultaRespuesta;
 use App\Models\Municipio;
 use App\Models\Puesto;
 use App\Models\Referido;
@@ -526,4 +529,93 @@ function escenarioDiaE(array $horas = []): array
         'T1' => $testigos['T1'], 'T2' => $testigos['T2'], 'T3' => $testigos['T3'],
         'R1' => $reportes['R1'], 'R2' => $reportes['R2'], 'R3' => $reportes['R3'], 'R4' => $reportes['R4'],
     ];
+}
+
+/**
+ * Escenario Q de doc 08 §7 (RF-CON-06…10): "Sondeo Q" con Ana (de la campaña), Beto y Carla;
+ * encuestadores E-001 Elena Ruiz y E-002 Mario Díaz; barrios Centro, Norte y Sur. Ahora: 20 de
+ * octubre de 2026, 15:00 en Colombia.
+ *
+ * - Asignaciones: E-001 Centro 40 y Norte 20; E-002 Sur 30 y Centro 10 (meta total 100).
+ * - 42 válidas: Centro 32 (30 de E-001 el 15 de octubre, cada 20 minutos desde las 08:00; 2 de
+ *   E-002 el 18 a las 12:00 y el 19 a las 23:30), Norte 6 (E-001, hoy de 09:00 a 09:05, un
+ *   minuto entre cada una: "6 o más en 10 minutos") y Sur 4 (E-002, hoy de 10:00 a 11:00, cada
+ *   20 minutos, idénticas: "4 respuestas idénticas seguidas").
+ * - 10 anuladas en Sur (E-002, hoy desde las 12:00, una por minuto; no cuentan ni dan alertas).
+ * - El rango de edad recorre 18–29, 30–44, 45–59 y 60 o más en el orden de Centro y luego Norte,
+ *   así ninguna respuesta de E-001 es idéntica a la anterior.
+ *
+ * @return array{admin: Usuario, consulta: Consulta, e1: Usuario, e2: Usuario, centro: Barrio, norte: Barrio, sur: Barrio, anuladas: list<int>}
+ */
+function escenarioQ(): array
+{
+    travelTo(CarbonImmutable::parse('2026-10-20 15:00', 'America/Bogota'));
+    $admin = Usuario::factory()->admin()->create(['codigo' => 'A-900']);
+    $consulta = Consulta::factory()->create([
+        'nombre' => 'Sondeo Q',
+        'candidatos' => ['Ana', 'Beto', 'Carla'],
+        'problemas' => ['Empleo', 'Vías', 'Salud'],
+        'candidato_propio' => 'Ana',
+        'creada_por' => $admin->id,
+    ]);
+    $e1 = Usuario::factory()->encuestador()->create(['codigo' => 'E-001', 'nombre' => 'Elena Ruiz']);
+    $e2 = Usuario::factory()->encuestador()->create(['codigo' => 'E-002', 'nombre' => 'Mario Díaz']);
+    [$centro, $norte, $sur] = array_map(fn (string $n): Barrio => Barrio::factory()->create(['nombre' => $n]), ['Centro', 'Norte', 'Sur']);
+
+    foreach ([[$e1, $centro, 40], [$e1, $norte, 20], [$e2, $sur, 30], [$e2, $centro, 10]] as [$e, $b, $meta]) {
+        ConsultaAsignacion::factory()->create(['consulta_id' => $consulta->id, 'encuestador_id' => $e->id, 'barrio_id' => $b->id, 'meta' => $meta]);
+    }
+
+    $bloques = fn (array $grupos): array => array_merge(...array_map(fn (array $g): array => array_fill(0, $g[4], array_slice($g, 0, 4)), $grupos));
+    // Intención, segunda, decisión, problema y cuántas.
+    $centroRespuestas = $bloques([
+        ['Beto', 'Ana', 'Totalmente decidido', 'Empleo', 5],
+        ['Beto', 'Ana', 'Totalmente decidido', 'Vías', 3],
+        ['Beto', 'Ninguna', 'Puede cambiar', 'Empleo', 4],
+        ['Beto', 'Ninguna', 'No ha decidido', 'Salud', 2],
+        ['Ana', 'Beto', 'Totalmente decidido', 'Empleo', 6],
+        ['Ana', 'Carla', 'Totalmente decidido', 'Vías', 3],
+        ['Ana', 'Carla', 'Puede cambiar', 'Salud', 3],
+        ['Carla', 'Ana', 'Totalmente decidido', 'Vías', 2],
+        ['Carla', 'Ana', 'Puede cambiar', 'Empleo', 2],
+        ['Carla', 'Ana', 'No ha decidido', 'Salud', 2],
+    ]);
+    $norteRespuestas = $bloques([
+        ['Ana', 'Beto', 'Totalmente decidido', 'Empleo', 4],
+        ['Beto', 'Ana', 'Puede cambiar', 'Vías', 2],
+    ]);
+    $edades = ['18–29', '30–44', '45–59', '60 o más'];
+    $local = fn (string $hora): CarbonImmutable => CarbonImmutable::parse($hora, 'America/Bogota')->utc();
+    $crear = fn (Usuario $e, Barrio $b, array $r, string $edad, CarbonImmutable $hora, array $extra = []): ConsultaRespuesta => ConsultaRespuesta::factory()->create([
+        'consulta_id' => $consulta->id, 'encuestador_id' => $e->id, 'barrio_id' => $b->id,
+        'intencion' => $r[0], 'segunda' => $r[1], 'decision' => $r[2], 'problema' => $r[3], 'edad' => $edad,
+        'capturada_en' => $hora, 'recibida_en' => $hora, ...$extra,
+    ]);
+
+    foreach ($centroRespuestas as $i => $r) {
+        $hora = match (true) {
+            $i < 30 => $local('2026-10-15 08:00')->addMinutes(20 * $i),
+            $i === 30 => $local('2026-10-18 12:00'),
+            default => $local('2026-10-19 23:30'),
+        };
+        $crear($i < 30 ? $e1 : $e2, $centro, $r, $edades[$i % 4], $hora);
+    }
+
+    foreach ($norteRespuestas as $i => $r) {
+        $crear($e1, $norte, $r, $edades[(32 + $i) % 4], $local('2026-10-20 09:00')->addMinutes($i));
+    }
+
+    for ($i = 0; $i < 4; $i++) {
+        $crear($e2, $sur, ['Ana', 'Beto', 'Puede cambiar', 'Vías'], '18–29', $local('2026-10-20 10:00')->addMinutes(20 * $i));
+    }
+
+    $anuladas = [];
+
+    for ($i = 0; $i < 10; $i++) {
+        $anuladas[] = $crear($e2, $sur, ['Carla', 'Ninguna', 'No ha decidido', 'Salud'], '60 o más', $local('2026-10-20 12:00')->addMinutes($i), [
+            'anulada' => true, 'motivo_anulacion' => 'Inventadas', 'anulada_por' => $admin->id,
+        ])->id;
+    }
+
+    return compact('admin', 'consulta', 'e1', 'e2', 'centro', 'norte', 'sur', 'anuladas');
 }

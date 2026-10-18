@@ -16,6 +16,7 @@ use App\Models\Candidato;
 use App\Models\Consulta;
 use App\Models\ConsultaAsignacion;
 use App\Models\Usuario;
+use App\Queries\TrabajoDeCampo;
 use App\Support\Colacion;
 use App\Support\FechaLocal;
 use Illuminate\Http\RedirectResponse;
@@ -63,7 +64,7 @@ final class ConsultaController extends Controller
     }
 
     /** RF-CON-02: la consulta con sus pestañas (`?pestana=`). */
-    public function show(Request $request, Consulta $consulta): Response
+    public function show(Request $request, Consulta $consulta, TrabajoDeCampo $campo): Response
     {
         $pestana = $request->query('pestana');
         $pestana = is_string($pestana) && in_array($pestana, self::PESTANAS, true) ? $pestana : self::PESTANAS[0];
@@ -80,6 +81,7 @@ final class ConsultaController extends Controller
                 'creada' => $this->fecha($consulta),
                 'tiene_respuestas' => $consulta->tieneRespuestas(),
             ],
+            'campo' => $pestana === 'campo' ? $campo->calcular($consulta) : null,
             'metas' => $pestana === 'metas' ? $this->metas($consulta) : null,
         ]);
     }
