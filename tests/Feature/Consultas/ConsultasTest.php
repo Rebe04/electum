@@ -30,11 +30,6 @@ function datosConsulta(array $cambios = []): array
     ];
 }
 
-function adminConsultas(): Usuario
-{
-    return Usuario::query()->where('codigo', 'A-901')->first() ?? Usuario::factory()->admin()->create(['codigo' => 'A-901']);
-}
-
 /**
  * @param  array<string, mixed>  $cambios
  * @return TestResponse<Response>

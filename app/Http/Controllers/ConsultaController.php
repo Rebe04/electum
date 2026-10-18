@@ -143,12 +143,15 @@ final class ConsultaController extends Controller
         $quien = $request->user();
         $filtros = FiltrosConsulta::desde($request);
 
+        // Resultados y Mapa leen las mismas respuestas agrupadas: una sola consulta a la base.
+        $tuplas = $resultados->tuplas($consulta, $filtros);
+
         return [
             'filtros' => $filtros->toArray(),
             'barrios_filtro' => array_values(Barrio::query()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre', 'activo'])
                 ->map(fn (Barrio $b): array => ['id' => $b->id, 'nombre' => $b->nombre, 'activo' => $b->activo])->all()),
-            'resultados' => $ver->handle($quien, $consulta, $filtros),
-            'mapa' => $pestana === 'mapa' ? $this->mapa($consulta, $filtros, $resultados, $mapas) : null,
+            'resultados' => $ver->handle($quien, $consulta, $filtros, $tuplas),
+            'mapa' => $pestana === 'mapa' ? $this->mapa($consulta, $filtros, $resultados, $mapas, $tuplas) : null,
         ];
     }
 
@@ -156,9 +159,10 @@ final class ConsultaController extends Controller
      * RF-CON-09: el plano del municipio predeterminado (RF-MAP-04) con quién va adelante por zona.
      * Barrios siempre; veredas solo si alguna tiene consultas. Null si el municipio no tiene mapa.
      *
+     * @param  list<array{barrio_id: int, barrio: string, intencion: string, segunda: string, decision: string, problema: string, edad: string, n: int}>  $tuplas
      * @return array<string, mixed>|null
      */
-    private function mapa(Consulta $consulta, FiltrosConsulta $filtros, ResultadosConsulta $resultados, Mapas $mapas): ?array
+    private function mapa(Consulta $consulta, FiltrosConsulta $filtros, ResultadosConsulta $resultados, Mapas $mapas, array $tuplas): ?array
     {
         $municipio = MunicipioPredeterminado::municipio();
         $ubicador = Ubicador::de($mapas, $municipio->departamento, $municipio->nombre);
@@ -167,7 +171,7 @@ final class ConsultaController extends Controller
             return null;
         }
 
-        $zonas = $resultados->porZona($consulta, $filtros, $ubicador);
+        $zonas = $resultados->porZona($consulta, $filtros, $ubicador, $tuplas);
         $niveles = [];
 
         foreach (['barrios', 'veredas'] as $clave) {

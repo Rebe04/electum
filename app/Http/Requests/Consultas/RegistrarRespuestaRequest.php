@@ -49,8 +49,10 @@ final class RegistrarRespuestaRequest extends FormRequest
         $reglas['consulta_id'] = ['required', 'integer', 'min:1'];
         $reglas['barrio_id'] = ['required', 'integer', 'min:1'];
 
+        // Una respuesta que falta llega vacía a la acción: así el orden de RF-CON-12 se respeta
+        // (consulta abierta, barrio asignado y después cada respuesta).
         foreach (PreguntasConsulta::CAMPOS as $campo) {
-            $reglas[$campo] = ['required', 'string', 'max:60'];
+            $reglas[$campo] = ['nullable', 'string', 'max:60'];
         }
 
         return $reglas;
@@ -59,11 +61,15 @@ final class RegistrarRespuestaRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        $mensajes = [];
+        $cerrada = (string) __('consultas.consulta_cerrada');
+        $noAsignado = (string) __('consultas.barrio_no_asignado');
+        $mensajes = [
+            'consulta_id.required' => $cerrada, 'consulta_id.integer' => $cerrada, 'consulta_id.min' => $cerrada,
+            'barrio_id.required' => $noAsignado, 'barrio_id.integer' => $noAsignado, 'barrio_id.min' => $noAsignado,
+        ];
 
         foreach (PreguntasConsulta::CAMPOS as $campo) {
             $mensaje = (string) __('consultas.respuesta_invalida', ['pregunta' => PreguntasConsulta::corto($campo)]);
-            $mensajes["{$campo}.required"] = $mensaje;
             $mensajes["{$campo}.string"] = $mensaje;
             $mensajes["{$campo}.max"] = $mensaje;
         }

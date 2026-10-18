@@ -63,6 +63,12 @@ const memoria: {
     ultima_info: new Map(),
 };
 
+/**
+ * Espera máxima para abrir la base. Si otra pestaña vieja de la app la tiene abierta con la versión
+ * anterior, la actualización queda bloqueada: mejor seguir en memoria que dejar el guardado colgado.
+ */
+export const ESPERA_BASE_MS = 3_000;
+
 /** La base, o null si este navegador no la permite (modo privado, sin IndexedDB): queda en memoria. */
 function base(): Promise<IDBPDatabase<Esquema> | null> {
     conexion ??= (async () => {
@@ -71,7 +77,7 @@ function base(): Promise<IDBPDatabase<Esquema> | null> {
         }
 
         try {
-            return await openDB<Esquema>(BASE, VERSION, {
+            const apertura = openDB<Esquema>(BASE, VERSION, {
                 upgrade(db, anterior) {
                     if (anterior < 1) {
                         db.createObjectStore('pendientes', {
@@ -88,7 +94,29 @@ function base(): Promise<IDBPDatabase<Esquema> | null> {
                         });
                     }
                 },
+                // Una versión nueva abierta en otra pestaña: esta cede la base y la vuelve a abrir
+                // la próxima vez (con la versión nueva).
+                blocking() {
+                    void apertura.then((db) => db.close());
+                    conexion = null;
+                },
             });
+            let reloj: ReturnType<typeof setTimeout> | undefined;
+            const limite = new Promise<null>((listo) => {
+                reloj = setTimeout(() => listo(null), ESPERA_BASE_MS);
+            });
+            const db = await Promise.race([apertura, limite]);
+            clearTimeout(reloj);
+
+            if (db === null) {
+                // Bloqueada: si se abre después, se cierra; lo de ahora queda en memoria.
+                void apertura
+                    .then((tarde) => tarde.close())
+                    .catch(() => undefined);
+                conexion = null;
+            }
+
+            return db;
         } catch {
             return null;
         }

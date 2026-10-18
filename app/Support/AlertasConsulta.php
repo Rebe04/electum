@@ -10,6 +10,11 @@ namespace App\Support;
  * - Muchas en poco tiempo: si en [hora − 10 min, hora] (ambos incluidos) hay 6 o más, se marcan
  *   todas las de esa ventana.
  * - Idénticas seguidas: 4 o más consecutivas con el mismo barrio y las 5 respuestas iguales.
+ *
+ * Recorre las respuestas de un encuestador a la vez: la memoria depende del encuestador con más
+ * respuestas, no de toda la consulta.
+ *
+ * @phpstan-type Fila array{id: int, encuestador_id: int, barrio_id: int, segundos: int, firma: string}
  */
 final class AlertasConsulta
 {
@@ -20,35 +25,98 @@ final class AlertasConsulta
     public const int IGUALES = 4;
 
     /**
-     * @param  iterable<array{id: int, encuestador_id: int, barrio_id: int, segundos: int, firma: string}>  $respuestas  no anuladas, ordenadas por encuestador, hora e id
-     * @return array<int, list<string>> motivos por id de respuesta, solo las marcadas
+     * Motivos por id de respuesta marcada y, por encuestador, el resumen de sus motivos y sus
+     * respuestas marcadas en orden de hora.
+     *
+     * @param  iterable<Fila>  $respuestas  no anuladas, ordenadas por encuestador, hora e id
+     * @return array{marcas: array<int, list<string>>, por_encuestador: array<int, array{resumen: list<string>, ids: list<int>}>}
      */
-    public static function marcar(iterable $respuestas): array
+    public static function calcular(iterable $respuestas): array
     {
-        $porEncuestador = [];
+        $resultado = ['marcas' => [], 'por_encuestador' => []];
+        $lista = [];
+        $actual = null;
 
         foreach ($respuestas as $r) {
-            $porEncuestador[$r['encuestador_id']][] = $r;
+            if ($actual !== null && $r['encuestador_id'] !== $actual) {
+                self::encuestador($actual, $lista, $resultado);
+                $lista = [];
+            }
+
+            $actual = $r['encuestador_id'];
+            $lista[] = $r;
         }
 
-        $marcas = [];
-
-        foreach ($porEncuestador as $lista) {
-            self::rapidas($lista, $marcas);
-            self::identicas($lista, $marcas);
+        if ($actual !== null) {
+            self::encuestador($actual, $lista, $resultado);
         }
 
-        return array_map(fn (array $motivos): array => array_keys($motivos), $marcas);
+        return $resultado;
     }
 
     /**
-     * @param  list<array{id: int, segundos: int}>  $lista
+     * Resumen de los motivos de un encuestador (RF-CON-06): uno por tipo de alerta, sin repetir
+     * "4 respuestas idénticas seguidas" y "7 respuestas idénticas seguidas".
+     *
+     * @param  list<string>  $motivos
+     * @return list<string>
+     */
+    public static function resumen(array $motivos): array
+    {
+        $rapidas = self::motivoRapidas();
+        $tipos = [];
+
+        foreach ($motivos as $motivo) {
+            $tipos[$motivo === $rapidas ? $rapidas : (string) __('consultas.alertas.identicas_resumen', ['n' => self::IGUALES])] = true;
+        }
+
+        return array_keys($tipos);
+    }
+
+    /**
+     * @param  list<Fila>  $lista
+     * @param  array{marcas: array<int, list<string>>, por_encuestador: array<int, array{resumen: list<string>, ids: list<int>}>}  $resultado
+     */
+    private static function encuestador(int $encuestador, array $lista, array &$resultado): void
+    {
+        /** @var array<int, array<string, true>> $marcas */
+        $marcas = [];
+        self::rapidas($lista, $marcas);
+        self::identicas($lista, $marcas);
+
+        if ($marcas === []) {
+            return;
+        }
+
+        $ids = [];
+        $motivos = [];
+
+        foreach ($lista as $r) {
+            if (isset($marcas[$r['id']])) {
+                $suyos = array_keys($marcas[$r['id']]);
+                $resultado['marcas'][$r['id']] = $suyos;
+                $ids[] = $r['id'];
+                array_push($motivos, ...$suyos);
+            }
+        }
+
+        $resultado['por_encuestador'][$encuestador] = ['resumen' => self::resumen($motivos), 'ids' => $ids];
+    }
+
+    private static function motivoRapidas(): string
+    {
+        return (string) __('consultas.alertas.rapidas', ['n' => self::RAPIDAS, 'minutos' => intdiv(self::VENTANA_SEGUNDOS, 60)]);
+    }
+
+    /**
+     * @param  list<Fila>  $lista
      * @param  array<int, array<string, true>>  $marcas
      */
     private static function rapidas(array $lista, array &$marcas): void
     {
-        $motivo = (string) __('consultas.alertas.rapidas', ['n' => self::RAPIDAS, 'minutos' => intdiv(self::VENTANA_SEGUNDOS, 60)]);
+        $motivo = self::motivoRapidas();
         $inicio = 0;
+        $marcadoHasta = -1;
 
         foreach ($lista as $i => $r) {
             while ($lista[$inicio]['segundos'] < $r['segundos'] - self::VENTANA_SEGUNDOS) {
@@ -56,15 +124,18 @@ final class AlertasConsulta
             }
 
             if ($i - $inicio + 1 >= self::RAPIDAS) {
-                for ($k = $inicio; $k <= $i; $k++) {
+                // Las de la ventana ya marcadas por la anterior no se recorren otra vez.
+                for ($k = max($inicio, $marcadoHasta + 1); $k <= $i; $k++) {
                     $marcas[$lista[$k]['id']][$motivo] = true;
                 }
+
+                $marcadoHasta = $i;
             }
         }
     }
 
     /**
-     * @param  list<array{id: int, barrio_id: int, firma: string}>  $lista
+     * @param  list<Fila>  $lista
      * @param  array<int, array<string, true>>  $marcas
      */
     private static function identicas(array $lista, array &$marcas): void

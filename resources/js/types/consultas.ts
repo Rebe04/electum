@@ -126,6 +126,8 @@ export type CampoConsulta = {
     alertas: {
         encuestador_id: number;
         encuestador: string;
+        /** Todas sus marcadas; a la pantalla llegan hasta 200. */
+        total: number;
         respuestas: (FilaRespuesta & { motivos: string[] })[];
     }[];
     anuladas: (FilaRespuesta & { encuestador: string; motivo: string })[];

@@ -236,7 +236,7 @@ Solo inserción (sin `updated_at`). Modelo `Auditoria` con `public $timestamps =
 | anulada | `boolean` not null default false | |
 | motivo_anulacion | `varchar(200)` null | check: obligatorio si `anulada` |
 | anulada_por | `bigint` null FK `usuarios` | |
-| | index `(consulta_id, anulada)`, `(encuestador_id, capturada_en)`, `(barrio_id)` | |
+| | index `(consulta_id, anulada)`, `(encuestador_id, capturada_en)`, `(barrio_id)`; parcial `ix_consulta_respuestas_validas (consulta_id, encuestador_id, barrio_id) WHERE NOT anulada` (conteos de cada envío, Mis barrios y Trabajo de campo) | |
 
 ### 2.11 Tablas de plataforma
 `migrations`, `cache`/`cache_locks` (si `CACHE_STORE=database`), `jobs`/`failed_jobs` (si se usa cola `database`). Con Redis no se requieren las de caché.

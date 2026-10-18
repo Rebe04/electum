@@ -37,7 +37,7 @@ describe('RF-CON-06 Trabajo de campo (escenario Q)', function () {
             ])
             ->and($campo['encuestadores'])->toBe([
                 ['id' => $q['e1']->id, 'encuestador' => 'E-001 · Elena Ruiz', 'barrios' => 'Centro, Norte', 'hoy' => 6, 'total' => 36, 'meta' => 60, 'alertas' => ['6 o más consultas en 10 minutos']],
-                ['id' => $q['e2']->id, 'encuestador' => 'E-002 · Mario Díaz', 'barrios' => 'Centro, Sur', 'hoy' => 4, 'total' => 6, 'meta' => 40, 'alertas' => ['4 respuestas idénticas seguidas']],
+                ['id' => $q['e2']->id, 'encuestador' => 'E-002 · Mario Díaz', 'barrios' => 'Centro, Sur', 'hoy' => 4, 'total' => 6, 'meta' => 40, 'alertas' => ['respuestas idénticas seguidas (4 o más)']],
             ]);
     });
 
@@ -47,6 +47,7 @@ describe('RF-CON-06 Trabajo de campo (escenario Q)', function () {
         $alertas = campoDe($q['consulta'], $q['admin'])['alertas'];
 
         expect(array_column($alertas, 'encuestador'))->toBe(['E-001 · Elena Ruiz', 'E-002 · Mario Díaz'])
+            ->and(array_column($alertas, 'total'))->toBe([6, 4])
             ->and(array_map(fn (array $r) => [$r['hora'], $r['barrio'], $r['respuestas'], $r['motivos']], $alertas[0]['respuestas']))->toBe([
                 ['10-20 09:00', 'Norte', 'Ana · Beto · Totalmente decidido · Empleo · 18–29', ['6 o más consultas en 10 minutos']],
                 ['10-20 09:01', 'Norte', 'Ana · Beto · Totalmente decidido · Empleo · 30–44', ['6 o más consultas en 10 minutos']],
@@ -68,8 +69,10 @@ describe('RF-CON-06 Trabajo de campo (escenario Q)', function () {
 
         $anuladas = campoDe($q['consulta'], $q['admin'])['anuladas'];
 
+        // De la más reciente a la más antigua.
         expect($anuladas)->toHaveCount(10)
-            ->and($anuladas[0])->toBe([
+            ->and($anuladas[0]['hora'])->toBe('10-20 12:09')
+            ->and($anuladas[9])->toBe([
                 'id' => $q['anuladas'][0],
                 'hora' => '10-20 12:00',
                 'barrio' => 'Sur',
@@ -102,6 +105,29 @@ describe('RF-CON-06 Trabajo de campo (escenario Q)', function () {
         expect($campo['kpis']['recibidas'])->toBe(3)
             ->and($campo['kpis']['avance'])->toBe(30)
             ->and($campo['barrios'][0]['hechas'])->toBe(2);
+    });
+
+    it('a la pantalla llegan hasta 200 marcadas por encuestador y las 200 anuladas más recientes', function () {
+        $consulta = Consulta::factory()->create();
+        $e = Usuario::factory()->encuestador()->create();
+        $barrio = Barrio::factory()->create();
+        $inicio = CarbonImmutable::parse('2026-10-20 08:00', 'America/Bogota');
+        $filas = fn (int $n, bool $anulada) => array_map(fn (int $i) => [
+            'consulta_id' => $consulta->id, 'encuestador_id' => $e->id, 'barrio_id' => $barrio->id,
+            'intencion' => 'Ana', 'segunda' => 'Ninguna', 'decision' => 'Puede cambiar', 'problema' => 'Empleo',
+            'edad' => ['18–29', '30–44'][$i % 2], 'cliente_id' => ($anulada ? 'a' : 'v').str_pad((string) $i, 10, '0', STR_PAD_LEFT),
+            'capturada_en' => $inicio->addSeconds($i)->utc(), 'recibida_en' => $inicio->utc(),
+            'anulada' => $anulada, 'motivo_anulacion' => $anulada ? 'x' : null,
+        ], range(0, $n - 1));
+        ConsultaRespuesta::query()->insert($filas(205, false));
+        ConsultaRespuesta::query()->insert($filas(205, true));
+
+        $campo = campoDe($consulta, adminConsultas());
+
+        expect($campo['alertas'][0]['total'])->toBe(205)
+            ->and($campo['alertas'][0]['respuestas'])->toHaveCount(200)
+            ->and($campo['anuladas'])->toHaveCount(200)
+            ->and($campo['kpis']['anuladas'])->toBe(205);
     });
 
     it('no se calcula en otras pestañas ni se audita', function () {

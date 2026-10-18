@@ -49,6 +49,7 @@ return [
     'alertas' => [
         'rapidas' => ':n o más consultas en :minutos minutos',
         'identicas' => ':n respuestas idénticas seguidas',
+        'identicas_resumen' => 'respuestas idénticas seguidas (:n o más)',
     ],
     'anulacion' => [
         'ninguna' => 'Ninguna de esas respuestas se puede anular: ya estaban anuladas o no son de esta consulta.',

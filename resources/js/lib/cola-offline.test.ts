@@ -11,6 +11,7 @@ import {
     guardarUltimaInfo,
     pendientesDe,
     quitarPendiente,
+    ESPERA_BASE_MS,
     reiniciarCola,
     sincronizar,
     sincronizarConsultas,
@@ -241,4 +242,25 @@ describe('cola sin señal de consultas (RF-CON-12)', () => {
             (await consultasPendientesDe(7)).map((c) => c.cliente_id),
         ).toEqual(['nueva']);
     });
+});
+
+describe('base bloqueada por una pestaña vieja (RF-CON-12)', () => {
+    it('si la versión anterior sigue abierta en otra pestaña, guarda en memoria sin quedarse colgada', async () => {
+        await reiniciarCola();
+        const vieja = await openDB('referenciados', 1, {
+            upgrade(db) {
+                db.createObjectStore('pendientes', { keyPath: 'cliente_id' });
+                db.createObjectStore('ultima_info', { keyPath: 'clave' });
+            },
+        });
+
+        const inicio = Date.now();
+        await guardarConsultaPendiente(consulta('en-memoria'));
+
+        expect(Date.now() - inicio).toBeLessThan(ESPERA_BASE_MS + 1_000);
+        expect(
+            (await consultasPendientesDe(7)).map((c) => c.cliente_id),
+        ).toEqual(['en-memoria']);
+        vieja.close();
+    }, 15_000);
 });

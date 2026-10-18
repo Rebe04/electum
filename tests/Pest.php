@@ -619,3 +619,9 @@ function escenarioQ(): array
 
     return compact('admin', 'consulta', 'e1', 'e2', 'centro', 'norte', 'sur', 'anuladas');
 }
+
+/** Administrador de las pruebas de consultas (RF-CON): el mismo en toda la prueba. */
+function adminConsultas(): Usuario
+{
+    return Usuario::query()->where('codigo', 'A-901')->first() ?? Usuario::factory()->admin()->create(['codigo' => 'A-901']);
+}

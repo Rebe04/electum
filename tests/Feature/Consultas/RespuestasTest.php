@@ -155,6 +155,28 @@ describe('RF-CON-12 Registrar respuesta', function () {
         'asignado en otra consulta' => [fn (array $c): int => ConsultaAsignacion::factory()->create(['encuestador_id' => $c['encuestador']->id])->barrio_id],
     ]);
 
+    it('respeta el orden de RF-CON-12: consulta cerrada antes que una respuesta que falta', function () {
+        $c = campoAsignado();
+        $c['consulta']->update(['estado' => 'cerrada']);
+        $datos = respuestaDe($c);
+        unset($datos['edad']);
+
+        enviarRespuesta($c['encuestador'], $datos)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['consulta_id' => 'Esta consulta ya fue cerrada por el administrador.'])
+            ->assertJsonMissingValidationErrors('edad');
+    });
+
+    it('una respuesta que falta es "Respuesta no válida" en su pregunta', function () {
+        $c = campoAsignado();
+        $datos = respuestaDe($c);
+        unset($datos['problema']);
+
+        enviarRespuesta($c['encuestador'], $datos)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['problema' => 'Respuesta no válida en "Problema principal".']);
+    });
+
     it('acepta un barrio asignado aunque esté inactivo', function () {
         $c = campoAsignado();
         $c['barrio']->update(['activo' => false]);

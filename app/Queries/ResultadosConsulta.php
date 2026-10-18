@@ -32,10 +32,13 @@ final class ResultadosConsulta
     /** Consultas mínimas en un barrio para decir quién va adelante. */
     public const int MINIMO_BARRIO = 30;
 
-    /** @return array<string, mixed> */
-    public function calcular(Consulta $consulta, FiltrosConsulta $filtros): array
+    /**
+     * @param  list<Tupla>|null  $tuplas  las ya leídas con estos filtros (la pestaña Mapa las comparte)
+     * @return array<string, mixed>
+     */
+    public function calcular(Consulta $consulta, FiltrosConsulta $filtros, ?array $tuplas = null): array
     {
-        $tuplas = $this->tuplas($consulta, $filtros);
+        $tuplas ??= $this->tuplas($consulta, $filtros);
         $n = self::suma($tuplas);
         $candidatos = $consulta->candidatos;
         $propio = $consulta->candidato_propio;
@@ -70,15 +73,16 @@ final class ResultadosConsulta
      * Totales por zona del plano del municipio (RF-CON-09): barrios, veredas, el casco urbano
      * (todos los barrios juntos) y los barrios de la lista que no están en el plano.
      *
+     * @param  list<Tupla>|null  $tuplas  las ya leídas con estos filtros
      * @return array{barrios: list<array<string, mixed>>, veredas: list<array<string, mixed>>, casco: array<string, mixed>, no_ubicados: list<string>}
      */
-    public function porZona(Consulta $consulta, FiltrosConsulta $filtros, Ubicador $ubicador): array
+    public function porZona(Consulta $consulta, FiltrosConsulta $filtros, Ubicador $ubicador, ?array $tuplas = null): array
     {
         $grupos = ['barrios' => [], 'veredas' => []];
         $noUbicados = [];
         $lugares = [];
 
-        foreach ($this->tuplas($consulta, $filtros) as $t) {
+        foreach ($tuplas ?? $this->tuplas($consulta, $filtros) as $t) {
             $lugar = $lugares[$t['barrio_id']] ??= $ubicador->ubicar($t['barrio']) ?? false;
 
             if ($lugar === false) {
@@ -315,12 +319,13 @@ final class ResultadosConsulta
                 continue;
             }
 
-            if ($b['lider'] !== $propio) {
+            // Empatada en el primer lugar con otro que va antes en la lista: es empate técnico.
+            if ($b['lider'] !== $propio && (float) $b['propio_pct'] < (float) $b['pct_lider']) {
                 $puntos = round((float) $b['pct_lider'] - (float) $b['propio_pct'], 1);
                 $lista[] = ['barrio' => (string) $b['barrio'], 'detalle' => (string) __('consultas.resultados.adelante_por', [
                     'lider' => $b['lider'], 'puntos' => number_format($puntos, 1, ',', '.'),
                 ])];
-            } elseif ((float) $b['ventaja'] <= (float) $b['margen']) {
+            } elseif ($b['lider'] !== $propio || (float) $b['ventaja'] <= (float) $b['margen']) {
                 $lista[] = ['barrio' => (string) $b['barrio'], 'detalle' => (string) __('consultas.resultados.empate')];
             }
         }

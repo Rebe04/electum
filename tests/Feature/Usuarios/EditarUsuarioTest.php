@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Usuarios\ActualizarUsuario;
 use App\Enums\Rol;
+use App\Models\ConsultaAsignacion;
 use App\Models\ConsultaRespuesta;
 use App\Models\Referido;
 use App\Models\Usuario;
@@ -147,6 +148,19 @@ describe('RF-USU-05 Editar usuario', function () {
 
         expect($conRespuestas->refresh()->nombre)->toBe('Encuestadora Nueva')
             ->and($sinRespuestas->refresh()->rol)->toBe(Rol::Lider);
+    });
+
+    it('un encuestador sin respuestas que cambia de rol deja sus barrios asignados; desactivarlo no', function () {
+        $cambia = Usuario::factory()->encuestador()->create();
+        $desactivado = Usuario::factory()->encuestador()->create();
+        ConsultaAsignacion::factory()->count(2)->create(['encuestador_id' => $cambia->id]);
+        ConsultaAsignacion::factory()->create(['encuestador_id' => $desactivado->id]);
+
+        editarUsuario(adminPrincipal(), $cambia, ['rol' => 'lider'])->assertSessionHasNoErrors();
+        editarUsuario(adminPrincipal(), $desactivado, ['activo' => false])->assertSessionHasNoErrors();
+
+        expect($cambia->asignacionesConsulta()->count())->toBe(0)
+            ->and($desactivado->asignacionesConsulta()->count())->toBe(1);
     });
 
     it('desactivar cierra sus sesiones al instante y conserva sus registros', function () {

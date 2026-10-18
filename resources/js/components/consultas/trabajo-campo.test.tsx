@@ -44,6 +44,7 @@ const campo: CampoConsulta = {
         {
             encuestador_id: 5,
             encuestador: 'E-001 · Elena Ruiz',
+            total: 2,
             respuestas: [
                 {
                     id: 11,

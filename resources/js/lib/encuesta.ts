@@ -84,7 +84,9 @@ export async function enviarRespuesta(
 
         const estado = error.response.status;
 
-        if (estado === 401 || estado === 419) {
+        // 403: la sesión sigue pero no puede enviar ahora (p. ej. contraseña temporal sin cambiar).
+        // Como una sesión terminada: se conserva en la cola, no se descarta.
+        if (estado === 401 || estado === 403 || estado === 419) {
             return { tipo: 'sesion' };
         }
 

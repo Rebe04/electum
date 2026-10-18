@@ -105,6 +105,17 @@ describe('RF-CON-08 Resultados (escenario Q)', function () {
             ->and($r['segunda_blandos']['rivales'])->toBeTrue();
     });
 
+    it('si la campaña empata en el primer lugar con otro que va antes en la lista, es empate técnico', function () {
+        $consulta = Consulta::factory()->create(['candidatos' => ['Beto', 'Ana'], 'candidato_propio' => 'Ana']);
+        $barrio = Barrio::factory()->create(['nombre' => 'Centro']);
+        foreach (['Beto', 'Ana'] as $intencion) {
+            ConsultaRespuesta::factory()->count(15)->create(['consulta_id' => $consulta->id, 'barrio_id' => $barrio->id, 'intencion' => $intencion]);
+        }
+
+        expect(pestanaDe($consulta, adminConsultas(), 'resultados')['resultados']['reforzar'])
+            ->toBe([['barrio' => 'Centro', 'detalle' => 'empate técnico (ventaja dentro del margen)']]);
+    });
+
     it('sin candidato de la campaña no hay barrios para reforzar y la segunda opción es de todo el voto blando', function () {
         $q = escenarioQ();
         $q['consulta']->update(['candidato_propio' => null]);

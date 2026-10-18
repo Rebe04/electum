@@ -79,7 +79,7 @@ describe('RF-CON-10 Exportar a Excel (escenario Q)', function () {
         expect($hoja)->toEqual([
             ['Tipo', 'Nombre', 'Barrios asignados', 'Meta', 'Hechas', 'Avance %', 'Alertas'],
             ['Encuestador', 'E-001 · Elena Ruiz', 'Centro, Norte', 60, 36, 60, '6 o más consultas en 10 minutos'],
-            ['Encuestador', 'E-002 · Mario Díaz', 'Centro, Sur', 40, 6, 15, '4 respuestas idénticas seguidas'],
+            ['Encuestador', 'E-002 · Mario Díaz', 'Centro, Sur', 40, 6, 15, 'respuestas idénticas seguidas (4 o más)'],
             [],
             ['Barrio', 'Centro', '', 50, 32, 64],
             ['Barrio', 'Norte', '', 20, 6, 30],

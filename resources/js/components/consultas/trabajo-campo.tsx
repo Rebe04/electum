@@ -172,6 +172,13 @@ export default function TrabajoCampo({ consultaId, campo }: Props) {
                                     Anular las marcadas
                                 </Button>
                             </div>
+                            {g.total > g.respuestas.length && (
+                                <p className="text-sm text-suave">
+                                    Se muestran las primeras{' '}
+                                    {num(g.respuestas.length)} de {num(g.total)}
+                                    . Al anularlas aparecen las siguientes.
+                                </p>
+                            )}
                             <ul className="grid gap-2">
                                 {g.respuestas.map((r) => (
                                     <li
@@ -207,6 +214,12 @@ export default function TrabajoCampo({ consultaId, campo }: Props) {
                     <h2 id="anuladas" className="font-semibold">
                         Respuestas anuladas
                     </h2>
+                    {kpis.anuladas > campo.anuladas.length && (
+                        <p className="text-sm text-suave">
+                            Se muestran las {num(campo.anuladas.length)} más
+                            recientes de {num(kpis.anuladas)}.
+                        </p>
+                    )}
                     <ul className="grid gap-2">
                         {campo.anuladas.map((r) => (
                             <li

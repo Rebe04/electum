@@ -94,7 +94,23 @@ export default function ConsultasShow({
                         <Link
                             key={p.id}
                             href={show.url(consulta.id, {
-                                query: { pestana: p.id },
+                                query: {
+                                    pestana: p.id,
+                                    // Resultados y Mapa comparten los filtros (RF-CON-09).
+                                    ...((p.id === 'resultados' ||
+                                        p.id === 'mapa') &&
+                                        filtros && {
+                                            ...(filtros.barrio && {
+                                                barrio: filtros.barrio,
+                                            }),
+                                            ...(filtros.desde && {
+                                                desde: filtros.desde,
+                                            }),
+                                            ...(filtros.hasta && {
+                                                hasta: filtros.hasta,
+                                            }),
+                                        }),
+                                },
                             })}
                             aria-current={p.id === pestana ? 'page' : undefined}
                             className={estilo(p.id === pestana)}

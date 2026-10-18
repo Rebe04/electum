@@ -195,6 +195,24 @@ describe('Consultas/Show (RF-CON-02…04)', () => {
         expect(window.localStorage.getItem('consultas.pestana')).toBe('metas');
     });
 
+    it('Resultados y Mapa conservan los filtros al pasar de una a otra', () => {
+        render(
+            <ConsultasShow
+                pestana="resultados"
+                consulta={detalle()}
+                filtros={{ barrio: 4, desde: '2026-10-01', hasta: null }}
+            />,
+        );
+
+        expect(screen.getByRole('link', { name: 'Mapa' })).toHaveAttribute(
+            'href',
+            '/consultas/7?pestana=mapa&barrio=4&desde=2026-10-01',
+        );
+        expect(
+            screen.getByRole('link', { name: 'Configuración' }),
+        ).toHaveAttribute('href', '/consultas/7?pestana=configuracion');
+    });
+
     it('Configuración guarda los cambios y cierra la consulta tras confirmar', async () => {
         const usuario = userEvent.setup();
         render(<ConsultasShow pestana="configuracion" consulta={detalle()} />);

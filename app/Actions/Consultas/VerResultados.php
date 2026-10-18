@@ -18,10 +18,13 @@ final class VerResultados
 {
     public function __construct(private readonly ResultadosConsulta $resultados) {}
 
-    /** @return array<string, mixed> */
-    public function handle(Usuario $por, Consulta $consulta, FiltrosConsulta $filtros): array
+    /**
+     * @param  list<array{barrio_id: int, barrio: string, intencion: string, segunda: string, decision: string, problema: string, edad: string, n: int}>|null  $tuplas  ya leídas (pestaña Mapa)
+     * @return array<string, mixed>
+     */
+    public function handle(Usuario $por, Consulta $consulta, FiltrosConsulta $filtros, ?array $tuplas = null): array
     {
-        $resultados = $this->resultados->calcular($consulta, $filtros);
+        $resultados = $this->resultados->calcular($consulta, $filtros, $tuplas);
 
         ConsultaAuditada::dispatch($por, 'consulta_resultados_vistos', __('consultas.resultados.detalle_vistos', [
             'nombre' => $consulta->nombre,
