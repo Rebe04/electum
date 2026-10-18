@@ -89,6 +89,32 @@ final readonly class Mapas
     }
 
     /**
+     * Niveles del mapa que existen para el municipio (RF-MAP-04): el departamento si hay archivo
+     * del departamento; veredas y barrios si el archivo del municipio los trae. Cada uno con la
+     * URL de su archivo estático, con la fecha de cambio para que el navegador no use uno viejo.
+     *
+     * @return list<array{clave: 'departamento'|'veredas'|'barrios', archivo: string}>
+     */
+    public function niveles(string $departamento, string $municipio): array
+    {
+        $niveles = [];
+
+        if ($this->departamento($departamento) !== null) {
+            $niveles[] = ['clave' => 'departamento', 'archivo' => $this->url($this->rutaDepartamento($departamento))];
+        }
+
+        $datos = $this->municipio($departamento, $municipio) ?? [];
+
+        foreach (['veredas', 'barrios'] as $clave) {
+            if (is_array($datos[$clave] ?? null)) {
+                $niveles[] = ['clave' => $clave, 'archivo' => $this->url($this->rutaMunicipio($departamento, $municipio))];
+            }
+        }
+
+        return $niveles;
+    }
+
+    /**
      * Nombres y alias de las zonas de un nivel del municipio (`veredas` o `barrios`), en el orden
      * del archivo; null si el municipio no tiene archivo o no trae ese nivel.
      *
@@ -133,6 +159,12 @@ final readonly class Mapas
             ->all();
 
         return array_values($rutas);
+    }
+
+    /** "/geo/meta/san-martin.json?v=…": la carpeta de mapas se publica en /geo. */
+    private function url(string $ruta): string
+    {
+        return '/geo/'.str_replace($this->carpeta().'/', '', $ruta).'?v='.(int) @filemtime($ruta);
     }
 
     /** @return array<string, mixed>|null */
