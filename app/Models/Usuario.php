@@ -141,6 +141,26 @@ class Usuario extends Authenticatable
         return $this->hasOne(Testigo::class, 'usuario_id');
     }
 
+    /**
+     * Barrios asignados al encuestador en las consultas (RF-CON-05).
+     *
+     * @return HasMany<ConsultaAsignacion, $this>
+     */
+    public function asignacionesConsulta(): HasMany
+    {
+        return $this->hasMany(ConsultaAsignacion::class, 'encuestador_id');
+    }
+
+    /**
+     * Respuestas de consultas que registró el encuestador (RF-CON-12).
+     *
+     * @return HasMany<ConsultaRespuesta, $this>
+     */
+    public function respuestasConsulta(): HasMany
+    {
+        return $this->hasMany(ConsultaRespuesta::class, 'encuestador_id');
+    }
+
     /** @return BelongsTo<Municipio, $this> */
     public function municipio(): BelongsTo
     {

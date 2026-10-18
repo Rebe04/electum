@@ -2,9 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Enums\DecisionVoto;
+use App\Enums\EstadoConsulta;
+use App\Enums\RangoEdad;
 use App\Models\Auditoria;
 use App\Models\Barrio;
 use App\Models\Candidato;
+use App\Models\Consulta;
+use App\Models\ConsultaAsignacion;
+use App\Models\ConsultaRespuesta;
 use App\Models\Municipio;
 use App\Models\Puesto;
 use App\Models\Referido;
@@ -196,4 +202,87 @@ it('guarda la hora del reporte E-14 con milisegundos', function () {
     $fila = DB::selectOne("select to_char(actualizado_en at time zone 'UTC', 'HH24:MI:SS.MS') as hora from reportes_mesa");
 
     expect($fila->hora)->toBe('10:00:00.123');
+});
+
+describe('Consultas (doc 04 §4)', function () {
+    it('lee las opciones como listas y el estado como enum', function () {
+        $consulta = Consulta::factory()->create(['candidatos' => ['Ana', 'Beto'], 'problemas' => ['Empleo', 'Vías']])->refresh();
+
+        expect($consulta->candidatos)->toBe(['Ana', 'Beto'])
+            ->and($consulta->problemas)->toBe(['Empleo', 'Vías'])
+            ->and($consulta->estado)->toBe(EstadoConsulta::Abierta)
+            ->and($consulta->creada_en)->not->toBeNull()
+            ->and($consulta->creadaPor->rol->value)->toBe('admin');
+    });
+
+    it('lee la decisión y el rango de edad de la respuesta como enums', function () {
+        $respuesta = ConsultaRespuesta::factory()->create(['decision' => 'No ha decidido', 'edad' => '60 o más'])->refresh();
+
+        expect($respuesta->decision)->toBe(DecisionVoto::NoHaDecidido)
+            ->and($respuesta->decision->esBlando())->toBeTrue()
+            ->and(DecisionVoto::TotalmenteDecidido->esBlando())->toBeFalse()
+            ->and($respuesta->edad)->toBe(RangoEdad::De60OMas)
+            ->and($respuesta->anulada)->toBeFalse();
+    });
+
+    it('separa las abiertas y sabe si tiene respuestas, incluidas las anuladas', function () {
+        $abierta = Consulta::factory()->create();
+        $cerrada = Consulta::factory()->cerrada()->create();
+        ConsultaRespuesta::factory()->anulada()->create(['consulta_id' => $cerrada->id]);
+
+        expect(Consulta::query()->abiertas()->pluck('id')->all())->toBe([$abierta->id])
+            ->and($cerrada->estado)->toBe(EstadoConsulta::Cerrada)
+            ->and($cerrada->cerrada_en)->not->toBeNull()
+            ->and($abierta->tieneRespuestas())->toBeFalse()
+            ->and($cerrada->tieneRespuestas())->toBeTrue();
+    });
+
+    it('cuenta como válidas solo las respuestas no anuladas', function () {
+        $consulta = Consulta::factory()->create();
+        ConsultaRespuesta::factory()->count(2)->create(['consulta_id' => $consulta->id]);
+        ConsultaRespuesta::factory()->anulada()->create(['consulta_id' => $consulta->id]);
+
+        expect($consulta->respuestas()->validas()->count())->toBe(2)
+            ->and($consulta->respuestas()->count())->toBe(3);
+    });
+
+    it('filtra por la fecha de captura en hora de Colombia, con ambos días incluidos', function () {
+        // 2026-10-20 23:30 en Bogotá = 2026-10-21 04:30 UTC: cuenta para el 20, no para el 21.
+        $tarde = ConsultaRespuesta::factory()->create(['capturada_en' => '2026-10-21 04:30:00+00']);
+        $temprano = ConsultaRespuesta::factory()->create(['capturada_en' => '2026-10-21 05:00:00+00']);
+        ConsultaRespuesta::factory()->create(['capturada_en' => '2026-10-19 04:59:59+00']);
+
+        expect(ConsultaRespuesta::query()->entreFechas('2026-10-20', '2026-10-20')->pluck('id')->all())->toBe([$tarde->id])
+            ->and(ConsultaRespuesta::query()->entreFechas('2026-10-21', null)->pluck('id')->all())->toBe([$temprano->id])
+            ->and(ConsultaRespuesta::query()->entreFechas(null, '2026-10-21')->count())->toBe(3)
+            ->and(ConsultaRespuesta::query()->entreFechas(null, null)->count())->toBe(3);
+    });
+
+    it('relaciona asignaciones y respuestas con la consulta, el encuestador y el barrio', function () {
+        $asignacion = ConsultaAsignacion::factory()->create();
+        $respuesta = ConsultaRespuesta::factory()->create([
+            'consulta_id' => $asignacion->consulta_id,
+            'encuestador_id' => $asignacion->encuestador_id,
+            'barrio_id' => $asignacion->barrio_id,
+        ]);
+
+        expect($asignacion->consulta->asignaciones)->toHaveCount(1)
+            ->and($asignacion->encuestador->rol->value)->toBe('encuestador')
+            ->and($asignacion->barrio->asignaciones)->toHaveCount(1)
+            ->and($asignacion->barrio->respuestas)->toHaveCount(1)
+            ->and($asignacion->encuestador->asignacionesConsulta)->toHaveCount(1)
+            ->and($asignacion->encuestador->respuestasConsulta->first()?->is($respuesta))->toBeTrue()
+            ->and($asignacion->meta)->toBe(30);
+    });
+
+    it('guarda o borra una asignación por su clave compuesta, sin tocar las otras del mismo barrio o consulta', function () {
+        $asignacion = ConsultaAsignacion::factory()->create(['meta' => 30]);
+        $otra = ConsultaAsignacion::factory()->create(['consulta_id' => $asignacion->consulta_id, 'barrio_id' => $asignacion->barrio_id, 'meta' => 30]);
+
+        $asignacion->update(['meta' => 50]);
+        expect($otra->refresh()->meta)->toBe(30)->and($asignacion->refresh()->meta)->toBe(50);
+
+        $asignacion->delete();
+        expect(ConsultaAsignacion::query()->count())->toBe(1);
+    });
 });

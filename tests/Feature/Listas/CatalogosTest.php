@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Models\Auditoria;
 use App\Models\Barrio;
+use App\Models\ConsultaAsignacion;
+use App\Models\ConsultaRespuesta;
 use App\Models\Puesto;
 use App\Models\Referido;
 use App\Models\ReporteMesa;
@@ -314,7 +316,7 @@ describe('RF-LIS-04 Eliminar', function () {
         ]),
     ]);
 
-    it('no elimina un barrio en uso por un referido o una ficha', function (Closure $usar) {
+    it('no elimina un barrio en uso por un referido, una ficha o una consulta', function (Closure $usar) {
         $barrio = Barrio::factory()->create(['nombre' => 'Centro']);
         $usar($barrio);
 
@@ -326,6 +328,8 @@ describe('RF-LIS-04 Eliminar', function () {
     })->with([
         'referido' => fn (Barrio $b) => Referido::factory()->descartado()->create(['barrio_id' => $b->id]),
         'ficha' => fn (Barrio $b) => Usuario::factory()->lider()->create(['barrio_id' => $b->id]),
+        'asignación de consulta' => fn (Barrio $b) => ConsultaAsignacion::factory()->create(['barrio_id' => $b->id]),
+        'respuesta de consulta anulada' => fn (Barrio $b) => ConsultaRespuesta::factory()->anulada()->create(['barrio_id' => $b->id]),
     ]);
 
     it('no elimina una responsabilidad asignada a un testigo retirado', function () {

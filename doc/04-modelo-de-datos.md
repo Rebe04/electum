@@ -218,6 +218,7 @@ Solo inserción (sin `updated_at`). Modelo `Auditoria` con `public $timestamps =
 | encuestador_id | `bigint` FK `usuarios` | PK compuesta; usuario con rol encuestador |
 | barrio_id | `bigint` FK `barrios` | PK compuesta |
 | meta | `integer` not null default 0 | check 0–5000 |
+| | index `(encuestador_id)`, `(barrio_id)` | las claves foráneas que no encabezan la PK |
 
 ### 2.14 `consulta_respuestas` (anónimas: **sin** nombre, cédula, teléfono, dirección ni ubicación de quien responde)
 | Columna | Tipo | Notas |
@@ -233,9 +234,9 @@ Solo inserción (sin `updated_at`). Modelo `Auditoria` con `public $timestamps =
 | capturada_en | `timestamptz` not null | hora del celular (RF-CON-12) |
 | recibida_en | `timestamptz` not null | hora del servidor |
 | anulada | `boolean` not null default false | |
-| motivo_anulacion | `varchar(200)` null | |
+| motivo_anulacion | `varchar(200)` null | check: obligatorio si `anulada` |
 | anulada_por | `bigint` null FK `usuarios` | |
-| | index `(consulta_id, anulada)`, `(encuestador_id, capturada_en)` | |
+| | index `(consulta_id, anulada)`, `(encuestador_id, capturada_en)`, `(barrio_id)` | |
 
 ### 2.11 Tablas de plataforma
 `migrations`, `cache`/`cache_locks` (si `CACHE_STORE=database`), `jobs`/`failed_jobs` (si se usa cola `database`). Con Redis no se requieren las de caché.
@@ -249,13 +250,16 @@ enum Rol: string { case Admin = 'admin'; case Coordinador = 'coordinador'; case 
   public function esSupervisor(): bool { return $this === self::Admin || $this === self::Coordinador; } }
 enum EstadoReferido: string { case Activo = 'activo'; case Descartado = 'descartado'; }
 enum EstadoConsulta: string { case Abierta = 'abierta'; case Cerrada = 'cerrada'; }
+enum DecisionVoto: string { case TotalmenteDecidido = 'Totalmente decidido'; case PuedeCambiar = 'Puede cambiar'; case NoHaDecidido = 'No ha decidido';
+  public function esBlando(): bool { return $this !== self::TotalmenteDecidido; } } // RF-CON-08: voto blando
+enum RangoEdad: string { case De18A29 = '18–29'; case De30A44 = '30–44'; case De45A59 = '45–59'; case De60OMas = '60 o más'; }
 ```
 
 ## 4. Modelos y relaciones (resumen)
 
 | Modelo | Relaciones | Scopes / accessors clave |
 |---|---|---|
-| `Usuario` | `coordinador()` belongsTo self; `lideres()` hasMany; `referidos()` (lider_id); `testigo()` hasOne (usuario_id); `municipio()`, `puesto()`, `barrio()` (ficha) | `visiblePara(Usuario)` (RN-03), `enAlcanceDe(Usuario)`, `deRol(Rol)`, `activos()`, `porUsuario(string)` (lower) |
+| `Usuario` | `coordinador()` belongsTo self; `lideres()` hasMany; `referidos()` (lider_id); `testigo()` hasOne (usuario_id); `municipio()`, `puesto()`, `barrio()` (ficha); `asignacionesConsulta()`, `respuestasConsulta()` (encuestador_id) | `visiblePara(Usuario)` (RN-03), `enAlcanceDe(Usuario)`, `deRol(Rol)`, `activos()`, `porUsuario(string)` (lower) |
 | `Referido` | `lider()`, `registradoPor()`, `actualizadoPor()`, `municipio()`, `puesto()`, `barrio()` | `visiblePara(Usuario)` (RN-02), `activos()`, `sinMesa()`, `duplicados()` (EXISTS activa de otro líder con la misma cédula), accessor `puesto_nombre = puesto?->nombre ?? puesto_texto`, `municipio_nombre = "{nombre} ({departamento})"` |
 | `Puesto` | `municipio()`, `referidos()`, `testigos()`, `usuarios()` (fichas), `reportes()` | `activos()`, `paraListas()` (usos), `enUso()`; unicidad `(municipio_id, lower(nombre))` |
 | `Barrio` | `referidos()`, `usuarios()` (fichas), `asignaciones()`, `respuestas()` (consultas) | `activos()`, `paraListas()` (usos), `enUso()` (incluye consultas) |
@@ -267,8 +271,8 @@ enum EstadoConsulta: string { case Abierta = 'abierta'; case Cerrada = 'cerrada'
 | `ReporteVoto` | `reporte()`, `candidato()` | PK compuesta (sin `id`, `$incrementing = false`) |
 | `Auditoria` | `usuario()` | `registrar(?Usuario, string, ?string, ?string)` |
 | `Consulta` | `creadaPor()`, `asignaciones()`, `respuestas()` | casts `candidatos`/`problemas` → `array`, `estado` → `EstadoConsulta`; `abiertas()`, `tieneRespuestas()` |
-| `ConsultaAsignacion` | `consulta()`, `encuestador()`, `barrio()` | PK compuesta (sin `id`) |
-| `ConsultaRespuesta` | `consulta()`, `encuestador()`, `barrio()`, `anuladaPor()` | `validas()` (no anuladas), `entreFechas(desde, hasta)` (fecha local de `capturada_en`) |
+| `ConsultaAsignacion` | `consulta()`, `encuestador()`, `barrio()` | PK compuesta (sin `id`): guardar o borrar una fila la identifica por las tres columnas |
+| `ConsultaRespuesta` | `consulta()`, `encuestador()`, `barrio()`, `anuladaPor()` | casts `decision` → `DecisionVoto`, `edad` → `RangoEdad`; `validas()` (no anuladas), `entreFechas(desde, hasta)` (fecha local de `capturada_en`, comparada con los límites del día local en UTC) |
 
 ## 5. SQL de referencia para scopes
 
