@@ -63,7 +63,7 @@ function DrawerContent({
         {...props}
       >
         {/* Handle de vaul: con handleOnly, solo arrastrar esta barra cierra la hoja. */}
-        <DrawerPrimitive.Handle className="mt-4 shrink-0" />
+        <DrawerPrimitive.Handle className="mt-4 h-2! w-[100px]! shrink-0 bg-muted!" />
         {children}
       </DrawerPrimitive.Content>
     </DrawerPortal>

@@ -51,7 +51,9 @@ export async function descargarArchivo(
         return 'limite';
     }
 
-    if (respuesta.status === 401 || respuesta.status === 419) {
+    // Sesión vencida, o una regla que pide salir de aquí (p. ej. cambiar la contraseña, 403): el
+    // enlace normal lleva a donde corresponde.
+    if ([401, 403, 419].includes(respuesta.status)) {
         return 'sesion';
     }
 

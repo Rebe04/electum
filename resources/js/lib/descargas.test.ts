@@ -79,6 +79,7 @@ describe('descargarArchivo', () => {
     it.each([
         ['demasiadas descargas (429)', respuesta(429), 'limite'],
         ['sin sesión (401)', respuesta(401), 'sesion'],
+        ['debe cambiar la contraseña (403)', respuesta(403), 'sesion'],
         ['página vencida (419)', respuesta(419), 'sesion'],
         [
             'redirigida al ingreso',

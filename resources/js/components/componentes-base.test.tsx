@@ -175,7 +175,15 @@ describe('Modal (RNF-06, doc 06 §4)', () => {
         [150, 300, 600].forEach((y) => puntero('pointermove', contenido, y));
 
         expect(hoja.style.transform).toBe('');
-        expect(hoja.querySelector('[data-vaul-handle]')).not.toBeNull();
+
+        // Control: el mismo gesto sobre la barra sí arrastra la hoja.
+        const barra = hoja.querySelector('[data-vaul-handle]');
+        expect(barra).not.toBeNull();
+        puntero('pointerup', contenido, 600);
+        puntero('pointerdown', barra!, 100);
+        [150, 300, 600].forEach((y) => puntero('pointermove', barra!, y));
+
+        expect(hoja.style.transform).not.toBe('');
     });
 
     describe('con el teclado del celular abierto', () => {
