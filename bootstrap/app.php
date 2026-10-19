@@ -50,6 +50,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trimStrings(except: ['lineas']);
 
         // Proxies de confianza (X-Forwarded-*): AppServiceProvider con ProxiesConfiables (RNF-12).
+        // Solo se atiende el dominio de APP_URL: otra cabecera Host responde 400.
+        $middleware->trustHosts();
 
         // prepend: las cabeceras también salen en errores de middleware global (413, 503, 400).
         $middleware->prepend([

@@ -243,14 +243,21 @@ Con el proxy de Cloudflare, todos los usuarios llegan al servidor desde las IP d
 
 Orden para activarlo en una campaña:
 1. **`.env`: `DETRAS_DE_CLOUDFLARE=true`** y `php artisan optimize`. Es inofensivo con la nube gris, así que va primero.
-2. **Cloudflare → SSL/TLS: Full (strict).** Nunca *Flexible*: provoca redirecciones infinitas y deja un tramo sin cifrar. *Always Use HTTPS* encendido. El certificado de Let's Encrypt del servidor se queda. Si su renovación (HTTP-01) fallara detrás del proxy, se cambia a DNS-01 con un token de Cloudflare desde Forge.
+2. **Cloudflare → SSL/TLS: Full (strict).** Nunca *Flexible*: provoca redirecciones infinitas y deja un tramo sin cifrar. *Always Use HTTPS* encendido. El certificado de Let's Encrypt del servidor se queda, pero su renovación pasa a **DNS-01** desde el principio: con el firewall del paso 6, la verificación HTTP-01 directa queda bloqueada. Forge → Site → Domains → SSL → Let's Encrypt → DNS-01, con un token de Cloudflare limitado a *Zone → DNS → Edit* del dominio.
 3. **Cloudflare → apagar Rocket Loader** (*Speed*) **y Email Obfuscation** (*Scrape Shield*). Insertan scripts que la CSP bloquea.
 4. **Cloudflare → Caching → Cache Rules:** *URI Path* igual a `/sw.js` → **Bypass cache**. Cloudflare guarda los `.js` por extensión, y un `sw.js` viejo demora las versiones nuevas en los celulares. Los archivos de `/build/assets/` sí se pueden guardar, porque llevan *hash*.
 5. **DNS:** el registro del dominio en **Proxied** (nube naranja).
-6. **Forge → Server → Network:** 80 y 443 **solo desde los rangos de Cloudflare** (los de `ProxiesConfiables::CLOUDFLARE`, https://www.cloudflare.com/ips/). Se quitan las reglas que los abren a todos; el 22 queda. Así nadie ataca el servidor directo por su IP.
+6. **Forge → Server → Network:** 80 y 443 **solo desde los rangos de Cloudflare**, IPv4 e IPv6 (los de `ProxiesConfiables::CLOUDFLARE`, https://www.cloudflare.com/ips/). Se quitan las reglas que los abren a todos; el 22 queda. Así nadie ataca el servidor directo por su IP.
+   - **Además, *Authenticated Origin Pulls*:** el firewall deja pasar a cualquier cliente de Cloudflare, y otra cuenta podría apuntar su dominio a esta IP. Con esta opción, Nginx solo acepta conexiones que traen el certificado de cliente de Cloudflare.
+   - **Cómo activarlo:**
+     1. En Cloudflare → SSL/TLS → *Origin Server*, encender *Authenticated Origin Pulls*.
+     2. En el servidor, guardar el certificado CA de Cloudflare (`authenticated_origin_pull_ca.pem`, de la documentación de Cloudflare) en `/etc/nginx/cloudflare-origin-pull.pem`.
+     3. En la configuración del site (§8.2), agregar `ssl_client_certificate /etc/nginx/cloudflare-origin-pull.pem;` y `ssl_verify_client on;`.
+   - **Advertencia:** con esto el sitio deja de responder fuera de Cloudflare. Se activa después de comprobar el paso 7.
 7. **Comprobar:**
    - Un ingreso fallido aparece en Auditoría con la IP real del celular, no con una de Cloudflare.
-   - `curl -kI https://<IP del Droplet>` no responde.
+   - `curl -kI https://<IP del Droplet>` no responde. Aunque respondiera, la app rechaza con 400 cualquier dominio distinto al de `APP_URL` (`trustHosts`).
+   - Desde Cloudflare solo se aceptan `X-Forwarded-For` y `X-Forwarded-Proto`: un `X-Forwarded-Host` enviado por el cliente no cambia el dominio de los enlaces.
    - `curl -sI https://dominio/sw.js` trae `cf-cache-status: BYPASS` (o `DYNAMIC`).
 8. **Durante una prueba de estrés:** *Bot Fight Mode* apagado; si no, bloquea a k6. En campaña, el plan Pro agrega las reglas administradas del WAF.
 

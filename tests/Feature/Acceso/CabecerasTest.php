@@ -198,3 +198,16 @@ it('detrás de Cloudflare toma la IP real solo desde sus rangos', function (bool
     'otra dirección' => [true, '8.8.8.8', '8.8.8.8'],
     'sin Cloudflare, aunque venga de sus rangos' => [false, '172.64.10.1', '172.64.10.1'],
 ]);
+
+it('desde Cloudflare no se acepta otro dominio en X-Forwarded-Host', function () {
+    config(['campana.detras_de_cloudflare' => true]);
+    ProxiesConfiables::aplicar();
+
+    $r = withServerVariables(['REMOTE_ADDR' => '172.64.10.1'])
+        ->withHeaders(['X-Forwarded-Host' => 'atacante.co', 'X-Forwarded-Proto' => 'https'])
+        ->get('/');
+
+    $destino = (string) $r->headers->get('Location');
+    expect($destino)->toStartWith('https://localhost');
+    expect($destino)->not->toContain('atacante.co');
+});

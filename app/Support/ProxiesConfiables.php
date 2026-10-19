@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use Illuminate\Http\Middleware\TrustProxies;
+use Illuminate\Http\Request;
 
 /**
  * Proxies de los que se acepta X-Forwarded-* (RNF-12): el Nginx local siempre y, con
@@ -53,5 +54,8 @@ final class ProxiesConfiables
     public static function aplicar(): void
     {
         TrustProxies::at(self::lista());
+        // Solo la IP y el esquema: Cloudflare deja pasar un X-Forwarded-Host del cliente, y con él
+        // se podría cambiar el dominio de los enlaces y las redirecciones.
+        TrustProxies::withHeaders(Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
     }
 }
