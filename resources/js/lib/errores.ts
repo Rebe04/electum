@@ -3,7 +3,8 @@
 // formularios, ni parámetros de la URL; cédulas, teléfonos y correos se enmascaran.
 import type { Breadcrumb, ErrorEvent } from '@sentry/browser';
 
-const NUMERO = /\d{5,}/g;
+// 5 o más cifras, también con puntos, espacios o guiones (1.023.456.789, 300-123-4567).
+const NUMERO = /\d(?:[ .-]?\d){4,}/g;
 const CORREO = /[^\s@()<>,;:"']+@[^\s@()<>,;:"']+\.[a-z]{2,}/gi;
 
 export function enmascarar(texto: string): string {

@@ -15,6 +15,9 @@ describe('monitoreo de errores del navegador', () => {
                 'Cédula 1023456789 de ana.perez@correo.co, tel 3001234567',
             ),
         ).toBe('Cédula [número] de [correo], tel [número]');
+        expect(enmascarar('Cédula 1.023.456.789, tel 300-123-4567')).toBe(
+            'Cédula [número], tel [número]',
+        );
         expect(enmascarar('Mesa 12 del puesto 3')).toBe('Mesa 12 del puesto 3');
     });
 

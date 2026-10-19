@@ -14,6 +14,8 @@ test('enmascara cédulas, teléfonos, correos y los valores de SQL', function (s
     expect(MonitoreoErrores::enmascarar($texto))->toBe($esperado);
 })->with([
     'cédula y teléfono' => ['Cédula 1023456789, tel 3001234567', 'Cédula [número], tel [número]'],
+    'cédula con puntos' => ['Cédula 1.023.456.789 repetida', 'Cédula [número] repetida'],
+    'teléfono con guiones y espacios' => ['Tel 300-123-4567 o 300 123 4567', 'Tel [número] o [número]'],
     'correo' => ['Avisar a ana.perez@correo.co', 'Avisar a [correo]'],
     'números cortos' => ['Mesa 12 del puesto 3', 'Mesa 12 del puesto 3'],
     'SQL de Laravel' => [
@@ -70,4 +72,36 @@ test('las migas de caché se descartan y las demás salen sin valores', function
 
     expect($sql?->getMetadata())->toBe(['connectionName' => 'pgsql'])
         ->and($http?->getMetadata())->toBe(['url' => 'https://otro.co/consulta', 'nota' => 'tel [número]']);
+});
+
+test('las migas de los logs salen sin su contexto y las HTTP sin la consulta', function () {
+    $log = MonitoreoErrores::miga(new Breadcrumb(
+        Breadcrumb::LEVEL_WARNING,
+        Breadcrumb::TYPE_DEFAULT,
+        'log.warning',
+        'No se pudo verificar la cédula 1023456789',
+        ['cedula' => '1023456789', 'datos' => ['telefono' => '3001234567']],
+    ));
+    $http = MonitoreoErrores::miga(new Breadcrumb(
+        Breadcrumb::LEVEL_INFO,
+        Breadcrumb::TYPE_HTTP,
+        'http',
+        null,
+        ['url' => 'https://otro.co/x', 'http.query' => 'cedula=1023456789', 'http.fragment' => 'a', 'status_code' => 200, 'id' => 1023456789, 'datos' => ['x' => 1]],
+    ));
+
+    expect($log?->getMetadata())->toBe([])
+        ->and($log?->getMessage())->toBe('No se pudo verificar la cédula [número]')
+        ->and($http?->getMetadata())->toBe(['url' => 'https://otro.co/x', 'status_code' => '200', 'id' => '[número]']);
+});
+
+test('solo salen los contextos técnicos', function () {
+    $evento = Event::createEvent();
+    $evento->setContext('runtime', ['name' => 'php']);
+    $evento->setContext('laravel', ['cedula' => '1023456789']);
+
+    $contextos = MonitoreoErrores::evento($evento)->getContexts();
+
+    expect($contextos['runtime'])->toBe(['name' => 'php'])
+        ->and($contextos['laravel'])->toBe(['omitido' => true]);
 });

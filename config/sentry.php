@@ -50,7 +50,8 @@ return [
         'sql_bindings' => false,
         'queue_info' => true,
         'command_info' => true,
-        'http_client_requests' => true,
+        // La app no hace peticiones HTTP salientes.
+        'http_client_requests' => false,
         'notifications' => true,
     ],
 
