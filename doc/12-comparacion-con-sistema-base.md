@@ -97,7 +97,7 @@ Cada una hizo el inventario de las funciones del sistema base y las buscó en es
 6. ~~**IP real detrás de un proxy.**~~ Resuelta en F16 (RNF-12): con `DETRAS_DE_CLOUDFLARE` la app confía en los rangos de Cloudflare además del Nginx local (doc 09 §7.3).
 7. **Una descarga de Excel a la vez por usuario.** Esa regla existe hoy y no está escrita en RF-INF-04. ¿Se confirma?
 8. **Guía de uso por rol.** El sistema base tenía una. ¿Se escribe como documento o como pantalla "Ayuda"?
-9. **Costo de Argon2id (F16).** Con 64 MB y t=4, cada ingreso cuesta 349 ms de CPU y una ola de ingresos satura 2 vCPU (doc 08 §8.1). Los parámetros mínimos de OWASP (46 MB y t=1, o 19 MB y t=2) cuestan 86 y 45 ms. ¿Se bajan (`ARGON_MEMORY` y `ARGON_TIME`, se aplica al siguiente ingreso de cada cuenta) o se conservan y se confía en la ampliación del Día E?
+9. ~~**Costo de Argon2id (F16).**~~ Resuelta (2026-10-19): se conserva 64 MB y t=4 (349 ms por ingreso). El dueño prefiere no bajar la protección de las contraseñas; las olas de ingresos del Día E se atienden ampliando el servidor y con el ingreso escalonado de los testigos en la mañana (doc 09, runbook del Día E).
 
 **Medir en F16 (staging):**
 - Lighthouse.
