@@ -16,9 +16,9 @@ use Throwable;
 use ZipArchive;
 
 /**
- * Lee las filas de un archivo de importación (RF-IMP-02): de un .xlsx (OpenSpout, en streaming), la
- * primera hoja o, para la carga de puestos (RF-LIS-08), cada hoja en orden o un CSV (UTF-8 o Windows-1252, separador detectado, comillas estándar). El tipo se
- * reconoce por el contenido; un .xls antiguo se rechaza. Cada valor llega como texto recortado y cada
+ * Lee las filas de un archivo de importación (RF-IMP-02): un .xlsx (OpenSpout, en streaming), su
+ * primera hoja o, para la carga de puestos (RF-LIS-08), cada hoja en orden; o un CSV (UTF-8 o
+ * Windows-1252, separador detectado, comillas estándar). El tipo se reconoce por el contenido; un .xls antiguo se rechaza. Cada valor llega como texto recortado y cada
  * fila con su número (el de Excel, o la posición en el CSV).
  */
 final class LectorHoja
