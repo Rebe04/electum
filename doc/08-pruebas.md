@@ -498,3 +498,25 @@ Se corre en el servidor de pruebas (nunca en el de una campaña) antes de cada e
 **Umbrales** (el script falla si no se cumplen): menos de 1 % de peticiones fallidas, 99 % de comprobaciones correctas, p95 del envío del E-14 menor que 3 s (incluye subir la foto) y p95 del tablero y de las consultas menor que 1,5 s.
 
 **Lectura:** el envío del E-14 cuenta desde el celular, así que incluye la subida de la foto. Si una corrida falla, se mira primero `vmstat` (si la CPU no estaba al 100 %, la causa suele ser la red del equipo que genera la carga) y el log de Laravel. Ingresar es lo que más CPU consume: cada ingreso verifica Argon2id (349 ms en 2 vCPU). En un Día E real, los testigos ya ingresaron en la mañana (la sesión dura 8 horas de inactividad), así que el pico del cierre es de reportes y no de ingresos: el simulacro, que hace ingresar a cada testigo justo antes de reportar, es más duro que la realidad.
+
+### 8.1 Resultados en el servidor de pruebas (2026-10-19)
+
+Servidor: Premium Intel 2 vCPU / 4 GB, NYC3, `pm.max_children = 35`, OPcache encendido, 100.000 referidos cargados. Carga generada desde Colombia (subida ≈ 6 MB/s), así que los tiempos del E-14 incluyen subir la foto de 776 KB.
+
+| Corrida | Carga | Fallas | p95 E-14 | p95 tablero | p95 consultas | CPU |
+|---|---|---|---|---|---|---|
+| 1 | 300 testigos que **ingresan y reportan** en 5 min, 10 coordinadores, 20 líderes | 2 de 6.298 (1 E-14) | 1,49 s | 0,49 s | 0,44 s | 50 % en promedio; picos de 15 s al 100 % cuando coinciden varios ingresos |
+| 2 | 600 testigos que **ingresan y reportan** en 2 min (5 ingresos/s), 20 coordinadores, 40 líderes | 11 % (el 80 % de los ingresos por tiempo de espera) | 45 s | 28 s | 28 s | saturada: 45 de 78 muestras al 100 %, cola de hasta 42 procesos |
+| 3 | 1.000 testigos que **ingresan repartidos en 15 min** y **reportan todos en 5 min** (3,3 E-14/s), 20 coordinadores, 30 líderes | **0 de 24.056** | **1,05 s** | **0,37 s** | **0,32 s** | 65 % en promedio; en la ventana del cierre 60 %, nunca saturada |
+
+- *CPU steal* menor que 1 % en las tres: el CPU compartido no fue un problema.
+- Memoria: nunca menos de ≈ 100 MB libres, sin uso real de swap. 35 procesos de PHP-FPM caben en 4 GB.
+- Sin errores de la aplicación en el log de Laravel. La única falla de la corrida 1 coincidió con un pico de ingresos; en la app real la cola sin señal reintenta ese reporte con el mismo `cliente_id`.
+- 1.000 fotos del E-14 ocupan 758 MB.
+
+**Conclusiones:**
+1. **El cuello de botella es el ingreso, no el E-14.** Cada ingreso verifica Argon2id con 64 MB y t=4: 349 ms de CPU. En 2 vCPU caben unos 2–3 ingresos por segundo antes de saturar, y una ola de ingresos degrada a todos (tablero y consultas incluidos).
+2. **El reporte del E-14 es liviano:** 1.000 mesas en 5 minutos, con el tablero y las consultas abiertos, dejaron un 40 % de CPU libre en 2 vCPU. Una campaña municipal grande (≈ 1.500 mesas) reporta en 30–60 minutos, muy por debajo de esta carga.
+3. **Que los testigos ingresen antes del cierre** (runbook D-1 y la mañana del Día E) es lo que hace cómodo el cierre. La sesión dura 8 horas de inactividad.
+4. Para el Día E se mantiene la ampliación a 4 vCPU / 8 GB (doc 09 §12): duplica el margen para olas de ingresos y para campañas departamentales.
+5. Argon2id con los parámetros mínimos de OWASP cuesta 45–86 ms en este servidor (19 MB, t=2, o 46 MB, t=1), entre 4 y 8 veces menos que hoy. Es una decisión de seguridad del dueño, pendiente.
