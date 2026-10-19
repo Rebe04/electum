@@ -110,6 +110,7 @@ export default function EditarReferido({
         <>
             <Modal
                 abierto
+                amplio
                 onCerrar={onCerrar}
                 titulo="Editar registro"
                 acciones={
