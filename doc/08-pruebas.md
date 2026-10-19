@@ -520,3 +520,13 @@ Servidor: Premium Intel 2 vCPU / 4 GB, NYC3, `pm.max_children = 35`, OPcache enc
 3. **Que los testigos ingresen antes del cierre** (runbook D-1 y la mañana del Día E) es lo que hace cómodo el cierre. La sesión dura 8 horas de inactividad.
 4. Para el Día E se mantiene la ampliación a 4 vCPU / 8 GB (doc 09 §12): duplica el margen para olas de ingresos y para campañas departamentales.
 5. Argon2id con los parámetros mínimos de OWASP cuesta 45–86 ms en este servidor (19 MB, t=2, o 46 MB, t=1), entre 4 y 8 veces menos que hoy. Es una decisión de seguridad del dueño, pendiente.
+
+### 8.2 Lighthouse móvil en el servidor de pruebas (2026-10-19)
+
+Lighthouse 12.6 con el perfil móvil por defecto (4G lento y CPU limitada simulados), con sesión de una cuenta de carga para las pantallas con ingreso. Meta (viene de F14): ≥ 90 en Rendimiento y Accesibilidad.
+
+| Pantalla | Rendimiento | Accesibilidad | FCP | LCP | TBT | CLS |
+|---|---|---|---|---|---|---|
+| Ingreso | 98 | 100 | 1,6 s | 2,0 s | 100 ms | 0 |
+| Registrar (líder) | 94 | 100 | 1,7 s | 2,2 s | 200 ms | 0,053 |
+| Mis mesas (testigo) | 98 | 100 | 1,7 s | 2,1 s | 60 ms | 0 |
