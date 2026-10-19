@@ -139,7 +139,11 @@ describe('RF-REF-12 Teléfono repetido en Registros', function () {
         $b = Referido::factory()->de($lider)->create(['telefono' => '3001234567', 'cedula' => '222']);
         Referido::factory()->de($lider)->create(['telefono' => '3005550000', 'cedula' => '333']);
 
-        expect(array_keys(filasDeRegistros($coordinador, ['telefono_repetido' => '1'])))->toBe([$b->id, $a->id]);
+        Referido::factory()->de($lider)->descartado()->create(['telefono' => '3001234567', 'cedula' => '444']);
+
+        expect(array_keys(filasDeRegistros($coordinador, ['telefono_repetido' => '1'])))->toBe([$b->id, $a->id])
+            // Un descartado no lleva la marca: el filtro tampoco lo trae, aunque se pidan todos.
+            ->and(array_keys(filasDeRegistros($coordinador, ['telefono_repetido' => '1', 'estado' => 'todos'])))->toBe([$b->id, $a->id]);
         ingresarComo($coordinador)->get(route('referidos.index', ['telefono_repetido' => '1']))
             ->assertInertia(fn (Assert $p) => $p->where('filtros.telefono_repetido', true));
     });

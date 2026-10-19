@@ -217,14 +217,16 @@ class Referido extends Model
     }
 
     /**
-     * RF-REF-12: otro registro activo (de cualquier líder) tiene el mismo teléfono con otra cédula.
+     * RF-REF-12: registro activo cuyo teléfono tiene otra persona activa (de cualquier líder). Un
+     * descartado nunca lleva la marca, así que el filtro tampoco lo trae.
      *
      * @param  Builder<Referido>  $query
      */
     #[Scope]
     protected function telefonoRepetido(Builder $query): void
     {
-        $query->whereExists($this->otroConElTelefono());
+        $query->where($this->qualifyColumn('estado'), EstadoReferido::Activo->value)
+            ->whereExists($this->otroConElTelefono());
     }
 
     /**

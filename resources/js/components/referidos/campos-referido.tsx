@@ -108,6 +108,8 @@ export default function CamposReferido({
                             value={datos.cedula}
                             onChange={(e) => {
                                 verificacion.limpiar();
+                                // El aviso del teléfono dependía de la cédula escrita (RF-REF-12).
+                                limpiarTelefono();
                                 onCambiar({ cedula: e.target.value });
                             }}
                             onBlur={(e) =>
