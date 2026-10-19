@@ -191,6 +191,13 @@ describe('RF-IMP-04 Validación por fila', function () {
         expect($muestra)->toMatchArray(['nombre' => 'Ana María Pérez', 'cedula' => '1234567', 'telefono' => '3001234567', 'municipio' => 'San Martín (Meta)', 'puesto' => 'Colegio Central', 'mesa' => '4', 'barrio' => 'Centro']);
     });
 
+    it('reconoce el municipio por su nombre alterno (San Martín de los Llanos)', function () {
+        $u = escenarioImportacion();
+
+        expect(revisar($u['l1'], xlsxSubido([['Persona De Prueba', '7777', '3001234567', 'Meta', 'San Martin de los Llanos', 'Colegio Central', '', 'Centro']]))['muestra'][0]['municipio'])
+            ->toBe('San Martín (Meta)');
+    });
+
     it('homónimos sin departamento: prefiere el predeterminado; si no está entre ellos, lo pide', function () {
         $u = escenarioImportacion();
         Municipio::factory()->create(['departamento' => 'Cesar', 'nombre' => 'San Martín']);

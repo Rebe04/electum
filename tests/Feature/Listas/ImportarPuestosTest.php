@@ -165,6 +165,51 @@ describe('RF-LIS-08 Vista previa', function () {
         ]);
     });
 
+    it('lee la primera hoja que tiene las columnas, aunque antes venga un resumen', function () {
+        $admin = escenarioPuestos();
+        $libro = libroXlsx([
+            'Resumen por municipio' => [['Puestos y mesas de votación del Meta'], [], ['Cód.', 'Municipio', 'Total puestos'], ['001', 'San Martín', '=COUNTIF(A:A,1)']],
+            'Puestos de votación' => [
+                ['Cód. municipio', 'Municipio', 'Zona', 'Cód. puesto', 'Nombre del puesto', 'Tipo', 'Mesas'],
+                ['350', 'San Martín', '00', '01', 'COLEGIO CENTRAL', 'Urbano', '9'],
+                ['350', 'San Martín', '99', '05', 'ESCUELA LA CAÑADA', 'Rural', '2'],
+            ],
+            'Listado mesa a mesa' => [['Municipio', 'Nombre del puesto', 'Mesa'], ['San Martín', 'COLEGIO CENTRAL', '1']],
+        ]);
+
+        expect(revisarPuestos($admin, new UploadedFile($libro, 'divipol.xlsx', null, null, true)))->toMatchArray([
+            'total' => 2, 'nuevos' => 1, 'actualizar' => 1, 'total_errores' => 0,
+        ]);
+    });
+
+    it('si ninguna hoja tiene las columnas, el error es el de la primera', function () {
+        $admin = escenarioPuestos();
+        $libro = libroXlsx(['Resumen' => [['Título'], ['Municipio', 'Total']], 'Otra' => [['Puesto', 'Mesas'], ['Escuela', '2']]]);
+
+        importarPuestos($admin, new UploadedFile($libro, 'resumen.xlsx', null, null, true))
+            ->assertSessionHasErrors(['archivo' => 'Faltan las columnas: Municipio, Puesto de votación. Use la plantilla de Excel.']);
+    });
+
+    it('ignora las filas sin municipio ni puesto, como la de totales', function () {
+        $admin = escenarioPuestos();
+
+        expect(revisarPuestos($admin, xlsxPuestos([
+            ['Meta', 'San Martín', 'Escuela Oeste', '3'],
+            ['TOTAL META', '', '', '=SUM(D2:D2)'],
+        ])))->toMatchArray(['total' => 1, 'nuevos' => 1, 'total_errores' => 0]);
+    });
+
+    it('reconoce los nombres alternos de municipios: San Martín de los Llanos y Uribe', function () {
+        $admin = escenarioPuestos();
+        Municipio::query()->firstOrCreate(['departamento' => 'Meta', 'nombre' => 'La Uribe']);
+
+        expect(array_column(revisarPuestos($admin, xlsxPuestos([
+            ['Meta', 'San Martin de los Llanos', 'Escuela Oeste', '3'],
+            ['Meta', 'Uribe', 'IE La Uribe', '4'],
+            ['', 'URIBE', 'Escuela Rural', '1'],
+        ]))['lista_nuevos'], 'municipio'))->toBe(['San Martín (Meta)', 'La Uribe (Meta)', 'La Uribe (Meta)']);
+    });
+
     it('si faltan columnas obligatorias, las nombra', function () {
         $admin = escenarioPuestos();
 

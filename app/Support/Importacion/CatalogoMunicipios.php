@@ -9,11 +9,20 @@ use App\Support\MunicipioPredeterminado;
 use App\Support\Normalizador;
 
 /**
- * Municipios de la tabla por nombre normalizado, para las importaciones (RF-IMP-04, RF-LIS-08).
- * Se crea uno por archivo: carga todos los municipios una vez.
+ * Municipios de la tabla por nombre normalizado, y por los nombres alternos conocidos, para las
+ * importaciones (RF-IMP-04, RF-LIS-08). Se crea uno por archivo: carga todos los municipios una vez.
  */
 final class CatalogoMunicipios
 {
+    /**
+     * Otros nombres con que los archivos (p. ej. de la Registraduría) llaman a un municipio de la
+     * tabla: nombre normalizado => [departamento, nombre en la tabla].
+     */
+    private const array ALTERNOS = [
+        'san martin de los llanos' => ['Meta', 'San Martín'],
+        'uribe' => ['Meta', 'La Uribe'],
+    ];
+
     /** @var array<string, list<array{id: int, nombre: string, departamento: string, etiqueta: string}>> */
     private array $porNombre = [];
 
@@ -26,6 +35,16 @@ final class CatalogoMunicipios
                 'departamento' => Normalizador::encabezado($municipio->departamento),
                 'etiqueta' => $municipio->etiqueta,
             ];
+        }
+
+        foreach (self::ALTERNOS as $alterno => [$departamento, $nombre]) {
+            $destino = Normalizador::encabezado($departamento);
+
+            foreach ($this->porNombre[Normalizador::encabezado($nombre)] ?? [] as $municipio) {
+                if ($municipio['departamento'] === $destino) {
+                    $this->porNombre[$alterno][] = $municipio;
+                }
+            }
         }
     }
 
