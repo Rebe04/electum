@@ -39,6 +39,10 @@ return [
 
     'admin_clave_inicial' => env('ADMIN_CLAVE_INICIAL', ''),
 
+    // RNF-11: DSN de Sentry del navegador. Lo compila Vite (VITE_SENTRY_DSN); aquí se lee para que la
+    // CSP admita su servidor. Vacío: el navegador no carga ni envía nada.
+    'sentry_navegador' => env('VITE_SENTRY_DSN'),
+
     // Colombia: UTC-5 todo el año.
     'zona_horaria' => env('ZONA_HORARIA_LOCAL', 'America/Bogota'),
 

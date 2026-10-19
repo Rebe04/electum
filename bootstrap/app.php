@@ -19,6 +19,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
+use Sentry\Laravel\Integration;
 use Spatie\Csp\AddCspHeaders;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -66,6 +67,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // RNF-11: lo que Laravel reporta (no validación, 403, 404, 419, 429 ni sesión vencida) va a
+        // Sentry si hay SENTRY_LARAVEL_DSN, filtrado por MonitoreoErrores.
+        Integration::handles($exceptions);
+
         // Sesión terminada (vencida, cuenta desactivada, 3 días o contraseña cambiada en otro dispositivo).
         // El 419 y la página de error van en Inertia::handleExceptionsUsing (AppServiceProvider):
         // Laravel guarda un solo callback `respond` y ese método lo ocupa.

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\Auditoria;
+use App\Support\MonitoreoErrores;
 
 use function Pest\Laravel\call;
 use function Pest\Laravel\get;
@@ -155,4 +156,27 @@ describe('RNF-04 Avisos (sonner) y Drawer (vaul) sin estilos en línea', functio
             ->and($contenido('.js'))->toContain('data-vaul-drawer')
             ->and($contenido('.css'))->toContain('data-vaul-drawer');
     });
+});
+
+// RNF-11: el navegador solo puede enviar errores al servidor de Sentry del DSN configurado.
+it('la CSP admite el servidor de Sentry solo si hay DSN del navegador', function (?string $dsn, string $connect) {
+    config(['campana.sentry_navegador' => $dsn]);
+
+    expect((string) get('/login')->headers->get('Content-Security-Policy'))->toContain($connect.';');
+})->with([
+    'sin DSN' => [null, "connect-src 'self'"],
+    'DSN de Sentry' => ['https://abc123@o4507.ingest.us.sentry.io/4508', "connect-src 'self' https://o4507.ingest.us.sentry.io"],
+    'DSN que no es https' => ['http://abc@o1.ingest.sentry.io/1', "connect-src 'self'"],
+    'texto que no es DSN' => ['no-es-un-dsn', "connect-src 'self'"],
+]);
+
+it('Sentry del servidor no permite datos personales ni medición de rendimiento', function () {
+    expect(config('sentry.send_default_pii'))->toBeFalse()
+        ->and(config('sentry.traces_sample_rate'))->toBeNull()
+        ->and(config('sentry.profiles_sample_rate'))->toBeNull()
+        ->and(config('sentry.enable_logs'))->toBeFalse()
+        ->and(config('sentry.breadcrumbs.sql_bindings'))->toBeFalse()
+        ->and(config('sentry.breadcrumbs.cache'))->toBeFalse()
+        ->and(config('sentry.before_send'))->toBe([MonitoreoErrores::class, 'evento'])
+        ->and(config('sentry.before_breadcrumb'))->toBe([MonitoreoErrores::class, 'miga']);
 });

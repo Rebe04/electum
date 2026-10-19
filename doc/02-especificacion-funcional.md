@@ -664,6 +664,7 @@ El menú principal muestra, **en este orden**, solo las pantallas del rol:
 | RNF-08 | **Calidad**: todas las pruebas de *feature* de cada RF en verde; cobertura ≥ 80 % en acciones y servicios; PHPStan nivel 7 (incluye `tests/`); sin errores de TypeScript. |
 | RNF-09 | **Idioma**: es-CO; números con separador de miles colombiano (`toLocaleString('es-CO')`). |
 | RNF-10 | **Impresión**: al imprimir se ocultan barra, acciones, filtros, pestañas y avisos; fondo blanco. |
+| RNF-11 | **Monitoreo de errores**: los errores inesperados del servidor y del navegador se reportan a un servicio externo (Sentry) solo si la instalación lo configura (DSN); sin DSN no se envía nada ni se carga código de monitoreo. Nunca se envían datos personales: ni usuario, ni cookies, ni cabeceras, ni contenido de formularios, ni parámetros de la URL, ni valores de las consultas SQL; los números de 5 o más cifras (cédulas, teléfonos) y los correos se enmascaran en los mensajes. No se reportan los errores esperados (validación, 403, 404, sesión vencida, límite de envíos). Sin grabación de sesiones ni medición de rendimiento. La CSP solo admite el servidor de Sentry del DSN configurado. |
 
 ---
 
