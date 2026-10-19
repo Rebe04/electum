@@ -16,6 +16,7 @@ import {
     DrawerTitle,
 } from '@/components/ui/drawer';
 import { useEsEscritorio } from '@/hooks/use-es-escritorio';
+import { cn } from '@/lib/utils';
 
 type Props = {
     abierto: boolean;
@@ -25,10 +26,13 @@ type Props = {
     children?: ReactNode;
     acciones?: ReactNode;
     rol?: 'dialog' | 'alertdialog';
+    /** Formularios largos: en escritorio la ventana es más ancha (768 px en vez de 560). */
+    amplio?: boolean;
 };
 
 /**
  * Modal responsivo (doc 06 §2 y §4): bottom sheet en móvil, Dialog centrado desde 640 px.
+ * Nunca pasa del alto de la pantalla: el contenido se desplaza y título y botones quedan fijos.
  * Al abrir, el foco va al primer control (vaul lo hace solo con `autoFocus`); Escape y clic en
  * el velo cierran, y el foco vuelve al cerrar (RNF-06). Al cambiar de pantalla se desmonta con
  * la página (RF-SIS-06).
@@ -41,6 +45,7 @@ export default function Modal({
     children,
     acciones,
     rol = 'dialog',
+    amplio = false,
 }: Props) {
     const escritorio = useEsEscritorio();
     const cambiar = (abiertoAhora: boolean) => {
@@ -56,7 +61,10 @@ export default function Modal({
             <Dialog open={abierto} onOpenChange={cambiar}>
                 <DialogContent
                     role={rol}
-                    className="rounded-2xl sm:max-w-[560px]"
+                    className={cn(
+                        'flex max-h-[calc(100dvh-2rem)] flex-col rounded-2xl',
+                        amplio ? 'sm:max-w-3xl' : 'sm:max-w-[560px]',
+                    )}
                     {...sinDescripcion}
                 >
                     <DialogHeader>
@@ -65,7 +73,15 @@ export default function Modal({
                             <DialogDescription>{descripcion}</DialogDescription>
                         )}
                     </DialogHeader>
-                    {children}
+                    {children && (
+                        // -mx/px: el anillo de foco de los campos no se corta en el borde del desplazamiento.
+                        <div
+                            data-slot="modal-cuerpo"
+                            className="-mx-6 min-h-0 flex-1 overflow-y-auto px-6 py-1"
+                        >
+                            {children}
+                        </div>
+                    )}
                     {acciones && (
                         <DialogFooter className="gap-2">
                             {acciones}
@@ -91,6 +107,7 @@ export default function Modal({
                 </DrawerHeader>
                 {children && (
                     <div
+                        data-slot="modal-cuerpo"
                         className={
                             acciones
                                 ? 'overflow-y-auto px-4'

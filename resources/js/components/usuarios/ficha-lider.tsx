@@ -142,6 +142,7 @@ export default function FichaLiderModal({
         <>
             <Modal
                 abierto
+                amplio
                 onCerrar={onCerrar}
                 titulo={`Ficha de ${ficha.rol_etiqueta.toLowerCase()}`}
                 acciones={
