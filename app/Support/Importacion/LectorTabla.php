@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Importacion;
 
 use App\Exceptions\ArchivoInvalido;
+use Generator;
 
 /**
  * Tabla de un archivo de importación (RF-IMP-03): el encabezado es la primera fila con alguna celda
@@ -19,7 +20,7 @@ final readonly class LectorTabla
 
     /**
      * Columnas de cada campo, según `$columnas` (recibe el encabezado y lanza ArchivoInvalido si
-     * faltan obligatorias), y las filas con datos.
+     * faltan obligatorias), y las filas con datos de la primera hoja.
      *
      * @param  callable(list<string>): array<string, int>  $columnas
      * @return array{0: array<string, int>, 1: array<int, list<string>>}
@@ -28,10 +29,73 @@ final readonly class LectorTabla
      */
     public function leer(string $ruta, string $nombreArchivo, callable $columnas): array
     {
-        $mapa = null;
+        return $this->tabla($this->lector->filas($ruta, $nombreArchivo), $columnas);
+    }
+
+    /**
+     * Como `leer`, pero en la primera hoja (por el orden de las pestañas) cuyo encabezado tiene las
+     * columnas obligatorias (RF-LIS-08): un libro puede traer antes un resumen u otras hojas. Si
+     * ninguna las tiene, el error es el de la primera hoja con datos.
+     *
+     * @param  callable(list<string>): array<string, int>  $columnas
+     * @return array{0: array<string, int>, 1: array<int, list<string>>}
+     *
+     * @throws ArchivoInvalido
+     */
+    public function leerHojaConColumnas(string $ruta, string $nombreArchivo, callable $columnas): array
+    {
+        $primerError = null;
+
+        foreach ($this->lector->hojas($ruta, $nombreArchivo) as $filas) {
+            foreach ($filas as $valores) {
+                if (implode('', $valores) === '') {
+                    continue;
+                }
+
+                try {
+                    $columnas($valores);
+                } catch (ArchivoInvalido $e) {
+                    $primerError ??= $e;
+
+                    continue 2;
+                }
+
+                // Esta hoja sirve: se sigue leyendo desde la fila después del encabezado.
+                return $this->tabla(self::resto($filas), $columnas, $valores);
+            }
+        }
+
+        throw $primerError ?? new ArchivoInvalido(__('importacion.archivo.sin_encabezado'));
+    }
+
+    /**
+     * Las filas que quedan de una hoja ya empezada (sin la actual).
+     *
+     * @param  Generator<int, list<string>>  $filas
+     * @return Generator<int, list<string>>
+     */
+    private static function resto(Generator $filas): Generator
+    {
+        $filas->next();
+
+        while ($filas->valid()) {
+            yield $filas->key() => $filas->current();
+            $filas->next();
+        }
+    }
+
+    /**
+     * @param  iterable<int, list<string>>  $filasHoja
+     * @param  callable(list<string>): array<string, int>  $columnas
+     * @param  list<string>|null  $encabezado  si ya se leyó
+     * @return array{0: array<string, int>, 1: array<int, list<string>>}
+     */
+    private function tabla(iterable $filasHoja, callable $columnas, ?array $encabezado = null): array
+    {
+        $mapa = $encabezado === null ? null : $columnas($encabezado);
         $filas = [];
 
-        foreach ($this->lector->filas($ruta, $nombreArchivo) as $numero => $valores) {
+        foreach ($filasHoja as $numero => $valores) {
             if (implode('', $valores) === '') {
                 continue;
             }

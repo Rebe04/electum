@@ -13,7 +13,8 @@ use App\Support\Normalizador;
 use Illuminate\Support\Str;
 
 /**
- * Revisa un archivo de puestos sin guardar nada (RF-LIS-08): columnas por alias, validación de cada
+ * Revisa un archivo de puestos sin guardar nada (RF-LIS-08): la primera hoja con las columnas,
+ * columnas por alias, validación de cada
  * fila (solo el primer error), puestos repetidos en el archivo y comparación con los puestos ya
  * cargados de cada municipio (activos e inactivos) por nombre normalizado.
  */
@@ -42,7 +43,9 @@ final class RevisarPuestos
     /** @throws ArchivoInvalido si el archivo no se puede leer o no tiene la forma esperada */
     public function handle(string $ruta, string $nombreArchivo): RevisionPuestos
     {
-        [$columnas, $filas] = $this->tabla->leer($ruta, $nombreArchivo, $this->columnas(...));
+        [$columnas, $filas] = $this->tabla->leerHojaConColumnas($ruta, $nombreArchivo, $this->columnas(...));
+        // Sin municipio ni puesto no es un puesto: totales, notas al pie.
+        $filas = array_filter($filas, fn (array $valores): bool => trim(($valores[$columnas['municipio']] ?? '').($valores[$columnas['puesto']] ?? '')) !== '');
         $municipios = new CatalogoMunicipios;
         $this->cargarExistentes();
 
