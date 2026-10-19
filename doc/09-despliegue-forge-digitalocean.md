@@ -43,7 +43,7 @@ Todas las cuentas (Forge, DigitalOcean, GitHub, Cloudflare, Resend, Sentry) con 
 | Momento | Droplet | Notas |
 |---|---|---|
 | Operación normal | Basic **Premium Intel 2 vCPU / 4 GB / 120 GB NVMe** (32 USD) | PostgreSQL, Redis, PHP y la compilación del frontend en cada despliegue no caben bien en 2 GB. El disco de 120 GB guarda las fotos y 7 respaldos locales (§9). |
-| Semana del Día E | **4 vCPU / 8 GB** (64 USD), solo CPU y RAM | Procedimiento en §12. La prueba de estrés de F16 confirma el tamaño. |
+| Semana del Día E | **4 vCPU / 8 GB** (64 USD), solo CPU y RAM | Procedimiento en §12. Con 2 vCPU, 1.000 E-14 en 5 minutos dejaron 40 % de CPU libre, pero una ola de ingresos lo satura (doc 08 §8.1): la ampliación da margen para eso y para campañas departamentales. |
 
 - **Región: NYC3.** DigitalOcean no tiene región en Suramérica. En NYC3 no hay planes *Regular* ni CPU dedicado; en NYC1 (2026-10) no había planes compartidos. CPU compartido es suficiente para esta carga: ráfagas cortas, y la foto del E-14 la comprime el celular. Si la prueba de estrés pidiera CPU dedicado, se crea el servidor en una región que lo tenga (NYC1, ATL1, TOR1): la región no se puede cambiar después.
 - **Red privada (VPC):** Forge exige una. Se crea **una por campaña**, en la región del servidor (`campana-x-nyc3`), y no se comparte: si un servidor fuera comprometido, no alcanzaría a otro por la red interna.
@@ -146,9 +146,9 @@ REDIS_PASSWORD=null
 REDIS_PORT=6379
 
 HASH_DRIVER=argon2id
-# Tiempo mínimo de un ingreso fallido (µs). Medir Argon2id en el droplet y fijarlo apenas por encima:
-# cada ingreso fallido ocupa un worker de PHP-FPM durante este tiempo (1 s por defecto).
-AUTH_TIMEBOX_DURATION=1000000
+# Tiempo mínimo de un ingreso fallido (µs), apenas por encima de lo que tarda Argon2id en el droplet:
+# cada ingreso fallido ocupa un worker de PHP-FPM durante este tiempo. Premium Intel 2 vCPU: 349 ms (F16).
+AUTH_TIMEBOX_DURATION=500000
 FILESYSTEM_DISK=local
 BROADCAST_CONNECTION=log
 
@@ -256,7 +256,7 @@ Mientras la app no confíe en las IP de Cloudflare, el registro va en **DNS only
 | `opcache.jit` | `tracing` (`opcache.jit_buffer_size=64M`), solo si se migran datos del sistema anterior | *Edit PHP-FPM configuration*. Baja de ≈ 2 s a ≈ 0,5 s el primer ingreso de cada cuenta importada (RF-SIS-10, doc 10 §3). |
 | Extensión `pdo_sqlite` | viene con PHP | Solo para `legado:importar` (doc 10) |
 
-Pool de PHP-FPM para 4 GB. Forge trae `max_children = 20` y 1–3 procesos de reserva. Para 8 GB, `pm.max_children` sube a ≈ 80. La prueba de estrés de F16 confirma los dos valores.
+Pool de PHP-FPM para 4 GB, validado con el simulacro (doc 08 §8.1: memoria holgada con 1.000 testigos). Forge trae `max_children = 20` y 1–3 procesos de reserva. Para 8 GB, `pm.max_children` sube a ≈ 80 (sin medir todavía).
 
 ```ini
 pm = dynamic
@@ -388,7 +388,7 @@ location /build/assets/ {
 | D-7 | Candidatos del E-14 cargados en el orden del tarjetón; testigos con acceso entregado; mesas por puesto definidas. |
 | D-3 | **Ampliar el servidor** (procedimiento abajo) y respaldo manual. |
 | D-2 | **Simulacro** con todos los testigos (o carga sintética): reportar una mesa de prueba con foto, probar modo avión. Después, borrar los reportes de prueba (`DELETE` controlado o restauración del respaldo previo). |
-| D-1 | Congelar despliegues. Verificar que cada testigo abrió la app con señal (instaló la PWA). `RESPALDO_CADA_HORAS=3` y `php artisan optimize`. |
+| D-1 | Congelar despliegues. Verificar que cada testigo abrió la app con señal (instaló la PWA). Pedir a los testigos que **ingresen en la mañana del Día E** y no al cierre: el ingreso es lo que más CPU consume (doc 08 §8.1). `RESPALDO_CADA_HORAS=3` y `php artisan optimize`. |
 | Día E | Monitorear CPU, RAM y errores; tablero abierto; soporte telefónico a testigos (restablecer acceso desde Testigos). Con respaldos cada 3 horas, una falla grave pierde a lo sumo 3 horas de fotos. Los E-14 físicos y los publicados por la Registraduría siguen siendo la referencia. |
 | D+1 | Exportar el Excel del Día E; respaldo manual; `RESPALDO_CADA_HORAS=24`; volver al tamaño normal. |
 
