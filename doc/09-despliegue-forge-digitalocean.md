@@ -237,7 +237,7 @@ $RESTART_QUEUES()
   1. Forge → Site → Settings → Deployments: copiar el *Deploy hook* y **apagar *Push to deploy***.
   2. GitHub → repositorio → *Settings* → *Secrets and variables* → *Actions* → *New repository secret*: `FORGE_DEPLOY_HOOK` con esa URL.
 
-  Sin el secreto, el trabajo termina sin desplegar.
+  Sin el secreto, el trabajo termina en verde sin desplegar (revise el nombre del secreto si el servidor no se actualiza). Si Forge rechaza el llamado (URL vieja o regenerada), el trabajo falla en rojo.
 - **Producción:** a mano, desde Forge. **Nunca durante un Día E** de ninguna campaña.
 - **El *deploy hook*** (Site → Settings → Deployments) es una URL secreta: quien la tenga puede lanzar despliegues. Si se expone, se regenera con ↻.
 
