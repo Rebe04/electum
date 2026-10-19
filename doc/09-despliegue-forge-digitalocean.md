@@ -156,7 +156,7 @@ BROADCAST_CONNECTION=log
 MAIL_MAILER=smtp
 MAIL_SCHEME=smtps
 MAIL_HOST=smtp.resend.com
-MAIL_PORT=465
+MAIL_PORT=2465                    # DigitalOcean bloquea 25, 465 y 587 de salida
 MAIL_USERNAME=resend
 MAIL_PASSWORD=re_********
 MAIL_FROM_ADDRESS=avisos@electum.com.co
@@ -194,6 +194,8 @@ VITE_SENTRY_DSN=                  # proyecto del navegador; se compila en el fro
 - **Servidor de pruebas:** `APP_ENV=production`, para probar con la configuración real, y un `APP_NAME` propio (`"ELECTUM DATA Pruebas"`), para que sus respaldos queden en su propia carpeta de Spaces.
 - **Después de cambiar el `.env`:** desplegar o ejecutar `php artisan optimize`. La configuración queda en caché.
 - **Sin dominio verificado en Resend:** solo se puede enviar desde `onboarding@resend.dev` y solo al correo de la cuenta de Resend.
+- **Puerto del correo:** DigitalOcean bloquea la salida por los puertos 25, 465 y 587 en las cuentas nuevas, y el envío falla con *Connection timed out*. Resend también atiende SMTPS en el **2465**, y por eso la plantilla usa ese puerto. Se comprueba enviando un correo de prueba desde `php artisan tinker` (`Mail::raw`).
+- **DNS del correo del dominio:** además de los registros que pide Resend (DKIM y `send`), se agregan un TXT `_dmarc` con `v=DMARC1; p=quarantine; adkim=r; aspf=r` y un TXT en la raíz con `v=spf1 -all`, porque la raíz no envía correo. Sin DMARC, cualquiera puede suplantar `@dominio`. En Gmail, *Mostrar original* debe decir `DMARC: PASS`.
 - **Variables que trae `.env.example` y no se usan en producción:** `BCRYPT_ROUNDS` y `LOG_STACK` no tienen efecto aquí.
 
 ## 7. Despliegue
