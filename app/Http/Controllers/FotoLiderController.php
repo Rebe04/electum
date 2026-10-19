@@ -17,6 +17,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** RF-FIC-04: foto del líder. El alcance lo revisa UsuarioPolicy::verFicha en cada ruta. */
 final class FotoLiderController extends Controller
 {
+    private const array TIPOS = ['jpg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'];
+
     public function store(SubirFotoRequest $request, Usuario $usuario, GuardarFotoLider $guardar): RedirectResponse
     {
         /** @var Usuario $quien */
@@ -48,7 +50,8 @@ final class FotoLiderController extends Controller
         abort_if($usuario->foto === null || ! Storage::disk('local')->exists($usuario->foto), 404);
 
         return Storage::disk('local')->response($usuario->foto, null, [
-            'Content-Type' => 'image/jpeg',
+            // Las de esta versión son JPEG; las importadas del sistema anterior (RF-SIS-09) pueden ser PNG o WebP.
+            'Content-Type' => self::TIPOS[pathinfo($usuario->foto, PATHINFO_EXTENSION)] ?? 'application/octet-stream',
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
         ]);

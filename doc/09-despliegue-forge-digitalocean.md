@@ -158,6 +158,8 @@ $FORGE_PHP artisan up
 | `max_execution_time` | 60 | PHP (tiempo máximo por petición) |
 | PHP-FPM `pm.max_children` | 2 GB ≈ 15 · 4 GB ≈ 35 | Forge → PHP-FPM config (calcular ~60 MB por proceso) |
 | OPcache | activado (por defecto en Forge) | — |
+| `opcache.jit` | `tracing` (`opcache.jit_buffer_size=64M`) — solo si se migran datos del sistema anterior | Forge → PHP → Edit FPM Configuration. Baja de ≈ 2 s a ≈ 0,5 s el primer ingreso de cada cuenta importada (RF-SIS-10, doc 10 §3) |
+| Extensión `pdo_sqlite` | viene con PHP en Forge | Solo para `legado:importar` (doc 10) |
 | PostgreSQL `shared_buffers` | 25 % de la RAM | `postgresql.conf` (opcional) |
 | Extensión `pg_trgm` | la crea la migración (`CREATE EXTENSION IF NOT EXISTS pg_trgm`); es confiable, basta con que el usuario de la base tenga permiso `CREATE` sobre ella | Viene en el paquete de PostgreSQL de Ubuntu; índices de búsqueda de referidos (doc 04 §2.5) |
 | PostgreSQL con ICU | colación `es-x-icu` disponible (`select 1 from pg_collation where collname = 'es-x-icu'`) | Viene en el paquete de Ubuntu; la usa el orden alfabético español (RF-REF-11) |

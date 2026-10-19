@@ -41,6 +41,10 @@ final class TableroController extends Controller
         $sinFiltros = new FiltrosInforme;
         $supervisor = $quien->rol->esSupervisor();
         $admin = $quien->rol === Rol::Admin;
+        $cifras = null;
+        $resumen = function () use (&$cifras, $informes, $quien, $sinFiltros): array {
+            return $cifras ??= $informes->resumen($quien, $sinFiltros);
+        };
 
         return Inertia::render('Inicio/Index', [
             'supervisor' => $supervisor,
@@ -48,10 +52,12 @@ final class TableroController extends Controller
             'hoy' => FechaLocal::hoy(),
             'actualizado' => CarbonImmutable::now()->utc()->toIso8601String(),
             // En closures: una recarga parcial (las diferidas) no vuelve a calcular las cifras.
-            'resumen' => fn (): array => $informes->resumen($quien, $sinFiltros),
+            'resumen' => $resumen,
             'barrios' => Inertia::defer(fn (): array => $this->barrios($informes, $quien, $sinFiltros), 'barrios'),
             ...($supervisor ? [
-                'cruces' => fn (): int => $cruces->contar($quien),
+                // Para el administrador los cruces son las personas duplicadas del resumen (toda la
+                // campaña, RF-DUP-01): no se vuelve a agrupar la tabla.
+                'cruces' => fn (): int => $admin ? $resumen()['personas_duplicadas'] : $cruces->contar($quien),
                 'mesas' => fn (): array => $cobertura->totales(),
                 'lideres' => Inertia::defer(fn (): array => $this->lideres($informes, $quien, $sinFiltros, $admin), 'lideres'),
                 // En el grupo de los barrios: Inicio sigue siendo a lo más tres peticiones (RF-INF-06).

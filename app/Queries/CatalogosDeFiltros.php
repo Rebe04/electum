@@ -23,10 +23,11 @@ final class CatalogosDeFiltros
     /** @return array<string, mixed> */
     public function para(Usuario $quien): array
     {
-        // Un EXISTS por municipio (índice) en vez de recorrer todos los referidos.
+        // IN (no EXISTS): con pocos municipios usados, PostgreSQL resolvía cada EXISTS recorriendo
+        // todos los referidos (1.105 recorridos). Con IN lee el índice de municipio una sola vez.
         $usados = fn (Builder $municipios) => $municipios
-            ->whereExists(fn (QueryBuilder $q) => $q->selectRaw('1')->from('referidos')->whereColumn('referidos.municipio_id', 'municipios.id'))
-            ->orWhereExists(fn (QueryBuilder $q) => $q->selectRaw('1')->from('puestos')->whereColumn('puestos.municipio_id', 'municipios.id'));
+            ->whereIn('id', fn (QueryBuilder $q) => $q->select('municipio_id')->from('referidos'))
+            ->orWhereIn('id', fn (QueryBuilder $q) => $q->select('municipio_id')->from('puestos'));
 
         return [
             'municipios' => Municipio::query()->where($usados)->alfabetico()->get(['id', 'departamento', 'nombre']),

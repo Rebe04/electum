@@ -154,6 +154,17 @@ describe('RF-FIC-04 Ver foto', function () {
             ->and($respuesta->headers->get('X-Content-Type-Options'))->toBe('nosniff');
     });
 
+    it('una foto importada del sistema anterior sale con su tipo (PNG o WebP)', function (string $extension, string $tipo) {
+        $e = escenarioFichas();
+        $ruta = "fotos/lideres/importada.{$extension}";
+        Storage::disk('local')->put($ruta, 'imagen');
+        $e['l1']->forceFill(['foto' => $ruta])->save();
+
+        $respuesta = ingresarComo($e['admin'])->get(route('fichas.foto.show', $e['l1']))->assertOk();
+
+        expect($respuesta->headers->get('Content-Type'))->toBe($tipo);
+    })->with([['png', 'image/png'], ['webp', 'image/webp'], ['jpg', 'image/jpeg'], ['gif', 'application/octet-stream']]);
+
     it('otro coordinador no la ve (404), el líder tampoco (403) y sin foto no hay nada (404)', function () {
         $e = escenarioFichas();
         subirFoto($e['admin'], $e['l1'], UploadedFile::fake()->image('a.jpg', 200, 200));

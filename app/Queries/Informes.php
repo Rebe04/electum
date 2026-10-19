@@ -68,8 +68,13 @@ final class Informes
             ->selectRaw('count(*) filter (where referidos.creado_en >= ?) as ultimos_7_dias', [$ahora->subDays(7)->utc()])
             ->groupBy('referidos.cedula');
 
+        // El administrador sin filtros cuenta toda la campaña: una cédula está duplicada si su propio
+        // grupo tiene más de un registro, sin volver a agrupar toda la tabla (Inicio con 100.000).
+        $todaLaCampana = $quien->rol === Rol::Admin && array_filter($filtros->toArray(), is_int(...)) === [];
+        $duplicado = $todaLaCampana ? 'c.registros > 1' : self::DUPLICADO;
+
         $cifras = DB::query()->fromSub($porCedula, 'c')
-            ->selectRaw('count(*) as personas, count(*) filter (where '.self::DUPLICADO.') as personas_duplicadas')
+            ->selectRaw("count(*) as personas, count(*) filter (where {$duplicado}) as personas_duplicadas")
             ->selectRaw('sum(c.registros) as registros, sum(c.sin_mesa) as sin_mesa, sum(c.hoy) as hoy, sum(c.ultimos_7_dias) as ultimos_7_dias')
             ->first();
 

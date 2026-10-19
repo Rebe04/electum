@@ -18,6 +18,7 @@ use App\Models\Responsabilidad;
 use App\Models\Testigo;
 use App\Models\Usuario;
 use Carbon\CarbonImmutable;
+use Database\Seeders\MunicipioSeeder;
 use Database\Seeders\ResponsabilidadSeeder;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -190,6 +191,8 @@ function flashInertia(TestResponse $respuesta, string $clave): mixed
  */
 function cienMilReferidos(Collection $lideres, Puesto $puesto, Barrio $barrio): void
 {
+    // Los 1.105 municipios, como en una instalación real: hay consultas que los recorren todos.
+    seed(MunicipioSeeder::class);
     $ids = '{'.$lideres->pluck('id')->implode(',').'}';
 
     DB::statement(<<<'SQL'
@@ -625,3 +628,7 @@ function adminConsultas(): Usuario
 {
     return Usuario::query()->where('codigo', 'A-901')->first() ?? Usuario::factory()->admin()->create(['codigo' => 'A-901']);
 }
+
+/** Hashes del sistema anterior (`crypto.scrypt`, N = 16384, r = 8, p = 1, sal fija), RF-SIS-10. */
+const HEREDADA_CLAVE = 'scrypt$AAECAwQFBgcICQoLDA0ODw==$4qvw1JhLou0tN1PNWnJHYEtCnfMn3klFD4XH9lt6pMHyqaOaH9NFKgMTq2blhZnXMiduH4jP6GmUUukXVUJYNg==';
+const HEREDADA_UNICODE = 'scrypt$AAECAwQFBgcICQoLDA0ODw==$yrehCoByB2V4kuY7YI/lH85yh0prlrZj3r5YXinavBpAaIFoVKxO8MF9QOpsIMJ1zF7q5B0YuOr0vFpfZ0iVSg==';
