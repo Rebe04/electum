@@ -23,6 +23,7 @@ use App\Http\Controllers\ImportacionController;
 use App\Http\Controllers\InformeController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\ListaController;
+use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\MapaController;
 use App\Http\Controllers\MisBarriosController;
 use App\Http\Controllers\MisMesasController;
@@ -35,7 +36,19 @@ use App\Http\Controllers\TableroController;
 use App\Http\Controllers\TestigoController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\VerificarCedulaController;
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\IniciarSesion;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
+
+// RF-SIS-04: manifest de la PWA (público, el navegador lo pide para instalar la app).
+Route::get('/manifest.webmanifest', ManifestController::class)->name('manifest')
+    // El navegador lo pide sin cookies: sin sesión ni cookies (no abre una sesión por cada pedido).
+    ->withoutMiddleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, IniciarSesion::class, ShareErrorsFromSession::class, PreventRequestForgery::class, HandleInertiaRequests::class, AddLinkHeadersForPreloadedAssets::class]);
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [SesionController::class, 'create'])->name('login');

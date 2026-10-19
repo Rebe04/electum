@@ -20,7 +20,8 @@ use Illuminate\Support\Facades\Hash;
 /**
  * Solo para las pruebas E2E (tests/e2e, Playwright): un testigo listo para reportar (T-900, clave
  * E2e12345), su puesto de 3 mesas y dos candidatos; un encuestador (E-900) con una consulta abierta
- * y un barrio asignado. Corre sobre una base recién migrada.
+ * y un barrio asignado; un líder (L-900) del coordinador C-900 y un administrador (A-900). Corre sobre una
+ * base recién migrada.
  */
 class E2eSeeder extends Seeder
 {
@@ -37,6 +38,10 @@ class E2eSeeder extends Seeder
         ]);
         $coordinador = Usuario::query()->create([
             'codigo' => 'C-900', 'usuario' => 'C-900', 'nombre' => 'Coordinación E2E', 'rol' => Rol::Coordinador,
+            'password' => Hash::make(self::CLAVE), 'activo' => true, 'cambiar_clave' => false,
+        ]);
+        Usuario::query()->create([
+            'codigo' => 'L-900', 'usuario' => 'L-900', 'nombre' => 'Líder E2E', 'rol' => Rol::Lider, 'coordinador_id' => $coordinador->id,
             'password' => Hash::make(self::CLAVE), 'activo' => true, 'cambiar_clave' => false,
         ]);
         $testigo = Usuario::query()->create([

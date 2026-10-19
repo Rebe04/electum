@@ -29,6 +29,7 @@ const RUTAS_PUBLICAS = [
     'login',                   // formulario de ingreso (guest)
     'login.store',             // envío del ingreso (guest, con límite por IP)
     'up',                      // health check de Laravel (URI; sin nombre)
+    'manifest',                // manifest de la PWA (RF-SIS-04): el navegador lo pide para instalar la app
     '_inertia/devtools/entries',       // paquete de desarrollo Inertia DevTools (URI; protegido por su middleware Authorize)
     '_inertia/devtools/entries/{id}',
 ];

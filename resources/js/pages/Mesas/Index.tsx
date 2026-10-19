@@ -15,6 +15,7 @@ import {
     sincronizar,
     ultimaInfo,
 } from '@/lib/cola-offline';
+import { prepararPaginaSinSenal } from '@/lib/paginas-sin-senal';
 import type { Decision, PendienteE14 } from '@/lib/cola-offline';
 import { enviarE14 } from '@/lib/e14';
 import type { EnvioE14, ResultadoEnvio } from '@/lib/e14';
@@ -157,6 +158,8 @@ export default function MesasIndex(props: MisMesas) {
             await cargarPendientes();
             await sincronizarCola();
         })();
+        // RF-SIS-08: copia de esta página para abrirla sin señal.
+        const dejarDeGuardar = prepararPaginaSinSenal();
 
         // Con la información guardada a la vista, también se intenta descargar la actual.
         const reloj = window.setInterval(() => {
@@ -175,6 +178,7 @@ export default function MesasIndex(props: MisMesas) {
         return () => {
             window.clearInterval(reloj);
             window.removeEventListener('online', alVolver);
+            dejarDeGuardar();
         };
     }, [props, usuario, cargarPendientes, sincronizarCola, refrescar]);
 

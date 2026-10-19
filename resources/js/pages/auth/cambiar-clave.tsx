@@ -5,6 +5,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { olvidarPaginas } from '@/lib/paginas-sin-senal';
 import { logout } from '@/routes';
 import { update } from '@/routes/clave';
 
@@ -105,6 +106,7 @@ export default function CambiarClave() {
 
                         <Link
                             href={logout()}
+                            onSuccess={() => void olvidarPaginas()}
                             as="button"
                             className="mx-auto min-h-11 px-4 text-sm text-muted-foreground underline underline-offset-4"
                         >

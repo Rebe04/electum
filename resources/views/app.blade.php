@@ -7,6 +7,7 @@
         <meta name="theme-color" content="#0a0f2c">
 
         <link rel="icon" href="/icono.svg" type="image/svg+xml">
+        <link rel="manifest" href="/manifest.webmanifest">
 
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])

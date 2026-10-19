@@ -12,6 +12,7 @@ import {
     sincronizarConsultas,
     ultimaInfo,
 } from '@/lib/cola-offline';
+import { prepararPaginaSinSenal } from '@/lib/paginas-sin-senal';
 import type { Decision, PendienteConsulta } from '@/lib/cola-offline';
 import { nuevoClienteId } from '@/lib/e14';
 import { enviarRespuesta } from '@/lib/encuesta';
@@ -158,6 +159,8 @@ export default function MisBarriosIndex({ datos: inicial }: Props) {
             await cargarPendientes();
             await sincronizarCola();
         })();
+        // RF-SIS-08: copia de esta página para abrirla sin señal.
+        const dejarDeGuardar = prepararPaginaSinSenal();
 
         const reloj = window.setInterval(() => {
             if (viendoGuardado.current) {
@@ -175,6 +178,7 @@ export default function MisBarriosIndex({ datos: inicial }: Props) {
         return () => {
             window.clearInterval(reloj);
             window.removeEventListener('online', alVolver);
+            dejarDeGuardar();
         };
     }, [inicial, usuario, cargarPendientes, sincronizarCola, refrescar]);
 

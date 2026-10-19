@@ -80,7 +80,12 @@ export default function CargaMasiva({ onCerrar }: Props) {
                         </>
                     }
                 >
-                    <div className="overflow-x-auto">
+                    <div
+                        className="overflow-x-auto"
+                        role="region"
+                        aria-label="Usuarios creados"
+                        tabIndex={0}
+                    >
                         <table className="w-full text-left text-sm">
                             <thead className="text-suave">
                                 <tr>

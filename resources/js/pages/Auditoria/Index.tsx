@@ -120,7 +120,12 @@ export default function AuditoriaIndex({
                             No hay eventos con estos filtros.
                         </p>
                     ) : (
-                        <div className="overflow-x-auto">
+                        <div
+                            className="overflow-x-auto"
+                            role="region"
+                            aria-label="Tabla con desplazamiento horizontal"
+                            tabIndex={0}
+                        >
                             <table
                                 aria-label="Eventos de auditoría"
                                 className="w-full min-w-max border-collapse text-sm"
