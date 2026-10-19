@@ -256,16 +256,30 @@ Orden para activarlo en una campaña:
 3. **Cloudflare → apagar Rocket Loader** (*Speed*) **y Email Obfuscation** (*Scrape Shield*). Insertan scripts que la CSP bloquea.
 4. **Cloudflare → Caching → Cache Rules:** *URI Path* igual a `/sw.js` → **Bypass cache**. Cloudflare guarda los `.js` por extensión, y un `sw.js` viejo demora las versiones nuevas en los celulares. Los archivos de `/build/assets/` sí se pueden guardar, porque llevan *hash*.
 5. **DNS:** el registro del dominio en **Proxied** (nube naranja).
-6. **Forge → Server → Network:** 80 y 443 **solo desde los rangos de Cloudflare**, IPv4 e IPv6 (los de `ProxiesConfiables::CLOUDFLARE`, https://www.cloudflare.com/ips/). Se quitan las reglas que los abren a todos; el 22 queda. Así nadie ataca el servidor directo por su IP.
-   - **Además, *Authenticated Origin Pulls*:** el firewall deja pasar a cualquier cliente de Cloudflare, y otra cuenta podría apuntar su dominio a esta IP. Con esta opción, Nginx solo acepta conexiones que traen el certificado de cliente de Cloudflare.
-   - **Cómo activarlo:**
-     1. En Cloudflare → SSL/TLS → *Origin Server*, encender *Authenticated Origin Pulls*.
-     2. En el servidor, guardar el certificado CA de Cloudflare (`authenticated_origin_pull_ca.pem`, de la documentación de Cloudflare) en `/etc/nginx/cloudflare-origin-pull.pem`.
-     3. En la configuración del site (§8.2), agregar `ssl_client_certificate /etc/nginx/cloudflare-origin-pull.pem;` y `ssl_verify_client on;`.
-   - **Advertencia:** con esto el sitio deja de responder fuera de Cloudflare. Se activa después de comprobar el paso 7.
+6. **Firewall: 80 y 443 solo desde Cloudflare.** Así nadie ataca el servidor directo por su IP. Se hace en **DigitalOcean → Networking → Firewalls → Create Firewall**, que filtra antes de llegar al Droplet y admite varias direcciones por regla (en Forge sería una regla por rango).
+   - *Inbound*:
+     - **SSH (22)** con *All IPv4/All IPv6*, porque Forge entra por ahí.
+     - **HTTP (80)** y **HTTPS (443)** con los 22 rangos de Cloudflare, IPv4 e IPv6 (los de `ProxiesConfiables::CLOUDFLARE`, https://www.cloudflare.com/ips/).
+   - *Outbound*: **las que trae, sin tocar**. Sin ellas no salen correos, respaldos ni avisos a Sentry.
+   - *Apply to Droplets*: el de la campaña.
+   - Comprobar:
+     - Desde fuera, `IP:80` e `IP:443` no responden.
+     - Desde el servidor salen `smtp.resend.com:2465`, Spaces, Sentry, forge.laravel.com y github.com.
+   - **Además, *Authenticated Origin Pulls*:** Cloudflare presenta un certificado de cliente y Nginx rechaza (400) las conexiones que no lo traen, aunque el firewall falle. **Orden obligatorio**, porque al revés el sitio se cae:
+     1. **Cloudflare → SSL/TLS → Origin Server → Authenticated Origin Pulls → *Global*** encendido. *Zone-level* y *Per-hostname* quedan apagados.
+     2. En el servidor, como usuario `forge` (no pide *sudo*):
+        `curl -fsS -o ~/cloudflare-origin-pull.pem https://developers.cloudflare.com/ssl/static/authenticated_origin_pull_ca.pem`
+        Debe decir `CN = origin-pull.cloudflare.net` en `openssl x509 -in ~/cloudflare-origin-pull.pem -noout -subject`.
+     3. **Forge → Site → Nginx** (la configuración general, §8.2), debajo de `ssl_dhparam`:
+        `ssl_client_certificate /home/forge/cloudflare-origin-pull.pem;` y `ssl_verify_client on;`
+     4. Comprobar:
+        - Por Cloudflare responde 200.
+        - Desde el servidor, `curl -sk --resolve <dominio>:443:127.0.0.1 https://<dominio>/up` responde **400 "No required SSL certificate was sent"**.
+     - Para deshacerlo, se borran las dos líneas de Nginx.
+   - **Límite de *Global*:** el certificado es el mismo para todos los clientes de Cloudflare. Detiene a todo lo que no venga de Cloudflare, pero no a otra cuenta de Cloudflare que apunte su dominio a esta IP. Ante eso responde la app: `trustHosts` devuelve 400 a cualquier dominio distinto del de `APP_URL`. *Zone-level*, con un certificado de cliente propio subido a Cloudflare, cierra también ese caso. Es una mejora pendiente para los servidores de campaña.
 7. **Comprobar:**
    - Un ingreso fallido aparece en Auditoría con la IP real del celular, no con una de Cloudflare.
-   - `curl -kI https://<IP del Droplet>` no responde. Aunque respondiera, la app rechaza con 400 cualquier dominio distinto al de `APP_URL` (`trustHosts`).
+   - `curl -kI https://<IP del Droplet>` no responde (firewall). Aunque respondiera, la app rechaza con 400 cualquier dominio distinto al de `APP_URL` (`trustHosts`).
    - Desde Cloudflare solo se aceptan `X-Forwarded-For` y `X-Forwarded-Proto`: un `X-Forwarded-Host` enviado por el cliente no cambia el dominio de los enlaces.
    - `curl -sI https://dominio/sw.js` trae `cf-cache-status: BYPASS` (o `DYNAMIC`).
 8. **Durante una prueba de estrés:** *Bot Fight Mode* apagado; si no, bloquea a k6. En campaña, el plan Pro agrega las reglas administradas del WAF.
@@ -412,7 +426,8 @@ location /build/assets/ {
 - [ ] Firewall: solo 22/80/443, comprobado desde fuera.
 - [ ] *Deploy key* de solo lectura; la llave del servidor ya no está en la cuenta de GitHub.
 - [ ] *Push to deploy* apagado; `set -e` en el script.
-- [ ] Si va detrás de Cloudflare: §7.3 completo (IP real en Auditoría, servidor cerrado salvo para Cloudflare, `sw.js` sin caché).
+- [ ] Correo de prueba recibido (`MAIL_PORT=2465`) con SPF, DKIM y DMARC en PASS.
+- [ ] Si va detrás de Cloudflare: §7.3 completo (IP real en Auditoría, firewall de DigitalOcean solo para Cloudflare, *Authenticated Origin Pulls* con 400 directo, `sw.js` sin caché, Let's Encrypt por DNS-01).
 - [ ] Alertas de DigitalOcean creadas; verificación en dos pasos en todas las cuentas.
 - [ ] Prueba en celular real: registrar, importar, exportar, instalar la app y abrirla sin señal.
 - [ ] Política de tratamiento de datos de la campaña publicada o entregada (Ley 1581).
