@@ -1,12 +1,11 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Download } from 'lucide-react';
 import { useState } from 'react';
+import BotonDescarga from '@/components/boton-descarga';
 import { BotonFiltros, PillsFiltros } from '@/components/filtros-plegables';
 import GraficaDias from '@/components/informes/grafica-dias';
 import TablaInforme from '@/components/informes/tabla-informe';
 import Kpi from '@/components/kpi';
 import SelectoresFiltro from '@/components/selectores-filtro';
-import { Button } from '@/components/ui/button';
 import { filtrosAplicados } from '@/lib/registros';
 import { cn } from '@/lib/utils';
 import { exportar } from '@/routes';
@@ -100,27 +99,21 @@ export default function InformesIndex({
                     {supervisor && (
                         <div className="flex flex-wrap gap-2">
                             {tipo !== 'resumen' && (
-                                <Button asChild variant="outline">
-                                    <a
-                                        href={exportar.url(tipo, {
-                                            query: consulta(filtros),
-                                        })}
-                                    >
-                                        <Download aria-hidden="true" />
-                                        Este informe (Excel)
-                                    </a>
-                                </Button>
-                            )}
-                            <Button asChild variant="outline">
-                                <a
-                                    href={exportar.url('completo', {
+                                <BotonDescarga
+                                    href={exportar.url(tipo, {
                                         query: consulta(filtros),
                                     })}
                                 >
-                                    <Download aria-hidden="true" />
-                                    Todo en Excel
-                                </a>
-                            </Button>
+                                    Este informe (Excel)
+                                </BotonDescarga>
+                            )}
+                            <BotonDescarga
+                                href={exportar.url('completo', {
+                                    query: consulta(filtros),
+                                })}
+                            >
+                                Todo en Excel
+                            </BotonDescarga>
                         </div>
                     )}
                 </div>

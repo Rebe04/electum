@@ -1,6 +1,7 @@
 import { Head, Link, router, usePoll } from '@inertiajs/react';
-import { Download, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import Barrita from '@/components/barrita';
+import BotonDescarga from '@/components/boton-descarga';
 import Chip from '@/components/chip';
 import Kpi from '@/components/kpi';
 import Modal from '@/components/modal';
@@ -82,12 +83,9 @@ export default function DiaEIndex({ admin, tablero, reporte }: Props) {
                             <RefreshCw aria-hidden="true" />
                             Actualizar
                         </Button>
-                        <Button asChild>
-                            <a href={exportar.url()}>
-                                <Download aria-hidden="true" />
-                                Excel
-                            </a>
-                        </Button>
+                        <BotonDescarga href={exportar.url()} variant="default">
+                            Excel
+                        </BotonDescarga>
                     </div>
                 </div>
 

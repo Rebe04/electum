@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
+import BotonDescarga from '@/components/boton-descarga';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -108,9 +109,9 @@ export default function FiltrosResultados({
                     Aplicar
                 </Button>
                 {descarga && (
-                    <Button asChild variant="outline">
-                        <a href={descarga}>⬇ Descargar Excel</a>
-                    </Button>
+                    <BotonDescarga href={descarga} sinIcono>
+                        ⬇ Descargar Excel
+                    </BotonDescarga>
                 )}
             </div>
         </form>

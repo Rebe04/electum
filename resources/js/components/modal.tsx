@@ -37,6 +37,8 @@ type Props = {
  * En el celular, con el teclado abierto la hoja queda justo encima de él y baja de alto para caber
  * en lo visible (useTeclado). No se usa el ajuste de vaul (`repositionInputs`): no cuenta el
  * desplazamiento que el navegador hace al enfocar un campo y subía la hoja fuera de la pantalla.
+ * La hoja solo se cierra arrastrando su barra (`handleOnly`), con Escape, con el botón o tocando
+ * fuera: deslizar el dedo sobre el contenido lo desplaza, nunca cierra la hoja.
  * Al abrir, el foco va al primer control (vaul lo hace solo con `autoFocus`); Escape y clic en
  * el velo cierran, y el foco vuelve al cerrar (RNF-06). Al cambiar de pantalla se desmonta con
  * la página (RF-SIS-06).
@@ -103,6 +105,7 @@ export default function Modal({
             onOpenChange={cambiar}
             autoFocus
             repositionInputs={false}
+            handleOnly
         >
             <DrawerContent
                 role={rol}

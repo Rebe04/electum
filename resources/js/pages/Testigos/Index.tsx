@@ -1,6 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import BotonDescarga from '@/components/boton-descarga';
 import Confirmar from '@/components/confirmar';
 import Kpi from '@/components/kpi';
 import FormTestigo from '@/components/testigos/form-testigo';
@@ -137,12 +137,9 @@ export default function TestigosIndex({
                         )}
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <Button asChild variant="outline">
-                            <a href={exportar.url()}>
-                                <Download aria-hidden="true" />
-                                Excel
-                            </a>
-                        </Button>
+                        <BotonDescarga href={exportar.url()}>
+                            Excel
+                        </BotonDescarga>
                         <Button onClick={() => setAccion({ tipo: 'nuevo' })}>
                             + Nuevo testigo
                         </Button>
