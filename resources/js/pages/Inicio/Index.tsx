@@ -1,8 +1,9 @@
 import { Deferred, Head, Link, router } from '@inertiajs/react';
-import { Download, RefreshCw, UserPlus } from 'lucide-react';
+import { RefreshCw, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import Barrita from '@/components/barrita';
+import BotonDescarga from '@/components/boton-descarga';
 import Chip from '@/components/chip';
 import GraficaDias from '@/components/informes/grafica-dias';
 import Kpi from '@/components/kpi';
@@ -82,12 +83,12 @@ export default function InicioIndex({
                         </p>
                     </div>
                     {supervisor ? (
-                        <Button asChild>
-                            <a href={exportar.url('completo')}>
-                                <Download aria-hidden="true" />
-                                Exportar a Excel
-                            </a>
-                        </Button>
+                        <BotonDescarga
+                            href={exportar.url('completo')}
+                            variant="default"
+                        >
+                            Exportar a Excel
+                        </BotonDescarga>
                     ) : (
                         <Button asChild>
                             <Link href={registrar.url()}>

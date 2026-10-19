@@ -139,6 +139,53 @@ describe('Modal (RNF-06, doc 06 §4)', () => {
         },
     );
 
+    it('en el celular, deslizar el dedo sobre el contenido no arrastra la hoja: solo su barra', async () => {
+        pantalla(false);
+        Element.prototype.setPointerCapture = vi.fn();
+        render(
+            <Modal abierto onCerrar={() => {}} titulo="Editar">
+                <p>Contenido del formulario</p>
+            </Modal>,
+        );
+        const hoja = screen.getByRole('dialog');
+        vi.spyOn(hoja, 'getBoundingClientRect').mockReturnValue(
+            DOMRect.fromRect({ x: 0, y: 400, width: 360, height: 400 }),
+        );
+        // vaul no deja arrastrar hasta que termina de abrir.
+        await new Promise((listo) => setTimeout(listo, 600));
+
+        /** Evento de puntero con pageY, que es lo que vaul lee para arrastrar. */
+        const puntero = (tipo: string, el: Element, y: number) => {
+            const evento = new MouseEvent(tipo, {
+                bubbles: true,
+                cancelable: true,
+                clientY: y,
+            });
+            Object.defineProperties(evento, {
+                pageY: { value: y },
+                pointerId: { value: 1 },
+                pointerType: { value: 'touch' },
+            });
+            act(() => {
+                el.dispatchEvent(evento);
+            });
+        };
+        const contenido = screen.getByText('Contenido del formulario');
+        puntero('pointerdown', contenido, 100);
+        [150, 300, 600].forEach((y) => puntero('pointermove', contenido, y));
+
+        expect(hoja.style.transform).toBe('');
+
+        // Control: el mismo gesto sobre la barra sí arrastra la hoja.
+        const barra = hoja.querySelector('[data-vaul-handle]');
+        expect(barra).not.toBeNull();
+        puntero('pointerup', contenido, 600);
+        puntero('pointerdown', barra!, 100);
+        [150, 300, 600].forEach((y) => puntero('pointermove', barra!, y));
+
+        expect(hoja.style.transform).not.toBe('');
+    });
+
     describe('con el teclado del celular abierto', () => {
         /** visualViewport falso: alto visible y desplazamiento que el navegador hace al enfocar. */
         function vistaVisible() {

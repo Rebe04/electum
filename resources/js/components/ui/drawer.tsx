@@ -62,7 +62,8 @@ function DrawerContent({
         )}
         {...props}
       >
-        <div className="mx-auto mt-4 hidden h-2 w-[100px] shrink-0 rounded-full bg-muted group-data-[vaul-drawer-direction=bottom]/drawer-content:block" />
+        {/* Handle de vaul: con handleOnly, solo arrastrar esta barra cierra la hoja. */}
+        <DrawerPrimitive.Handle className="mt-4 h-2! w-[100px]! shrink-0 bg-muted!" />
         {children}
       </DrawerPrimitive.Content>
     </DrawerPortal>

@@ -343,7 +343,7 @@ Decidido por el dueño el 2026-10-19: avisar cuando el teléfono de una persona 
 - Título de hoja: "{título} — {APP_NAME} — generado {AAAA-MM-DD HH:MM} por {código}". Archivo `referenciados-{tipo}-{AAAA-MM-DD}.xlsx`.
 - Cada hoja usa las mismas filas y el mismo orden que el informe en pantalla (RF-INF-03), con los filtros aplicados. Para `completo`, todas las hojas comparten los filtros.
 - El líder no exporta (Gate `supervisar`). Audita `exportacion` con el detalle "`{tipo}: {n} filas; filtros: {lista}`", donde `{n}` es la suma de filas de todas las hojas y `{lista}` son los filtros aplicados, separados por coma, con valores legibles: `municipio=Nombre (Departamento)`, `barrio=Nombre`, `puesto=Nombre`, `líder=Código`, `coordinador=Código`. Sin filtros: "`{tipo}: {n} filas; sin filtros`". Ejemplo: `completo: 57 filas; filtros: municipio=Granada (Meta), líder=L-003`.
-- UI: "⬇ Este informe (Excel)" (no en resumen) y "⬇ Todo en Excel"; respetan los filtros.
+- UI: "⬇ Este informe (Excel)" (no en resumen) y "⬇ Todo en Excel"; respetan los filtros. Mientras se genera el archivo, el botón muestra "Generando el Excel…" y no se puede volver a pulsar (doc 06, Descargas de Excel).
 - A lo más **10 descargas por minuto** por usuario (cada una puede leer toda la base); la siguiente responde 429.
 - Seguridad: todo texto se escribe como texto, nunca como fórmula (un nombre que empieza por "=" queda tal cual), y sin caracteres de control.
 

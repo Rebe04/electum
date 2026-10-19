@@ -4,4 +4,8 @@ export const TEXTOS = {
     entregarCredenciales:
         'Entregue estos datos a la persona de forma privada. Deberá cambiar la contraseña en su primer ingreso.',
     claveUnaVez: 'Esta contraseña no se volverá a mostrar.',
+    generandoExcel: 'Generando el Excel…',
+    descargaLimite:
+        'Ya pidió varias descargas seguidas. Espere un minuto y vuelva a intentarlo.',
+    descargaError: 'No se pudo generar el archivo. Intente de nuevo.',
 } as const;

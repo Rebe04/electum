@@ -1,6 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import BotonDescarga from '@/components/boton-descarga';
 import Confirmar from '@/components/confirmar';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -161,12 +161,9 @@ export default function UsuariosIndex({
                         <p className="text-suave">{`${num(filas.length)} en la lista`}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <Button asChild variant="outline">
-                            <a href={exportar.url()}>
-                                <Download aria-hidden="true" />
-                                Exportar fichas (Excel)
-                            </a>
-                        </Button>
+                        <BotonDescarga href={exportar.url()}>
+                            Exportar fichas (Excel)
+                        </BotonDescarga>
                         {esAdmin && (
                             <>
                                 <Button
