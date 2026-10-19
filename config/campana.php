@@ -39,6 +39,9 @@ return [
 
     'admin_clave_inicial' => env('ADMIN_CLAVE_INICIAL', ''),
 
+    // RNF-12: detrás de Cloudflare (nube naranja) se acepta X-Forwarded-For desde sus rangos.
+    'detras_de_cloudflare' => filter_var(env('DETRAS_DE_CLOUDFLARE', false), FILTER_VALIDATE_BOOL),
+
     // RNF-11: DSN de Sentry del navegador. Lo compila Vite (VITE_SENTRY_DSN); aquí se lee para que la
     // CSP admita su servidor. Vacío: el navegador no carga ni envía nada.
     'sentry_navegador' => env('VITE_SENTRY_DSN'),
