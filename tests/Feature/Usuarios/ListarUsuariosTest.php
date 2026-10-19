@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\Barrio;
 use App\Models\Referido;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\RateLimiter;
@@ -159,7 +160,16 @@ describe('RF-USU-02 Filtros (admin)', function () {
         [$admin] = escenarioFiltros();
 
         listarComo($admin, ['q' => ' ana ', 'rol' => 'lider'])->assertInertia(fn (Assert $p) => $p
-            ->where('filtros', ['q' => 'ana', 'rol' => 'lider', 'coordinador' => null, 'activo' => false]));
+            ->where('filtros', ['q' => 'ana', 'rol' => 'lider', 'coordinador' => null, 'activo' => false, 'ficha' => null]));
+    });
+
+    it('filtra los líderes y coordinadores con la ficha pendiente', function () {
+        [$admin, $carla] = escenarioFiltros();
+        $completa = ['cedula' => '1234567', 'telefono' => '3001234567', 'municipio_id' => sanMartin()->id, 'mesa' => '3', 'barrio_texto' => 'Centro'];
+        Usuario::query()->where('codigo', 'L-001')->firstOrFail()->forceFill($completa)->save();
+        $carla->forceFill([...$completa, 'cedula' => '7654321', 'barrio_texto' => null, 'barrio_id' => Barrio::factory()->create()->id])->save();
+
+        expect(codigosListados(listarComo($admin, ['ficha' => 'pendiente'])))->toBe(['L-002']);
     });
 
     it('el coordinador no puede usar filtros', function () {
@@ -201,14 +211,38 @@ describe('RF-USU-02 Columnas', function () {
             'registros' => 2,
             'lideres' => 0,
             'tiene_ficha' => true,
+            'ficha_pendiente' => true,
             'tiene_foto' => true,
             'puede' => ['editar' => true, 'restablecer' => true, 'cerrar_sesiones' => true, 'ficha' => true],
         ])
             ->and($filas['C-001']['lideres'])->toBe(2)
             ->and($filas['C-001']['coordinador'])->toBeNull()
             ->and($filas['C-001']['ultimo_acceso'])->toBeNull()
-            ->and($filas['C-001']['tiene_ficha'])->toBeFalse();
+            ->and($filas['C-001']['tiene_ficha'])->toBeFalse()
+            ->and($filas['C-001']['ficha_pendiente'])->toBeTrue();
     });
+
+    it('la ficha está pendiente mientras le falte cédula, teléfono, municipio, mesa o barrio; el admin y el encuestador no tienen ficha', function (array $falta, bool $pendiente) {
+        $admin = Usuario::factory()->admin()->create(['codigo' => 'A-001']);
+        Usuario::factory()->encuestador()->create(['codigo' => 'E-001']);
+        Usuario::factory()->lider()->create([
+            'codigo' => 'L-001', 'cedula' => '1234567', 'telefono' => '3001234567', 'municipio_id' => sanMartin()->id, 'mesa' => '3',
+            'barrio_id' => null, 'barrio_texto' => 'Vereda Alta', ...$falta,
+        ]);
+
+        $filas = filasPor($admin, 'codigo');
+
+        expect($filas['L-001']['ficha_pendiente'])->toBe($pendiente)
+            ->and($filas['A-001']['ficha_pendiente'])->toBeFalse()
+            ->and($filas['E-001']['ficha_pendiente'])->toBeFalse();
+    })->with([
+        'completa (barrio escrito)' => [[], false],
+        'sin cédula' => [['cedula' => null], true],
+        'sin teléfono' => [['telefono' => null], true],
+        'sin municipio' => [['municipio_id' => null], true],
+        'sin mesa' => [['mesa' => null], true],
+        'sin barrio' => [['barrio_texto' => null], true],
+    ]);
 
     it('marca como bloqueada la cuenta que el limitador de ingreso bloqueó', function () {
         $admin = Usuario::factory()->admin()->create();

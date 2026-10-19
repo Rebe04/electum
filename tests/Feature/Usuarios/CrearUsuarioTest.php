@@ -3,11 +3,15 @@
 declare(strict_types=1);
 
 use App\Enums\Rol;
+use App\Models\Barrio;
+use App\Models\Puesto;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+
+use function Pest\Laravel\travelTo;
 
 /**
  * @param  array<string, mixed>  $datos
@@ -22,9 +26,34 @@ function crearUsuario(array $datos, ?Usuario $como = null): TestResponse
         ->post(route('usuarios.store'), $datos);
 }
 
+/**
+ * Datos de la ficha de un líder o coordinador nuevo, válidos (RF-USU-03): en San Martín, con
+ * puesto y barrio de la lista y una cédula distinta en cada llamada.
+ *
+ * @param  array<string, mixed>  $cambios
+ * @return array<string, mixed>
+ */
+function fichaNueva(array $cambios = []): array
+{
+    $puesto = Puesto::query()->where('nombre', 'I.E. Central')->first()
+        ?? Puesto::factory()->create(['nombre' => 'I.E. Central', 'municipio_id' => sanMartin()->id]);
+    $barrio = Barrio::query()->where('nombre', 'Centro')->first() ?? Barrio::factory()->create(['nombre' => 'Centro']);
+
+    return [
+        'telefono' => '3001234567',
+        'cedula' => (string) fake()->unique()->numberBetween(1_000_000, 99_999_999),
+        'municipio_id' => $puesto->municipio_id,
+        'puesto_id' => $puesto->id,
+        'mesa' => '4',
+        'barrio_id' => $barrio->id,
+        'autorizacion_datos' => true,
+        ...$cambios,
+    ];
+}
+
 describe('RF-USU-03 Crear usuario', function () {
     it('crea un líder con código automático, clave temporal y credenciales de una sola vez', function () {
-        $respuesta = crearUsuario(['rol' => 'lider', 'nombre' => '  Ana   Pérez ', 'codigo' => '', 'telefono' => '']);
+        $respuesta = crearUsuario(['rol' => 'lider', 'nombre' => '  Ana   Pérez ', 'codigo' => '', ...fichaNueva(['telefono' => '300 111 2233'])]);
 
         $respuesta->assertRedirect(route('usuarios.index'))->assertSessionHasNoErrors();
         $usuario = Usuario::query()->where('codigo', 'L-001')->sole();
@@ -35,7 +64,7 @@ describe('RF-USU-03 Crear usuario', function () {
             ->and($usuario->rol)->toBe(Rol::Lider)
             ->and($usuario->activo)->toBeTrue()
             ->and($usuario->cambiar_clave)->toBeTrue()
-            ->and($usuario->telefono)->toBeNull()
+            ->and($usuario->telefono)->toBe('3001112233')
             ->and($credenciales)->toMatchArray(['titulo' => 'Usuario L-001 creado', 'usuario' => 'L-001'])
             ->and($credenciales['clave'])->toMatch('/^[a-zA-Z2-9]{5}-[a-zA-Z2-9]{5}$/')
             ->and(Hash::check($credenciales['clave'], $usuario->password))->toBeTrue()
@@ -52,7 +81,7 @@ describe('RF-USU-03 Crear usuario', function () {
             }
         });
 
-        crearUsuario(['rol' => 'lider', 'nombre' => 'Ana Pérez'], $admin)->assertSessionHasNoErrors();
+        crearUsuario(['rol' => 'lider', 'nombre' => 'Ana Pérez', ...fichaNueva()], $admin)->assertSessionHasNoErrors();
         Usuario::flushEventListeners();
 
         expect($intentos)->toBe(2)
@@ -60,7 +89,7 @@ describe('RF-USU-03 Crear usuario', function () {
     });
 
     it('usa el código escrito, en mayúsculas, también como usuario', function () {
-        crearUsuario(['rol' => 'coordinador', 'nombre' => 'Carla Gómez', 'codigo' => ' zona-norte ']);
+        crearUsuario(['rol' => 'coordinador', 'nombre' => 'Carla Gómez', 'codigo' => ' zona-norte ', ...fichaNueva()]);
 
         expect(Usuario::query()->where('codigo', 'ZONA-NORTE')->value('usuario'))->toBe('ZONA-NORTE');
     });
@@ -68,7 +97,7 @@ describe('RF-USU-03 Crear usuario', function () {
     it('numera cada rol con su prefijo', function (string $rol, string $codigo) {
         Usuario::factory()->lider()->create(['codigo' => 'L-004']);
 
-        crearUsuario(['rol' => $rol, 'nombre' => 'Persona Nueva'])->assertSessionHasNoErrors();
+        crearUsuario(['rol' => $rol, 'nombre' => 'Persona Nueva', ...fichaNueva()])->assertSessionHasNoErrors();
 
         expect(Usuario::query()->where('nombre', 'Persona Nueva')->value('codigo'))->toBe($codigo);
     })->with([
@@ -92,10 +121,10 @@ describe('RF-USU-03 Crear usuario', function () {
     })->with(['l-007', 'ADMIN']);
 
     it('valida el nombre y normaliza el teléfono', function () {
-        crearUsuario(['rol' => 'lider', 'nombre' => 'An', 'telefono' => '12'])
+        crearUsuario(['rol' => 'lider', 'nombre' => 'An', ...fichaNueva(['telefono' => '12'])])
             ->assertSessionHasErrors(['nombre', 'telefono']);
 
-        crearUsuario(['rol' => 'lider', 'nombre' => 'Ana Pérez', 'telefono' => '+57 (300) 123-4567'])
+        crearUsuario(['rol' => 'lider', 'nombre' => 'Ana Pérez', ...fichaNueva(['telefono' => '+57 (300) 123-4567'])])
             ->assertSessionHasNoErrors();
 
         expect(Usuario::query()->where('nombre', 'Ana Pérez')->value('telefono'))->toBe('3001234567');
@@ -104,7 +133,7 @@ describe('RF-USU-03 Crear usuario', function () {
     it('asigna un coordinador activo solo a un líder', function () {
         $coordinador = Usuario::factory()->coordinador()->create();
 
-        crearUsuario(['rol' => 'lider', 'nombre' => 'Ana Pérez', 'coordinador_id' => $coordinador->id]);
+        crearUsuario(['rol' => 'lider', 'nombre' => 'Ana Pérez', 'coordinador_id' => $coordinador->id, ...fichaNueva()]);
         crearUsuario(['rol' => 'encuestador', 'nombre' => 'Eva Sáenz', 'coordinador_id' => $coordinador->id]);
 
         expect(Usuario::query()->where('nombre', 'Ana Pérez')->value('coordinador_id'))->toBe($coordinador->id)
@@ -117,7 +146,7 @@ describe('RF-USU-03 Crear usuario', function () {
             default => Usuario::factory()->lider()->create(),
         };
 
-        crearUsuario(['rol' => 'lider', 'nombre' => 'Ana Pérez', 'coordinador_id' => $coordinador->id])
+        crearUsuario(['rol' => 'lider', 'nombre' => 'Ana Pérez', 'coordinador_id' => $coordinador->id, ...fichaNueva()])
             ->assertSessionHasErrors(['coordinador_id' => 'Elija un coordinador activo.']);
     })->with(['inactivo', 'líder']);
 
@@ -136,6 +165,79 @@ describe('RF-USU-03 Crear usuario', function () {
 
         expect(Usuario::query()->where('nombre', 'Segunda Admin')->value('rol'))->toBe(Rol::Admin);
     });
+
+    it('el líder y el coordinador se crean con su ficha completa, sin foto', function (string $rol) {
+        travelTo(now());
+        $datos = fichaNueva(['cedula' => '1.122.334', 'mesa' => ' 12A ']);
+
+        crearUsuario(['rol' => $rol, 'nombre' => 'Ana María Pérez', ...$datos])->assertSessionHasNoErrors();
+
+        $usuario = Usuario::query()->where('nombre', 'Ana María Pérez')->sole();
+        expect($usuario->only(['cedula', 'telefono', 'municipio_id', 'puesto_id', 'mesa', 'barrio_id', 'autorizacion_datos']))->toBe([
+            'cedula' => '1122334', 'telefono' => '3001234567', 'municipio_id' => $datos['municipio_id'], 'puesto_id' => $datos['puesto_id'],
+            'mesa' => '12A', 'barrio_id' => $datos['barrio_id'], 'autorizacion_datos' => true,
+        ])->and($usuario->foto)->toBeNull()
+            ->and($usuario->ficha_actualizada?->toIso8601String())->toBe(now()->toIso8601String())
+            ->and(detallesDeAuditoria('ficha_actualizada'))->toBe([]);
+    })->with(['lider', 'coordinador']);
+
+    it('sin un dato de la ficha no se crea el líder', function (array $cambio, string $campo) {
+        crearUsuario(['rol' => 'lider', 'nombre' => 'Ana María Pérez', ...fichaNueva($cambio)])->assertSessionHasErrors($campo);
+
+        expect(Usuario::query()->where('nombre', 'Ana María Pérez')->exists())->toBeFalse();
+    })->with([
+        'nombre corto para la ficha' => [['nombre' => 'Ana'], 'nombre'],
+        'sin teléfono' => [['telefono' => ''], 'telefono'],
+        'sin cédula' => [['cedula' => ''], 'cedula'],
+        'cédula no válida' => [['cedula' => '12'], 'cedula'],
+        'sin municipio' => [['municipio_id' => ''], 'municipio_id'],
+        'sin puesto' => [['puesto_id' => ''], 'puesto_id'],
+        'sin mesa' => [['mesa' => ' '], 'mesa'],
+        'mesa larga' => [['mesa' => '12345678901'], 'mesa'],
+        'sin barrio' => [['barrio_id' => ''], 'barrio_id'],
+        'sin autorización' => [['autorizacion_datos' => false], 'autorizacion_datos'],
+    ]);
+
+    it('la cédula de la ficha no puede ser la de otro usuario', function () {
+        Usuario::factory()->lider()->create(['cedula' => '1122334']);
+
+        crearUsuario(['rol' => 'coordinador', 'nombre' => 'Carla Gómez', ...fichaNueva(['cedula' => '1122334'])])
+            ->assertSessionHasErrors('cedula');
+    });
+
+    it('si dos altas toman la misma cédula al mismo tiempo, responde en la cédula', function () {
+        $admin = Usuario::factory()->admin()->create(['codigo' => 'A-001']);
+        Usuario::creating(function (): void {
+            DB::table('usuarios')->insert(['codigo' => 'X-1', 'usuario' => 'x-carrera', 'nombre' => 'Carrera', 'password' => 'x', 'rol' => 'lider', 'cedula' => '1122334']);
+        });
+
+        crearUsuario(['rol' => 'lider', 'nombre' => 'Ana María Pérez', ...fichaNueva(['cedula' => '1122334'])], $admin)
+            ->assertSessionHasErrors('cedula');
+        Usuario::flushEventListeners();
+    });
+
+    it('el barrio de la ficha sigue la regla de RF-REF-02 (escrito si el municipio no tiene barrios)', function () {
+        $sinBarrios = ['municipio_id' => granada()->id, 'puesto_id' => null, 'puesto_texto' => 'Escuela Rural', 'barrio_id' => null, 'barrio_texto' => 'Vereda La Cumbre'];
+
+        crearUsuario(['rol' => 'lider', 'nombre' => 'Ana María Pérez', ...fichaNueva($sinBarrios)])->assertSessionHasNoErrors();
+
+        expect(Usuario::query()->where('nombre', 'Ana María Pérez')->sole()->only(['puesto_texto', 'barrio_id', 'barrio_texto']))
+            ->toBe(['puesto_texto' => 'Escuela Rural', 'barrio_id' => null, 'barrio_texto' => 'Vereda La Cumbre']);
+    });
+
+    it('sin AUTORIZACION_DATOS la casilla no se exige', function () {
+        config(['campana.autorizacion_datos' => false]);
+
+        crearUsuario(['rol' => 'lider', 'nombre' => 'Ana María Pérez', ...fichaNueva(['autorizacion_datos' => false])])->assertSessionHasNoErrors();
+    });
+
+    it('al administrador y al encuestador no se les pide ficha y no se les guarda', function (string $rol) {
+        crearUsuario(['rol' => $rol, 'nombre' => 'Otra Persona'])->assertSessionHasNoErrors();
+        crearUsuario(['rol' => $rol, 'nombre' => 'Con Datos', ...fichaNueva(['cedula' => '5566778'])])->assertSessionHasNoErrors();
+
+        expect(Usuario::query()->where('nombre', 'Con Datos')->sole()->only(['cedula', 'municipio_id', 'mesa', 'barrio_id']))
+            ->toBe(['cedula' => null, 'municipio_id' => null, 'mesa' => null, 'barrio_id' => null]);
+    })->with(['admin', 'encuestador']);
 
     it('solo el administrador crea usuarios (403)', function (string $rol) {
         crearUsuario(['rol' => 'lider', 'nombre' => 'Ana Pérez'], Usuario::factory()->{$rol}()->create())->assertForbidden();

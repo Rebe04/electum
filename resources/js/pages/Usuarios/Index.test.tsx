@@ -13,6 +13,7 @@ type Opciones = {
 const inertia = vi.hoisted(() => ({
     get: vi.fn(),
     post: vi.fn(),
+    reload: vi.fn(),
 }));
 const formulario = vi.hoisted(() => ({
     errors: {} as Record<string, string>,
@@ -27,6 +28,7 @@ vi.mock('@inertiajs/react', () => ({
     router: inertia,
     usePage: () => ({
         props: {
+            app: { autorizacion_datos: true },
             auth: {
                 can: {
                     supervisar: true,
@@ -42,6 +44,7 @@ vi.mock('@inertiajs/react', () => ({
         setData: vi.fn(),
         post: formulario.post,
         put: formulario.put,
+        transform: vi.fn(),
         reset: vi.fn(),
         clearErrors: vi.fn(),
     }),
@@ -64,6 +67,7 @@ const ana: FilaUsuario = {
     registros: 2,
     lideres: 0,
     tiene_ficha: false,
+    ficha_pendiente: true,
     tiene_foto: false,
     puede: {
         editar: false,
@@ -89,6 +93,7 @@ const carla: FilaUsuario = {
     bloqueado: false,
     registros: 0,
     lideres: 3,
+    ficha_pendiente: false,
     puede: {
         editar: true,
         restablecer: true,
@@ -99,7 +104,21 @@ const carla: FilaUsuario = {
 
 const props = {
     filas: [carla, ana],
-    filtros: { q: '', rol: null, coordinador: null, activo: false },
+    filtros: {
+        q: '',
+        rol: null,
+        coordinador: null,
+        activo: false,
+        ficha: null,
+    },
+    catalogosFicha: {
+        puestos: [
+            { id: 1, nombre: 'Colegio Central', municipio_id: 10, mesas: 12 },
+        ],
+        barrios: [{ id: 5, nombre: 'Centro', municipio_id: 10 }],
+        municipio_predeterminado: 10,
+    },
+    municipios: [{ id: 10, departamento: 'Meta', nombre: 'San Martín' }],
     siguiente: {
         lider: 'L-002',
         coordinador: 'C-002',
@@ -196,6 +215,7 @@ describe('RF-USU-02 Listado', () => {
             'Inactivo',
             'Bloqueado',
             'Sin primer ingreso',
+            'Ficha pendiente',
             'Usuario: L-001',
             'Tel. 3001234567',
             'Coord. C-001 · Carla Gómez',
@@ -213,6 +233,21 @@ describe('RF-USU-02 Listado', () => {
             filaCarla.getByText(/^Último acceso: 15\/10\/2026/),
         ).toBeInTheDocument();
         expect(filaCarla.queryByText('Inactivo')).not.toBeInTheDocument();
+        expect(
+            filaCarla.queryByText('Ficha pendiente'),
+        ).not.toBeInTheDocument();
+    });
+
+    it('filtrar por fichas pendientes actualiza la URL', async () => {
+        render(<UsuariosIndex {...props} />);
+
+        await userEvent.click(screen.getByLabelText('Solo fichas pendientes'));
+
+        expect(inertia.get).toHaveBeenCalledWith(
+            '/usuarios',
+            { ficha: 'pendiente' },
+            expect.objectContaining({ preserveState: true, replace: true }),
+        );
     });
 
     it('cada fila muestra solo las acciones que permite el servidor', () => {
@@ -314,6 +349,60 @@ describe('RF-USU-03 y RF-USU-05 Formulario', () => {
         );
         expect(
             within(dialogo).queryByLabelText(/Usuario activo/),
+        ).not.toBeInTheDocument();
+    });
+
+    it('al crear un líder pide también los datos de la ficha (RF-USU-03)', async () => {
+        render(<UsuariosIndex {...props} />);
+
+        await userEvent.click(
+            screen.getByRole('button', { name: '+ Nuevo usuario' }),
+        );
+        const dialogo = await screen.findByRole('dialog', {
+            name: 'Nuevo usuario',
+        });
+
+        expect(inertia.reload).toHaveBeenCalledWith({
+            only: ['catalogosFicha', 'municipios'],
+        });
+        expect(
+            within(dialogo).getByRole('heading', { name: 'Datos de la ficha' }),
+        ).toBeInTheDocument();
+        expect(
+            within(dialogo).getByText(
+                'La foto se agrega después desde la ficha.',
+            ),
+        ).toBeInTheDocument();
+        for (const campo of ['Teléfono', 'Cédula', 'Mesa', 'Barrio o vereda']) {
+            expect(within(dialogo).getByLabelText(campo)).toBeRequired();
+        }
+        expect(
+            within(dialogo).getByLabelText(
+                'Municipio donde tiene inscrita la cédula',
+            ),
+        ).toHaveDisplayValue('San Martín');
+        expect(
+            within(dialogo).getByLabelText(/El líder autorizó/),
+        ).toBeInTheDocument();
+    });
+
+    it('al editar no muestra los datos de la ficha', async () => {
+        render(<UsuariosIndex {...props} />);
+
+        await userEvent.click(
+            screen.getByRole('button', { name: 'Editar C-001' }),
+        );
+        const dialogo = await screen.findByRole('dialog', {
+            name: 'Editar C-001',
+        });
+
+        expect(
+            within(dialogo).queryByRole('heading', {
+                name: 'Datos de la ficha',
+            }),
+        ).not.toBeInTheDocument();
+        expect(
+            within(dialogo).queryByLabelText('Cédula'),
         ).not.toBeInTheDocument();
     });
 

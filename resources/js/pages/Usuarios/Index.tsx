@@ -68,6 +68,7 @@ function filtrar(filtros: FiltrosUsuarios): void {
                 coordinador: filtros.coordinador,
             }),
             ...(filtros.activo && { activo: '1' }),
+            ...(filtros.ficha && { ficha: filtros.ficha }),
         },
         { preserveState: true, preserveScroll: true, replace: true },
     );
@@ -175,7 +176,16 @@ export default function UsuariosIndex({
                                     Carga masiva
                                 </Button>
                                 <Button
-                                    onClick={() => setAccion({ tipo: 'crear' })}
+                                    onClick={() => {
+                                        setAccion({ tipo: 'crear' });
+                                        // RF-USU-03: el líder y el coordinador se crean con su ficha.
+                                        router.reload({
+                                            only: [
+                                                'catalogosFicha',
+                                                'municipios',
+                                            ],
+                                        });
+                                    }}
                                 >
                                     + Nuevo usuario
                                 </Button>
@@ -185,7 +195,7 @@ export default function UsuariosIndex({
                 </div>
 
                 {esAdmin && (
-                    <div className="grid gap-3 rounded-tarjeta bg-superficie p-4 shadow-tarjeta sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto] lg:items-end">
+                    <div className="grid gap-3 rounded-tarjeta bg-superficie p-4 shadow-tarjeta sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto_auto] lg:items-end">
                         <div className="grid gap-1.5">
                             <Label htmlFor="filtro-q">Buscar</Label>
                             <Input
@@ -271,6 +281,26 @@ export default function UsuariosIndex({
                                 Solo activos
                             </Label>
                         </div>
+                        <div className="flex min-h-[46px] items-center gap-3">
+                            <Checkbox
+                                id="filtro-ficha"
+                                checked={filtros.ficha === 'pendiente'}
+                                onCheckedChange={(valor) =>
+                                    filtrar({
+                                        ...filtros,
+                                        q,
+                                        ficha:
+                                            valor === true ? 'pendiente' : null,
+                                    })
+                                }
+                            />
+                            <Label
+                                htmlFor="filtro-ficha"
+                                className="font-normal"
+                            >
+                                Solo fichas pendientes
+                            </Label>
+                        </div>
                     </div>
                 )}
 
@@ -296,7 +326,9 @@ export default function UsuariosIndex({
                                                 aria-label={`Ficha de ${fila.codigo}`}
                                                 onClick={() => abrirFicha(fila)}
                                             >
-                                                Ficha
+                                                {fila.ficha_pendiente
+                                                    ? 'Completar ficha'
+                                                    : 'Ficha'}
                                             </Button>
                                         )}
                                         {fila.puede.editar && (
@@ -356,6 +388,8 @@ export default function UsuariosIndex({
                     usuario={accion.tipo === 'editar' ? accion.fila : null}
                     siguiente={siguiente}
                     coordinadores={coordinadores}
+                    catalogos={catalogosFicha}
+                    municipios={municipios}
                     onCerrar={cerrar}
                 />
             )}

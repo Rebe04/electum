@@ -51,7 +51,8 @@ final class ActualizarFichaRequest extends FormRequest
             'cedula' => [...$this->reglasCedula(), Rule::unique(Usuario::class, 'cedula')->ignore($lider->id)],
             'telefono' => $this->reglasTelefono(),
             ...$this->reglasLugar($this->input('municipio_id'), $lider->puesto_id),
-            'mesa' => ['nullable', 'string', 'max:10'],
+            // 2026-10-19: el líder debe tener su mesa de votación (RF-FIC-03).
+            'mesa' => ['required', 'string', 'max:10'],
             ...$this->reglasBarrio($this->input('municipio_id'), $lider->barrio_id),
             'autorizacion_datos' => config('campana.autorizacion_datos') ? ['accepted'] : ['nullable', 'boolean'],
         ];
