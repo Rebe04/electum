@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Actions\Usuarios\ActualizarUsuario;
 use App\Enums\Rol;
+use App\Models\ConsultaAsignacion;
+use App\Models\ConsultaRespuesta;
 use App\Models\Referido;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\DB;
@@ -122,6 +124,43 @@ describe('RF-USU-05 Editar usuario', function () {
 
         editarUsuario(adminPrincipal(), $lider, ['rol' => 'encuestador'])
             ->assertSessionHasErrors(['rol' => 'Este usuario tiene registros a su nombre; no puede ser encuestador.']);
+    });
+
+    it('un encuestador con respuestas de consultas no deja de ser encuestador, ni con el soporte', function (string $rol) {
+        $encuestador = Usuario::factory()->encuestador()->create();
+        ConsultaRespuesta::factory()->anulada()->create(['encuestador_id' => $encuestador->id]);
+
+        editarUsuario(adminPrincipal(), $encuestador, ['rol' => $rol])
+            ->assertSessionHasErrors(['rol' => 'Este encuestador tiene respuestas de consultas; no puede cambiar de rol.']);
+        editarUsuario(Usuario::factory()->soporte()->create(), $encuestador, ['rol' => $rol])
+            ->assertSessionHasErrors('rol');
+
+        expect($encuestador->refresh()->rol)->toBe(Rol::Encuestador);
+    })->with(['lider', 'coordinador', 'admin']);
+
+    it('un encuestador con respuestas sí cambia sus otros datos, y sin respuestas cambia de rol', function () {
+        $conRespuestas = Usuario::factory()->encuestador()->create();
+        ConsultaRespuesta::factory()->create(['encuestador_id' => $conRespuestas->id]);
+        $sinRespuestas = Usuario::factory()->encuestador()->create();
+
+        editarUsuario(adminPrincipal(), $conRespuestas, ['nombre' => 'Encuestadora Nueva', 'activo' => false])->assertSessionHasNoErrors();
+        editarUsuario(adminPrincipal(), $sinRespuestas, ['rol' => 'lider'])->assertSessionHasNoErrors();
+
+        expect($conRespuestas->refresh()->nombre)->toBe('Encuestadora Nueva')
+            ->and($sinRespuestas->refresh()->rol)->toBe(Rol::Lider);
+    });
+
+    it('un encuestador sin respuestas que cambia de rol deja sus barrios asignados; desactivarlo no', function () {
+        $cambia = Usuario::factory()->encuestador()->create();
+        $desactivado = Usuario::factory()->encuestador()->create();
+        ConsultaAsignacion::factory()->count(2)->create(['encuestador_id' => $cambia->id]);
+        ConsultaAsignacion::factory()->create(['encuestador_id' => $desactivado->id]);
+
+        editarUsuario(adminPrincipal(), $cambia, ['rol' => 'lider'])->assertSessionHasNoErrors();
+        editarUsuario(adminPrincipal(), $desactivado, ['activo' => false])->assertSessionHasNoErrors();
+
+        expect($cambia->asignacionesConsulta()->count())->toBe(0)
+            ->and($desactivado->asignacionesConsulta()->count())->toBe(1);
     });
 
     it('desactivar cierra sus sesiones al instante y conserva sus registros', function () {

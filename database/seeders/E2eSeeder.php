@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use App\Enums\Rol;
+use App\Models\Barrio;
 use App\Models\Candidato;
+use App\Models\Consulta;
+use App\Models\ConsultaAsignacion;
 use App\Models\Puesto;
 use App\Models\Responsabilidad;
 use App\Models\Testigo;
@@ -16,7 +19,8 @@ use Illuminate\Support\Facades\Hash;
 
 /**
  * Solo para las pruebas E2E (tests/e2e, Playwright): un testigo listo para reportar (T-900, clave
- * E2e12345), su puesto de 3 mesas y dos candidatos. Corre sobre una base recién migrada.
+ * E2e12345), su puesto de 3 mesas y dos candidatos; un encuestador (E-900) con una consulta abierta
+ * y un barrio asignado. Corre sobre una base recién migrada.
  */
 class E2eSeeder extends Seeder
 {
@@ -47,5 +51,27 @@ class E2eSeeder extends Seeder
         ]);
         Candidato::query()->create(['nombre' => 'Lista A', 'orden' => 1]);
         Candidato::query()->create(['nombre' => 'Lista B', 'orden' => 2]);
+
+        $admin = Usuario::query()->create([
+            'codigo' => 'A-900', 'usuario' => 'A-900', 'nombre' => 'Administración E2E', 'rol' => Rol::Admin,
+            'password' => Hash::make(self::CLAVE), 'activo' => true, 'cambiar_clave' => false,
+        ]);
+        $encuestador = Usuario::query()->create([
+            'codigo' => 'E-900', 'usuario' => 'E-900', 'nombre' => 'Encuestador E2E', 'rol' => Rol::Encuestador,
+            'password' => Hash::make(self::CLAVE), 'activo' => true, 'cambiar_clave' => false,
+        ]);
+        $consulta = Consulta::query()->create([
+            'nombre' => 'Sondeo E2E',
+            'candidatos' => ['Lista A', 'Lista B', 'En blanco', 'No sabe / No responde'],
+            'problemas' => ['Empleo', 'Vías'],
+            'candidato_propio' => 'Lista A',
+            'creada_por' => $admin->id,
+        ]);
+        ConsultaAsignacion::query()->create([
+            'consulta_id' => $consulta->id,
+            'encuestador_id' => $encuestador->id,
+            'barrio_id' => Barrio::query()->create(['nombre' => 'Barrio E2E'])->id,
+            'meta' => 30,
+        ]);
     }
 }

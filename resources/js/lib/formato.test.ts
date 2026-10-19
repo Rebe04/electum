@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
+    dec1,
     fechaAnio2,
     fechaCorta,
     fechaHora,
@@ -59,5 +60,13 @@ describe('RF-INF-06 último registro relativo a hoy', () => {
     it('sin fecha, o con una que no se puede leer, muestra una raya', () => {
         expect(haceCuanto(null, '2026-10-17')).toBe('—');
         expect(haceCuanto('ayer', '2026-10-17')).toBe('—');
+    });
+});
+
+describe('dec1 (RF-CON-08)', () => {
+    it('escribe un decimal con coma', () => {
+        expect(dec1(64)).toBe('64,0');
+        expect(dec1(15.05)).toBe('15,1');
+        expect(dec1(1234.5)).toBe('1.234,5');
     });
 });

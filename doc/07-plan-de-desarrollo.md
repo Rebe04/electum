@@ -32,11 +32,12 @@ Método **SDD**: cada fase toma requisitos de la spec (doc 02), escribe primero 
 | F11 | Testigos y cobertura | F4, F5 | 2,5 | M4 |
 | F12 | Día E (testigo, E-14 offline, tablero) (completada) | F11, F8 | 4,5 | M4 |
 | F18 | Mapa de la campaña y barrios oficiales (completada) | F6 | 4 | M3 |
-| F19 | Consultas de intención de voto (encuestador) | F5, F18, F8 | 5 | M4 |
+| F19 | Consultas de intención de voto (encuestador) (completada) | F5, F18, F8 | 5 | M4 |
 | F13 | Auditoría | F2 | 0,5 | M5 |
 | F14 | PWA, accesibilidad, CSP y rendimiento | F12, F19 | 2,5 | M5 |
 | F15 | Respaldos y comandos de operación | F1 | 1 | M5 |
-| F16 | Despliegue en Forge + DigitalOcean y simulacro | F14, F15 | 2 | M5 |
+| F20 | Comparación detallada con el sistema base (antes de desplegar) | F14, F19 | 1,5 | M5 |
+| F16 | Despliegue en Forge + DigitalOcean y simulacro | F14, F15, F20 | 2 | M5 |
 | F17 | (Condicional) Migración de datos del sistema anterior | F16 | 2 | M5 |
 | | **Total** | | **≈ 53 días + 15 % de contingencia ≈ 12 semanas** | |
 
@@ -352,6 +353,21 @@ Tareas:
 
 ---
 
+## F20 · Comparación detallada con el sistema base (antes de desplegar)
+
+Pedida por el dueño el 2026-10-18. Se hace **al final de todo el desarrollo, justo antes de desplegar** en el servidor para pruebas (antes de F16). El objetivo es que el socio, al usar esta versión, sienta que usa el sistema que él hizo, pero mejorado.
+
+Tareas:
+1. Inventario de funciones del sistema base (ELECTUM DATA 2.0.0, copia local en `legacy/electum-data`): pantallas, acciones, roles, reglas, mensajes, exportaciones, comportamiento sin señal.
+2. Comparar una por una contra esta versión: qué hace igual, qué hace distinto (y si la diferencia es una decisión de la spec), qué falta.
+3. Comparar el esquema de datos (SQLite del sistema base, desde su `db.js` o una base real si el dueño la entrega) con el de PostgreSQL: campos, restricciones e índices, y que no se pierda información al migrar (doc 10).
+4. Comparar seguridad (autenticación, sesiones, permisos, CSP, límites de envío, archivos privados) y rendimiento (consultas con volumen, tamaño de las páginas, tiempos de respuesta).
+5. Informe al dueño con los hallazgos: lo que falta, lo que hay que cambiar y lo que quedó mejor. Lo que falte se convierte en tareas antes de F16.
+
+Se pueden usar varios agentes en paralelo (uno por módulo) y un revisor final.
+
+---
+
 ## F16 · Despliegue en Forge + DigitalOcean y simulacro
 
 Ver doc 09. Tareas:
@@ -384,7 +400,7 @@ Tareas:
 
 ---
 
-## F19 · Consultas de intención de voto (encuestador)
+## F19 · Consultas de intención de voto (encuestador) (completada)
 
 RF: RF-CON-01…12, RN-18, RN-19. Pruebas: *feature* de RF-CON con el **escenario Q** de doc 08 (márgenes, voto blando, quién va adelante, alertas, anulación, Excel, auditoría de descargas, anonimato, idempotencia, límite 40/min, cerrada y barrio no asignado).
 
@@ -396,7 +412,7 @@ Tareas:
 5. Encuestador: `MisBarriosController@index|datos`, `RespuestaConsultaController@store` (validación en orden, idempotencia, limitador 40/min, hora de captura).
 6. Páginas `Consultas/Index`, `Consultas/Show` (5 pestañas, mapa de resultados con `MapaZonas`) y `MisBarrios/Index` (flujo de 5 preguntas, cola sin señal con `cola-offline.ts`).
 
-DoD extra: E2E (Playwright, viewport móvil) del encuestador: consulta con red, cortar red, dos consultas ⇒ "{n} sin enviar", restaurar red ⇒ enviadas sin duplicados.
+DoD extra: E2E (Playwright, viewport móvil) del encuestador: consulta con red, cortar red, dos consultas ⇒ "{n} sin enviar", restaurar red ⇒ enviadas sin duplicados. Hecho en `tests/e2e/encuestador-sin-senal.spec.ts`, más el recorrido del administrador por las 5 pestañas a 360 px y en escritorio (sin errores en la consola ni desbordes).
 
 ---
 

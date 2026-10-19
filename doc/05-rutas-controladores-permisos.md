@@ -110,7 +110,8 @@ El nombre de la campaña y los datos del usuario no tienen ruta: llegan como las
 | GET | `/consultas` | `consultas.index` | `ConsultaController@index` | P | RF-CON-02 |
 | POST | `/consultas` | `consultas.store` | `ConsultaController@store` | A | RF-CON-03 |
 | GET | `/consultas/{consulta}` | `consultas.show` | `ConsultaController@show` | P (`?pestana=campo\|resultados\|mapa\|metas\|configuracion&barrio=&desde=&hasta=`; cada pestaña es una prop diferida o de recarga parcial) | RF-CON-02, RF-CON-06, RF-CON-08, RF-CON-09 |
-| PUT | `/consultas/{consulta}` | `consultas.update` | `ConsultaController@update` | A (opciones, candidato de la campaña, `estado`) | RF-CON-03, RF-CON-04 |
+| PUT | `/consultas/{consulta}` | `consultas.update` | `ConsultaController@update` | A (nombre, opciones, candidato de la campaña) | RF-CON-03 |
+| POST | `/consultas/{consulta}/estado` | `consultas.estado` | `ConsultaController@estado` | A (`estado=cerrada\|abierta`) | RF-CON-04 |
 | DELETE | `/consultas/{consulta}` | `consultas.destroy` | `ConsultaController@destroy` | A | RF-CON-04 |
 | PUT | `/consultas/{consulta}/asignaciones` | `consultas.asignaciones` | `AsignacionConsultaController` | A (reemplaza todas) | RF-CON-05 |
 | POST | `/consultas/{consulta}/anulaciones` | `consultas.anular` | `AnulacionConsultaController@store` | A (`respuestas[]`, `motivo`) | RF-CON-07 |

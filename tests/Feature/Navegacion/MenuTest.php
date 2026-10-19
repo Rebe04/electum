@@ -19,6 +19,7 @@ dataset('menú por rol', [
         ['diae', 'Día E', '/dia-e'],
         ['informes', 'Informes', '/informes'],
         ['mapa', 'Mapa', '/mapa'],
+        ['consultas', 'Consultas', '/consultas'],
         ['usuarios', 'Usuarios', '/usuarios'],
         ['listas', 'Listas', '/listas'],
         ['auditoria', 'Auditoría', '/auditoria'],
@@ -47,8 +48,8 @@ dataset('menú por rol', [
         ['mesas', 'Mis mesas', '/mesas'],
         ['cuenta', 'Mi cuenta', '/cuenta'],
     ]],
-    // RN-18: "Mis barrios" llega con F19.
     'encuestador' => ['encuestador', [
+        ['misbarrios', 'Mis barrios', '/mis-barrios'],
         ['cuenta', 'Mi cuenta', '/cuenta'],
     ]],
 ]);
@@ -83,6 +84,9 @@ describe('RF-SIS-07 Menú por rol', function () {
         'encuestador en Usuarios' => ['encuestador', '/usuarios'],
         'encuestador en Listas' => ['encuestador', '/listas'],
         'encuestador en Mis mesas' => ['encuestador', '/mesas'],
+        'coordinador en Consultas' => ['coordinador', '/consultas'],
+        'líder en Consultas' => ['lider', '/consultas'],
+        'encuestador en Consultas' => ['encuestador', '/consultas'],
     ]);
 
     it('el 403 de una pantalla ajena es la página de error, no una redirección', function () {

@@ -384,7 +384,58 @@ Catálogo: San Martín (Meta, predeterminado) con el puesto activo "Colegio Cent
 
 ### Escenario Q · Consultas (RF-CON-06 a RF-CON-10)
 
-Se define en F19 con cifras calculadas a mano (como los escenarios I y E): una consulta con 3 candidatos (incluido el de la campaña), dos encuestadores, tres barrios con metas, al menos 30 respuestas válidas en un barrio, una racha de 4 respuestas idénticas y 6 respuestas en 10 minutos, y 10 anuladas. Cifra de control heredada: con n = 42 el margen de error es 15,1 puntos.
+Definido en F19 (`escenarioQ()` en `tests/Pest.php`), con cifras calculadas a mano. "Ahora" es el 20 de octubre de 2026 a las 15:00 en Colombia.
+
+**Datos.** Consulta "Sondeo Q": candidatos Ana (de la campaña), Beto y Carla; problemas Empleo, Vías y Salud. Encuestadores E-001 Elena Ruiz y E-002 Mario Díaz; barrios Centro, Norte y Sur. Asignaciones: E-001 Centro 40 y Norte 20; E-002 Sur 30 y Centro 10 (meta total 100).
+
+| Grupo | Quién | Cuándo (hora local) | Respuestas (intención · segunda · decisión · problema) |
+|---|---|---|---|
+| Centro, 32 | 30 de E-001 y 2 de E-002 | E-001: 15 de octubre desde las 08:00, cada 20 min; E-002: 18 de octubre 12:00 y 19 de octubre 23:30 | Beto·Ana·Totalmente·Empleo ×5; Beto·Ana·Totalmente·Vías ×3; Beto·Ninguna·Puede cambiar·Empleo ×4; Beto·Ninguna·No ha decidido·Salud ×2; Ana·Beto·Totalmente·Empleo ×6; Ana·Carla·Totalmente·Vías ×3; Ana·Carla·Puede cambiar·Salud ×3; Carla·Ana·Totalmente·Vías ×2; Carla·Ana·Puede cambiar·Empleo ×2; Carla·Ana·No ha decidido·Salud ×2 (las dos últimas son las de E-002) |
+| Norte, 6 | E-001 | hoy 09:00 a 09:05, un minuto entre cada una | Ana·Beto·Totalmente·Empleo ×4; Beto·Ana·Puede cambiar·Vías ×2 |
+| Sur, 4 | E-002 | hoy 10:00, 10:20, 10:40 y 11:00 | Ana·Beto·Puede cambiar·Vías, edad 18–29, las 4 idénticas |
+| Sur, 10 anuladas | E-002 | hoy desde las 12:00, una por minuto | Carla·Ninguna·No ha decidido·Salud, 60 o más; motivo "Inventadas" |
+
+El rango de edad de Centro y Norte recorre 18–29, 30–44, 45–59 y 60 o más en ese orden (Centro primero), así que ninguna respuesta de E-001 es idéntica a la anterior.
+
+**Trabajo de campo (RF-CON-06/07).**
+- KPIs: 42 recibidas, meta 100, avance 42 %, 2 encuestadores con alertas, 10 anuladas.
+- Por barrio: Centro 32 de 50 (64,0 %), Norte 6 de 20 (30,0 %), Sur 4 de 30 (13,3 %).
+- E-001: barrios "Centro, Norte", hoy 6, total 36, meta 60, alerta "6 o más consultas en 10 minutos" (las 6 de Norte).
+- E-002: barrios "Centro, Sur", hoy 4 (la de las 23:30 del 19 no es de hoy), total 6, meta 40, alerta "4 respuestas idénticas seguidas" (las 4 de Sur).
+- Las 10 anuladas no dan alerta aunque son 10 en 10 minutos.
+
+**Resultados (RF-CON-08)**, sin filtros:
+- 42 válidas; margen de error 15,1 puntos (1,96 × √(0,25 ÷ 42) × 100; cifra de control heredada).
+- Intención: Ana 20 (47,6 %), Beto 16 (38,1 %), Carla 6 (14,3 %).
+- Segunda opción: Ana 16 (38,1 %), Beto 14 (33,3 %), Carla 6 (14,3 %), Ninguna 6 (14,3 %). En el empate, Carla va antes que Ninguna porque ese es el orden de las opciones.
+- Decisión: Totalmente decidido 23 (54,8 %), Puede cambiar 15 (35,7 %), No ha decidido 4 (9,5 %).
+- Problema: Empleo 21 (50,0 %), Vías 14 (33,3 %), Salud 7 (16,7 %).
+- Edad, con los 3 primeros en intención:
+
+  | Rango | Respuestas | Los 3 primeros en intención |
+  |---|---|---|
+  | 18–29 | 14 (33,3 %) | Ana 8, Beto 5, Carla 1 |
+  | 30–44 | 10 (23,8 %) | Beto 5, Ana 4, Carla 1 |
+  | 45–59 | 9 (21,4 %) | Ana 4, Beto 3, Carla 2 |
+  | 60 o más | 9 (21,4 %) | Ana 4, Beto 3, Carla 2 |
+
+- Voto blando: Ana 7 de 20 (35,0 %), Beto 8 de 16 (50,0 %), Carla 4 de 6 (66,7 %).
+- Segunda opción del voto blando de los rivales: 12 respuestas; Ana 6 (50,0 %) y Ninguna 6 (50,0 %).
+- Por barrio:
+
+  | Barrio | Respuestas | Margen | Va adelante | Ventaja | Voto blando | Ana |
+  |---|---|---|---|---|---|---|
+  | Centro | 32 | 17,3 | Beto 43,8 % | 6,3 puntos | 40,6 % | 37,5 % |
+  | Norte | 6 | 40,0 | "Pocas consultas" | — | 33,3 % | 66,7 % |
+  | Sur | 4 | 49,0 | "Pocas consultas" | — | 100,0 % | 100,0 % |
+
+- Para reforzar: Centro, "Beto adelante por 6,3 puntos". Si el candidato de la campaña fuera Beto, Centro sería "empate técnico", porque su ventaja de 6,3 puntos es menor que el margen de 17,3.
+
+**Variantes**
+- Sin candidato de la campaña no hay "Para reforzar", y la segunda opción se calcula sobre las 19 respuestas blandas.
+- Con "desde 2026-10-20" quedan 10 respuestas (Norte y Sur; la de las 23:30 del 19 no entra) y el margen es 31,0 puntos.
+- Con "hasta 2026-10-19" quedan 32.
+- Con el barrio Sur quedan 4.
 
 ### Escenario E · Tablero del Día E (RF-DIA-06, RF-DIA-07)
 

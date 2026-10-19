@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AccesoTestigoController;
+use App\Http\Controllers\AnulacionConsultaController;
+use App\Http\Controllers\AsignacionConsultaController;
 use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\Auth\CambioClaveController;
 use App\Http\Controllers\Auth\SesionController;
@@ -10,6 +12,7 @@ use App\Http\Controllers\BarrioController;
 use App\Http\Controllers\BarrioOficialController;
 use App\Http\Controllers\CandidatoController;
 use App\Http\Controllers\CargaMasivaUsuarioController;
+use App\Http\Controllers\ConsultaController;
 use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\DiaEController;
 use App\Http\Controllers\DuplicadoController;
@@ -21,11 +24,13 @@ use App\Http\Controllers\InformeController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\ListaController;
 use App\Http\Controllers\MapaController;
+use App\Http\Controllers\MisBarriosController;
 use App\Http\Controllers\MisMesasController;
 use App\Http\Controllers\PuestoController;
 use App\Http\Controllers\ReferidoController;
 use App\Http\Controllers\ReporteMesaController;
 use App\Http\Controllers\ResponsabilidadController;
+use App\Http\Controllers\RespuestaConsultaController;
 use App\Http\Controllers\TableroController;
 use App\Http\Controllers\TestigoController;
 use App\Http\Controllers\UsuarioController;
@@ -110,6 +115,13 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::post('/reportes', [ReporteMesaController::class, 'store'])->middleware('throttle:reportes')->name('reportes.store');
         });
 
+        // doc 05 §2.6-bis · Encuestador (RN-18). Mis barrios es una página; el resto responde JSON (cola sin señal).
+        Route::middleware('can:encuestar')->group(function () {
+            Route::get('/mis-barrios', [MisBarriosController::class, 'index'])->name('barrios.mios');
+            Route::get('/mis-barrios/datos', [MisBarriosController::class, 'datos'])->name('barrios.mios.datos');
+            Route::post('/mis-barrios/respuestas', [RespuestaConsultaController::class, 'store'])->middleware('throttle:respuestas-consulta')->name('respuestas.store');
+        });
+
         // doc 05 §2.5 · Administrador.
         Route::middleware('can:administrar')->group(function () {
             Route::post('/usuarios', [UsuarioController::class, 'store'])->name('usuarios.store');
@@ -131,6 +143,21 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::resource('responsabilidades', ResponsabilidadController::class)->only(['store', 'update', 'destroy'])
                 ->parameters(['responsabilidades' => 'responsabilidad']);
             Route::resource('candidatos', CandidatoController::class)->only(['store', 'update', 'destroy']);
+
+            // doc 05 §2.5 · Consultas de intención de voto (RF-CON, RN-19: solo el administrador).
+            Route::resource('consultas', ConsultaController::class)->only(['index', 'store', 'show', 'update', 'destroy'])
+                ->whereNumber('consulta');
+            Route::post('/consultas/{consulta}/estado', [ConsultaController::class, 'estado'])->name('consultas.estado')
+                ->whereNumber('consulta');
+            Route::put('/consultas/{consulta}/asignaciones', AsignacionConsultaController::class)->name('consultas.asignaciones')
+                ->whereNumber('consulta');
+            // Cada descarga lee toda la consulta: comparte el límite de las exportaciones.
+            Route::get('/consultas/{consulta}/exportar', [ConsultaController::class, 'exportar'])->middleware(['throttle:exportaciones', 'descarga'])
+                ->name('consultas.exportar')->whereNumber('consulta');
+            Route::post('/consultas/{consulta}/anulaciones', [AnulacionConsultaController::class, 'store'])->name('consultas.anular')
+                ->whereNumber('consulta');
+            Route::delete('/consultas/{consulta}/anulaciones/{respuesta}', [AnulacionConsultaController::class, 'destroy'])->name('consultas.restaurar')
+                ->whereNumber(['consulta', 'respuesta'])->scopeBindings();
         });
     });
 });

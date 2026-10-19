@@ -36,7 +36,8 @@ final class ActualizarUsuarioRequest extends DatosUsuarioRequest
 
     /**
      * Reglas de negocio sobre la cuenta (RF-USU-05): nadie se quita el rol de admin ni se desactiva;
-     * quien tiene registros a su nombre no pasa a encuestador (el soporte sí puede, RN-20).
+     * quien tiene registros a su nombre no pasa a encuestador (el soporte sí puede, RN-20) y un encuestador
+     * con respuestas de consultas no deja de serlo (nadie puede).
      *
      * @return array<int, callable(Validator): void>
      */
@@ -58,6 +59,11 @@ final class ActualizarUsuarioRequest extends DatosUsuarioRequest
 
             if ($rol === Rol::Encuestador && $usuario->rol !== Rol::Encuestador && ! $quien->soporte && $usuario->referidos()->exists()) {
                 $validator->errors()->add('rol', __('usuarios.encuestador_con_registros'));
+            }
+
+            // Ni el soporte: las respuestas de las consultas quedan siempre a nombre de un encuestador.
+            if ($usuario->rol === Rol::Encuestador && $rol !== null && $rol !== Rol::Encuestador && $usuario->respuestasConsulta()->exists()) {
+                $validator->errors()->add('rol', __('usuarios.encuestador_con_respuestas'));
             }
         }];
     }

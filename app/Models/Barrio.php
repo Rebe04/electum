@@ -55,10 +55,25 @@ class Barrio extends Model
         return $this->hasMany(Usuario::class);
     }
 
-    /** RF-LIS-04: lo usa algún registro, en cualquier estado. */
+    /** @return HasMany<ConsultaAsignacion, $this> */
+    public function asignaciones(): HasMany
+    {
+        return $this->hasMany(ConsultaAsignacion::class);
+    }
+
+    /** @return HasMany<ConsultaRespuesta, $this> */
+    public function respuestas(): HasMany
+    {
+        return $this->hasMany(ConsultaRespuesta::class);
+    }
+
+    /** RF-LIS-04: lo usa algún registro, en cualquier estado (también asignaciones y respuestas de consultas). */
     public function enUso(): bool
     {
-        return $this->referidos()->exists() || $this->usuarios()->exists();
+        return $this->referidos()->exists()
+            || $this->usuarios()->exists()
+            || $this->asignaciones()->exists()
+            || $this->respuestas()->exists();
     }
 
     /**

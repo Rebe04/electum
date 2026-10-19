@@ -13,7 +13,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Edición de un usuario (RF-USU-05): el usuario de ingreso no cambia; un coordinador degradado
- * libera a sus líderes; desactivar borra sus sesiones; siempre queda un administrador activo.
+ * libera a sus líderes; un encuestador que cambia de rol deja sus barrios asignados en consultas;
+ * desactivar borra sus sesiones; siempre queda un administrador activo.
  * Quitar el coordinador de un líder es enviar `coordinador_id` nulo; si no se envía, se conserva.
  */
 final class ActualizarUsuario
@@ -37,6 +38,7 @@ final class ActualizarUsuario
         DB::transaction(function () use ($quien, $usuario, $datos): void {
             $antes = $this->resumen($usuario);
             $eraCoordinador = $usuario->rol === Rol::Coordinador;
+            $eraEncuestador = $usuario->rol === Rol::Encuestador;
 
             $usuario->fill(array_filter([
                 'codigo' => $datos['codigo'] ?? null,
@@ -57,6 +59,12 @@ final class ActualizarUsuario
 
             $this->conservarUnAdministrador($usuario);
             $usuario->save();
+
+            // Un encuestador sin respuestas que cambia de rol deja sus barrios asignados en las
+            // consultas (RF-CON-05): no tienen datos y ya no podría usarlos.
+            if ($eraEncuestador && $usuario->rol !== Rol::Encuestador) {
+                $usuario->asignacionesConsulta()->delete();
+            }
 
             if ($eraCoordinador && $usuario->rol !== Rol::Coordinador) {
                 Usuario::query()->where('coordinador_id', $usuario->id)->update(['coordinador_id' => null]);
