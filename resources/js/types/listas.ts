@@ -57,3 +57,41 @@ export type Catalogo =
     | 'barrios'
     | 'responsabilidades'
     | 'candidatos';
+
+/** Fila con error de la carga de puestos (RF-LIS-08), con los valores como venían. */
+export type ErrorPuesto = {
+    fila: number;
+    municipio: string;
+    puesto: string;
+    mensaje: string;
+};
+
+/** Vista previa de la carga de puestos (`flash.importacion_puestos` al revisar). */
+export type RevisionPuestos = {
+    total: number;
+    nuevos: number;
+    actualizar: number;
+    sin_cambios: number;
+    /** Hasta 300; `total_errores` cuenta todos. */
+    errores: ErrorPuesto[];
+    total_errores: number;
+    a_guardar: number;
+    /** Hasta 100. */
+    lista_nuevos: {
+        fila: number;
+        puesto: string;
+        municipio: string;
+        mesas: number | null;
+    }[];
+    /** Hasta 100. */
+    lista_actualizar: {
+        fila: number;
+        puesto: string;
+        municipio: string;
+        antes: number | null;
+        despues: number;
+    }[];
+};
+
+/** Resultado al guardar (`flash.importacion_puestos`). */
+export type PuestosGuardados = { creados: number; actualizados: number };

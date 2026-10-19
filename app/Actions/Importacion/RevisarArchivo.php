@@ -6,14 +6,13 @@ namespace App\Actions\Importacion;
 
 use App\Exceptions\ArchivoInvalido;
 use App\Models\Barrio;
-use App\Models\Municipio;
 use App\Models\Puesto;
 use App\Models\Referido;
 use App\Models\Usuario;
+use App\Support\Importacion\CatalogoMunicipios;
 use App\Support\Importacion\FilaImportada;
-use App\Support\Importacion\LectorHoja;
+use App\Support\Importacion\LectorTabla;
 use App\Support\Importacion\Revision;
-use App\Support\MunicipioPredeterminado;
 use App\Support\Normalizador;
 use Illuminate\Support\Str;
 
@@ -24,8 +23,6 @@ use Illuminate\Support\Str;
  */
 final class RevisarArchivo
 {
-    public const int MAXIMO_FILAS = 5000;
-
     /** Alias normalizados (Normalizador::encabezado) de cada campo. */
     private const array ALIAS = [
         'nombre' => ['nombre', 'nombres', 'nombre completo', 'nombres y apellidos', 'nombre y apellidos'],
@@ -40,8 +37,7 @@ final class RevisarArchivo
 
     private const array OBLIGATORIAS = ['nombre', 'cedula', 'telefono', 'municipio', 'puesto', 'barrio'];
 
-    /** @var array<string, list<array{id: int, nombre: string, departamento: string, etiqueta: string}>> */
-    private array $municipios = [];
+    private CatalogoMunicipios $municipios;
 
     /** @var array<int, array<string, array{id: int, nombre: string}>> */
     private array $puestos = [];
@@ -49,12 +45,12 @@ final class RevisarArchivo
     /** @var array<int, array<string, array{id: int, nombre: string}>> */
     private array $barrios = [];
 
-    public function __construct(private readonly LectorHoja $lector) {}
+    public function __construct(private readonly LectorTabla $tabla) {}
 
     /** @throws ArchivoInvalido si el archivo no se puede leer o no tiene la forma esperada */
     public function handle(string $ruta, string $nombreArchivo, Usuario $lider): Revision
     {
-        [$columnas, $filas] = $this->leer($ruta, $nombreArchivo);
+        [$columnas, $filas] = $this->tabla->leer($ruta, $nombreArchivo, $this->columnas(...));
         $this->cargarCatalogos();
 
         $validas = [];
@@ -84,45 +80,6 @@ final class RevisarArchivo
     }
 
     /**
-     * Columnas de cada campo (la primera que coincide) y las filas con datos debajo del encabezado.
-     *
-     * @return array{0: array<string, int>, 1: array<int, list<string>>}
-     */
-    private function leer(string $ruta, string $nombreArchivo): array
-    {
-        $columnas = null;
-        $filas = [];
-
-        foreach ($this->lector->filas($ruta, $nombreArchivo) as $numero => $valores) {
-            if (implode('', $valores) === '') {
-                continue;
-            }
-
-            if ($columnas === null) {
-                $columnas = $this->columnas($valores);
-
-                continue;
-            }
-
-            if (count($filas) === self::MAXIMO_FILAS) {
-                throw new ArchivoInvalido(__('importacion.archivo.demasiadas_filas', ['maximo' => self::MAXIMO_FILAS]));
-            }
-
-            $filas[$numero] = $valores;
-        }
-
-        if ($columnas === null) {
-            throw new ArchivoInvalido(__('importacion.archivo.sin_encabezado'));
-        }
-
-        if ($filas === []) {
-            throw new ArchivoInvalido(__('importacion.archivo.sin_filas'));
-        }
-
-        return [$columnas, $filas];
-    }
-
-    /**
      * @param  list<string>  $encabezado
      * @return array<string, int>
      */
@@ -140,13 +97,7 @@ final class RevisarArchivo
             }
         }
 
-        $faltan = array_values(array_diff(self::OBLIGATORIAS, array_keys($columnas)));
-
-        if ($faltan !== []) {
-            throw new ArchivoInvalido(__('importacion.archivo.faltan_columnas', [
-                'columnas' => implode(', ', array_map(fn (string $campo): string => __("importacion.campos.{$campo}"), $faltan)),
-            ]));
-        }
+        LectorTabla::exigir($columnas, self::OBLIGATORIAS);
 
         return $columnas;
     }
@@ -154,14 +105,7 @@ final class RevisarArchivo
     /** Municipios (todos), y puestos y barrios activos por municipio, por nombre normalizado. */
     private function cargarCatalogos(): void
     {
-        foreach (Municipio::query()->get(['id', 'departamento', 'nombre']) as $municipio) {
-            $this->municipios[Normalizador::encabezado($municipio->nombre)][] = [
-                'id' => $municipio->id,
-                'nombre' => $municipio->nombre,
-                'departamento' => Normalizador::encabezado($municipio->departamento),
-                'etiqueta' => $municipio->etiqueta,
-            ];
-        }
+        $this->municipios = new CatalogoMunicipios;
 
         foreach (Puesto::query()->activos()->whereNotNull('municipio_id')->get(['id', 'nombre', 'municipio_id']) as $puesto) {
             $this->puestos[(int) $puesto->municipio_id][Normalizador::encabezado($puesto->nombre)] ??= ['id' => $puesto->id, 'nombre' => $puesto->nombre];
@@ -215,7 +159,7 @@ final class RevisarArchivo
         if ($escritoMunicipio === '') {
             return $falta('municipio');
         }
-        $municipio = $this->municipio($escritoMunicipio, Str::squish($valor('departamento')));
+        $municipio = $this->municipios->buscar($escritoMunicipio, Str::squish($valor('departamento')));
         if (is_string($municipio)) {
             return $municipio;
         }
@@ -263,42 +207,6 @@ final class RevisarArchivo
             'barrio_id' => $barrio['id'] ?? null,
             'barrio_texto' => $barrio === null ? $escritoBarrio : null,
         ], $municipio['etiqueta'], $puesto['nombre'] ?? $escritoPuesto, $barrio['nombre'] ?? $escritoBarrio);
-    }
-
-    /**
-     * Por nombre normalizado; con departamento si viene; entre homónimos sin departamento, el
-     * predeterminado (RN-13); si no está entre ellos, se pide el departamento.
-     *
-     * @return array{id: int, nombre: string, departamento: string, etiqueta: string}|string
-     */
-    private function municipio(string $nombre, string $departamento): array|string
-    {
-        $candidatos = $this->municipios[Normalizador::encabezado($nombre)] ?? [];
-
-        if ($departamento !== '') {
-            $deptoNormalizado = Normalizador::encabezado($departamento);
-            $candidatos = array_values(array_filter($candidatos, fn (array $m): bool => $m['departamento'] === $deptoNormalizado));
-
-            return $candidatos[0] ?? __('importacion.fila.municipio_no_existe_en', ['municipio' => $nombre, 'departamento' => $departamento]);
-        }
-
-        if ($candidatos === []) {
-            return __('importacion.fila.municipio_no_existe', ['municipio' => $nombre]);
-        }
-
-        if (count($candidatos) === 1) {
-            return $candidatos[0];
-        }
-
-        $predeterminado = MunicipioPredeterminado::id();
-
-        foreach ($candidatos as $candidato) {
-            if ($candidato['id'] === $predeterminado) {
-                return $candidato;
-            }
-        }
-
-        return __('importacion.fila.municipio_homonimos', ['municipio' => $nombre]);
     }
 
     /**

@@ -20,6 +20,7 @@ use App\Http\Controllers\ExportacionController;
 use App\Http\Controllers\FichaController;
 use App\Http\Controllers\FotoLiderController;
 use App\Http\Controllers\ImportacionController;
+use App\Http\Controllers\ImportacionPuestoController;
 use App\Http\Controllers\InformeController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\ListaController;
@@ -152,6 +153,8 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
 
             Route::get('/auditoria', [AuditoriaController::class, 'index'])->name('auditoria.index');
             Route::get('/listas', [ListaController::class, 'index'])->name('listas.index');
+            Route::get('/puestos/plantilla', [ImportacionPuestoController::class, 'plantilla'])->middleware('descarga')->name('puestos.plantilla');
+            Route::post('/puestos/importar', [ImportacionPuestoController::class, 'store'])->middleware('throttle:importaciones')->name('puestos.importar');
             Route::resource('puestos', PuestoController::class)->only(['store', 'update', 'destroy']);
             Route::post('/barrios/oficiales', BarrioOficialController::class)->name('barrios.oficiales');
             Route::resource('barrios', BarrioController::class)->only(['store', 'update', 'destroy']);

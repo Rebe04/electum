@@ -60,5 +60,6 @@ return [
         'consulta_respuesta_anulada' => 'Consulta: anular respuesta',
         'consulta_respuesta_restaurada' => 'Consulta: restaurar respuesta',
         'consulta_exportada' => 'Consulta: descarga en Excel',
+        'puestos_importados' => 'Puestos: cargar Excel',
     ],
 ];
