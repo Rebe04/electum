@@ -8,6 +8,7 @@ use App\Auth\UsuariosActivosProvider;
 use App\Enums\Rol;
 use App\Models\Usuario;
 use App\Support\Mapas;
+use App\Support\ProxiesConfiables;
 use App\Support\TextosError;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -51,6 +52,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        // RNF-12: en cada arranque (el valor es estático en TrustProxies y no debe arrastrarse).
+        ProxiesConfiables::aplicar();
         $this->definirCapacidades();
         $this->configurarErrores();
 

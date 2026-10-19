@@ -7,7 +7,7 @@ Este documento recoge la instalación real del servidor de pruebas (`pruebas.ele
 ## 1. Arquitectura de despliegue
 
 ```
-Usuarios (celular) ──HTTPS──► [Cloudflare, cuando se active: §7.3]
+Usuarios (celular) ──HTTPS──► Cloudflare (proxy, §7.3; opcional por campaña)
                                  │
                                  ▼
                      DigitalOcean Droplet NYC3 (Ubuntu 24.04, aprovisionado por Forge)
@@ -71,7 +71,7 @@ Todas las cuentas (Forge, DigitalOcean, GitHub, Cloudflare, Resend, Sentry) con 
 
 **Dominio y site**
 
-4. **Cloudflare → DNS:** registro `A` del dominio hacia la IP del Droplet, en **DNS only** (nube gris) hasta §7.3. TTL *Auto*. Activar **DNSSEC**.
+4. **Cloudflare → DNS:** registro `A` del dominio hacia la IP del Droplet, primero en **DNS only** (nube gris): así se emite el certificado y se prueba todo directo. La nube naranja se activa al final con §7.3. TTL *Auto*. Activar **DNSSEC**.
 5. **Server → New site → Laravel:**
    - Repositorio y rama `main`, *Connect to database* `electum`, dominio de la campaña.
    - Sin redirección desde `www` si el dominio es un subdominio.
@@ -174,6 +174,7 @@ RESPALDOS_CONSERVAR_LOCAL=7
 ADMIN_CLAVE_INICIAL=
 REGISTRADURIA_URL=https://wsp.registraduria.gov.co/censo/consultar/
 ZONA_HORARIA_LOCAL=America/Bogota
+DETRAS_DE_CLOUDFLARE=false        # true con el dominio en la nube naranja de Cloudflare (§7.3)
 
 # Respaldos en Spaces (disco "s3"; sin AWS_BUCKET solo se respalda en el servidor)
 AWS_ACCESS_KEY_ID=...
@@ -236,15 +237,24 @@ $RESTART_QUEUES()
 - **Producción:** a mano, desde Forge. **Nunca durante un Día E** de ninguna campaña.
 - **El *deploy hook*** (Site → Settings → Deployments) es una URL secreta: quien la tenga puede lanzar despliegues. Si se expone, se regenera con ↻.
 
-### 7.3 Cloudflare (pendiente, F16)
+### 7.3 Cloudflare (nube naranja)
 
-Mientras la app no confíe en las IP de Cloudflare, el registro va en **DNS only**. Con la nube naranja y la configuración actual (`trustProxies` solo en 127.0.0.1), todos los usuarios llegarían con las pocas IP de Cloudflare: el límite de ingresos fallidos por IP bloquearía a muchos a la vez y la auditoría guardaría IP equivocadas (doc 12 §5, decisión 6). Cuando la app lo soporte:
+Con el proxy de Cloudflare, todos los usuarios llegan al servidor desde las IP de Cloudflare. La app toma la IP real de `X-Forwarded-For` **solo** si la conexión viene de esos rangos (RNF-12, `App\Support\ProxiesConfiables`). Sin eso, el límite de ingresos fallidos por IP bloquearía a muchos usuarios a la vez y la auditoría guardaría IP equivocadas. Desde cualquier otra dirección la cabecera se ignora, así nadie se pone otra IP para burlar los límites.
 
-- SSL/TLS en **Full (strict)**. Nunca *Flexible*: provoca redirecciones infinitas y deja un tramo sin cifrar.
-- **Rocket Loader** y **Email Obfuscation** apagados: insertan scripts que la CSP bloquea.
-- Regla de caché que **no guarde `/sw.js`**.
-- *Bot Fight Mode* apagado durante las pruebas de estrés.
-- Firewall del servidor: 80 y 443 solo desde las IP de Cloudflare.
+Orden para activarlo en una campaña:
+1. **`.env`: `DETRAS_DE_CLOUDFLARE=true`** y `php artisan optimize`. Es inofensivo con la nube gris, así que va primero.
+2. **Cloudflare → SSL/TLS: Full (strict).** Nunca *Flexible*: provoca redirecciones infinitas y deja un tramo sin cifrar. *Always Use HTTPS* encendido. El certificado de Let's Encrypt del servidor se queda. Si su renovación (HTTP-01) fallara detrás del proxy, se cambia a DNS-01 con un token de Cloudflare desde Forge.
+3. **Cloudflare → apagar Rocket Loader** (*Speed*) **y Email Obfuscation** (*Scrape Shield*). Insertan scripts que la CSP bloquea.
+4. **Cloudflare → Caching → Cache Rules:** *URI Path* igual a `/sw.js` → **Bypass cache**. Cloudflare guarda los `.js` por extensión, y un `sw.js` viejo demora las versiones nuevas en los celulares. Los archivos de `/build/assets/` sí se pueden guardar, porque llevan *hash*.
+5. **DNS:** el registro del dominio en **Proxied** (nube naranja).
+6. **Forge → Server → Network:** 80 y 443 **solo desde los rangos de Cloudflare** (los de `ProxiesConfiables::CLOUDFLARE`, https://www.cloudflare.com/ips/). Se quitan las reglas que los abren a todos; el 22 queda. Así nadie ataca el servidor directo por su IP.
+7. **Comprobar:**
+   - Un ingreso fallido aparece en Auditoría con la IP real del celular, no con una de Cloudflare.
+   - `curl -kI https://<IP del Droplet>` no responde.
+   - `curl -sI https://dominio/sw.js` trae `cf-cache-status: BYPASS` (o `DYNAMIC`).
+8. **Durante una prueba de estrés:** *Bot Fight Mode* apagado; si no, bloquea a k6. En campaña, el plan Pro agrega las reglas administradas del WAF.
+
+Si Cloudflare cambia sus rangos, se actualizan en `ProxiesConfiables` y en el firewall.
 
 ## 8. Ajustes de PHP, Nginx y PostgreSQL
 
@@ -386,6 +396,7 @@ location /build/assets/ {
 - [ ] Firewall: solo 22/80/443, comprobado desde fuera.
 - [ ] *Deploy key* de solo lectura; la llave del servidor ya no está en la cuenta de GitHub.
 - [ ] *Push to deploy* apagado; `set -e` en el script.
+- [ ] Si va detrás de Cloudflare: §7.3 completo (IP real en Auditoría, servidor cerrado salvo para Cloudflare, `sw.js` sin caché).
 - [ ] Alertas de DigitalOcean creadas; verificación en dos pasos en todas las cuentas.
 - [ ] Prueba en celular real: registrar, importar, exportar, instalar la app y abrirla sin señal.
 - [ ] Política de tratamiento de datos de la campaña publicada o entregada (Ley 1581).

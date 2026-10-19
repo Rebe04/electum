@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Auditoria;
 use App\Support\MonitoreoErrores;
+use App\Support\ProxiesConfiables;
 
 use function Pest\Laravel\call;
 use function Pest\Laravel\get;
@@ -180,3 +181,20 @@ it('Sentry del servidor no permite datos personales ni medición de rendimiento'
         ->and(config('sentry.before_send'))->toBe([MonitoreoErrores::class, 'evento'])
         ->and(config('sentry.before_breadcrumb'))->toBe([MonitoreoErrores::class, 'miga']);
 });
+
+// RNF-12: detrás de Cloudflare, la IP real solo se toma si la conexión viene de sus rangos.
+it('detrás de Cloudflare toma la IP real solo desde sus rangos', function (bool $cloudflare, string $conexion, string $ip) {
+    config(['campana.detras_de_cloudflare' => $cloudflare]);
+    ProxiesConfiables::aplicar();
+
+    withServerVariables(['REMOTE_ADDR' => $conexion])->withHeader('X-Forwarded-For', '190.85.10.20')
+        ->post('/login', ['usuario' => 'nadie', 'password' => 'x']);
+
+    expect(Auditoria::query()->value('ip'))->toBe($ip);
+})->with([
+    'Cloudflare IPv4' => [true, '172.64.10.1', '190.85.10.20'],
+    'Cloudflare IPv6' => [true, '2606:4700::6810:84e5', '190.85.10.20'],
+    'Nginx local' => [true, '127.0.0.1', '190.85.10.20'],
+    'otra dirección' => [true, '8.8.8.8', '8.8.8.8'],
+    'sin Cloudflare, aunque venga de sus rangos' => [false, '172.64.10.1', '172.64.10.1'],
+]);
