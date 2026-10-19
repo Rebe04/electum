@@ -277,3 +277,20 @@ describe('RF-LIS-07 Barrios y veredas oficiales', () => {
         ).not.toBeInTheDocument();
     });
 });
+
+describe('RF-LIS-08 Cargar puestos desde Excel', () => {
+    it('el botón de la tarjeta de puestos abre la carga', async () => {
+        render(<ListasIndex {...props} />);
+        const tarjeta = screen.getByRole('region', {
+            name: 'Puestos de votación (1)',
+        });
+
+        await userEvent.click(
+            within(tarjeta).getByRole('button', { name: 'Cargar desde Excel' }),
+        );
+
+        expect(
+            screen.getByRole('dialog', { name: 'Cargar puestos desde Excel' }),
+        ).toBeVisible();
+    });
+});

@@ -108,6 +108,8 @@ El nombre de la campaña y los datos del usuario no tienen ruta: llegan como las
 | PUT | `/candidatos/{candidato}` | `candidatos.update` | `CandidatoController@update` | A | RF-LIS-06 |
 | DELETE | `/candidatos/{candidato}` | `candidatos.destroy` | `CandidatoController@destroy` | A | RF-LIS-06 |
 | POST | `/barrios/oficiales` | `barrios.oficiales` | `BarrioOficialController` | A (`municipio` = "Departamento/Municipio") | RF-LIS-07 |
+| GET | `/puestos/plantilla` | `puestos.plantilla` | `ImportacionPuestoController@plantilla` | F | RF-LIS-08 |
+| POST | `/puestos/importar` | `puestos.importar` | `ImportacionPuestoController@store` | A (multipart: `archivo`, `guardar`; vista previa en el *flash* `importacion_puestos`) | RF-LIS-08 |
 | GET | `/auditoria` | `auditoria.index` | `AuditoriaController@index` | P | RF-AUD-01 |
 | GET | `/consultas` | `consultas.index` | `ConsultaController@index` | P | RF-CON-02 |
 | POST | `/consultas` | `consultas.store` | `ConsultaController@store` | A | RF-CON-03 |

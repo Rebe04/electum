@@ -11,14 +11,16 @@ use OpenSpout\Common\Entity\Cell;
 use OpenSpout\Common\Entity\Cell\FormulaCell;
 use OpenSpout\Reader\XLSX\Options;
 use OpenSpout\Reader\XLSX\Reader;
+use OpenSpout\Reader\XLSX\Sheet;
 use Throwable;
 use ZipArchive;
 
 /**
- * Lee las filas de un archivo de importación (RF-IMP-02): la primera hoja de un .xlsx (OpenSpout, en
- * streaming) o un CSV (UTF-8 o Windows-1252, separador detectado, comillas estándar). El tipo se
- * reconoce por el contenido; un .xls antiguo se rechaza. Cada valor llega como texto recortado y cada
- * fila con su número (el de Excel, o la posición en el CSV).
+ * Lee las filas de un archivo de importación (RF-IMP-02): un .xlsx (OpenSpout, en streaming), su
+ * primera hoja o, para la carga de puestos (RF-LIS-08), cada hoja en orden; o un CSV (UTF-8 o
+ * Windows-1252, separador detectado, comillas estándar). El tipo se reconoce por el contenido; un
+ * .xls antiguo se rechaza. Cada valor llega como texto recortado y cada fila con su número (el de
+ * Excel, o la posición en el CSV).
  */
 final class LectorHoja
 {
@@ -43,12 +45,33 @@ final class LectorHoja
     private const string FIRMA_XLS = "\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1";
 
     /**
+     * Filas de la primera hoja, por el orden de las pestañas (un CSV es una sola hoja).
+     *
      * @param  string  $nombre  nombre original del archivo (solo para reconocer un .xls)
      * @return Generator<int, list<string>> número de fila => valores
      *
      * @throws ArchivoInvalido
      */
     public function filas(string $ruta, string $nombre): Generator
+    {
+        return $this->esExcel($ruta, $nombre) ? self::primera($this->excel($ruta)) : $this->csv($ruta);
+    }
+
+    /**
+     * Las filas de cada hoja, por el orden de las pestañas (RF-LIS-08). Cada hoja se recorre
+     * antes de pasar a la siguiente.
+     *
+     * @return Generator<int, Generator<int, list<string>>>
+     *
+     * @throws ArchivoInvalido
+     */
+    public function hojas(string $ruta, string $nombre): Generator
+    {
+        return $this->esExcel($ruta, $nombre) ? $this->excel($ruta) : (fn (): Generator => yield $this->csv($ruta))();
+    }
+
+    /** Excel (.xlsx) por su contenido; un .xls antiguo o un archivo vacío se rechazan. */
+    private function esExcel(string $ruta, string $nombre): bool
     {
         $inicio = (string) file_get_contents($ruta, length: 8);
 
@@ -60,10 +83,23 @@ final class LectorHoja
             throw new ArchivoInvalido(__('importacion.archivo.xls'));
         }
 
-        return str_starts_with($inicio, self::FIRMA_ZIP) ? $this->excel($ruta) : $this->csv($ruta);
+        return str_starts_with($inicio, self::FIRMA_ZIP);
     }
 
-    /** @return Generator<int, list<string>> */
+    /**
+     * @param  Generator<int, Generator<int, list<string>>>  $hojas
+     * @return Generator<int, list<string>>
+     */
+    private static function primera(Generator $hojas): Generator
+    {
+        foreach ($hojas as $filas) {
+            yield from $filas;
+
+            return;
+        }
+    }
+
+    /** @return Generator<int, Generator<int, list<string>>> */
     private function excel(string $ruta): Generator
     {
         $this->revisarZip($ruta);
@@ -76,26 +112,42 @@ final class LectorHoja
         }
 
         try {
+            $alguna = false;
+
             foreach ($lector->getSheetIterator() as $hoja) {
-                foreach ($hoja->getRowIterator() as $numero => $fila) {
-                    self::revisarLimite($numero);
+                $alguna = true;
 
-                    // Una fórmula vale por su resultado guardado, nunca por su texto.
-                    yield $numero => array_map(fn (Cell $celda): string => self::texto(
-                        $celda instanceof FormulaCell ? $celda->getComputedValue() : $celda->getValue(),
-                    ), array_slice(array_values($fila->cells), 0, self::MAXIMO_COLUMNAS));
-                }
-
-                return; // Solo la primera hoja, por el orden de las pestañas.
+                yield self::filasDeHoja($hoja);
             }
 
-            throw new ArchivoInvalido(__('importacion.archivo.sin_hoja'));
+            if (! $alguna) {
+                throw new ArchivoInvalido(__('importacion.archivo.sin_hoja'));
+            }
         } catch (ArchivoInvalido $e) {
             throw $e;
         } catch (Throwable) {
             throw new ArchivoInvalido(__('importacion.archivo.danado'));
         } finally {
             $lector->close();
+        }
+    }
+
+    /** @return Generator<int, list<string>> */
+    private static function filasDeHoja(Sheet $hoja): Generator
+    {
+        try {
+            foreach ($hoja->getRowIterator() as $numero => $fila) {
+                self::revisarLimite($numero);
+
+                // Una fórmula vale por su resultado guardado, nunca por su texto.
+                yield $numero => array_map(fn (Cell $celda): string => self::texto(
+                    $celda instanceof FormulaCell ? $celda->getComputedValue() : $celda->getValue(),
+                ), array_slice(array_values($fila->cells), 0, self::MAXIMO_COLUMNAS));
+            }
+        } catch (ArchivoInvalido $e) {
+            throw $e;
+        } catch (Throwable) {
+            throw new ArchivoInvalido(__('importacion.archivo.danado'));
         }
     }
 

@@ -13,6 +13,7 @@ return [
         'puesto' => 'Puesto de votación',
         'mesa' => 'Mesa',
         'barrio' => 'Barrio o vereda',
+        'mesas' => 'Número de mesas',
     ],
     'fila' => [
         'falta' => 'falta :campo',

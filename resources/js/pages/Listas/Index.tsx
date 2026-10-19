@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useState } from 'react';
 import Confirmar from '@/components/confirmar';
 import FilaLista from '@/components/listas/fila-lista';
+import ImportarPuestos from '@/components/listas/importar-puestos';
 import ModalMesas from '@/components/listas/modal-mesas';
 import ModalNombre from '@/components/listas/modal-nombre';
 import TarjetaLista from '@/components/listas/tarjeta-lista';
@@ -60,7 +61,7 @@ function metaPuesto(p: Puesto): string[] {
     ];
 }
 
-// RF-LIS-01 a RF-LIS-06 · doc 06 §5.8. Cada tarjeta envía su carga con su propio errorBag,
+// RF-LIS-01 a RF-LIS-08 · doc 06 §5.8. Cada tarjeta envía su carga con su propio errorBag,
 // así un error de una no aparece en las otras.
 export default function ListasIndex({
     puestos,
@@ -79,6 +80,7 @@ export default function ListasIndex({
     );
     const [accion, setAccion] = useState<Accion | null>(null);
     const [oficial, setOficial] = useState<OficialesMunicipio | null>(null);
+    const [importando, setImportando] = useState(false);
     // Activar/Desactivar y ↑ ↓ esperan la respuesta: dos clics seguidos no envían dos cambios.
     const [ocupado, setOcupado] = useState(false);
     const cerrar = () => setAccion(null);
@@ -201,6 +203,16 @@ export default function ListasIndex({
                         total={puestos.length}
                         ayuda='Elija el municipio y pegue sus puestos. Luego use "Mesas" para indicar cuántas mesas tiene cada puesto.'
                         etiqueta="Puestos (uno por línea)"
+                        extra={
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="justify-self-start"
+                                onClick={() => setImportando(true)}
+                            >
+                                Cargar desde Excel
+                            </Button>
+                        }
                         placeholder="Uno por línea"
                         accion={rutasPuestos.store.form()}
                         antes={(errores) => (
@@ -364,6 +376,9 @@ export default function ListasIndex({
                 </div>
             </div>
 
+            {importando && (
+                <ImportarPuestos onCerrar={() => setImportando(false)} />
+            )}
             {accion?.tipo === 'renombrar' && (
                 <ModalNombre
                     key={`${accion.catalogo}-${accion.elemento.id}`}
