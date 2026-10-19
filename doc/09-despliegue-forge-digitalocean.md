@@ -30,7 +30,7 @@ Usuarios (celular) ──HTTPS──► [Cloudflare, cuando se active: §7.3]
 | DigitalOcean Spaces | Base | 5/mes, fijo | Un solo bucket para todas las campañas, cada una en su carpeta. Incluye 250 GB; el excedente cuesta 0,02 por GB. |
 | Cloudflare | Free (Pro ≈ 20–25 por dominio, opcional en campaña) | 0 | DNS, protección contra saturación y WAF (§7.3). |
 | Resend | Free (100 correos/día) | 0 | Avisos de respaldo por SMTP. |
-| Sentry | Developer (Team 29/mes) | 0–29 | Errores del servidor y del celular (pendiente, F16). |
+| Sentry | Developer (Team 29/mes) | 0–29 | Errores del servidor y del celular (§10). |
 | Dominio | `electum.com.co` (de la empresa) | ≈ 15/año | Servidor de pruebas y avisos de correo. Cada campaña compra su propio dominio. |
 | **Por campaña:** Droplet | Premium Intel 2 vCPU / 4 GB / 120 GB | 32/mes | §3. |
 | **Por campaña:** respaldos del Droplet | Semanales (20 % del Droplet) | ≈ 6,40/mes | Imagen completa del servidor. |
@@ -184,6 +184,10 @@ AWS_ENDPOINT=https://sfo3.digitaloceanspaces.com
 AWS_USE_PATH_STYLE_ENDPOINT=false
 BACKUP_ARCHIVE_PASSWORD=********  # cifra los respaldos: sin ella no se pueden abrir
 BACKUP_CORREO=avisos@...          # aviso de respaldo fallido o viejo
+
+# Sentry (RNF-11): errores del servidor y del navegador, sin datos personales. Vacíos: no se envía nada.
+SENTRY_LARAVEL_DSN=               # proyecto Laravel de Sentry
+VITE_SENTRY_DSN=                  # proyecto del navegador; se compila en el frontend: desplegar al cambiarlo
 ```
 
 - **Servidor de pruebas:** `APP_ENV=production`, para probar con la configuración real, y un `APP_NAME` propio (`"ELECTUM DATA Pruebas"`), para que sus respaldos queden en su propia carpeta de Spaces.
@@ -362,7 +366,12 @@ location /build/assets/ {
 - **Forge → heartbeat del scheduler** (§5, paso 11): avisa si las tareas programadas se detienen.
 - **Salud:** Forge (monitor del site) y DigitalOcean (*Uptime check*) usan el endpoint estándar `https://dominio/up` (RF-SIS-01). No existe `/salud`.
 - **Logs de Laravel:** `storage/logs/laravel-AAAA-MM-DD.log`, 14 días. Desde Site → Commands: `tail -n 60 $(ls -t storage/logs/*.log | head -1)`.
-- **Errores en vivo:** Sentry (pendiente, F16), sin datos personales.
+- **Errores en vivo: Sentry** (RNF-11), con `SENTRY_LARAVEL_DSN` y `VITE_SENTRY_DSN` (§6). Los mismos dos proyectos sirven para todas las campañas: los errores del servidor llevan el nombre del Droplet y los del navegador la dirección (dominio y ruta) de la campaña.
+  - **Sin datos personales:** no salen usuario, cookies, cabeceras, formularios, parámetros de la URL ni valores de SQL, y en los mensajes se enmascaran cédulas, teléfonos y correos (`App\Support\MonitoreoErrores` y `resources/js/lib/errores.ts`).
+  - **No se reportan los errores esperados:** validación, 403, 404, 419, 429 y sesión vencida.
+  - **El SDK del navegador (≈ 140 KB comprimido)** solo se descarga si hay DSN y nunca entra en la descarga anticipada de la app sin señal.
+  - **`VITE_SENTRY_DSN` se compila en el frontend:** después de cambiarlo hay que desplegar, no basta con `optimize`.
+  - **Las alertas de errores nuevos** se configuran en Sentry; las envía Sentry, sin gastar el cupo de Resend.
 
 ## 11. Checklist de salida a producción
 

@@ -17,6 +17,7 @@
         "laravel/wayfinder": "^0.1.14",
         "league/flysystem-aws-s3-v3": "^3.0",
         "openspout/openspout": "^5.12",
+        "sentry/sentry-laravel": "^4.29",
         "spatie/laravel-backup": "^10.3",
         "spatie/laravel-csp": "^3.29"
     },

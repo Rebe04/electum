@@ -4,6 +4,7 @@ import { Toaster } from '@/components/ui/sonner';
 import AppLayout from '@/layouts/app-layout';
 import AccesoLayout from '@/layouts/acceso-layout';
 import { escucharAvisos } from '@/lib/avisos';
+import { iniciarMonitoreo } from '@/lib/errores';
 import { vigilarUsuario } from '@/lib/paginas-sin-senal';
 import { registrarServiceWorker } from '@/lib/pwa';
 import type { AppInfo } from '@/types';
@@ -18,6 +19,7 @@ if (nonce) {
     setNonce(nonce);
 }
 
+void iniciarMonitoreo();
 escucharAvisos();
 registrarServiceWorker();
 
