@@ -35,6 +35,8 @@ it('sin variables usa los valores por defecto', function () {
         'respaldos_conservar' => 30,
         'respaldos_conservar_local' => 7,
         'admin_clave_inicial' => '',
+        'detras_de_cloudflare' => false,
+        'sentry_navegador' => null,
         'zona_horaria' => 'America/Bogota',
     ]);
 });

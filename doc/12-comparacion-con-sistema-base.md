@@ -94,9 +94,10 @@ Cada una hizo el inventario de las funciones del sistema base y las buscó en es
 3. **Reportes E-14 rechazados en la cola.** Hoy se descartan (como en el sistema base). ¿Se guardan como borrador con su foto?
 4. **Reintento en segundo plano fuera de Mis mesas y Mis barrios.** Hoy la cola solo se envía mientras esas pantallas están abiertas, igual que antes salvo en "Mi cuenta". ¿Se mueve el reintento a toda la app?
 5. **`Permissions-Policy: camera=()`.** El sistema base lo tenía. La foto con `<input capture>` no lo necesita, pero conviene confirmarlo en un celular real antes de restaurarlo.
-6. **IP real detrás de un proxy.** Hoy está fija en 127.0.0.1, que sirve para Forge. Si algún día se pone Cloudflare o un balanceador, habrá que hacerla configurable.
+6. ~~**IP real detrás de un proxy.**~~ Resuelta en F16 (RNF-12): con `DETRAS_DE_CLOUDFLARE` la app confía en los rangos de Cloudflare además del Nginx local (doc 09 §7.3).
 7. **Una descarga de Excel a la vez por usuario.** Esa regla existe hoy y no está escrita en RF-INF-04. ¿Se confirma?
 8. **Guía de uso por rol.** El sistema base tenía una. ¿Se escribe como documento o como pantalla "Ayuda"?
+9. ~~**Costo de Argon2id (F16).**~~ Resuelta (2026-10-19): se conserva 64 MB y t=4 (349 ms por ingreso). El dueño prefiere no bajar la protección de las contraseñas; las olas de ingresos del Día E se atienden ampliando el servidor y con el ingreso escalonado de los testigos en la mañana (doc 09, runbook del Día E).
 
 **Medir en F16 (staging):**
 - Lighthouse.

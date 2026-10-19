@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Models\Auditoria;
+use App\Support\MonitoreoErrores;
+use App\Support\ProxiesConfiables;
 
 use function Pest\Laravel\call;
 use function Pest\Laravel\get;
@@ -155,4 +157,57 @@ describe('RNF-04 Avisos (sonner) y Drawer (vaul) sin estilos en línea', functio
             ->and($contenido('.js'))->toContain('data-vaul-drawer')
             ->and($contenido('.css'))->toContain('data-vaul-drawer');
     });
+});
+
+// RNF-11: el navegador solo puede enviar errores al servidor de Sentry del DSN configurado.
+it('la CSP admite el servidor de Sentry solo si hay DSN del navegador', function (?string $dsn, string $connect) {
+    config(['campana.sentry_navegador' => $dsn]);
+
+    expect((string) get('/login')->headers->get('Content-Security-Policy'))->toContain($connect.';');
+})->with([
+    'sin DSN' => [null, "connect-src 'self'"],
+    'DSN de Sentry' => ['https://abc123@o4507.ingest.us.sentry.io/4508', "connect-src 'self' https://o4507.ingest.us.sentry.io"],
+    'DSN que no es https' => ['http://abc@o1.ingest.sentry.io/1', "connect-src 'self'"],
+    'texto que no es DSN' => ['no-es-un-dsn', "connect-src 'self'"],
+]);
+
+it('Sentry del servidor no permite datos personales ni medición de rendimiento', function () {
+    expect(config('sentry.send_default_pii'))->toBeFalse()
+        ->and(config('sentry.traces_sample_rate'))->toBeNull()
+        ->and(config('sentry.profiles_sample_rate'))->toBeNull()
+        ->and(config('sentry.enable_logs'))->toBeFalse()
+        ->and(config('sentry.breadcrumbs.sql_bindings'))->toBeFalse()
+        ->and(config('sentry.breadcrumbs.cache'))->toBeFalse()
+        ->and(config('sentry.before_send'))->toBe([MonitoreoErrores::class, 'evento'])
+        ->and(config('sentry.before_breadcrumb'))->toBe([MonitoreoErrores::class, 'miga']);
+});
+
+// RNF-12: detrás de Cloudflare, la IP real solo se toma si la conexión viene de sus rangos.
+it('detrás de Cloudflare toma la IP real solo desde sus rangos', function (bool $cloudflare, string $conexion, string $ip) {
+    config(['campana.detras_de_cloudflare' => $cloudflare]);
+    ProxiesConfiables::aplicar();
+
+    withServerVariables(['REMOTE_ADDR' => $conexion])->withHeader('X-Forwarded-For', '190.85.10.20')
+        ->post('/login', ['usuario' => 'nadie', 'password' => 'x']);
+
+    expect(Auditoria::query()->value('ip'))->toBe($ip);
+})->with([
+    'Cloudflare IPv4' => [true, '172.64.10.1', '190.85.10.20'],
+    'Cloudflare IPv6' => [true, '2606:4700::6810:84e5', '190.85.10.20'],
+    'Nginx local' => [true, '127.0.0.1', '190.85.10.20'],
+    'otra dirección' => [true, '8.8.8.8', '8.8.8.8'],
+    'sin Cloudflare, aunque venga de sus rangos' => [false, '172.64.10.1', '172.64.10.1'],
+]);
+
+it('desde Cloudflare no se acepta otro dominio en X-Forwarded-Host', function () {
+    config(['campana.detras_de_cloudflare' => true]);
+    ProxiesConfiables::aplicar();
+
+    $r = withServerVariables(['REMOTE_ADDR' => '172.64.10.1'])
+        ->withHeaders(['X-Forwarded-Host' => 'atacante.co', 'X-Forwarded-Proto' => 'https'])
+        ->get('/');
+
+    $destino = (string) $r->headers->get('Location');
+    expect($destino)->toStartWith('https://localhost');
+    expect($destino)->not->toContain('atacante.co');
 });

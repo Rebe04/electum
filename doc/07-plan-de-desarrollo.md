@@ -395,6 +395,9 @@ Ver doc 09. Tareas (división acordada con el dueño el 2026-10-19):
 7. **Cloudflare:** la app confía en las IP de Cloudflare (doc 12 §5, decisión 6), el firewall solo admite Cloudflare y la configuración segura del panel (doc 09 §7.3).
 8. **Desplegar solo con el CI en verde:** el CI llama al *deploy hook* y se apaga *Push to deploy*.
 
+Estado (2026-10-19): tareas 2 a 8 hechas (PR #28 a #32, llevados a `main` en el PR #33). Resultados del simulacro y de Lighthouse en doc 08 §8. Costo de Argon2id: se conserva (doc 12 §5, decisión 9). Pendientes del dueño:
+- Activar `SENTRY_*`, `FORGE_DEPLOY_HOOK` y, con un dominio en Cloudflare, doc 09 §7.3.
+
 Después: ensayo con el respaldo real del socio (`legado:importar --simular`), comparación final, servidor del primer cliente con el checklist (doc 09 §11) y licenciamiento.
 
 **Pendiente heredado de F2 (resuelto en la tarea 1):** el script de doc 09 §7.1 lleva `set -e` y carga los municipios (`MunicipioSeeder`, idempotente) antes de `campana:verificar`, que se ejecuta antes de activar la versión: si falla, la versión anterior sigue en servicio.

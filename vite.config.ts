@@ -43,10 +43,27 @@ export default defineConfig({
             manifest: false,
             injectManifest: {
                 globPatterns: ['**/*.{js,css,woff2,svg,png}'],
+                // RNF-11: Sentry solo se descarga si la instalación tiene DSN; nunca por adelantado.
+                globIgnores: ['**/sentry-*.js'],
             },
             devOptions: { enabled: false },
         }),
     ]),
+    build: {
+        rolldownOptions: {
+            output: {
+                // El SDK de Sentry en su propio archivo con nombre fijo, para dejarlo fuera del precache.
+                codeSplitting: {
+                    groups: [
+                        {
+                            name: 'sentry',
+                            test: /node_modules[\\/]@sentry[\\/]/,
+                        },
+                    ],
+                },
+            },
+        },
+    },
     server: {
         watch: {
             ignored: [

@@ -9,7 +9,7 @@
 | Feature (HTTP) | Pest + `RefreshDatabase` (PostgreSQL real en CI) | Cada RF, por módulo, con el flujo completo petición → respuesta → base de datos | ≥ 80 % en acciones y controladores |
 | Componentes | Vitest (`vp test`, jsdom) + Testing Library — `npm test` | `SelectorLugar`, `EstadoCedula`, indicador de cuadre E-14, cola offline (con `fake-indexeddb`), `TablaInforme` totales | Componentes críticos |
 | E2E móvil | Playwright (viewport 360 × 740, Chromium y WebKit) | Flujos críticos (§6) | Flujos críticos |
-| Carga | k6 o Playwright paralelo | Día E: N testigos enviando fotos | Antes de cada elección |
+| Carga | k6 (`tests/Carga/`, §8) | Día E: testigos enviando fotos, tablero y consultas a la vez | Antes de cada elección, en el servidor de pruebas |
 | Accesibilidad | `@axe-core/playwright` | Páginas principales | 0 violaciones serias |
 
 Base de datos de pruebas: **PostgreSQL** (no SQLite) para validar índices parciales, `ILIKE`, `AT TIME ZONE` y agregaciones. El tiempo se controla con `freezeTime()` / `travelTo()` para "hoy" y "últimos 7 días".
@@ -468,3 +468,65 @@ Divisor del porcentaje = candidatos + blanco: admin 122 + 75 + 10 = 207; C-001 9
 Variantes:
 - **Desempate**: si R1 y R2 tienen exactamente la misma hora (mismo milisegundo), es principal R2 por tener el id mayor; las cifras del admin no cambian.
 - **Candidato inactivo con votos**: si después de los reportes se desactiva "Lista B", el consolidado la sigue mostrando con 75 votos; un tercer candidato inactivo sin votos no aparece.
+
+## 8. Simulacro de carga del Día E (k6)
+
+Se corre en el servidor de pruebas (nunca en el de una campaña) antes de cada elección y después de cambios grandes. Los archivos están en `tests/Carga/`:
+
+| Archivo | Qué hace |
+|---|---|
+| `datos-volumen.sql` | Carga 40 puestos × 25 mesas, 60 barrios, 6 candidatos, 20 coordinadores (`PC-01`…), 400 líderes (`PL-001`…), 1.000 testigos con una mesa cada uno (`PT-0001`…) y 100.000 referidos en 90 días (2.000 cruces activos, 2 % descartados), en Meta/San Martín. Se niega si la base tiene algo más que administradores (referidos, testigos, listas, candidatos u otras cuentas): solo va en el servidor de pruebas, nunca en el de una campaña. No usa Faker, que no se instala en producción. |
+| `foto-e14.php` | Genera `e14.jpg` (1500 × 2000 px, ≈ 780 KB), como la foto que deja el celular. No se versiona. |
+| `dia-e.js` | Script de k6 con tres escenarios a la vez: testigos que entran y envían su E-14 con foto, coordinadores con el tablero del Día E abierto (recarga cada 15 s), y líderes recorriendo Inicio, Registros e Informes. |
+
+**Pasos:**
+1. Cargar los datos, una sola vez y sobre la base de pruebas. Todas las cuentas de carga quedan con la misma contraseña, sin cambio obligatorio:
+   ```bash
+   cd ~/<dominio>/current
+   php artisan tinker --execute="DB::unprepared(str_replace('{{clave}}', Hash::make('<clave de carga>'), file_get_contents('tests/Carga/datos-volumen.sql')));"
+   ```
+2. En el equipo que genera la carga: `php tests/Carga/foto-e14.php`.
+3. Medir mientras corre, en el servidor: `vmstat -t 5` (columnas `r` = procesos en cola, `us`/`sy` = CPU, `st` = *CPU steal*, `free` = RAM).
+4. Correr:
+   ```bash
+   cd tests/Carga
+   k6 run -e URL=https://<dominio> -e CLAVE='<clave de carga>' -e TESTIGOS=300 -e LLEGADA=300 dia-e.js
+   ```
+   Variables: `TESTIGOS` (cuántos reportan), `LLEGADA` (segundos de la ventana de reportes), `INGRESO`, `COORDINADORES`, `LIDERES` y `DURACION`. Con `INGRESO=0`, cada testigo ingresa en los `LLEGADA` segundos y reporta 20–60 s después (más duro que la realidad). Con `INGRESO=900`, ingresan repartidos en 15 minutos y todos reportan en los `LLEGADA` segundos siguientes, como el Día E (corrida 3 de §8.1). Una segunda corrida con los mismos testigos envía correcciones.
+5. Para cargas por encima de la subida del equipo propio (≈ 5 fotos por segundo con 50 Mbps), correr k6 desde un Droplet temporal en la misma región y destruirlo al terminar.
+
+**Umbrales** (el script falla si no se cumplen): menos de 1 % de peticiones fallidas, 99 % de comprobaciones correctas, p95 del envío del E-14 menor que 3 s (incluye subir la foto) y p95 del tablero y de las consultas menor que 1,5 s.
+
+**Lectura:** el envío del E-14 cuenta desde el celular, así que incluye la subida de la foto. Si una corrida falla, se mira primero `vmstat` (si la CPU no estaba al 100 %, la causa suele ser la red del equipo que genera la carga) y el log de Laravel. Ingresar es lo que más CPU consume: cada ingreso verifica Argon2id (349 ms en 2 vCPU). En un Día E real, los testigos ya ingresaron en la mañana (la sesión dura 8 horas de inactividad), así que el pico del cierre es de reportes y no de ingresos: el simulacro, que hace ingresar a cada testigo justo antes de reportar, es más duro que la realidad.
+
+### 8.1 Resultados en el servidor de pruebas (2026-10-19)
+
+Servidor: Premium Intel 2 vCPU / 4 GB, NYC3, `pm.max_children = 35`, OPcache encendido, 100.000 referidos cargados. Carga generada desde Colombia (subida ≈ 6 MB/s), así que los tiempos del E-14 incluyen subir la foto de 776 KB.
+
+| Corrida | Carga | Fallas | p95 E-14 | p95 tablero | p95 consultas | CPU |
+|---|---|---|---|---|---|---|
+| 1 | 300 testigos que **ingresan y reportan** en 5 min, 10 coordinadores, 20 líderes | 2 de 6.298 (1 E-14) | 1,49 s | 0,49 s | 0,44 s | 50 % en promedio; picos de 15 s al 100 % cuando coinciden varios ingresos |
+| 2 | 600 testigos que **ingresan y reportan** en 2 min (5 ingresos/s), 20 coordinadores, 40 líderes | 11 % (el 80 % de los ingresos por tiempo de espera) | 45 s | 28 s | 28 s | saturada: 45 de 78 muestras al 100 %, cola de hasta 42 procesos |
+| 3 | 1.000 testigos que **ingresan repartidos en 15 min** y **reportan todos en 5 min** (3,3 E-14/s), 20 coordinadores, 30 líderes | **0 de 24.056** | **1,05 s** | **0,37 s** | **0,32 s** | 65 % en promedio; en la ventana del cierre 60 %, nunca saturada |
+
+- *CPU steal* menor que 1 % en las tres: el CPU compartido no fue un problema.
+- Memoria: nunca menos de ≈ 100 MB libres, sin uso real de swap. 35 procesos de PHP-FPM caben en 4 GB.
+- Sin errores de la aplicación en el log de Laravel. La única falla de la corrida 1 coincidió con un pico de ingresos; en la app real la cola sin señal reintenta ese reporte con el mismo `cliente_id`.
+- 1.000 fotos del E-14 ocupan 758 MB.
+
+**Conclusiones:**
+1. **El cuello de botella es el ingreso, no el E-14.** Cada ingreso verifica Argon2id con 64 MB y t=4: 349 ms de CPU. En 2 vCPU caben unos 2–3 ingresos por segundo antes de saturar, y una ola de ingresos degrada a todos (tablero y consultas incluidos).
+2. **El reporte del E-14 es liviano:** 1.000 mesas en 5 minutos, con el tablero y las consultas abiertos, dejaron un 40 % de CPU libre en 2 vCPU. Una campaña municipal grande (≈ 1.500 mesas) reporta en 30–60 minutos, muy por debajo de esta carga.
+3. **Que los testigos ingresen antes del cierre** (runbook D-1 y la mañana del Día E) es lo que hace cómodo el cierre. La sesión dura 8 horas de inactividad.
+4. Para el Día E se mantiene la ampliación a 4 vCPU / 8 GB (doc 09 §12): duplica el margen para olas de ingresos y para campañas departamentales.
+5. Argon2id con los parámetros mínimos de OWASP cuesta 45–86 ms en este servidor (19 MB, t=2, o 46 MB, t=1), entre 4 y 8 veces menos que hoy. Es una decisión de seguridad del dueño, pendiente.
+
+### 8.2 Lighthouse móvil en el servidor de pruebas (2026-10-19)
+
+Lighthouse 12.6 con el perfil móvil por defecto (4G lento y CPU limitada simulados), con sesión de una cuenta de carga para las pantallas con ingreso. Meta (viene de F14): ≥ 90 en Rendimiento y Accesibilidad.
+
+| Pantalla | Rendimiento | Accesibilidad | FCP | LCP | TBT | CLS |
+|---|---|---|---|---|---|---|
+| Ingreso | 98 | 100 | 1,6 s | 2,0 s | 100 ms | 0 |
+| Registrar (líder) | 94 | 100 | 1,7 s | 2,2 s | 200 ms | 0,053 |
+| Mis mesas (testigo) | 98 | 100 | 1,7 s | 2,1 s | 60 ms | 0 |
