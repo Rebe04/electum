@@ -233,7 +233,11 @@ $RESTART_QUEUES()
 
 ### 7.2 Cuándo se despliega
 
-- **Pruebas:** *Push to deploy* en `main`. Pendiente en F16: que el CI llame al *deploy hook* solo cuando todas las pruebas pasen, y apagar *Push to deploy*.
+- **Pruebas:** el CI de GitHub (`.github/workflows/tests.yml`, trabajo `desplegar-pruebas`) llama al *deploy hook* de Forge solo cuando todas las pruebas de `main` pasaron (Pest, análisis y E2E). Así el servidor de pruebas nunca recibe código con pruebas en rojo. Para activarlo:
+  1. Forge → Site → Settings → Deployments: copiar el *Deploy hook* y **apagar *Push to deploy***.
+  2. GitHub → repositorio → *Settings* → *Secrets and variables* → *Actions* → *New repository secret*: `FORGE_DEPLOY_HOOK` con esa URL.
+
+  Sin el secreto, el trabajo termina en verde sin desplegar (revise el nombre del secreto si el servidor no se actualiza). Si Forge rechaza el llamado (URL vieja o regenerada), el trabajo falla en rojo.
 - **Producción:** a mano, desde Forge. **Nunca durante un Día E** de ninguna campaña.
 - **El *deploy hook*** (Site → Settings → Deployments) es una URL secreta: quien la tenga puede lanzar despliegues. Si se expone, se regenera con ↻.
 
