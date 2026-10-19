@@ -361,7 +361,7 @@ RF: RF-SIS-05 (+ MEJORA-05).
 Tareas:
 1. `spatie/laravel-backup`: base (pg_dump) + `storage/app/private`; destinos `local` y `spaces`; retención `RESPALDOS_CONSERVAR`; notificación por correo opcional.
 2. Scheduler: `backup:run` cada `RESPALDO_CADA_HORAS` (por defecto diario), `backup:clean`, `backup:monitor`.
-3. Documentar y probar **restauración** en un entorno limpio (doc 09 §8).
+3. Documentar y probar **restauración** en un entorno limpio (doc 09 §9).
 4. Comandos finales: `campana:instalar`, `campana:crear-admin`, `backup:run` (manual).
 
 ---
@@ -385,14 +385,19 @@ Se pueden usar varios agentes en paralelo (uno por módulo) y un revisor final.
 
 ## F16 · Despliegue en Forge + DigitalOcean y simulacro
 
-Ver doc 09. Tareas:
-1. Crear servidor (staging) en Forge sobre DigitalOcean; site, base de datos, Redis, SSL, variables, deploy script, scheduler, firewall.
-2. `campana:instalar` en staging; carga de datos de prueba.
-3. **Lighthouse móvil ≥ 90** (Rendimiento y Accesibilidad) en Login, Registrar y Mis mesas, sobre staging (tarea que viene de F14).
-4. **Simulacro del Día E**: N testigos simulados (script k6 o Playwright en paralelo) enviando fotos de 1–2 MB; medir tiempos, errores, uso de CPU/RAM; ajustar `pm.max_children`, `client_max_body_size`, `upload_max_filesize`, `post_max_size`.
-5. Servidor de producción por campaña; checklist de salida a producción (doc 09 §10).
+Ver doc 09. Tareas (división acordada con el dueño el 2026-10-19):
+1. **Servidor de pruebas** en Forge sobre DigitalOcean: servidor, base, site, SSL, variables, script de despliegue, scheduler, PHP, Nginx, firewall, alertas y respaldos en Spaces. *Hecha el 2026-10-19* (`pruebas.electum.com.co`).
+2. **Doc 09 al día** con lo aprendido en la instalación: servicios y costos, tamaños, la interfaz actual de Forge, la plantilla completa del `.env`, el script *zero downtime*, Nginx sin cabeceras duplicadas, Spaces en otra región, red privada por campaña, ampliación para el Día E.
+3. **Datos de prueba en el servidor:** volumen (≈ 100.000 referidos, cientos de testigos con sus mesas) sin Faker, que no se instala en producción.
+4. **Simulacro del Día E:** testigos simulados (k6) enviando fotos de 1–2 MB, junto con el tablero, Registros e Informes. Medir tiempos, errores, CPU, RAM y *CPU steal*; fijar `pm.max_children`, `AUTH_TIMEBOX_DURATION` y el tamaño del servidor.
+5. **Lighthouse móvil ≥ 90** (Rendimiento y Accesibilidad) en Login, Registrar y Mis mesas, sobre el servidor de pruebas (viene de F14).
+6. **Sentry:** errores del servidor y del celular, sin datos personales.
+7. **Cloudflare:** la app confía en las IP de Cloudflare (doc 12 §5, decisión 6), el firewall solo admite Cloudflare y la configuración segura del panel (doc 09 §7.3).
+8. **Desplegar solo con el CI en verde:** el CI llama al *deploy hook* y se apaga *Push to deploy*.
 
-**Pendiente heredado de F2:** el script de despliegue de doc 09 ejecuta `php artisan campana:verificar` después de `migrate --force` sin `--seed` y sin `set -e`: en el primer despliegue la tabla `municipios` está vacía y el sitio quedaría en mantenimiento. Usar `php artisan migrate --force --seed` (los seeders son idempotentes) y `set -e` al inicio del script.
+Después: ensayo con el respaldo real del socio (`legado:importar --simular`), comparación final, servidor del primer cliente con el checklist (doc 09 §11) y licenciamiento.
+
+**Pendiente heredado de F2 (resuelto en la tarea 1):** el script de doc 09 §7.1 lleva `set -e` y carga los municipios (`MunicipioSeeder`, idempotente) antes de `campana:verificar`, que se ejecuta antes de activar la versión: si falla, la versión anterior sigue en servicio.
 
 ---
 
