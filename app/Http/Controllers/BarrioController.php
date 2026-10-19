@@ -7,8 +7,8 @@ namespace App\Http\Controllers;
 use App\Actions\Listas\AgregarElementos;
 use App\Actions\Listas\EliminarElemento;
 use App\Http\Controllers\Concerns\RespondeListas;
-use App\Http\Requests\Listas\ActualizarElementoRequest;
-use App\Http\Requests\Listas\AgregarElementosRequest;
+use App\Http\Requests\Listas\ActualizarBarrioRequest;
+use App\Http\Requests\Listas\AgregarDeMunicipioRequest;
 use App\Models\Barrio;
 use App\Models\Usuario;
 use Illuminate\Http\RedirectResponse;
@@ -18,15 +18,17 @@ final class BarrioController extends Controller
 {
     use RespondeListas;
 
-    public function store(AgregarElementosRequest $request, AgregarElementos $agregar): RedirectResponse
+    public function store(AgregarDeMunicipioRequest $request, AgregarElementos $agregar): RedirectResponse
     {
         /** @var Usuario $usuario */
         $usuario = $request->user();
 
-        return $this->agregados($agregar->handle($usuario, Barrio::class, $request->nombres()));
+        return $this->agregados($agregar->handle($usuario, Barrio::class, $request->nombres(), [
+            'municipio_id' => $request->integer('municipio_id'),
+        ]));
     }
 
-    public function update(ActualizarElementoRequest $request, Barrio $barrio): RedirectResponse
+    public function update(ActualizarBarrioRequest $request, Barrio $barrio): RedirectResponse
     {
         $barrio->update($request->validated());
 

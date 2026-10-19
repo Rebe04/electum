@@ -167,7 +167,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - UI: modal "Ficha de {rol}", foto circular 104 px, "{código} · {nombre}", rol y coordinador, botones "Tomar o subir foto"/"Cambiar foto" y "Quitar foto", cifras (registros, sin mesa, duplicados, último registro `dd/mm/aa`, último ingreso o "nunca"), formulario, "Ficha actualizada el {fecha}.", botones "Cerrar" y "Guardar ficha" (aviso "Ficha guardada"). La ficha se abre con una recarga parcial de la página de usuarios (`?ficha={id}`).
 
 ### RF-FIC-03 · Guardar ficha
-- Lugar (RF-REF-02) y barrio (activo o el actual) obligatorios.
+- Lugar y barrio (RF-REF-02: de la lista del municipio, activo o el actual, o escrito a mano si el municipio no tiene barrios) obligatorios.
 - Autorización (RN-12) obligatoria (texto sugerido: "Debe confirmar que el líder autorizó el tratamiento de sus datos y su foto."). Casilla: "El líder autorizó el tratamiento de sus datos personales y su foto para fines de la campaña (Ley 1581 de 2012).".
 - Nombre 5–100, teléfono obligatorio, cédula obligatoria, mesa opcional ≤ 10.
 - La cédula debe ser única entre usuarios (error de validación en el campo cédula).
@@ -190,14 +190,15 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 ## 4. Referenciados (REF)
 
 ### RF-REF-01 · Validación del formulario
-- `nombre_completo` 5–120; `cedula` (RN-06); `telefono` obligatorio (RN-07); lugar (RF-REF-02); `mesa` opcional ≤ 10; `barrio_id` obligatorio, debe ser un barrio existente, activo o el actual.
+- `nombre_completo` 5–120; `cedula` (RN-06); `telefono` obligatorio (RN-07); lugar (RF-REF-02); `mesa` opcional ≤ 10; barrio (RF-REF-02).
 
 ### RF-REF-02 · Lugar de votación (compartido con ficha)
 - `municipio_id` obligatorio y existente.
 - Si viene `puesto_id`: debe ser un puesto del mismo municipio y estar activo (salvo que sea el actual).
 - Si no viene y el municipio **tiene puestos activos** ⇒ el puesto es obligatorio.
 - Si el municipio no tiene puestos activos ⇒ `puesto_texto` 3–120 obligatorio. Con un puesto de la lista, el texto escrito se descarta.
-- UI: Departamento → Municipio ("Municipio donde tiene inscrita la cédula", opción "Seleccione el municipio…") → Puesto: select de la lista o input "Escriba el nombre del puesto" con nota "Este municipio no tiene puestos cargados: escriba el nombre del puesto."; sin municipio: select deshabilitado "Primero elija el municipio". Preselección: municipio predeterminado.
+- **Barrio o vereda** (decidido por el dueño el 2026-10-19): cada barrio de la lista pertenece a un municipio (RF-LIS-01) y se elige entre los del municipio de votación, igual que el puesto. Si el municipio **tiene barrios activos** ⇒ `barrio_id` obligatorio: un barrio de ese municipio, activo o el actual. Si no tiene ⇒ `barrio_texto` 3–100 obligatorio (se escribe a mano). Con un barrio de la lista, el texto escrito se descarta. Un barrio escrito a mano no entra en la lista ni en los filtros por barrio; los informes y el mapa lo cuentan por su nombre (RF-INF-03, RF-MAP-02).
+- UI: Departamento → Municipio ("Municipio donde tiene inscrita la cédula", opción "Seleccione el municipio…") → Puesto: select de la lista o input "Escriba el nombre del puesto" con nota "Este municipio no tiene puestos cargados: escriba el nombre del puesto."; sin municipio: select deshabilitado "Primero elija el municipio". Preselección: municipio predeterminado. Barrio: select "Barrio o vereda" con los del municipio elegido (opción "Seleccione el barrio o vereda…") o input "Escriba el barrio o vereda" con nota "Este municipio no tiene barrios cargados: escriba el nombre del barrio o vereda."; sin municipio, deshabilitado "Primero elija el municipio". Al cambiar de municipio se limpian el puesto y el barrio.
 
 ### RF-REF-03 · Registrar
 - Autorización (RN-12) ⇒ "Debe confirmar que la persona autorizó el tratamiento de sus datos." Casilla: "La persona autorizó el tratamiento de sus datos personales para fines de la campaña (Ley 1581 de 2012).".
@@ -246,7 +247,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - "Consultar puesto y mesa en la Registraduría ↗" abre `REGISTRADURIA_URL` en pestaña nueva (`noopener noreferrer`) y copia la cédula (solo dígitos) al portapapeles: aviso "Cédula copiada: péguela en la página de la Registraduría". Nota: "Abre la consulta oficial en otra pestaña. Copie allí la cédula de la persona y anote el puesto y la mesa." La app no consulta ni guarda nada de esa página.
 
 ### RF-REF-11 · Catálogos (datos de formulario)
-- Los formularios reciben como *props* de su página (no hay rutas JSON aparte): nombre de la app, URL Registraduría, autorización requerida, puestos (id, nombre, activo, municipio, mesas), barrios, responsabilidades, municipio predeterminado, municipios usados (en referidos o puestos), líderes (sup.: usuarios de su alcance que no son testigos ni encuestadores) y coordinadores (admin). El testigo no accede a estas páginas.
+- Los formularios reciben como *props* de su página (no hay rutas JSON aparte): nombre de la app, URL Registraduría, autorización requerida, puestos (id, nombre, activo, municipio, mesas), barrios (id, nombre, activo, municipio), responsabilidades, municipio predeterminado, municipios usados (en referidos o puestos), líderes (sup.: usuarios de su alcance que no son testigos ni encuestadores) y coordinadores (admin). El testigo no accede a estas páginas.
 - Municipios: lista completa agrupada por departamento, ordenada alfabéticamente con colación española (Á junto a A, Ñ después de N).
 
 ---
@@ -296,7 +297,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 | Tipo | Título | Permiso | Columnas |
 |---|---|---|---|
 | `municipios` | Personas por municipio de votación | todos | Departamento, Municipio, Personas, Registros, Sin mesa |
-| `barrios` | Personas por barrio o vereda | todos | Barrio / vereda, Personas, Registros, Sin mesa |
+| `barrios` | Personas por barrio o vereda | todos | Barrio / vereda, Municipio, Personas, Registros, Sin mesa |
 | `puestos` | Personas por puesto de votación | todos | Municipio, Puesto de votación, Personas, Registros, Con mesa, Sin mesa |
 | `mesas` | Personas por puesto y mesa | todos | Municipio, Puesto de votación, Mesa ("Sin mesa" al final), Personas |
 | `lideres` | Referenciados por líder | sup. | Código, Nombre, Rol, Coordinador, Registros, Duplicados, Sin mesa, Último registro, Último acceso, Estado |
@@ -313,7 +314,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 
 **Cada informe:**
 1. `municipios`: una fila por municipio con al menos un registro contado (no salen municipios en cero). Orden: Personas de mayor a menor; empate por nombre del municipio y luego por departamento.
-2. `barrios`: una fila por barrio con al menos un registro contado. Orden: Personas de mayor a menor; empate por nombre del barrio.
+2. `barrios`: una fila por barrio con al menos un registro contado: los de la lista por barrio (con su municipio) y los escritos a mano agrupados por municipio y nombre sin distinguir mayúsculas, como los puestos (se muestra la escritura del primer registro). Orden: Personas de mayor a menor; empate por nombre del barrio y luego del municipio.
 3. `puestos`: una fila por **municipio + nombre de puesto sin distinguir mayúsculas**; un puesto de la lista y un puesto escrito a mano con el mismo nombre en el mismo municipio son la misma fila (`Escuela Rural` y `escuela rural` también). Se muestra la escritura del registro más antiguo del grupo. Solo filas con registros. Orden: Personas de mayor a menor; empate por nombre del puesto y luego por municipio.
 4. `mesas`: una fila por municipio + puesto (agrupado como en `puestos`) + mesa (el texto de la mesa tal como quedó guardado; vacía ⇒ "Sin mesa"). Personas = cédulas distintas de la fila. Orden: municipio, luego puesto, luego mesa, en tres grupos: (1) las mesas que **empiezan por dígitos**, ordenadas por el número que forman esos dígitos iniciales, de menor a mayor (`2` antes que `10`; `12A` → 12, va justo después de `12`; a igual número, por el texto); (2) las mesas que no empiezan por un dígito (por ejemplo `A1B2` o `B`), en orden alfabético; (3) al final "Sin mesa".
 5. `lideres`: una fila por usuario del alcance RN-03 con rol **líder o coordinador** (activos e inactivos, **incluso con cero registros**), más los **administradores que tengan al menos un registro contado**. Nunca testigos. Columnas calculadas sobre los registros contados cuyo líder responsable es ese usuario: Registros, Duplicados, Sin mesa, Último registro (fecha de creación más reciente entre ellos). Coordinador = el coordinador asignado al usuario. Último acceso = último inicio de sesión. Estado = Activo / Inactivo. Filtros: municipio, barrio y puesto solo cambian lo que se cuenta (las filas en cero siguen apareciendo); `lider` deja solo la fila de ese usuario; `coordinador` (admin) deja solo las filas del coordinador y de sus líderes. Orden: Registros de mayor a menor; empate por código.
@@ -373,10 +374,10 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
      2. "Son obligatorios: nombre completo, cédula, teléfono, municipio, puesto de votación y barrio o vereda. La mesa es opcional."
      3. "Departamento: solo hace falta si el municipio no es {municipio} ({departamento}) y su nombre se repite en otro departamento."
      4. "Puesto de votación: si el municipio tiene puestos cargados en la aplicación, escríbalo igual que en la hoja "Puestos". Si no, escriba el nombre del puesto."
-     5. "Barrio o vereda: escríbalo igual que en la hoja "Barrios"."
+     5. "Barrio o vereda: si el municipio tiene barrios cargados en la aplicación, escríbalo igual que en la hoja "Barrios". Si no, escriba el nombre del barrio o vereda."
      6. "Escriba la cédula sin puntos. Si una cédula ya está registrada, la aplicación se lo indicará antes de guardar."
   3. **Puestos**: los puestos **activos**, ordenados por municipio y luego por nombre del puesto. Columnas: Puesto de votación, Municipio (nombre), Departamento, Mesas (número; vacío si no está definido).
-  4. **Barrios**: los barrios **activos**, en orden alfabético. Columna: Barrio o vereda.
+  4. **Barrios**: los barrios **activos**, ordenados por municipio y luego por nombre. Columnas: Barrio o vereda, Municipio (nombre), Departamento.
 
 ### RF-IMP-02 · Lectura de archivo
 - Admite .xlsx y CSV. La lectura la hace OpenSpout en *streaming*. El tipo se reconoce por el **contenido**, no por la extensión: un archivo .xlsx (ZIP) se lee como Excel; un Excel antiguo (.xls, por su contenido o por su extensión) se rechaza (ver abajo); cualquier otro archivo se lee como CSV.
@@ -403,7 +404,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - Cada fila se valida en este orden y recibe solo el **primer** error: nombre, cédula, teléfono, municipio, puesto, mesa, barrio y, al final, cédula repetida en el archivo. Un campo obligatorio vacío da el motivo "falta {campo}" (por ejemplo `falta Teléfono`); los demás motivos son los de RN-06 a RN-08 y los de esta lista.
 - Nombre 5–120, cédula (RN-06), teléfono (RN-07), municipio (por nombre normalizado como en RF-IMP-03; con departamento si viene; si hay homónimos sin departamento, se prefiere el predeterminado; si no ⇒ `hay varios municipios llamados "{x}"; agregue la columna Departamento`; inexistente ⇒ `el municipio "{x}" no existe` / `el municipio "{x}" no existe en el departamento "{d}"`).
 - Puesto 2–120: si el municipio tiene puestos activos debe coincidir (normalizado) ⇒ `el puesto "{x}" no está en la lista de puestos de {municipio}`; si no, texto libre.
-- Mesa opcional ≤ 10 (se guarda como texto, RN-08). Barrio obligatorio ≤ 120, debe existir activo (comparado normalizado) ⇒ `el barrio o vereda "{x}" no está en la lista de la campaña`.
+- Mesa opcional ≤ 10 (se guarda como texto, RN-08). Barrio obligatorio: si el municipio tiene barrios activos debe coincidir (normalizado) con uno de ellos ⇒ `el barrio o vereda "{x}" no está en la lista de barrios de {municipio}`; si no, texto libre de 3 a 100 caracteres.
 - Cédula repetida en el archivo ⇒ `la cédula {c} está repetida en el archivo (fila {n})`, donde `{n}` es la primera fila **válida** con esa cédula, que se conserva; las siguientes son errores. Una fila con otro error no "ocupa" la cédula.
 - La comparación con lo ya registrado (nuevos / duplicados / ya registrados) usa los registros **activos** y la regla de RF-REF-03 frente al líder destino (RF-IMP-05).
 - Clasificación: **nuevos**, **duplicados** (la tiene otro líder), **ya_registrados** (la tiene el líder destino), **errores** {fila, cédula, nombre, mensaje}, con la cédula y el nombre tal como venían en el archivo. Cada error indica fila y motivo. Las filas aparecen en el orden del archivo.
@@ -424,16 +425,16 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 ## 8. Listas (LIS) — solo admin
 
 ### RF-LIS-01 · Listar
-- Tres catálogos independientes —`puestos`, `barrios` y `responsabilidades`— más los candidatos (RF-LIS-06). Cada elemento: nombre, activo; los puestos además municipio y mesas. Con `usos` (referidos activos que lo usan como puesto o barrio) y `testigos` (testigos activos que lo usan como puesto o responsabilidad). Orden por catálogo, municipio, nombre.
-- UI: ayuda "Estas listas alimentan los formularios. Un elemento en uso no se puede borrar, pero sí desactivar para que no aparezca más." Tarjetas: "Puestos de votación ({n})" (ayuda "Elija el municipio y pegue sus puestos. Luego use \"Mesas\" para indicar cuántas mesas tiene cada puesto."; selector Departamento/Municipio), "Barrios y veredas ({n})", "Responsabilidades de testigos ({n})" ("Funciones que se pueden asignar a cada testigo electoral."), "Candidatos del E-14 ({n})". Fila: nombre, chip Activo/Inactivo, municipio y "{n} mesas"/"Mesas sin definir" (puestos), "{n} registro(s)[ · {t} testigo(s)]" o "{t} testigo(s)"; acciones Mesas (puestos), Renombrar, Desactivar/Activar, Eliminar.
+- Tres catálogos independientes —`puestos`, `barrios` y `responsabilidades`— más los candidatos (RF-LIS-06). Cada elemento: nombre, activo; los puestos y los barrios además municipio, y los puestos mesas. Con `usos` (referidos activos que lo usan como puesto o barrio) y `testigos` (testigos activos que lo usan como puesto o responsabilidad). Orden por catálogo, municipio, nombre.
+- UI: ayuda "Estas listas alimentan los formularios. Un elemento en uso no se puede borrar, pero sí desactivar para que no aparezca más." Tarjetas: "Puestos de votación ({n})" (ayuda "Elija el municipio y pegue sus puestos. Luego use \"Mesas\" para indicar cuántas mesas tiene cada puesto."; selector Departamento/Municipio), "Barrios y veredas ({n})" (ayuda "Elija el municipio y pegue sus barrios y veredas."; selector Departamento/Municipio, como en puestos), "Responsabilidades de testigos ({n})" ("Funciones que se pueden asignar a cada testigo electoral."), "Candidatos del E-14 ({n})". Fila: nombre, chip Activo/Inactivo, municipio (puestos y barrios) y "{n} mesas"/"Mesas sin definir" (puestos), "{n} registro(s)[ · {t} testigo(s)]" o "{t} testigo(s)"; acciones Mesas (puestos), Renombrar, Desactivar/Activar, Eliminar.
 
 ### RF-LIS-02 · Agregar (en bloque)
 - Se agrega en el catálogo elegido (puestos, barrios o responsabilidades). Nombres uno por línea, normalizados, ≤ 100, sin repetidos (sin distinguir mayúsculas); al menos uno.
-- Los puestos llevan municipio (por defecto el predeterminado), que debe existir.
-- Las líneas en blanco se ignoran. Los nombres repetidos dentro del mismo texto (sin distinguir mayúsculas, tras normalizar) se toman una sola vez, con la escritura de la primera aparición, y no se cuentan como repetidos. Ignora los que ya existen en ese catálogo (y municipio, en los puestos). Respuesta `creados` (nombres nuevos guardados) y `repetidos` (nombres distintos del texto que ya existían); aviso "{n} agregado(s)[, {r} ya existían]". Audita `lista_agregada` "`{catálogo}: {n} nuevos`".
+- Los puestos y los barrios llevan municipio (por defecto el predeterminado), que debe existir.
+- Las líneas en blanco se ignoran. Los nombres repetidos dentro del mismo texto (sin distinguir mayúsculas, tras normalizar) se toman una sola vez, con la escritura de la primera aparición, y no se cuentan como repetidos. Ignora los que ya existen en ese catálogo (y municipio, en los puestos y los barrios). Respuesta `creados` (nombres nuevos guardados) y `repetidos` (nombres distintos del texto que ya existían); aviso "{n} agregado(s)[, {r} ya existían]". Audita `lista_agregada` "`{catálogo}: {n} nuevos`".
 
 ### RF-LIS-03 · Editar
-- Nombre (≤ 100), activo, mesas (solo puestos: vacío o 1–500). El nombre no puede repetirse dentro del mismo catálogo (y municipio, en los puestos), **sin distinguir mayúsculas** ("Centro" y "centro" son el mismo puesto): error de validación. Un elemento inexistente es un 404 estándar. Audita `lista_editada` "`{catálogo} "{nombre}"[ → "{nuevo}"][ activado|desactivado][ mesas: {antes} → {después}]`" (mesas vacías se escriben `—`; ejemplo `puestos "Colegio Central" mesas: — → 6`).
+- Nombre (≤ 100), activo, mesas (solo puestos: vacío o 1–500). El nombre no puede repetirse dentro del mismo catálogo (y municipio, en los puestos y los barrios), **sin distinguir mayúsculas** ("Centro" y "centro" son el mismo puesto): error de validación. Un elemento inexistente es un 404 estándar. Audita `lista_editada` "`{catálogo} "{nombre}"[ → "{nuevo}"][ activado|desactivado][ mesas: {antes} → {después}]`" (mesas vacías se escriben `—`; ejemplo `puestos "Colegio Central" mesas: — → 6`).
 - Modal mesas "Mesas de {puesto}": "Número total de mesas del puesto. Sirve para calcular la cobertura de testigos.".
 
 ### RF-LIS-04 · Eliminar
@@ -442,7 +443,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 ### RF-LIS-07 · Barrios y veredas oficiales del municipio
 - Para cada municipio que tenga mapa de barrios y veredas (RF-MAP-04; hoy solo Meta/San Martín), la tarjeta "Barrios y veredas" muestra la ayuda "Use los nombres del mapa para que cada registro aparezca en su barrio o vereda." y un botón "Cargar los oficiales de {municipio}". Solo admin.
 - Confirmación "Cargar barrios y veredas oficiales": "Se agregarán los {b} barrios y las {v} veredas de {municipio} con los mismos nombres del mapa. Los que ya existan no se repiten.".
-- Agrega al catálogo de barrios los nombres del mapa: los barrios sin prefijo y las veredas como "Vereda {nombre}" (San Martín: 45 barrios y 28 veredas, 73 en total, lista literal en doc 04 §2.4). Activos. Los que ya existen (sin distinguir mayúsculas, como en RF-LIS-02) no se repiten ni cambian de estado (un inactivo sigue inactivo).
+- Agrega al catálogo de barrios **de ese municipio** los nombres del mapa: los barrios sin prefijo y las veredas como "Vereda {nombre}" (San Martín: 45 barrios y 28 veredas, 73 en total, lista literal en doc 04 §2.4). Activos. Los que ya existen en ese municipio (sin distinguir mayúsculas, como en RF-LIS-02) no se repiten ni cambian de estado (un inactivo sigue inactivo).
 - Aviso "{n} agregado(s) de {total}". Audita `lista_agregada` "`barrios y veredas oficiales de {Departamento/Municipio}: {n} nuevos`". Un municipio sin mapa es un error de validación ("No hay mapa oficial para ese municipio.").
 
 ### RF-LIS-05 · Responsabilidades precargadas
@@ -679,7 +680,7 @@ El menú principal muestra, **en este orden**, solo las pantallas del rol:
 
 ### RF-MAP-02 · Datos
 - **Por municipio** de votación (todo el país): departamento, municipio y cantidad, de mayor a menor. **Total** = suma.
-- **Por barrio o vereda** (elemento del catálogo de barrios, activo o no, con al menos un registro): nombre, cantidad y número de **líderes distintos** responsables en esa zona del plano (D-7): si varias entradas de la lista caen en la misma zona (p. ej. "El Prado" y "Barrio El Prado"), sus registros se suman y un líder con registros en ambas cuenta una sola vez. Por eso la coincidencia de nombres con las zonas la hace el servidor.
+- **Por barrio o vereda** (barrios del municipio predeterminado: de la lista, activos o no, o escritos a mano en registros de ese municipio; con al menos un registro): nombre, cantidad y número de **líderes distintos** responsables en esa zona del plano (D-7): si varias entradas de la lista caen en la misma zona (p. ej. "El Prado" y "Barrio El Prado"), sus registros se suman y un líder con registros en ambas cuenta una sola vez. Por eso la coincidencia de nombres con las zonas la hace el servidor.
 - **Puestos donde más votan** del municipio predeterminado: los 10 primeros (nombre de la lista o texto escrito), de mayor a menor, comparando el municipio por id (no por nombre).
 
 ### RF-MAP-03 · Niveles y presentación

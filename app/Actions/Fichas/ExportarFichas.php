@@ -39,7 +39,7 @@ final class ExportarFichas
             foreach ($usuarios->lazy(200) as $u) {
                 yield [
                     $u->codigo, $u->nombre, $u->rol->etiqueta(), $u->cedula, $u->telefono,
-                    $u->municipio?->departamento, $u->municipio?->nombre, $u->puesto->nombre ?? $u->puesto_texto, $u->mesa, $u->barrio?->nombre,
+                    $u->municipio?->departamento, $u->municipio?->nombre, $u->puesto->nombre ?? $u->puesto_texto, $u->mesa, $u->barrio->nombre ?? $u->barrio_texto,
                     $u->coordinador === null ? null : "{$u->coordinador->codigo} - {$u->coordinador->nombre}",
                     (int) $u->getAttribute('registros'),
                     __($u->foto === null ? 'usuarios.ficha.no' : 'usuarios.ficha.si'),

@@ -25,7 +25,7 @@ describe('RF-LIS-07 · Barrios y veredas oficiales del municipio', function () {
             ->assertRedirect()
             ->assertInertiaFlash('toast', ['tipo' => 'exito', 'mensaje' => '73 agregado(s) de 73']);
 
-        $nombres = Barrio::query()->pluck('nombre')->all();
+        $nombres = Barrio::query()->where('municipio_id', sanMartin()->id)->pluck('nombre')->all();
 
         expect($nombres)->toHaveCount(73)
             ->toContain('IV Centenario', 'Once de Noviembre', 'Los Molinos', 'Vereda La Castañeda', 'Vereda Gualas-Bajo Humadea')
@@ -34,14 +34,16 @@ describe('RF-LIS-07 · Barrios y veredas oficiales del municipio', function () {
             ->and(detallesDeAuditoria('lista_agregada'))->toBe(['barrios y veredas oficiales de Meta/San Martín: 73 nuevos']);
     });
 
-    it('los que ya existen (sin distinguir mayúsculas) no se repiten ni cambian de estado', function () {
+    it('los que ya existen en el municipio (sin distinguir mayúsculas) no se repiten ni cambian de estado', function () {
         $existente = Barrio::factory()->create(['nombre' => 'vereda la castañeda', 'activo' => false]);
+        // El mismo nombre en otro municipio no cuenta.
+        Barrio::factory()->de(granada())->create(['nombre' => 'El Prado']);
         $sesion = ingresarComo(Usuario::factory()->admin()->create());
 
         $sesion->post(route('barrios.oficiales'), ['municipio' => 'Meta/San Martín'])
             ->assertInertiaFlash('toast', ['tipo' => 'exito', 'mensaje' => '72 agregado(s) de 73']);
 
-        expect(Barrio::query()->count())->toBe(73)
+        expect(Barrio::query()->where('municipio_id', sanMartin()->id)->count())->toBe(73)
             ->and($existente->fresh()?->only(['nombre', 'activo']))->toBe(['nombre' => 'vereda la castañeda', 'activo' => false]);
 
         $sesion->post(route('barrios.oficiales'), ['municipio' => 'Meta/San Martín'])

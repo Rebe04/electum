@@ -16,7 +16,7 @@ use Inertia\Response;
 
 final class ListaController extends Controller
 {
-    /** RF-LIS-01: los tres catálogos y los candidatos (RF-LIS-06) con sus usos, y los municipios para cargar puestos. */
+    /** RF-LIS-01: los tres catálogos y los candidatos (RF-LIS-06) con sus usos, y los municipios para cargar puestos y barrios. */
     public function index(Mapas $mapas): Response
     {
         return Inertia::render('Listas/Index', [
@@ -34,6 +34,8 @@ final class ListaController extends Controller
                 'id' => $barrio->id,
                 'nombre' => $barrio->nombre,
                 'activo' => $barrio->activo,
+                'municipio_id' => $barrio->municipio_id,
+                'municipio' => $barrio->municipio->etiqueta,
                 'usos' => $barrio->usos,
             ]),
             'responsabilidades' => Responsabilidad::query()->paraListas()->get()->map(fn (Responsabilidad $responsabilidad): array => [

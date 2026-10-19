@@ -8,7 +8,7 @@ use App\Actions\Listas\AgregarElementos;
 use App\Actions\Listas\EliminarElemento;
 use App\Http\Controllers\Concerns\RespondeListas;
 use App\Http\Requests\Listas\ActualizarPuestoRequest;
-use App\Http\Requests\Listas\AgregarPuestosRequest;
+use App\Http\Requests\Listas\AgregarDeMunicipioRequest;
 use App\Models\Puesto;
 use App\Models\Usuario;
 use Illuminate\Http\RedirectResponse;
@@ -18,7 +18,7 @@ final class PuestoController extends Controller
 {
     use RespondeListas;
 
-    public function store(AgregarPuestosRequest $request, AgregarElementos $agregar): RedirectResponse
+    public function store(AgregarDeMunicipioRequest $request, AgregarElementos $agregar): RedirectResponse
     {
         /** @var Usuario $usuario */
         $usuario = $request->user();

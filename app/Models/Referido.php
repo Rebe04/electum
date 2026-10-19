@@ -32,7 +32,8 @@ use Illuminate\Support\Facades\DB;
  * @property int|null $puesto_id
  * @property string|null $puesto_texto
  * @property string|null $mesa
- * @property int $barrio_id
+ * @property int|null $barrio_id
+ * @property string|null $barrio_texto
  * @property int $lider_id
  * @property int $registrado_por
  * @property bool $autorizacion_datos
@@ -42,6 +43,7 @@ use Illuminate\Support\Facades\DB;
  * @property CarbonImmutable|null $actualizado_en
  * @property int|null $actualizado_por
  * @property-read string|null $puesto_nombre
+ * @property-read string|null $barrio_nombre
  * @property-read string|null $municipio_nombre
  * @property-read int|null $otros
  */
@@ -60,7 +62,7 @@ class Referido extends Model
 
     protected $fillable = [
         'nombre_completo', 'cedula', 'telefono', 'municipio_id', 'puesto_id', 'puesto_texto', 'mesa',
-        'barrio_id', 'lider_id', 'registrado_por', 'autorizacion_datos', 'estado', 'motivo_descarte',
+        'barrio_id', 'barrio_texto', 'lider_id', 'registrado_por', 'autorizacion_datos', 'estado', 'motivo_descarte',
         'actualizado_en', 'actualizado_por',
     ];
 
@@ -139,6 +141,16 @@ class Referido extends Model
     protected function puestoNombre(): Attribute
     {
         return Attribute::get(fn (): ?string => $this->puesto->nombre ?? $this->puesto_texto);
+    }
+
+    /**
+     * COALESCE(b.nombre, r.barrio_texto).
+     *
+     * @return Attribute<string|null, never>
+     */
+    protected function barrioNombre(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->barrio->nombre ?? $this->barrio_texto);
     }
 
     /**

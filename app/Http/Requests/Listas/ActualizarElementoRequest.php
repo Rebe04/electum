@@ -17,8 +17,7 @@ use Illuminate\Support\Str;
 use LogicException;
 
 /**
- * Edición de un elemento de barrios o responsabilidades (RF-LIS-03); base de puestos y
- * candidatos. Cada campo es opcional: los modales Renombrar y Mesas y los botones Desactivar y
+ * Edición de una responsabilidad (RF-LIS-03); base de puestos, barrios y candidatos. Cada campo es opcional: los modales Renombrar y Mesas y los botones Desactivar y
  * ↑ ↓ envían solo el suyo.
  */
 class ActualizarElementoRequest extends FormRequest

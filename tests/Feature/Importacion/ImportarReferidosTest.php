@@ -38,6 +38,10 @@ function escenarioImportacion(): array
     $puesto = Puesto::factory()->create(['nombre' => 'Colegio Central', 'municipio_id' => sanMartin()->id]);
     granada();
     $centro = Barrio::factory()->create(['nombre' => 'Centro']);
+    // Cubarral tiene sus barrios; Granada no, así que allí el barrio se escribe a mano.
+    $cubarral = Municipio::query()->firstOrCreate(['departamento' => 'Meta', 'nombre' => 'Cubarral']);
+    Barrio::factory()->de($cubarral)->create(['nombre' => 'El Bosque']);
+    Puesto::factory()->create(['nombre' => 'Coliseo', 'municipio_id' => $cubarral->id]);
     $c1 = Usuario::factory()->coordinador()->create(['codigo' => 'C-001']);
     $l1 = Usuario::factory()->lider($c1)->create(['codigo' => 'L-001']);
     $l2 = Usuario::factory()->lider()->create(['codigo' => 'L-002']);
@@ -157,8 +161,27 @@ describe('RF-IMP-04 Validación por fila', function () {
         'falta puesto' => [[5 => ''], 'falta Puesto de votación'],
         'mesa larga' => [[6 => '12345678901'], 'la mesa no puede tener más de 10 caracteres'],
         'falta barrio' => [[7 => ''], 'falta Barrio o vereda'],
-        'barrio inexistente' => [[7 => 'Barrio Nuevo'], 'el barrio o vereda "Barrio Nuevo" no está en la lista de la campaña'],
+        'barrio inexistente' => [[7 => 'Barrio Nuevo'], 'el barrio o vereda "Barrio Nuevo" no está en la lista de barrios de San Martín'],
+        'barrio de otro municipio' => [[7 => 'El Bosque'], 'el barrio o vereda "El Bosque" no está en la lista de barrios de San Martín'],
+        'barrio escrito corto (municipio sin barrios)' => [[4 => 'Granada', 5 => 'Escuela Rural', 7 => 'Es'], 'el barrio o vereda debe tener entre 3 y 100 caracteres'],
     ]);
+
+    it('el barrio se busca en la lista del municipio y, si el municipio no tiene barrios, se guarda escrito', function () {
+        $u = escenarioImportacion();
+        $bosque = Barrio::query()->where('nombre', 'El Bosque')->sole();
+
+        ingresarComo($u['l1'])->from(route('referidos.index'))->post(route('importacion.store'), [
+            'archivo' => xlsxSubido([
+                ['Persona De Prueba', '7777', '3001234567', '', 'Cubarral', 'Coliseo', '', 'el bosque'],
+                ['Otra Persona Más', '8888', '3001234568', '', 'Granada', 'Escuela Rural', '', '  Vereda   Alta '],
+            ]),
+            'guardar' => '1',
+            'autorizacion_datos' => '1',
+        ])->assertSessionHasNoErrors();
+
+        expect(Referido::query()->where('cedula', '7777')->sole()->only(['barrio_id', 'barrio_texto']))->toBe(['barrio_id' => $bosque->id, 'barrio_texto' => null])
+            ->and(Referido::query()->where('cedula', '8888')->sole()->only(['barrio_id', 'barrio_texto']))->toBe(['barrio_id' => null, 'barrio_texto' => 'Vereda Alta']);
+    });
 
     it('normaliza cédula, teléfono y textos como al registrar', function () {
         $u = escenarioImportacion();

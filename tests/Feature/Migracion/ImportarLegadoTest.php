@@ -135,7 +135,9 @@ describe('RF-SIS-09 Migración desde el sistema anterior', function () {
         expect(Puesto::query()->findOrFail($e['central'])->only(['nombre', 'municipio_id', 'mesas', 'activo']))
             ->toBe(['nombre' => 'Colegio Central', 'municipio_id' => sanMartin()->id, 'mesas' => 4, 'activo' => true])
             ->and(Puesto::query()->findOrFail($e['norte'])->activo)->toBeFalse()
-            ->and(Barrio::query()->orderBy('id')->pluck('nombre', 'id')->all())->toBe([$e['centro'] => 'Centro', $e['bosque'] => 'El Bosque']);
+            ->and(Barrio::query()->orderBy('id')->pluck('nombre', 'id')->all())->toBe([$e['centro'] => 'Centro', $e['bosque'] => 'El Bosque'])
+            // El sistema anterior no tenía barrios por municipio: quedan en el de la campaña.
+            ->and(Barrio::query()->distinct()->pluck('municipio_id')->all())->toBe([sanMartin()->id]);
 
         $r1 = Referido::query()->findOrFail($e['r1']);
         $r3 = Referido::query()->findOrFail($e['r3']);
@@ -185,7 +187,7 @@ describe('RF-SIS-09 Migración desde el sistema anterior', function () {
         importarLegado($b);
 
         expect(Usuario::factory()->create(['codigo' => 'L-999', 'usuario' => 'l-999'])->id)->toBeGreaterThan($e['e1'])
-            ->and(Barrio::query()->create(['nombre' => 'Nuevo'])->id)->toBe($e['bosque'] + 1)
+            ->and(Barrio::query()->create(['nombre' => 'Nuevo', 'municipio_id' => sanMartin()->id])->id)->toBe($e['bosque'] + 1)
             ->and(Puesto::query()->create(['nombre' => 'Nuevo', 'municipio_id' => sanMartin()->id])->id)->toBe($e['norte'] + 1)
             ->and(Auditoria::registrar(null, 'inicio_sesion')->id)->toBeGreaterThan($e['aud1'] + 1);
     });

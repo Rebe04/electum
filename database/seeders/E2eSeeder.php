@@ -75,7 +75,7 @@ class E2eSeeder extends Seeder
         ConsultaAsignacion::query()->create([
             'consulta_id' => $consulta->id,
             'encuestador_id' => $encuestador->id,
-            'barrio_id' => Barrio::query()->create(['nombre' => 'Barrio E2E'])->id,
+            'barrio_id' => Barrio::query()->create(['nombre' => 'Barrio E2E', 'municipio_id' => MunicipioPredeterminado::id()])->id,
             'meta' => 30,
         ]);
     }

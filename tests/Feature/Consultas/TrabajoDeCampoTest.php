@@ -150,8 +150,8 @@ function conHoras(array $horas, array $respuestas = []): array
 {
     $consulta = Consulta::factory()->create(['candidatos' => ['Ana', 'Beto'], 'problemas' => ['Empleo', 'Vías']]);
     $e = Usuario::factory()->encuestador()->create();
-    $centro = Barrio::query()->firstOrCreate(['nombre' => 'Centro']);
-    $norte = Barrio::query()->firstOrCreate(['nombre' => 'Norte']);
+    $centro = Barrio::query()->firstOrCreate(['nombre' => 'Centro', 'municipio_id' => sanMartin()->id]);
+    $norte = Barrio::query()->firstOrCreate(['nombre' => 'Norte', 'municipio_id' => sanMartin()->id]);
 
     foreach ($horas as $i => $hora) {
         ConsultaRespuesta::factory()->create([

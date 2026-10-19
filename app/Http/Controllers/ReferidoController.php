@@ -100,7 +100,7 @@ final class ReferidoController extends Controller
             'catalogos' => [
                 'puestos' => Puesto::query()->activos()->orderByRaw(Colacion::es('nombre'))
                     ->get(['id', 'nombre', 'municipio_id', 'mesas']),
-                'barrios' => Barrio::query()->activos()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre']),
+                'barrios' => Barrio::query()->activos()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre', 'municipio_id']),
                 'municipio_predeterminado' => MunicipioPredeterminado::id(),
                 // Solo el soporte elige el líder responsable (RN-20): usuarios activos que pueden tener personas.
                 'lideres' => $quien->soporte
@@ -194,7 +194,8 @@ final class ReferidoController extends Controller
             'puesto' => $referido->puesto_nombre,
             'mesa' => $referido->mesa,
             'barrio_id' => $referido->barrio_id,
-            'barrio' => $referido->barrio?->nombre,
+            'barrio_texto' => $referido->barrio_texto,
+            'barrio' => $referido->barrio_nombre,
             'lider' => $referido->lider?->only(['id', 'codigo', 'nombre']),
             'estado' => $referido->estado->value,
             'motivo' => $referido->motivo_descarte,

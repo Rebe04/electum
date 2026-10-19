@@ -61,8 +61,25 @@ describe('RF-INF-03 Informes tabulares (escenario I)', function () {
         $e = escenarioInformes();
 
         expect(filasDe($e['usuarios']['A-001'], 'barrios'))->toBe([
-            ['La Esperanza', 3, 3, 1],
-            ['Centro', 2, 3, 1],
+            ['La Esperanza', 'San Martín (Meta)', 3, 3, 1],
+            ['Centro', 'San Martín (Meta)', 2, 3, 1],
+        ]);
+    });
+
+    it('por barrio separa los municipios y agrupa los escritos a mano sin distinguir mayúsculas, con la escritura del más antiguo', function () {
+        $e = escenarioInformes();
+        $centroDeGranada = Barrio::factory()->de($e['granada'])->create(['nombre' => 'Centro']);
+        $lider = $e['usuarios']['L-001'];
+        $enGranada = ['municipio_id' => $e['granada']->id, 'puesto_id' => null, 'puesto_texto' => 'Escuela Rural'];
+        Referido::factory()->de($lider)->create([...$enGranada, 'cedula' => '900', 'barrio_id' => $centroDeGranada->id, 'creado_en' => now()]);
+        Referido::factory()->de($lider)->create([...$enGranada, 'cedula' => '901', 'barrio_id' => null, 'barrio_texto' => 'Vereda Alta', 'creado_en' => now()->subMinutes(5)]);
+        Referido::factory()->de($lider)->create([...$enGranada, 'cedula' => '902', 'barrio_id' => null, 'barrio_texto' => 'vereda alta', 'creado_en' => now()]);
+
+        expect(filasDe($e['usuarios']['A-001'], 'barrios'))->toBe([
+            ['La Esperanza', 'San Martín (Meta)', 3, 3, 1],
+            ['Centro', 'San Martín (Meta)', 2, 3, 1],
+            ['Vereda Alta', 'Granada (Meta)', 2, 2, 0],
+            ['Centro', 'Granada (Meta)', 1, 1, 0],
         ]);
     });
 

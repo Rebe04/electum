@@ -31,7 +31,7 @@ function inicioConMapa(Usuario $como): array
 function registrosEn(Usuario $lider, array $porBarrio): void
 {
     foreach ($porBarrio as $nombre => $cantidad) {
-        $barrio = Barrio::query()->firstOrCreate(['nombre' => $nombre]);
+        $barrio = Barrio::query()->firstOrCreate(['nombre' => $nombre, 'municipio_id' => sanMartin()->id]);
         Referido::factory()->count($cantidad)->de($lider)->create(['barrio_id' => $barrio->id, 'municipio_id' => sanMartin()->id]);
     }
 }
@@ -77,7 +77,7 @@ describe('RF-INF-06 · Mapa del municipio en Inicio', function () {
 
         expect($iniciales)->not->toHaveKey('mapa')
             ->and($diferidas)->not->toHaveKey('mapa')
-            ->and($diferidas['barrios']['filas'])->toBe([['barrio' => 'El Prado', 'personas' => 2]]);
+            ->and($diferidas['barrios']['filas'])->toBe([['barrio' => 'El Prado', 'municipio' => 'San Martín (Meta)', 'personas' => 2]]);
     });
 
     it('sin mapa de barrios ni de veredas del municipio llega vacío', function () {

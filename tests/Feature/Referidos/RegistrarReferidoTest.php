@@ -40,6 +40,16 @@ function datosReferido(array $cambios = []): array
 }
 
 /**
+ * Barrio escrito a mano: Granada no tiene barrios cargados (RF-REF-02).
+ *
+ * @return array{barrio_id: null, barrio_texto: string}
+ */
+function enGranadaSinBarrios(): array
+{
+    return ['barrio_id' => null, 'barrio_texto' => 'Vereda La Cumbre'];
+}
+
+/**
  * @param  array<string, mixed>  $datos
  * @return TestResponse<Response>
  */
@@ -137,6 +147,7 @@ describe('RF-REF-02 Lugar de votación', function () {
             'municipio_id' => granada()->id,
             'puesto_id' => null,
             'puesto_texto' => '  Escuela   rural ',
+            ...enGranadaSinBarrios(),
         ]))->assertSessionHasNoErrors();
 
         $referido = Referido::query()->sole();
@@ -148,7 +159,7 @@ describe('RF-REF-02 Lugar de votación', function () {
     it('un municipio con solo puestos inactivos se trata como sin puestos', function () {
         Puesto::factory()->inactivo()->create(['municipio_id' => granada()->id]);
 
-        registrarReferido(datosReferido(['municipio_id' => granada()->id, 'puesto_id' => null, 'puesto_texto' => 'Escuela rural']))
+        registrarReferido(datosReferido(['municipio_id' => granada()->id, 'puesto_id' => null, 'puesto_texto' => 'Escuela rural', ...enGranadaSinBarrios()]))
             ->assertSessionHasNoErrors();
     });
 
@@ -156,6 +167,57 @@ describe('RF-REF-02 Lugar de votación', function () {
         registrarReferido(datosReferido(['municipio_id' => granada()->id, 'puesto_id' => null, 'puesto_texto' => $texto]))
             ->assertSessionHasErrors('puesto_texto');
     })->with(['vacío' => [''], 'corto' => ['Es'], 'largo' => [str_repeat('a', 121)]]);
+
+    it('el barrio se elige entre los del municipio de votación', function () {
+        $deGranada = Barrio::factory()->de(granada())->create(['nombre' => 'El Bosque']);
+
+        registrarReferido(datosReferido(['barrio_id' => $deGranada->id]))
+            ->assertSessionHasErrors(['barrio_id' => 'Elija un barrio o vereda de la lista.']);
+
+        Puesto::factory()->create(['nombre' => 'Coliseo', 'municipio_id' => granada()->id]);
+        registrarReferido(datosReferido(['municipio_id' => granada()->id, 'puesto_id' => Puesto::query()->where('nombre', 'Coliseo')->value('id'), 'barrio_id' => $deGranada->id]))
+            ->assertSessionHasNoErrors();
+
+        expect(Referido::query()->sole()->barrio_id)->toBe($deGranada->id);
+    });
+
+    it('en un municipio con barrios cargados, el barrio debe ser de la lista', function () {
+        registrarReferido(datosReferido(['barrio_id' => null, 'barrio_texto' => 'Barrio nuevo']))
+            ->assertSessionHasErrors(['barrio_id' => 'El campo barrio es obligatorio.']);
+    });
+
+    it('en un municipio sin barrios cargados, el barrio o vereda se escribe a mano', function () {
+        registrarReferido(datosReferido([
+            'municipio_id' => granada()->id,
+            'puesto_id' => null,
+            'puesto_texto' => 'Escuela rural',
+            'barrio_id' => null,
+            'barrio_texto' => '  Vereda   La Cumbre ',
+        ]))->assertSessionHasNoErrors();
+
+        $referido = Referido::query()->sole();
+        expect($referido->barrio_id)->toBeNull()
+            ->and($referido->barrio_texto)->toBe('Vereda La Cumbre')
+            ->and($referido->barrio_nombre)->toBe('Vereda La Cumbre');
+    });
+
+    it('un municipio con solo barrios inactivos se trata como sin barrios', function () {
+        Barrio::factory()->de(granada())->inactivo()->create();
+
+        registrarReferido(datosReferido(['municipio_id' => granada()->id, 'puesto_id' => null, 'puesto_texto' => 'Escuela rural', ...enGranadaSinBarrios()]))
+            ->assertSessionHasNoErrors();
+    });
+
+    it('sin barrios cargados, el nombre del barrio es obligatorio y de 3 a 100 caracteres', function (string $texto) {
+        registrarReferido(datosReferido(['municipio_id' => granada()->id, 'puesto_id' => null, 'puesto_texto' => 'Escuela rural', 'barrio_id' => null, 'barrio_texto' => $texto]))
+            ->assertSessionHasErrors('barrio_texto');
+    })->with(['vacío' => [''], 'corto' => ['Es'], 'largo' => [str_repeat('a', 101)]]);
+
+    it('con un barrio de la lista, el texto escrito se descarta', function () {
+        registrarReferido(datosReferido(['barrio_texto' => 'Otro barrio']))->assertSessionHasNoErrors();
+
+        expect(Referido::query()->sole()->barrio_texto)->toBeNull();
+    });
 
     it('un puesto de otro municipio se rechaza', function () {
         $deGranada = Puesto::factory()->create(['municipio_id' => granada()->id]);
@@ -411,7 +473,8 @@ describe('RF-REF-11 Catálogos de Registrar', function () {
                 ->where('catalogos.puestos', [[
                     'id' => $puesto->id, 'nombre' => 'I.E. Central', 'municipio_id' => sanMartin()->id, 'mesas' => 12,
                 ]])
-                ->where('catalogos.barrios', fn (Collection $barrios) => $barrios->pluck('nombre')->all() === ['Álamos', 'Centro'])
+                ->where('catalogos.barrios', fn (Collection $barrios) => $barrios->pluck('nombre')->all() === ['Álamos', 'Centro']
+                    && $barrios->pluck('municipio_id')->unique()->all() === [sanMartin()->id])
                 ->where('catalogos.municipio_predeterminado', sanMartin()->id));
     });
 

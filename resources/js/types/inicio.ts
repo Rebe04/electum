@@ -4,7 +4,12 @@ import type { MapaInicio } from '@/types/mapa';
 /** RF-INF-06: primeras filas de un informe y cuántas tiene en total. */
 export type Primeras<T> = { filas: T[]; total: number };
 
-export type BarrioInicio = { barrio: string; personas: number };
+/** `municipio`: "Nombre (Departamento)"; distingue dos barrios con el mismo nombre. */
+export type BarrioInicio = {
+    barrio: string;
+    municipio: string;
+    personas: number;
+};
 
 export type LiderInicio = {
     codigo: string;

@@ -46,7 +46,7 @@ describe('consultaRegistros (RF-REF-05)', () => {
 
 const catalogos: CatalogosRegistros = {
     municipios: [{ id: 10, departamento: 'Meta', nombre: 'San Martín' }],
-    barrios: [{ id: 5, nombre: 'Centro' }],
+    barrios: [{ id: 5, nombre: 'Centro', municipio_id: 10 }],
     puestos: [{ id: 1, nombre: 'Colegio Central', municipio_id: 10 }],
     lideres: [
         {

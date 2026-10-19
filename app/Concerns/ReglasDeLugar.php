@@ -45,19 +45,32 @@ trait ReglasDeLugar
     }
 
     /**
-     * Barrio o vereda de la lista: activo, o el actual aunque ya no lo esté.
+     * Barrio o vereda del municipio de votación, como el puesto: de la lista si el municipio tiene
+     * barrios activos y, si no, escrito a mano. El barrio actual siempre se conserva, aunque esté
+     * inactivo o sea de otro municipio: los barrios de antes de 2026-10-19 quedaron todos en el
+     * municipio predeterminado, también los de registros que votan en otro.
      *
-     * @return array<int, mixed>
+     * @return array<string, array<int, mixed>>
      */
-    protected function reglasBarrio(?int $actual = null): array
+    protected function reglasBarrio(mixed $municipio, ?int $actual = null): array
     {
+        $municipio = filter_var($municipio, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $municipio = $municipio === false ? null : $municipio;
+        $conBarrios = $municipio !== null && Barrio::query()->activos()->where('municipio_id', $municipio)->exists();
+
         return [
-            'required',
-            'integer',
-            Rule::exists(Barrio::class, 'id')->where(
-                fn (Builder $consulta): Builder => $consulta->where('activo', true)
-                    ->when($actual, fn (Builder $consulta, int $id): Builder => $consulta->orWhere('id', $id)),
-            ),
+            'barrio_id' => [
+                Rule::requiredIf($conBarrios),
+                'nullable',
+                'integer',
+                Rule::exists(Barrio::class, 'id')->where(
+                    fn (Builder $consulta): Builder => $consulta
+                        ->where(fn (Builder $delMunicipio): Builder => $delMunicipio->where('municipio_id', $municipio ?? 0)->where('activo', true))
+                        ->when($actual, fn (Builder $consulta, int $id): Builder => $consulta->orWhere('id', $id)),
+                ),
+            ],
+            // Con un barrio de la lista, el texto escrito no se valida ni se guarda.
+            'barrio_texto' => ['exclude_unless:barrio_id,null', Rule::requiredIf($municipio !== null && ! $conBarrios), 'nullable', 'string', 'min:3', 'max:100'],
         ];
     }
 }

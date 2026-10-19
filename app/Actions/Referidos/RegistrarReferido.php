@@ -21,7 +21,7 @@ final class RegistrarReferido
     public function __construct(private readonly RevisarCedula $revisarCedula) {}
 
     /**
-     * @param  array{nombre_completo: string, cedula: string, telefono: string, municipio_id: int, puesto_id: int|null, puesto_texto: string|null, mesa: string|null, barrio_id: int}  $datos
+     * @param  array{nombre_completo: string, cedula: string, telefono: string, municipio_id: int, puesto_id: int|null, puesto_texto: string|null, mesa: string|null, barrio_id: int|null, barrio_texto: string|null}  $datos
      * @return array{referido: Referido, duplicado: bool}
      *
      * @throws ValidationException

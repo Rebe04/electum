@@ -84,7 +84,7 @@ final class UsuarioController extends Controller
             // Opciones del formulario de la ficha: solo al abrir una (misma recarga parcial).
             'catalogosFicha' => Inertia::optional(fn () => [
                 'puestos' => Puesto::query()->activos()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre', 'municipio_id', 'mesas']),
-                'barrios' => Barrio::query()->activos()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre']),
+                'barrios' => Barrio::query()->activos()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre', 'municipio_id']),
                 'municipio_predeterminado' => MunicipioPredeterminado::id(),
             ]),
             'municipios' => Inertia::optional(fn () => Municipio::query()->alfabetico()->get(['id', 'departamento', 'nombre']))->once(),

@@ -127,6 +127,7 @@ describe('RF-REF-05 Filas', function () {
                 'puesto' => 'Colegio Central',
                 'mesa' => '1',
                 'barrio_id' => $barrio->id,
+                'barrio_texto' => null,
                 'barrio' => 'Centro',
                 'lider' => ['id' => $lider->id, 'codigo' => 'L-001', 'nombre' => 'Ana Pérez'],
                 'estado' => 'activo',

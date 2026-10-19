@@ -50,7 +50,16 @@ const props = {
             testigos: 1,
         },
     ],
-    barrios: [{ id: 5, nombre: 'Centro', activo: true, usos: 3 }],
+    barrios: [
+        {
+            id: 5,
+            nombre: 'Centro',
+            activo: true,
+            municipio_id: 10,
+            municipio: 'San Martín (Meta)',
+            usos: 3,
+        },
+    ],
     responsabilidades: [
         { id: 7, nombre: 'Testigo de mesa', activo: false, testigos: 0 },
     ],
@@ -107,7 +116,9 @@ describe('RF-LIS-01 Listas', () => {
                 'San Martín (Meta) · Mesas sin definir · 2 registro(s) · 1 testigo(s)',
             ),
         ).toBeInTheDocument();
-        expect(screen.getByText('3 registro(s)')).toBeInTheDocument();
+        expect(
+            screen.getByText('San Martín (Meta) · 3 registro(s)'),
+        ).toBeInTheDocument();
         expect(
             within(tarjeta(/Responsabilidades/)).getByText('Inactivo'),
         ).toBeInTheDocument();
@@ -118,11 +129,34 @@ describe('RF-LIS-01 Listas', () => {
         ).toBeInTheDocument();
     });
 
-    it('preselecciona el municipio predeterminado para los puestos', () => {
+    it('preselecciona el municipio predeterminado para los puestos y los barrios', () => {
         render(<ListasIndex {...props} />);
 
-        expect(screen.getByLabelText('Departamento')).toHaveValue('Meta');
-        expect(screen.getByLabelText('Municipio')).toHaveValue('10');
+        for (const nombre of [/Puestos de votación/, /Barrios y veredas/]) {
+            const region = tarjeta(nombre);
+            expect(within(region).getByLabelText('Departamento')).toHaveValue(
+                'Meta',
+            );
+            expect(within(region).getByLabelText('Municipio')).toHaveValue(
+                '10',
+            );
+        }
+    });
+
+    it('el municipio de los barrios se elige aparte del de los puestos', async () => {
+        render(<ListasIndex {...props} />);
+
+        await userEvent.selectOptions(
+            within(tarjeta(/Barrios y veredas/)).getByLabelText('Municipio'),
+            'Granada',
+        );
+
+        expect(
+            within(tarjeta(/Barrios y veredas/)).getByLabelText('Municipio'),
+        ).toHaveValue('11');
+        expect(
+            within(tarjeta(/Puestos de votación/)).getByLabelText('Municipio'),
+        ).toHaveValue('10');
     });
 
     it('desactivar envía solo el estado', async () => {
