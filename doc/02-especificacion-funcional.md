@@ -103,7 +103,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - Rol ∈ {lider, coordinador, encuestador, admin}. El encuestador se crea solo de forma individual (no por carga masiva) y nunca tiene coordinador.
 - Código opcional (vacío ⇒ automático). Usuario = código.
 - Nombre 3–100. Teléfono opcional (RN-07).
-- **Líder y coordinador con su ficha** (decidido por el dueño el 2026-10-19): al crearlos se piden también los datos de la ficha (RF-FIC-03), todos obligatorios: nombre 5–100, teléfono, cédula (única entre usuarios), lugar de votación y barrio (RF-REF-02), mesa (≤ 10) y la autorización de datos (RN-12). La foto no se pide: se agrega después desde la ficha. Si falta un dato, no se crea el usuario (errores en sus campos). Se guarda con `ficha_actualizada = ahora`. Para administrador y encuestador estos campos no aplican y se ignoran.
+- **Líder y coordinador con su ficha** (MEJORA-10, decidido por el dueño el 2026-10-19): al crearlos se piden también los datos de la ficha (RF-FIC-03), todos obligatorios: nombre 5–100, teléfono, cédula (única entre usuarios), lugar de votación y barrio (RF-REF-02), mesa (≤ 10) y la autorización de datos (RN-12). La foto no se pide: se agrega después desde la ficha. Si falta un dato, no se crea el usuario (errores en sus campos). Se guarda con `ficha_actualizada = ahora`. Para administrador y encuestador estos campos no aplican y se ignoran.
 - Coordinador solo para líder; debe ser un coordinador activo.
 - Código y usuario deben ser únicos sin distinguir mayúsculas, comparando contra los códigos y los usuarios existentes (error de validación en el campo).
 - Crea con clave temporal y `cambiar_clave = true`. Audita `usuario_creado` "`{código} ({rol}) {nombre}`", con la etiqueta del rol (`L-001 (Líder) Ana Pérez`). Devuelve código, usuario y clave temporal (modal "Usuario {código} creado").
@@ -198,7 +198,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - Si viene `puesto_id`: debe ser un puesto del mismo municipio y estar activo (salvo que sea el actual).
 - Si no viene y el municipio **tiene puestos activos** ⇒ el puesto es obligatorio.
 - Si el municipio no tiene puestos activos ⇒ `puesto_texto` 3–120 obligatorio. Con un puesto de la lista, el texto escrito se descarta.
-- **Barrio o vereda** (decidido por el dueño el 2026-10-19): cada barrio de la lista pertenece a un municipio (RF-LIS-01) y se elige entre los del municipio de votación, igual que el puesto. Si el municipio **tiene barrios activos** ⇒ `barrio_id` obligatorio: un barrio de ese municipio, activo o el actual. Si no tiene ⇒ `barrio_texto` 3–100 obligatorio (se escribe a mano). Con un barrio de la lista, el texto escrito se descarta. Un barrio escrito a mano no entra en la lista ni en los filtros por barrio; los informes y el mapa lo cuentan por su nombre (RF-INF-03, RF-MAP-02).
+- **Barrio o vereda** (MEJORA-09, decidido por el dueño el 2026-10-19): cada barrio de la lista pertenece a un municipio (RF-LIS-01) y se elige entre los del municipio de votación, igual que el puesto. Si el municipio **tiene barrios activos** ⇒ `barrio_id` obligatorio: un barrio de ese municipio, activo o el actual. Si no tiene ⇒ `barrio_texto` 3–100 obligatorio (se escribe a mano). Con un barrio de la lista, el texto escrito se descarta. Un barrio escrito a mano no entra en la lista ni en los filtros por barrio; los informes y el mapa lo cuentan por su nombre (RF-INF-03, RF-MAP-02).
 - UI: Departamento → Municipio ("Municipio donde tiene inscrita la cédula", opción "Seleccione el municipio…") → Puesto: select de la lista o input "Escriba el nombre del puesto" con nota "Este municipio no tiene puestos cargados: escriba el nombre del puesto."; sin municipio: select deshabilitado "Primero elija el municipio". Preselección: municipio predeterminado. Barrio: select "Barrio o vereda" con los del municipio elegido (opción "Seleccione el barrio o vereda…") o input "Escriba el barrio o vereda" con nota "Este municipio no tiene barrios cargados: escriba el nombre del barrio o vereda."; sin municipio, deshabilitado "Primero elija el municipio". Al cambiar de municipio se limpian el puesto y el barrio.
 
 ### RF-REF-03 · Registrar
@@ -250,6 +250,13 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 ### RF-REF-11 · Catálogos (datos de formulario)
 - Los formularios reciben como *props* de su página (no hay rutas JSON aparte): nombre de la app, URL Registraduría, autorización requerida, puestos (id, nombre, activo, municipio, mesas), barrios (id, nombre, activo, municipio), responsabilidades, municipio predeterminado, municipios usados (en referidos o puestos), líderes (sup.: usuarios de su alcance que no son testigos ni encuestadores) y coordinadores (admin). El testigo no accede a estas páginas.
 - Municipios: lista completa agrupada por departamento, ordenada alfabéticamente con colación española (Á junto a A, Ñ después de N).
+
+### RF-REF-12 · Teléfono repetido (MEJORA-11)
+Decidido por el dueño el 2026-10-19: avisar cuando el teléfono de una persona ya está registrado con otra, sin impedir el registro (una familia puede compartir el número; también sirve para notar registros inflados).
+- **Repetido** = hay otro registro **activo** (de cualquier líder) con el mismo teléfono normalizado (RN-07) y una cédula distinta. La misma persona con otro líder es un duplicado (RF-REF-03), no un teléfono repetido. Al editar se excluye el registro que se edita.
+- **En el formulario** (registrar y editar): al salir del campo teléfono con 7 dígitos o más, se consulta en vivo (ruta JSON, como RF-REF-04, 120 consultas por minuto por usuario; envía también la cédula escrita). La respuesta es solo `repetido` (sí/no): **nunca** dice con quién ni cuántos. Aviso ámbar: "⚠ Este teléfono ya está registrado con otra persona. Puede continuar.". Al escribir se borra. Se puede guardar igual; al guardar no se revisa.
+- **En Registros** (solo sup., RN-15): chip "Teléfono repetido" en el registro activo cuyo teléfono está repetido, y filtro `telefono_repetido=1` (casilla "Teléfono repetido"; pill "Teléfono repetido"). El líder ve el aviso al registrar, pero no el chip ni el filtro.
+- Soporte: como un administrador.
 
 ---
 

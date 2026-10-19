@@ -41,6 +41,7 @@ describe('RF-REF-05 Rendimiento del listado', function () {
             'admin busca un teléfono' => $medir($admin, ['q' => '3000123']),
             'admin duplicados' => $medir($admin, ['duplicados' => 1]),
             'admin sin mesa' => $medir($admin, ['sin_mesa' => 1]),
+            'admin teléfono repetido' => $medir($admin, ['telefono_repetido' => 1]),
             'admin por coordinador' => $medir($admin, ['coordinador' => $coord->id]),
             'coordinador' => $medir($coord, ['estado' => 'todos']),
             'líder' => $medir($lideres->firstOrFail(), ['pagina' => 1]),

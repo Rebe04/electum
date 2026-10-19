@@ -71,6 +71,8 @@ export type FilaReferido = {
     creado: string;
     duplicado: boolean;
     otros?: number;
+    /** RF-REF-12: otra persona tiene el mismo teléfono; solo llega a los supervisores (RN-15). */
+    telefono_repetido?: boolean;
 };
 
 export type EstadoFiltro = 'activo' | 'descartado' | 'todos';
@@ -83,6 +85,8 @@ export type FiltrosRegistros = {
     puesto: number | null;
     sin_mesa: boolean;
     duplicados: boolean;
+    /** RF-REF-12: solo sup. */
+    telefono_repetido: boolean;
     lider: number | null;
     estado: EstadoFiltro;
     coordinador: number | null;

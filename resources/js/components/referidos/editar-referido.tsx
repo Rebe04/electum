@@ -138,6 +138,7 @@ export default function EditarReferido({
                     )}
                     <CamposReferido
                         id={id}
+                        registroId={fila.id}
                         datos={form.data}
                         errores={form.errors}
                         onCambiar={(cambios) =>

@@ -11,6 +11,7 @@
 | `can:<gate>` | Laravel (Gates) | `registrar` (admin, coordinador, líder), `supervisar` (admin, coordinador), `administrar` (admin), `reportar-e14` (testigo) y `encuestar` (encuestador). No permitido ⇒ 403 (página de error Inertia). Las Policies afinan por registro (§4). |
 | `throttle:login-ip` | RateLimiter | 30 / 15 min por IP en el ingreso (`RateLimiter::for('login-ip')`); su respuesta es `back()->withErrors(['usuario' => trans_choice('auth.throttle', 15, …)])`, sin página 429. El límite por cuenta (5 fallos / 900 s) vive en `LoginRequest::authenticate()` (doc 03 ADR-10). |
 | `throttle:verificar-cedula` | RateLimiter | 120 / min por usuario ⇒ 429 estándar. |
+| `throttle:verificar-telefono` | RateLimiter | 120 / min por usuario ⇒ 429 estándar (RF-REF-12). |
 | `throttle:respuestas-consulta` | RateLimiter | 40 / min por usuario al registrar respuestas de consultas (RF-CON-12) ⇒ 429 JSON. |
 | `throttle:6,1` | RateLimiter | 6 / min por usuario en el cambio de la propia contraseña (`clave.update`) ⇒ página `error` 429. |
 | (global) | `CabecerasSeguridad` + CSP | Cabeceras RNF-04 y `X-Robots-Tag: noindex, nofollow` en todas las respuestas. |
@@ -23,7 +24,7 @@ Orden en un grupo autenticado: `auth` → `auth.session` → `limite.sesion` →
 
 Tipos de respuesta: **P** página Inertia · **A** acción Inertia (redirect back + flash/errores) · **J** JSON · **F** archivo (descarga o imagen). **RF** indica el requisito que cubre la ruta (doc 02).
 
-Inertia primero: solo seis rutas responden JSON (`/referidos/verificar`, `/mis-mesas`, `/mis-mesas/{mesa}`, `/reportes`, `/mis-barrios/datos` y `/mis-barrios/respuestas`), porque la verificación al salir del campo y las colas *offline* del E-14 y de las consultas no recargan la página. Los catálogos (candidatos, municipios, puestos, barrios) son *props* de las páginas que los usan; la ficha de un líder y el detalle de un reporte se piden con **recarga parcial** (`router.reload({ only: [...] })`) a la misma página.
+Inertia primero: solo siete rutas responden JSON (`/referidos/verificar`, `/referidos/verificar-telefono`, `/mis-mesas`, `/mis-mesas/{mesa}`, `/reportes`, `/mis-barrios/datos` y `/mis-barrios/respuestas`), porque la verificación al salir del campo y las colas *offline* del E-14 y de las consultas no recargan la página. Los catálogos (candidatos, municipios, puestos, barrios) son *props* de las páginas que los usan; la ficha de un líder y el detalle de un reporte se piden con **recarga parcial** (`router.reload({ only: [...] })`) a la misma página.
 
 ### 2.1 Público y acceso
 
@@ -54,6 +55,7 @@ El nombre de la campaña y los datos del usuario no tienen ruta: llegan como las
 | POST | `/referidos` | `referidos.store` | `ReferidoController@store` | A | a,c,l | RF-REF-03 |
 | GET | `/registros` | `referidos.index` | `ReferidoController@index` | P | a,c,l | RF-REF-05 |
 | GET | `/referidos/verificar` | `referidos.verificar` | `VerificarCedulaController` | J | a,c,l + throttle | RF-REF-04 |
+| GET | `/referidos/verificar-telefono` | `referidos.verificar-telefono` | `VerificarTelefonoController` | J | a,c,l + throttle | RF-REF-12 |
 | PUT | `/referidos/{referido}` | `referidos.update` | `ReferidoController@update` | A | a,c,l (policy) | RF-REF-06 |
 | POST | `/referidos/{referido}/descartar` | `referidos.descartar` | `ReferidoController@descartar` | A | a,c (`can:supervisar`) | RF-REF-07 |
 | POST | `/referidos/{referido}/restaurar` | `referidos.restaurar` | `ReferidoController@restaurar` | A | a,c (`can:supervisar`) | RF-REF-08 |
@@ -62,7 +64,7 @@ El nombre de la campaña y los datos del usuario no tienen ruta: llegan como las
 | POST | `/referidos/importar` | `importacion.store` | `ImportacionController@store` | A (multipart ≤ 9 MB; la vista previa vuelve como prop) | a,c,l | RF-IMP-02…06 |
 | GET | `/informes` | `informes.index` | `InformeController@index` | P (`?tipo=` + filtros) | a,c,l | RF-INF-01…03 |
 
-> Las rutas literales (`/referidos/verificar`, `/referidos/plantilla`, `/referidos/importar`) se declaran **antes** que `/referidos/{referido}` y el parámetro lleva `->whereNumber('referido')`.
+> Las rutas literales (`/referidos/verificar`, `/referidos/verificar-telefono`, `/referidos/plantilla`, `/referidos/importar`) se declaran **antes** que `/referidos/{referido}` y el parámetro lleva `->whereNumber('referido')`.
 
 ### 2.4 Supervisores (`can:supervisar`: admin, coordinador)
 
@@ -211,6 +213,9 @@ Solo las cuatro rutas de tipo J responden JSON. Usan **API Resources** (`JsonRes
 ```jsonc
 // GET /referidos/verificar?cedula=1122334455[&excluir=12]
 { "estado": "nuevo" | "duplicado" | "propio" }
+
+// GET /referidos/verificar-telefono?telefono=3001234567[&cedula=1122334455][&excluir=12]  (RF-REF-12)
+{ "repetido": true | false }
 
 // GET /mis-mesas
 { "testigo": {"nombre":"…","puesto":"…","municipio":"…","responsabilidad":"…","mesas_asignadas":"1, 2, 3"},
