@@ -16,6 +16,7 @@ import {
     DrawerTitle,
 } from '@/components/ui/drawer';
 import { useEsEscritorio } from '@/hooks/use-es-escritorio';
+import { useTeclado } from '@/hooks/use-teclado';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -33,6 +34,9 @@ type Props = {
 /**
  * Modal responsivo (doc 06 §2 y §4): bottom sheet en móvil, Dialog centrado desde 640 px.
  * Nunca pasa del alto de la pantalla: el contenido se desplaza y título y botones quedan fijos.
+ * En el celular, con el teclado abierto la hoja queda justo encima de él y baja de alto para caber
+ * en lo visible (useTeclado). No se usa el ajuste de vaul (`repositionInputs`): no cuenta el
+ * desplazamiento que el navegador hace al enfocar un campo y subía la hoja fuera de la pantalla.
  * Al abrir, el foco va al primer control (vaul lo hace solo con `autoFocus`); Escape y clic en
  * el velo cierran, y el foco vuelve al cerrar (RNF-06). Al cambiar de pantalla se desmonta con
  * la página (RF-SIS-06).
@@ -48,6 +52,7 @@ export default function Modal({
     amplio = false,
 }: Props) {
     const escritorio = useEsEscritorio();
+    const teclado = useTeclado(abierto && !escritorio);
     const cambiar = (abiertoAhora: boolean) => {
         if (!abiertoAhora) {
             onCerrar();
@@ -93,10 +98,23 @@ export default function Modal({
     }
 
     return (
-        <Drawer open={abierto} onOpenChange={cambiar} autoFocus>
+        <Drawer
+            open={abierto}
+            onOpenChange={cambiar}
+            autoFocus
+            repositionInputs={false}
+        >
             <DrawerContent
                 role={rol}
                 className="max-h-[92dvh] pb-[env(safe-area-inset-bottom)]"
+                style={
+                    teclado.alto > 0
+                        ? {
+                              bottom: teclado.alto,
+                              maxHeight: teclado.visible - 16,
+                          }
+                        : undefined
+                }
                 {...sinDescripcion}
             >
                 <DrawerHeader className="text-left">

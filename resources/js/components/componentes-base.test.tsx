@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
@@ -138,6 +138,74 @@ describe('Modal (RNF-06, doc 06 §4)', () => {
             );
         },
     );
+
+    describe('con el teclado del celular abierto', () => {
+        /** visualViewport falso: alto visible y desplazamiento que el navegador hace al enfocar. */
+        function vistaVisible() {
+            const vista = Object.assign(new EventTarget(), {
+                height: window.innerHeight,
+                offsetTop: 0,
+            });
+            Object.defineProperty(window, 'visualViewport', {
+                configurable: true,
+                value: vista,
+            });
+
+            return (height: number, offsetTop: number) => {
+                vista.height = height;
+                vista.offsetTop = offsetTop;
+                vista.dispatchEvent(new Event('resize'));
+            };
+        }
+
+        it('la hoja queda justo encima del teclado y cabe en lo visible, aunque el navegador haya desplazado la vista', async () => {
+            pantalla(false);
+            const teclado = vistaVisible();
+            render(
+                <Modal
+                    abierto
+                    onCerrar={() => {}}
+                    titulo="Mesas"
+                    acciones={<button type="button">Guardar</button>}
+                >
+                    <input aria-label="Número de mesas" />
+                </Modal>,
+            );
+            const hoja = screen.getByRole('dialog');
+            screen.getByLabelText('Número de mesas').focus();
+
+            // Ventana de 768 px: el teclado deja 400 visibles y el navegador subió la vista 100.
+            act(() => teclado(400, 100));
+
+            await vi.waitFor(() => {
+                expect(hoja.style.bottom).toBe(
+                    `${window.innerHeight - 400 - 100}px`,
+                );
+                expect(hoja.style.maxHeight).toBe('384px');
+            });
+            expect(hoja.style.height).toBe('');
+
+            act(() => teclado(window.innerHeight, 0));
+
+            await vi.waitFor(() => expect(hoja.style.bottom).toBe(''));
+            expect(hoja.style.maxHeight).toBe('');
+            expect(hoja).toHaveClass('max-h-[92dvh]');
+        });
+
+        it('en escritorio la ventana centrada no cambia', () => {
+            pantalla(true);
+            const teclado = vistaVisible();
+            render(
+                <Modal abierto onCerrar={() => {}} titulo="Mesas">
+                    <input aria-label="Número de mesas" />
+                </Modal>,
+            );
+
+            act(() => teclado(400, 100));
+
+            expect(screen.getByRole('dialog').style.bottom).toBe('');
+        });
+    });
 
     it('en escritorio, un formulario largo usa la ventana amplia', () => {
         pantalla(true);
