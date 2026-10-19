@@ -168,6 +168,7 @@ Las reglas están redactadas en doc 02; esta tabla solo indica dónde buscarlas.
 | H-18 | Los barrios son una sola lista para toda la campaña: al registrar se ofrecen los mismos barrios para cualquier municipio. | **MEJORA-09**: barrios por municipio y, si el municipio no tiene, escritos a mano (doc 02 RF-REF-02, RF-LIS-01), pedido por el dueño el 2026-10-19 tras las pruebas con su socio. |
 | H-19 | Un líder se crea solo con nombre y teléfono opcional; la ficha (cédula, lugar, mesa, barrio) se llena aparte y puede quedar vacía. | **MEJORA-10**: el líder y el coordinador se crean con su ficha completa, la mesa es obligatoria y los incompletos se marcan "Ficha pendiente" (doc 02 RF-USU-02, RF-USU-03, RF-FIC-03), pedido por el dueño el 2026-10-19. |
 | H-20 | Nada avisa si el teléfono de una persona ya está registrado con otra. | **MEJORA-11**: aviso en vivo al registrar y marca "Teléfono repetido" para la coordinación (doc 02 RF-REF-12), pedido por el dueño el 2026-10-19. |
+| H-21 | Los puestos se cargan pegando nombres por municipio y las mesas se escriben una por una. | **MEJORA-12**: cargar puestos con su número de mesas desde Excel, varios municipios a la vez, con revisión previa (doc 02 RF-LIS-08), pedido por el dueño el 2026-10-19. |
 
 ---
 

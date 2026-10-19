@@ -9,6 +9,7 @@ import type {
     ImportacionGuardada,
     RevisionImportacion,
 } from '@/types/importacion';
+import type { PuestosGuardados, RevisionPuestos } from '@/types/listas';
 import type { CredencialCreada } from '@/types/usuarios';
 
 declare module 'react' {
@@ -29,6 +30,7 @@ declare module '@inertiajs/core' {
             credenciales?: Credenciales;
             creados?: CredencialCreada[];
             importacion?: RevisionImportacion | ImportacionGuardada;
+            importacion_puestos?: RevisionPuestos | PuestosGuardados;
         };
     }
 }
