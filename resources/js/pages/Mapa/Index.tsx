@@ -276,13 +276,8 @@ function Panel({
                 <div className="grid grid-cols-2 gap-3">
                     <Kpi valor={datos.total} texto="Referidos" />
                     <Kpi
-                        // Los del departamento: los de afuera van en la nota.
-                        valor={
-                            datos.municipios.filter(
-                                (m) =>
-                                    m.departamento === municipio.departamento,
-                            ).length
-                        }
+                        // Todos los municipios con referidos, como el sistema base y como "Referidos".
+                        valor={datos.municipios.length}
                         texto="Municipios con gente"
                     />
                 </div>

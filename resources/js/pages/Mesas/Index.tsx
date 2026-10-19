@@ -15,7 +15,11 @@ import {
     sincronizar,
     ultimaInfo,
 } from '@/lib/cola-offline';
-import { prepararPaginaSinSenal } from '@/lib/paginas-sin-senal';
+import {
+    esCopiaSinSenal,
+    pedirAlmacenamientoPersistente,
+    prepararPaginaSinSenal,
+} from '@/lib/paginas-sin-senal';
 import type { Decision, PendienteE14 } from '@/lib/cola-offline';
 import { enviarE14 } from '@/lib/e14';
 import type { EnvioE14, ResultadoEnvio } from '@/lib/e14';
@@ -43,6 +47,8 @@ function decisionDe(resultado: ResultadoEnvio): Decision {
             return { tipo: 'enviado' };
         case 'rechazado':
             return { tipo: 'descartar', mensaje: resultado.mensaje };
+        case 'sesion':
+            return { tipo: 'detener', motivo: 'sesion' };
         default:
             return { tipo: 'detener' };
     }
@@ -81,6 +87,16 @@ export default function MesasIndex(props: MisMesas) {
         setPendientes(await pendientesDe(usuario));
     }, [usuario]);
 
+    /** Sin sesión, nada se puede enviar: se avisa y se lleva a ingresar (lo guardado se conserva). */
+    const sesionTerminada = useCallback(() => {
+        mostrarAviso({
+            tipo: 'error',
+            mensaje:
+                'Su sesión terminó: ingrese de nuevo. Lo guardado en este celular se enviará después.',
+        });
+        router.visit(login.url());
+    }, []);
+
     const refrescar = useCallback(async () => {
         try {
             const respuesta = await http.getClient().request({
@@ -93,9 +109,18 @@ export default function MesasIndex(props: MisMesas) {
             setSinSenal(false);
             void guardarUltimaInfo(ULTIMA_INFO, usuario, nuevos);
         } catch (error) {
+            if (
+                error instanceof HttpResponseError &&
+                [401, 419].includes(error.response.status)
+            ) {
+                sesionTerminada();
+
+                return;
+            }
+
             setSinSenal(!(error instanceof HttpResponseError));
         }
-    }, [usuario]);
+    }, [usuario, sesionTerminada]);
 
     const sincronizarCola = useCallback(async () => {
         if ((await pendientesDe(usuario)).length === 0) {
@@ -115,6 +140,10 @@ export default function MesasIndex(props: MisMesas) {
                     }),
                 ),
             );
+
+            if (resultado.sesionTerminada) {
+                sesionTerminada();
+            }
 
             for (const { item, mensaje } of resultado.descartados) {
                 mostrarAviso({
@@ -137,13 +166,14 @@ export default function MesasIndex(props: MisMesas) {
             setSincronizando(false);
             await cargarPendientes();
         }
-    }, [usuario, cargarPendientes, refrescar]);
+    }, [usuario, cargarPendientes, refrescar, sesionTerminada]);
 
     // Al abrir: guarda lo descargado para sin señal (o, si se abrió sin señal, muestra lo último
     // descargado) y envía lo que haya quedado en la cola; luego cada 20 s y al volver la señal.
     useEffect(() => {
         void (async () => {
-            if (navigator.onLine) {
+            // Una copia servida sin señal (o con señal débil) no pisa la última información descargada.
+            if (navigator.onLine && !esCopiaSinSenal()) {
                 await guardarUltimaInfo(ULTIMA_INFO, usuario, props);
             } else {
                 const ultima = await ultimaInfo<MisMesas>(ULTIMA_INFO, usuario);
@@ -158,8 +188,9 @@ export default function MesasIndex(props: MisMesas) {
             await cargarPendientes();
             await sincronizarCola();
         })();
-        // RF-SIS-08: copia de esta página para abrirla sin señal.
+        // RF-SIS-08: copia de esta página para abrirla sin señal, y que el celular no borre la cola.
         const dejarDeGuardar = prepararPaginaSinSenal();
+        pedirAlmacenamientoPersistente();
 
         // Con la información guardada a la vista, también se intenta descargar la actual.
         const reloj = window.setInterval(() => {
@@ -214,6 +245,8 @@ export default function MesasIndex(props: MisMesas) {
 
         if (resultado.tipo === 'rechazado') {
             mostrarAviso({ tipo: 'error', mensaje: resultado.mensaje });
+            // Puede ser un candidato nuevo o una mesa que cambió: trae lo actual.
+            void refrescar();
 
             return resultado.errores;
         }
@@ -268,7 +301,11 @@ export default function MesasIndex(props: MisMesas) {
                     enCola={
                         pendientes.findLast((p) => p.mesa === vista) ?? null
                     }
-                    onVolver={() => setVista(null)}
+                    onVolver={() => {
+                        setVista(null);
+                        // Candidatos y mesas al día (el admin pudo cambiarlos).
+                        void refrescar();
+                    }}
                     onEnviar={enviar}
                 />
             )}

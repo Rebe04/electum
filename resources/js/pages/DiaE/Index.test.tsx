@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
@@ -18,6 +19,9 @@ vi.mock('@/hooks/use-es-escritorio', () => ({ useEsEscritorio: () => true }));
 
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
+    Link: ({ href, children }: { href: string; children: ReactNode }) => (
+        <a href={href}>{children}</a>
+    ),
     router: inertia.router,
     usePoll: inertia.poll,
 }));
@@ -214,9 +218,13 @@ describe('Tablero Día E (RF-DIA-07)', () => {
                 reporte={null}
             />,
         );
-        expect(
-            screen.getByText(/Cargue los candidatos del E-14 en Listas/),
-        ).toBeInTheDocument();
+        expect(document.body).toHaveTextContent(
+            'Cargue los candidatos del E-14 en Listas para que los testigos puedan reportar.',
+        );
+        expect(screen.getByRole('link', { name: 'Listas' })).toHaveAttribute(
+            'href',
+            '/listas',
+        );
 
         rerender(
             <DiaEIndex

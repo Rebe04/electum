@@ -9,6 +9,9 @@ globalThis.ResizeObserver ??= class {
     disconnect(): void {}
 };
 
+// jsdom no implementa el desplazamiento de la ventana.
+window.scrollTo = () => {};
+
 afterEach(() => {
     cleanup();
 });

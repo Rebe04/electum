@@ -11,15 +11,21 @@ use Spatie\Backup\Tasks\Cleanup\CleanupStrategy;
 
 /**
  * RF-SIS-05: en cada destino se conservan los `RESPALDOS_CONSERVAR` respaldos más recientes y se
- * borran los demás. El más reciente nunca se borra.
+ * borran los demás; en el disco del propio servidor (`respaldos`), solo `RESPALDOS_CONSERVAR_LOCAL`
+ * (cada respaldo trae todas las fotos: con miles de E-14, 30 copias llenarían el disco). El más
+ * reciente nunca se borra.
  */
 final class ConservarUltimos extends CleanupStrategy
 {
     public function deleteOldBackups(BackupCollection $backups): void
     {
         // La colección llega ordenada del más reciente al más antiguo.
+        $conservar = $this->backupDestination()->diskName() === 'respaldos'
+            ? config('campana.respaldos_conservar_local')
+            : config('campana.respaldos_conservar');
+
         $backups
-            ->slice(max(1, (int) config('campana.respaldos_conservar')))
+            ->slice(max(1, (int) $conservar))
             ->each(function (Backup $respaldo): void {
                 $respaldo->delete();
 

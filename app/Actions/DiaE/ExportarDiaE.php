@@ -84,7 +84,7 @@ final class ExportarDiaE
             ], $mesas, (string) __('dia.titulos.mesas', ['fecha' => $fecha])),
             new Hoja((string) __('dia.hojas.avance'), [
                 $col('municipio', 22), $col('puesto', 30), $col('mesas', 10, true), $col('reportadas', 12, true), $col('pendientes', 40),
-            ], $avance),
+            ], $avance, (string) __('dia.titulos.avance', ['fecha' => $fecha])),
         ], function () use ($quien, $total): void {
             ExportacionGenerada::dispatch($quien, (string) __('dia.exportacion', ['n' => $total]));
         });

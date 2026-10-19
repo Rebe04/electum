@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import Barrita from '@/components/barrita';
 import { num } from '@/lib/formato';
 import { cn } from '@/lib/utils';
@@ -7,6 +8,8 @@ type Props = {
     tabla: TablaDeInforme;
     /** Supervisores: el aviso de filas de más invita a descargar el Excel. */
     exporta: boolean;
+    /** Quien no exporta: dónde ver todas las filas (p. ej. "Sin mesa" en Mis registros, paginado). */
+    verTodas?: { texto: string; href: string };
 };
 
 const celda = (valor: string | number | null, numero: boolean) =>
@@ -17,7 +20,7 @@ const celda = (valor: string | number | null, numero: boolean) =>
  * Personas (o Registros) y fila Total cuando el informe la lleva. En el celular se desplaza en
  * horizontal dentro de su tarjeta.
  */
-export default function TablaInforme({ tabla, exporta }: Props) {
+export default function TablaInforme({ tabla, exporta, verTodas }: Props) {
     const { columnas, filas, totales, barra } = tabla;
     const maximo = barra
         ? Math.max(0, ...filas.map((f) => Number(f[barra] ?? 0)))
@@ -127,7 +130,15 @@ export default function TablaInforme({ tabla, exporta }: Props) {
 
             {tabla.total_filas > filas.length && (
                 <p className="text-sm text-suave">
-                    {`Se muestran las primeras ${num(filas.length)} de ${num(tabla.total_filas)} filas.${exporta ? ' Descargue el Excel para verlas todas.' : ''}`}
+                    {`Se muestran las primeras ${num(filas.length)} de ${num(tabla.total_filas)} filas.${exporta ? ' Descargue el Excel para verlas todas.' : verTodas ? ' ' : ' Use los filtros para verlas por partes.'}`}
+                    {!exporta && verTodas && (
+                        <Link
+                            href={verTodas.href}
+                            className="text-primario underline"
+                        >
+                            {verTodas.texto}
+                        </Link>
+                    )}
                 </p>
             )}
         </section>

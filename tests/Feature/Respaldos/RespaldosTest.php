@@ -191,9 +191,9 @@ describe('RF-SIS-05 · programación', function () {
 });
 
 describe('RF-SIS-05 · limpieza', function () {
-    it('conserva solo los RESPALDOS_CONSERVAR más recientes', function () {
+    it('en el disco del servidor conserva solo los RESPALDOS_CONSERVAR_LOCAL más recientes', function () {
         Storage::fake('respaldos');
-        config(['campana.respaldos_conservar' => 3]);
+        config(['campana.respaldos_conservar_local' => 3, 'campana.respaldos_conservar' => 30]);
         respaldosFalsos(5);
 
         Artisan::call('backup:clean', ['--disable-notifications' => true]);
@@ -205,7 +205,7 @@ describe('RF-SIS-05 · limpieza', function () {
         ]);
     });
 
-    it('no borra nada mientras haya menos respaldos que los que se conservan', function () {
+    it('no borra nada mientras haya menos respaldos que los que se conservan (7 en el servidor por defecto)', function () {
         Storage::fake('respaldos');
         respaldosFalsos(4);
 
@@ -218,7 +218,7 @@ describe('RF-SIS-05 · limpieza', function () {
         // Como el disco s3: un borrado fallido devuelve false en vez de lanzar.
         Storage::fake('respaldos', ['throw' => false]);
         Eventos::fake([CleanupHasFailed::class]);
-        config(['campana.respaldos_conservar' => 1]);
+        config(['campana.respaldos_conservar_local' => 1]);
         respaldosFalsos(2);
         // Una carpeta de solo lectura hace las veces de una llave de Spaces sin permiso de borrado.
         $carpeta = Storage::disk('respaldos')->path((string) config('backup.backup.name'));

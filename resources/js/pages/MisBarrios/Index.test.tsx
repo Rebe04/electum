@@ -142,6 +142,9 @@ describe('Mis barrios (RF-CON-11)', () => {
 
         expect(screen.getByText('Pregunta 1 de 5')).toBeVisible();
         expect(
+            screen.getByRole('button', { name: 'Cancelar consulta' }),
+        ).toBeVisible();
+        expect(
             screen.getByRole('button', { name: '‹ Cambiar barrio' }),
         ).toBeVisible();
         await usuario.click(screen.getByRole('radio', { name: 'Beto' }));

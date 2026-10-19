@@ -112,10 +112,10 @@ final class TrabajoDeCampo
         ];
     }
 
-    /** a ÷ b × 100 con 1 decimal (0 si b = 0), RF-CON-06 y RF-CON-08. */
+    /** a ÷ b × 100 con 1 decimal (0 si b = 0), RF-CON-06 y RF-CON-08: el mismo redondeo de Resultados. */
     public static function pct(int $a, int $b): float
     {
-        return $b > 0 ? round($a / $b * 100, 1) : 0.0;
+        return ResultadosConsulta::pct($a, $b);
     }
 
     /**

@@ -22,7 +22,12 @@ describe('RF-SIS-04 Manifest de la PWA', function () {
                 'scope' => '/',
                 'background_color' => '#0A0F2C',
                 'theme_color' => '#0A0F2C',
-                'icons' => [['src' => '/icono.svg', 'sizes' => 'any', 'type' => 'image/svg+xml', 'purpose' => 'any']],
+                'icons' => [
+                    ['src' => '/icono.svg', 'sizes' => 'any', 'type' => 'image/svg+xml', 'purpose' => 'any'],
+                    ['src' => '/icono-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+                    ['src' => '/icono-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+                    ['src' => '/icono-maskable-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+                ],
             ]);
     });
 
@@ -32,8 +37,13 @@ describe('RF-SIS-04 Manifest de la PWA', function () {
         expect($respuesta->headers->getCookies())->toBe([]);
     });
 
-    it('las páginas enlazan el manifest', function () {
+    it('las páginas enlazan el manifest y el icono del iPhone, y los iconos existen', function () {
         ingresarComo(Usuario::factory()->admin()->create())->get(route('cuenta'))
-            ->assertSee('<link rel="manifest" href="/manifest.webmanifest">', false);
+            ->assertSee('<link rel="manifest" href="/manifest.webmanifest">', false)
+            ->assertSee('<link rel="apple-touch-icon" href="/apple-touch-icon.png">', false);
+
+        foreach (['icono-192.png', 'icono-512.png', 'icono-maskable-512.png', 'apple-touch-icon.png'] as $icono) {
+            expect(file_exists(public_path($icono)))->toBeTrue();
+        }
     });
 });

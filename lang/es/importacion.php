@@ -46,6 +46,7 @@ return [
         'sin_encabezado' => 'El archivo no tiene datos.',
         'sin_filas' => 'El archivo no tiene filas debajo del encabezado.',
         'demasiadas_filas' => 'El archivo tiene más de :maximo filas. Divídalo en varios.',
+        'filas_con_formato' => 'El archivo tiene filas con formato más allá de la fila :fila. Borre las filas vacías del final (o copie solo los datos a un libro nuevo) y vuelva a cargarlo.',
         'faltan_columnas' => 'Faltan las columnas: :columnas. Use la plantilla de Excel.',
     ],
     'plantilla' => [

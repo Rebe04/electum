@@ -11,6 +11,14 @@ export const MAXIMO_BYTES = 1.5 * 1024 * 1024;
 /** Tiempo máximo de un envío: con poca señal una petición puede quedarse colgada. */
 export const ESPERA_MS = 60_000;
 
+/**
+ * Tiempo máximo para enviar un E-14: 60 s más 1 s por cada 10 KB de foto. Con señal muy débil
+ * (EDGE, ~150 kbps) una foto de 1,5 MB tarda unos 80 s: un corte fijo de 60 s la reintentaría sin fin.
+ */
+export function esperaParaEnvio(foto: Blob | null): number {
+    return ESPERA_MS + Math.ceil((foto?.size ?? 0) / 10_240) * 1_000;
+}
+
 export const TEXTO_FOTO_PESADA =
     'La foto quedó demasiado pesada. Tómela de nuevo, más cerca del formulario.';
 
@@ -248,7 +256,10 @@ function erroresDe(cuerpo: Record<string, unknown>): Record<string, string> {
 /** Envía un reporte (en vivo o desde la cola) y clasifica la respuesta (RF-DIA-04, RF-DIA-05). */
 export async function enviarE14(envio: EnvioE14): Promise<ResultadoEnvio> {
     const control = new AbortController();
-    const reloj = setTimeout(() => control.abort(), ESPERA_MS);
+    const reloj = setTimeout(
+        () => control.abort(),
+        esperaParaEnvio(envio.foto),
+    );
 
     try {
         const respuesta = await http.getClient().request({

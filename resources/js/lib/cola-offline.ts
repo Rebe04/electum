@@ -270,7 +270,7 @@ export async function ultimaInfo<T>(
 export type Decision =
     | { tipo: 'enviado' }
     /** No se pudo ahora (sin red, sesión terminada, límite, servidor): se para y se conserva todo. */
-    | { tipo: 'detener' }
+    | { tipo: 'detener'; motivo?: 'sesion' }
     /** El servidor lo rechazó: se quita y se avisa. */
     | { tipo: 'descartar'; mensaje: string };
 
@@ -278,6 +278,8 @@ export type ResultadoSincronizacion<T = PendienteE14> = {
     enviados: number;
     descartados: { item: T; mensaje: string }[];
     detenido: boolean;
+    /** Se detuvo porque la sesión terminó: hay que ingresar de nuevo para enviar lo guardado. */
+    sesionTerminada?: boolean;
 };
 
 /** Sincronización en curso de cada almacén (nunca dos a la vez del mismo). */
@@ -330,6 +332,7 @@ function sincronizarAlmacen<A extends Almacen>(
 
                 if (decision.tipo === 'detener') {
                     resultado.detenido = true;
+                    resultado.sesionTerminada = decision.motivo === 'sesion';
                     break;
                 }
 

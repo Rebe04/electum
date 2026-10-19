@@ -38,7 +38,8 @@ final readonly class FiltrosRegistros
         $estado = self::texto($request, 'estado');
 
         return new self(
-            q: str(self::texto($request, 'q'))->squish()->toString(),
+            // Como el sistema base: la búsqueda se corta a 60 caracteres.
+            q: str(self::texto($request, 'q'))->squish()->limit(60, '')->toString(),
             municipio: self::entero($request, 'municipio'),
             barrio: self::entero($request, 'barrio'),
             puesto: self::entero($request, 'puesto'),

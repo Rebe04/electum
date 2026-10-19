@@ -1,4 +1,4 @@
-import { Head, router, usePoll } from '@inertiajs/react';
+import { Head, Link, router, usePoll } from '@inertiajs/react';
 import { Download, RefreshCw } from 'lucide-react';
 import Barrita from '@/components/barrita';
 import Chip from '@/components/chip';
@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { horaCorta, num } from '@/lib/formato';
 import { exportar, index } from '@/routes/diae';
+import { index as listas } from '@/routes/listas';
 import { COLORES_CANDIDATOS } from '@/types/dia-e';
 import type {
     DetalleReporte,
@@ -93,9 +94,20 @@ export default function DiaEIndex({ admin, tablero, reporte }: Props) {
                 {tablero.candidatos === 0 && (
                     <Alert>
                         <AlertDescription>
-                            {admin
-                                ? 'Cargue los candidatos del E-14 en Listas para que los testigos puedan reportar.'
-                                : 'El administrador aún no ha cargado los candidatos del E-14.'}
+                            {admin ? (
+                                <>
+                                    Cargue los candidatos del E-14 en{' '}
+                                    <Link
+                                        href={listas.url()}
+                                        className="underline"
+                                    >
+                                        Listas
+                                    </Link>{' '}
+                                    para que los testigos puedan reportar.
+                                </>
+                            ) : (
+                                'El administrador aún no ha cargado los candidatos del E-14.'
+                            )}
                         </AlertDescription>
                     </Alert>
                 )}

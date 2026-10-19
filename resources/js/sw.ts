@@ -18,6 +18,8 @@ import {
     esArchivoDeMapa,
     esFallaDelServidor,
     esPaginaSinSenal,
+    guardarArchivosDeLaPagina,
+    marcarComoCopia,
     ESPERA_RED_MS,
     MAXIMO_ARCHIVOS,
     PAGINA_SIN_COPIA,
@@ -57,7 +59,11 @@ async function copiaPara(ruta: string): Promise<Response | undefined> {
         const guardada = await copia.match(r);
 
         if (guardada) {
-            return guardada;
+            // Marcada: la página sabe que es la copia y muestra la última información guardada.
+            return new Response(marcarComoCopia(await guardada.text()), {
+                status: guardada.status,
+                headers: guardada.headers,
+            });
         }
     }
 
@@ -69,8 +75,13 @@ function guardarPagina(evento: FetchEvent, respuesta: Response): void {
 
     if (ruta !== null) {
         const paraGuardar = respuesta.clone();
+        const paraLeer = respuesta.clone();
         evento.waitUntil(
-            caches.open(CACHE_PAGINAS).then((c) => c.put(ruta, paraGuardar)),
+            (async () => {
+                await (await caches.open(CACHE_PAGINAS)).put(ruta, paraGuardar);
+                // Sus archivos también, para que la copia abra después de una actualización.
+                await guardarArchivosDeLaPagina(await paraLeer.text());
+            })(),
         );
     }
 }

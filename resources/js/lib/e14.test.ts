@@ -7,6 +7,7 @@ import {
     prepararFotoE14,
     TEXTO_FOTO_PESADA,
     validarPrevio,
+    esperaParaEnvio,
 } from '@/lib/e14';
 import type { CamposE14 } from '@/lib/e14';
 
@@ -152,5 +153,14 @@ describe('formulario multipart (doc 05 §5)', () => {
                 foto: null,
             }).has('foto'),
         ).toBe(false);
+    });
+});
+
+describe('esperaParaEnvio (RF-DIA-05)', () => {
+    it('60 s más 1 s por cada 10 KB de foto', () => {
+        expect(esperaParaEnvio(null)).toBe(60_000);
+        expect(esperaParaEnvio(new Blob([new Uint8Array(1_536 * 1024)]))).toBe(
+            60_000 + 154_000,
+        );
     });
 });

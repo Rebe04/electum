@@ -12,7 +12,11 @@ import {
     sincronizarConsultas,
     ultimaInfo,
 } from '@/lib/cola-offline';
-import { prepararPaginaSinSenal } from '@/lib/paginas-sin-senal';
+import {
+    esCopiaSinSenal,
+    pedirAlmacenamientoPersistente,
+    prepararPaginaSinSenal,
+} from '@/lib/paginas-sin-senal';
 import type { Decision, PendienteConsulta } from '@/lib/cola-offline';
 import { nuevoClienteId } from '@/lib/e14';
 import { enviarRespuesta } from '@/lib/encuesta';
@@ -48,6 +52,8 @@ function decisionDe(resultado: ResultadoRespuesta): Decision {
             return { tipo: 'enviado' };
         case 'rechazado':
             return { tipo: 'descartar', mensaje: resultado.mensaje };
+        case 'sesion':
+            return { tipo: 'detener', motivo: 'sesion' };
         default:
             return { tipo: 'detener' };
     }
@@ -84,6 +90,16 @@ export default function MisBarriosIndex({ datos: inicial }: Props) {
         setPendientes(await consultasPendientesDe(usuario));
     }, [usuario]);
 
+    /** Sin sesión, nada se puede enviar: se avisa y se lleva a ingresar (lo guardado se conserva). */
+    const sesionTerminada = useCallback(() => {
+        mostrarAviso({
+            tipo: 'error',
+            mensaje:
+                'Su sesión terminó: ingrese de nuevo. Lo guardado en este celular se enviará después.',
+        });
+        router.visit(login.url());
+    }, []);
+
     const refrescar = useCallback(async () => {
         try {
             const respuesta = await http.getClient().request({
@@ -96,9 +112,18 @@ export default function MisBarriosIndex({ datos: inicial }: Props) {
             setSinSenal(false);
             void guardarUltimaInfo(ULTIMA_INFO, usuario, nuevos);
         } catch (error) {
+            if (
+                error instanceof HttpResponseError &&
+                [401, 419].includes(error.response.status)
+            ) {
+                sesionTerminada();
+
+                return;
+            }
+
             setSinSenal(!(error instanceof HttpResponseError));
         }
-    }, [usuario]);
+    }, [usuario, sesionTerminada]);
 
     const sincronizarCola = useCallback(async () => {
         if ((await consultasPendientesDe(usuario)).length === 0) {
@@ -113,6 +138,10 @@ export default function MisBarriosIndex({ datos: inicial }: Props) {
                 async (item) =>
                     decisionDe(await enviarRespuesta(envioDe(item))),
             );
+
+            if (resultado.sesionTerminada) {
+                sesionTerminada();
+            }
 
             for (const { mensaje } of resultado.descartados) {
                 mostrarAviso({
@@ -135,13 +164,14 @@ export default function MisBarriosIndex({ datos: inicial }: Props) {
             setSincronizando(false);
             await cargarPendientes();
         }
-    }, [usuario, cargarPendientes, refrescar]);
+    }, [usuario, cargarPendientes, refrescar, sesionTerminada]);
 
     // Al abrir: guarda lo descargado para sin señal (o muestra lo último descargado) y envía lo
     // que haya quedado en la cola; luego cada 60 s y al volver la señal.
     useEffect(() => {
         void (async () => {
-            if (navigator.onLine) {
+            // Una copia servida sin señal (o con señal débil) no pisa la última información descargada.
+            if (navigator.onLine && !esCopiaSinSenal()) {
                 await guardarUltimaInfo(ULTIMA_INFO, usuario, inicial);
             } else {
                 const ultima = await ultimaInfo<MisBarrios>(
@@ -159,8 +189,9 @@ export default function MisBarriosIndex({ datos: inicial }: Props) {
             await cargarPendientes();
             await sincronizarCola();
         })();
-        // RF-SIS-08: copia de esta página para abrirla sin señal.
+        // RF-SIS-08: copia de esta página para abrirla sin señal, y que el celular no borre la cola.
         const dejarDeGuardar = prepararPaginaSinSenal();
+        pedirAlmacenamientoPersistente();
 
         const reloj = window.setInterval(() => {
             if (viendoGuardado.current) {

@@ -6,6 +6,7 @@ use App\Models\Barrio;
 use App\Models\Consulta;
 use App\Models\ConsultaRespuesta;
 use App\Models\Usuario;
+use App\Queries\ResultadosConsulta;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
@@ -261,5 +262,14 @@ describe('RF-CON-09 Mapa de resultados', function () {
 
         expect($props['mapa'])->toBeNull()
             ->and($props['resultados'])->not->toBeNull();
+    });
+});
+
+describe('RF-CON-08 Redondeo idéntico al sistema base', function () {
+    it('redondea a ÷ b × 1000 a entero: 23 de 80 es 28,8 y 1 de 8 es 12,5', function () {
+        expect(ResultadosConsulta::pct(23, 80))->toBe(28.8)
+            ->and(ResultadosConsulta::pct(1, 8))->toBe(12.5)
+            ->and(ResultadosConsulta::pct(0, 0))->toBe(0.0)
+            ->and(ResultadosConsulta::margen(42))->toBe(15.1);
     });
 });

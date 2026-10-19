@@ -41,6 +41,21 @@ function crearTestigo(Usuario $como, array $datos): TestResponse
 }
 
 describe('RF-TES-01 y RF-TES-04 Crear y editar', function () {
+    it('si otra alta con la misma cédula entra en ese instante, responde con el error en la cédula', function () {
+        $e = escenarioTestigos();
+        $otro = testigoDe($e, $e['c1'], ['cedula' => '111222333']);
+        Testigo::creating(function () use ($otro): void {
+            // Simula otra alta simultánea que se queda con la cédula: el insert choca con el índice único.
+            DB::table('testigos')->where('id', $otro->id)->update(['cedula' => '80123456']);
+        });
+
+        crearTestigo($e['c1'], datosTestigo($e))->assertSessionHasErrors('cedula');
+        Testigo::flushEventListeners();
+
+        // No se creó otro testigo (el cambio simulado también se deshace con la transacción de la prueba).
+        expect(Testigo::query()->count())->toBe(1);
+    });
+
     it('un coordinador registra un testigo con mesas válidas, sin avisos, normalizado y auditado', function () {
         $e = escenarioTestigos();
 
