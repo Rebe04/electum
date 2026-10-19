@@ -321,7 +321,7 @@ location /build/assets/ {
 - **Destinos:**
   - Disco `respaldos` (`storage/app/respaldos`, archivos `0600`).
   - Spaces (disco `s3`, privado; **MEJORA-05**), si `AWS_BUCKET` está definido.
-  - Carpeta en ambos: el nombre de la campaña sin espacios (`"ELECTUM DATA Pruebas"` ⇒ `electum-data-pruebas`; `electum` si no deja letras). Si se cambia `APP_NAME`, los respaldos anteriores quedan en la carpeta vieja: la limpieza ya no los toca, hay que borrarlos a mano, y la revisión avisa hasta el primer respaldo en la carpeta nueva.
+  - Carpeta en ambos: el nombre de la campaña sin espacios (`"ELECTUM DATA Pruebas"` ⇒ `electum-data-pruebas`; `electum` si no deja letras ni números). Si se cambia `APP_NAME`, los respaldos anteriores quedan en la carpeta vieja: la limpieza ya no los toca, hay que borrarlos a mano, y la revisión avisa hasta el primer respaldo en la carpeta nueva.
 - **Bucket de Spaces:**
   - **Standard Storage**, porque *Cold Storage* cobra 30 días mínimos por archivo y restaura más lento. Sin CDN. *File listing* **Restricted**.
   - Llave de acceso **limitada a ese bucket**, con permiso de lectura, escritura y borrado.
@@ -366,7 +366,7 @@ location /build/assets/ {
 
 ## 11. Checklist de salida a producción
 
-- [ ] `APP_DEBUG=false`, `APP_ENV=production`, `APP_KEY` generado; `.env` sin valores de desarrollo (puertos 5432 y 6379).
+- [ ] `APP_DEBUG=false`, `APP_ENV=production`, `APP_KEY` generado; `.env` sin valores de desarrollo (nada de PostgreSQL 5433 ni Redis 6380 del `.env.example`).
 - [ ] HTTPS activo con redirección HTTP→HTTPS; HSTS presente.
 - [ ] Un solo `X-Frame-Options: DENY` (sin las cabeceras de Nginx); `/sw.js` con `no-cache`.
 - [ ] `robots.txt` y `X-Robots-Tag` presentes.
