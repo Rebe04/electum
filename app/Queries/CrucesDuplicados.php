@@ -92,7 +92,7 @@ final class CrucesDuplicados
             'municipio' => $referido->municipio_nombre,
             'puesto' => $referido->puesto_nombre,
             'mesa' => $referido->mesa,
-            'barrio' => $referido->barrio?->nombre,
+            'barrio' => $referido->barrio_nombre,
             'creado' => $referido->creado_en->toIso8601String(),
             'lider' => [
                 'id' => $referido->lider->id,

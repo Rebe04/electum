@@ -8,6 +8,7 @@ use App\Actions\Referidos\ActualizarReferido;
 use App\Actions\Referidos\DescartarReferido;
 use App\Actions\Referidos\RegistrarReferido;
 use App\Actions\Referidos\RestaurarReferido;
+use App\Enums\EstadoReferido;
 use App\Enums\Rol;
 use App\Http\Requests\Referidos\ActualizarReferidoRequest;
 use App\Http\Requests\Referidos\DescartarReferidoRequest;
@@ -63,6 +64,7 @@ final class ReferidoController extends Controller
             ->visiblePara($quien)
             ->filtrar($filtros)
             ->conOtros()
+            ->when($supervisor, fn ($consulta) => $consulta->conTelefonoRepetido())
             ->with(['municipio', 'puesto:id,nombre', 'barrio:id,nombre', 'lider:id,codigo,nombre'])
             ->orderByDesc('referidos.id')
             ->paginate(50, pageName: 'pagina')
@@ -100,7 +102,7 @@ final class ReferidoController extends Controller
             'catalogos' => [
                 'puestos' => Puesto::query()->activos()->orderByRaw(Colacion::es('nombre'))
                     ->get(['id', 'nombre', 'municipio_id', 'mesas']),
-                'barrios' => Barrio::query()->activos()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre']),
+                'barrios' => Barrio::query()->activos()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre', 'municipio_id']),
                 'municipio_predeterminado' => MunicipioPredeterminado::id(),
                 // Solo el soporte elige el líder responsable (RN-20): usuarios activos que pueden tener personas.
                 'lideres' => $quien->soporte
@@ -194,13 +196,15 @@ final class ReferidoController extends Controller
             'puesto' => $referido->puesto_nombre,
             'mesa' => $referido->mesa,
             'barrio_id' => $referido->barrio_id,
-            'barrio' => $referido->barrio?->nombre,
+            'barrio_texto' => $referido->barrio_texto,
+            'barrio' => $referido->barrio_nombre,
             'lider' => $referido->lider?->only(['id', 'codigo', 'nombre']),
             'estado' => $referido->estado->value,
             'motivo' => $referido->motivo_descarte,
             'creado' => $referido->creado_en->toIso8601String(),
             'duplicado' => $otros > 0,
-            ...($supervisor ? ['otros' => $otros] : []),
+            // RN-15: el líder no ve la marca del teléfono repetido (RF-REF-12).
+            ...($supervisor ? ['otros' => $otros, 'telefono_repetido' => $referido->estado === EstadoReferido::Activo && (bool) $referido->getAttribute('telefono_repetido')] : []),
         ];
     }
 }

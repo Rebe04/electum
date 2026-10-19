@@ -15,6 +15,7 @@ describe('RF-IMP-01 Plantilla', function () {
         Barrio::factory()->create(['nombre' => 'Centro']);
         Barrio::factory()->create(['nombre' => 'Álamos']);
         Barrio::factory()->inactivo()->create(['nombre' => 'Viejo']);
+        Barrio::factory()->de(granada())->create(['nombre' => 'El Bosque']);
 
         $respuesta = ingresarComo(Usuario::factory()->lider()->create())->get(route('importacion.plantilla'))->assertOk();
         $ruta = tempnam(sys_get_temp_dir(), 'plantilla').'.xlsx';
@@ -33,7 +34,12 @@ describe('RF-IMP-01 Plantilla', function () {
                 ['Colegio Central', 'San Martín', 'Meta'],
                 ['Escuela Norte', 'San Martín', 'Meta', 6],
             ])
-            ->and($libro['Barrios'])->toBe([['Barrio o vereda'], ['Álamos'], ['Centro']]);
+            ->and($libro['Barrios'])->toBe([
+                ['Barrio o vereda', 'Municipio', 'Departamento'],
+                ['El Bosque', 'Granada', 'Meta'],
+                ['Álamos', 'San Martín', 'Meta'],
+                ['Centro', 'San Martín', 'Meta'],
+            ]);
     });
 
     it('la descargan todos los roles excepto el testigo y el encuestador', function (string $rol, int $estado) {

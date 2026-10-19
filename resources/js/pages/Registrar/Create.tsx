@@ -48,6 +48,7 @@ export default function RegistrarCreate({ catalogos, municipios }: Props) {
         puesto_texto: '',
         mesa: '',
         barrio_id: null,
+        barrio_texto: '',
         autorizacion_datos: false,
         lider_id: null,
     });

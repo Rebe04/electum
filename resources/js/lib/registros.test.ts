@@ -13,6 +13,7 @@ const vacios: FiltrosRegistros = {
     puesto: null,
     sin_mesa: false,
     duplicados: false,
+    telefono_repetido: false,
     lider: null,
     estado: 'activo',
     coordinador: null,
@@ -26,9 +27,16 @@ describe('consultaRegistros (RF-REF-05)', () => {
                 q: '  Ana ',
                 municipio: 10,
                 sin_mesa: true,
+                telefono_repetido: true,
                 estado: 'todos',
             }),
-        ).toEqual({ q: 'Ana', municipio: 10, sin_mesa: 1, estado: 'todos' });
+        ).toEqual({
+            q: 'Ana',
+            municipio: 10,
+            sin_mesa: 1,
+            telefono_repetido: 1,
+            estado: 'todos',
+        });
     });
 
     it('sin ningún filtro pide limpiar: así el servidor no vuelve a los guardados', () => {
@@ -46,7 +54,7 @@ describe('consultaRegistros (RF-REF-05)', () => {
 
 const catalogos: CatalogosRegistros = {
     municipios: [{ id: 10, departamento: 'Meta', nombre: 'San Martín' }],
-    barrios: [{ id: 5, nombre: 'Centro' }],
+    barrios: [{ id: 5, nombre: 'Centro', municipio_id: 10 }],
     puestos: [{ id: 1, nombre: 'Colegio Central', municipio_id: 10 }],
     lideres: [
         {
@@ -81,6 +89,7 @@ describe('filtrosAplicados (pills de Registros)', () => {
                 estado: 'descartado',
                 sin_mesa: true,
                 duplicados: true,
+                telefono_repetido: true,
             },
             catalogos,
         );
@@ -94,6 +103,7 @@ describe('filtrosAplicados (pills de Registros)', () => {
             'Estado: Descartados',
             'Sin mesa',
             'Duplicados',
+            'Teléfono repetido',
         ]);
         expect(pills.map((p) => p.quitar)).toEqual([
             { municipio: null },
@@ -104,6 +114,7 @@ describe('filtrosAplicados (pills de Registros)', () => {
             { estado: 'activo' },
             { sin_mesa: false },
             { duplicados: false },
+            { telefono_repetido: false },
         ]);
     });
 

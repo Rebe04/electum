@@ -464,7 +464,10 @@ location /build/assets/ {
    - Mismo bucket y misma llave de Spaces.
 4. Desplegar; después `db:seed --force` y `campana:instalar` (contraseña nueva y distinta). Borrar de GitHub la llave del servidor.
 5. Ajustes de §8, scheduler, alertas y respaldos (§5, pasos 10–16), y el checklist de §11.
-6. Cargar listas y usuarios propios.
+6. Cargar listas y usuarios propios. Si el municipio de la campaña es otro (no San Martín):
+   - **Antes de desplegar**, en local: conseguir los datos geográficos de sus veredas y barrios (alcaldía, IGAC o DANE; doc 04 §7.5), generar el archivo con `php artisan mapas:importar`, revisarlo con `php artisan mapas:validar` y subirlo al repositorio. Sin archivo, la app funciona igual y el mapa muestra solo los rankings. Si el departamento no es el Meta, también va el archivo del departamento por municipios (`--municipios`, capa del DANE).
+   - `MUNICIPIO_PREDETERMINADO="Departamento/Municipio"` en el `.env`: con eso cambian solos los títulos del mapa, el municipio preseleccionado en los formularios y la plantilla de Excel. `php artisan campana:verificar` confirma que existe.
+   - En Listas, elegir el municipio y cargar sus puestos de votación (luego las mesas de cada uno) y sus barrios y veredas: con mapa, el botón "Cargar los oficiales de {municipio}"; sin mapa, pegándolos. Los barrios son por municipio: una campaña departamental carga los de cada municipio que necesite, y en un municipio sin barrios cargados el barrio se escribe a mano.
 7. Registrar la instalación en el inventario: campaña, dominio, IP, Droplet, red privada, carpeta de respaldos y fecha de montaje.
 8. Para actualizar el código, desplegar en cada servidor; nunca durante un Día E de alguna campaña.
 

@@ -74,6 +74,7 @@ export default function InformesIndex({
             q: '',
             sin_mesa: false,
             duplicados: false,
+            telefono_repetido: false,
             estado: 'activo',
             ...filtros,
         },

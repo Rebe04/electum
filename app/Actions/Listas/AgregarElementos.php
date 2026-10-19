@@ -13,7 +13,7 @@ use App\Models\Usuario;
 /**
  * Carga en bloque de un catálogo (RF-LIS-02). Los nombres ya llegan normalizados y sin
  * repetidos; los que ya existen (sin distinguir mayúsculas, y en el mismo municipio para los
- * puestos) los descarta el índice único de doc 04 con ON CONFLICT DO NOTHING.
+ * puestos y los barrios) los descarta el índice único de doc 04 con ON CONFLICT DO NOTHING.
  */
 final class AgregarElementos
 {

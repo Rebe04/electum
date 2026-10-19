@@ -127,6 +127,7 @@ describe('RF-REF-05 Filas', function () {
                 'puesto' => 'Colegio Central',
                 'mesa' => '1',
                 'barrio_id' => $barrio->id,
+                'barrio_texto' => null,
                 'barrio' => 'Centro',
                 'lider' => ['id' => $lider->id, 'codigo' => 'L-001', 'nombre' => 'Ana Pérez'],
                 'estado' => 'activo',
@@ -134,6 +135,7 @@ describe('RF-REF-05 Filas', function () {
                 'creado' => $referido->creado_en->toIso8601String(),
                 'duplicado' => true,
                 'otros' => 2,
+                'telefono_repetido' => false,
             ]));
     });
 
@@ -326,7 +328,7 @@ describe('RF-REF-05 Filtros', function () {
 
         listarRegistros($u['c1'], ['q' => '  ana  ', 'municipio' => '5', 'estado' => 'todos', 'coordinador' => '9', 'sin_mesa' => '1'])
             ->assertInertia(fn (Assert $p) => $p->where('filtros', [
-                'q' => 'ana', 'municipio' => 5, 'barrio' => null, 'puesto' => null, 'sin_mesa' => true, 'duplicados' => false,
+                'q' => 'ana', 'municipio' => 5, 'barrio' => null, 'puesto' => null, 'sin_mesa' => true, 'duplicados' => false, 'telefono_repetido' => false,
                 'lider' => null, 'estado' => 'todos', 'coordinador' => null,
             ]));
     });

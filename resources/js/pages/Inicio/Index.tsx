@@ -387,13 +387,22 @@ function Barrios({ barrios }: { barrios?: Primeras<BarrioInicio> }) {
     }
 
     const maximo = barrios.filas[0].personas;
+    // Un nombre repetido (el mismo barrio en dos municipios) lleva su municipio.
+    const nombres = barrios.filas.map((f) => f.barrio.toLocaleLowerCase('es'));
+    const etiqueta = (fila: BarrioInicio, i: number) =>
+        nombres.indexOf(nombres[i]) === nombres.lastIndexOf(nombres[i])
+            ? fila.barrio
+            : `${fila.barrio} · ${fila.municipio}`;
 
     return (
         <ul className="grid gap-3">
-            {barrios.filas.map((fila) => (
-                <li key={fila.barrio} className="grid gap-1">
+            {barrios.filas.map((fila, i) => (
+                <li
+                    key={`${fila.barrio}|${fila.municipio}`}
+                    className="grid gap-1"
+                >
                     <div className="flex justify-between gap-3 text-sm">
-                        <span className="truncate">{fila.barrio}</span>
+                        <span className="truncate">{etiqueta(fila, i)}</span>
                         <span className="font-semibold tabular-nums">
                             {num(fila.personas)}
                         </span>
@@ -401,7 +410,7 @@ function Barrios({ barrios }: { barrios?: Primeras<BarrioInicio> }) {
                     <Barrita
                         valor={fila.personas}
                         maximo={maximo}
-                        etiqueta={`${fila.barrio}: ${num(fila.personas)} personas`}
+                        etiqueta={`${etiqueta(fila, i)}: ${num(fila.personas)} personas`}
                     />
                 </li>
             ))}

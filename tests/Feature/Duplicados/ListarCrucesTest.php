@@ -79,6 +79,16 @@ describe('RF-DUP-01 Listar cruces', function () {
         ]));
     });
 
+    it('un barrio escrito a mano se muestra con su texto (RF-REF-02)', function () {
+        $u = escenarioCruces();
+        Referido::factory()->de($u['l1'])->create(['cedula' => '600', 'barrio_id' => null, 'barrio_texto' => 'Vereda Alta', 'creado_en' => now()->subDay()]);
+        Referido::factory()->de($u['l4'])->create(['cedula' => '600', 'creado_en' => now()]);
+
+        verCruces($u['admin'])->assertInertia(fn (Assert $p) => $p
+            ->where('grupos.data.0.cedula', '600')
+            ->where('grupos.data.0.registros.0.barrio', 'Vereda Alta'));
+    });
+
     it('si el líder es un coordinador, el coordinador es él mismo; si no hay, ninguno', function () {
         $u = escenarioCruces();
         Referido::factory()->de($u['c2'])->create(['cedula' => '500', 'creado_en' => now()->subDay()]);

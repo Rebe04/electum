@@ -94,7 +94,7 @@ final class TableroController extends Controller
             }
         }
 
-        ['barrios' => $barrios, 'veredas' => $veredas, 'casco' => $casco] = $mapa->zonas($quien, new FiltrosMapa, $ubicador);
+        ['barrios' => $barrios, 'veredas' => $veredas, 'casco' => $casco] = $mapa->zonas($quien, new FiltrosMapa, $municipio, $ubicador);
 
         return [
             'niveles' => $niveles,
@@ -103,7 +103,7 @@ final class TableroController extends Controller
         ];
     }
 
-    /** @return array{filas: list<array{barrio: string, personas: int}>, total: int} */
+    /** @return array{filas: list<array{barrio: string, municipio: string, personas: int}>, total: int} */
     private function barrios(Informes $informes, Usuario $quien, FiltrosInforme $filtros): array
     {
         ['filas' => $filas, 'total' => $total] = $informes->tabla(TipoInforme::Barrios, $quien, $filtros)->primeras(self::BARRIOS);
@@ -111,6 +111,7 @@ final class TableroController extends Controller
         return [
             'filas' => array_map(fn (array $fila): array => [
                 'barrio' => (string) $fila['barrio'],
+                'municipio' => (string) $fila['municipio'],
                 'personas' => (int) $fila['personas'],
             ], $filas),
             'total' => $total,

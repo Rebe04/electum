@@ -17,6 +17,8 @@ export type Barrio = {
     id: number;
     nombre: string;
     activo: boolean;
+    municipio_id: number;
+    municipio: string;
     usos: number;
 };
 

@@ -40,7 +40,7 @@ describe('RF-LIS-01 Listar', function () {
                     'usos' => 2,
                     'testigos' => 1,
                 ])
-                ->where('barrios', [['id' => $barrio->id, 'nombre' => 'Centro', 'activo' => true, 'usos' => 2]])
+                ->where('barrios', [['id' => $barrio->id, 'nombre' => 'Centro', 'activo' => true, 'municipio_id' => sanMartin()->id, 'municipio' => 'San Martín (Meta)', 'usos' => 2]])
                 ->where('responsabilidades', [['id' => $responsabilidad->id, 'nombre' => 'Testigo de mesa', 'activo' => true, 'testigos' => 1]])
                 ->where('municipio_predeterminado', sanMartin()->id)
                 ->where('municipios', /** @param Collection<int, array<string, mixed>> $municipios */ fn (Collection $municipios): bool => $municipios->contains(
@@ -48,20 +48,22 @@ describe('RF-LIS-01 Listar', function () {
                 )));
     });
 
-    it('ordena los puestos por municipio y nombre, y los demás catálogos por nombre', function () {
+    it('ordena los puestos y los barrios por municipio y nombre, y los demás catálogos por nombre', function () {
         Puesto::factory()->create(['nombre' => 'Escuela Norte', 'municipio_id' => sanMartin()->id]);
         Puesto::factory()->create(['nombre' => 'Colegio Central', 'municipio_id' => sanMartin()->id]);
         Puesto::factory()->create(['nombre' => 'Escuela Norte', 'municipio_id' => granada()->id]);
         Barrio::factory()->create(['nombre' => 'La Esperanza']);
         Barrio::factory()->create(['nombre' => 'Centro']);
+        Barrio::factory()->de(granada())->create(['nombre' => 'Zona Rosa']);
 
         ingresarComo(Usuario::factory()->admin()->create())->get(route('listas.index'))
             ->assertInertia(fn (Assert $p) => $p
                 ->where('puestos.0.municipio', 'Granada (Meta)')
                 ->where('puestos.1.nombre', 'Colegio Central')
                 ->where('puestos.2.nombre', 'Escuela Norte')
-                ->where('barrios.0.nombre', 'Centro')
-                ->where('barrios.1.nombre', 'La Esperanza'));
+                ->where('barrios.0.nombre', 'Zona Rosa')
+                ->where('barrios.1.nombre', 'Centro')
+                ->where('barrios.2.nombre', 'La Esperanza'));
     });
 
     it('solo la ve el admin', function (string $rol) {
@@ -128,6 +130,30 @@ describe('RF-LIS-02 Agregar en bloque', function () {
         expect(Puesto::query()->count())->toBe(0);
     });
 
+    it('los barrios van al municipio elegido o, sin municipio, al predeterminado; un nombre se repite solo en otro municipio', function () {
+        sanMartin();
+        $sesion = ingresarComo(Usuario::factory()->admin()->create());
+
+        $sesion->post(route('barrios.store'), ['nombres' => "Centro\nLa Esperanza"])->assertSessionHasNoErrors();
+        $sesion->post(route('barrios.store'), ['municipio_id' => granada()->id, 'nombres' => "centro\nEl Bosque"])
+            ->assertInertiaFlash('toast', ['tipo' => 'exito', 'mensaje' => '2 agregado(s)']);
+        $sesion->post(route('barrios.store'), ['municipio_id' => granada()->id, 'nombres' => 'CENTRO'])
+            ->assertInertiaFlash('toast', ['tipo' => 'exito', 'mensaje' => '0 agregado(s), 1 ya existían']);
+
+        expect(Barrio::query()->where('municipio_id', sanMartin()->id)->orderBy('id')->pluck('nombre')->all())->toBe(['Centro', 'La Esperanza'])
+            ->and(Barrio::query()->where('municipio_id', granada()->id)->orderBy('id')->pluck('nombre')->all())->toBe(['centro', 'El Bosque']);
+    });
+
+    it('con el municipio de los barrios enviado vacío lo pide', function () {
+        sanMartin();
+
+        ingresarComo(Usuario::factory()->admin()->create())
+            ->post(route('barrios.store'), ['municipio_id' => '', 'nombres' => 'Centro'])
+            ->assertSessionHasErrors('municipio_id');
+
+        expect(Barrio::query()->count())->toBe(0);
+    });
+
     it('rechaza un municipio inexistente', function () {
         ingresarComo(Usuario::factory()->admin()->create())
             ->post(route('puestos.store'), ['municipio_id' => 999999, 'nombres' => 'Colegio Central'])
@@ -137,12 +163,14 @@ describe('RF-LIS-02 Agregar en bloque', function () {
     });
 
     it('exige al menos un nombre', function (string $texto) {
+        sanMartin();
         ingresarComo(Usuario::factory()->admin()->create())
             ->post(route('barrios.store'), ['nombres' => $texto])
             ->assertSessionHasErrors(['nombres' => 'Escriba al menos un nombre (uno por línea).']);
     })->with(['', "  \n \n"]);
 
     it('rechaza nombres de más de 100 caracteres', function () {
+        sanMartin();
         $largo = str_repeat('a', 101);
 
         ingresarComo(Usuario::factory()->admin()->create())
@@ -233,6 +261,18 @@ describe('RF-LIS-03 Editar', function () {
         $sesion->put(route('puestos.update', $puesto), ['nombre' => 'Escuela Norte'])->assertSessionHasNoErrors();
 
         expect($puesto->refresh()->nombre)->toBe('Escuela Norte');
+    });
+
+    it('un barrio puede llamarse igual que otro de otro municipio, no del mismo', function () {
+        Barrio::factory()->de(granada())->create(['nombre' => 'El Bosque']);
+        Barrio::factory()->create(['nombre' => 'Centro']);
+        $barrio = Barrio::factory()->create(['nombre' => 'La Esperanza']);
+        $sesion = ingresarComo(Usuario::factory()->admin()->create());
+
+        $sesion->put(route('barrios.update', $barrio), ['nombre' => 'centro'])->assertSessionHasErrors('nombre');
+        $sesion->put(route('barrios.update', $barrio), ['nombre' => 'El Bosque'])->assertSessionHasNoErrors();
+
+        expect($barrio->refresh()->nombre)->toBe('El Bosque');
     });
 
     it('cambiar solo las mayúsculas del propio nombre no choca consigo mismo', function () {

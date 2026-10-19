@@ -44,6 +44,10 @@ export function consultaRegistros(
         consulta.duplicados = 1;
     }
 
+    if (filtros.telefono_repetido) {
+        consulta.telefono_repetido = 1;
+    }
+
     if (filtros.estado !== 'activo') {
         consulta.estado = filtros.estado;
     }
@@ -146,6 +150,14 @@ export function filtrosAplicados(
             clave: 'duplicados',
             texto: 'Duplicados',
             quitar: { duplicados: false },
+        });
+    }
+
+    if (filtros.telefono_repetido) {
+        pills.push({
+            clave: 'telefono_repetido',
+            texto: 'Teléfono repetido',
+            quitar: { telefono_repetido: false },
         });
     }
 

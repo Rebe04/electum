@@ -8,6 +8,7 @@ use App\Events\CruceResuelto;
 use App\Models\Referido;
 use App\Models\Usuario;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -167,8 +168,12 @@ describe('RF-DUP-02 Resolver cruce', function () {
 
         resolverCruce($u['admin'], ['cedula' => '100', 'conservar_id' => registroDe($u['l2'])->id])->assertSessionHasNoErrors();
 
+        // La búsqueda también encuentra teléfonos que contienen "100": se revisa solo la cédula.
         ingresarComo($u['l1'])->get(route('referidos.index', ['q' => '100']))
-            ->assertInertia(fn (Assert $p) => $p->where('filas.data', []));
+            ->assertInertia(fn (Assert $p) => $p->where(
+                'filas.data',
+                fn (Collection $filas): bool => $filas->where('cedula', '100')->isEmpty(),
+            ));
     });
 
     it('el líder, el testigo y el encuestador no resuelven cruces', function (string $rol) {

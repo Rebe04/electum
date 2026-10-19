@@ -10,6 +10,7 @@ use App\Exceptions\MesasInvalidas;
 use App\Models\Auditoria;
 use App\Support\MesasParser;
 use App\Support\Migracion\InformeMigracion;
+use App\Support\MunicipioPredeterminado;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -303,7 +304,8 @@ final class ImportarLegado
                     $this->informe->avisar('barrio_unido', ['nombre' => $nombre, 'con' => $barrios[$clave]['nombre']]);
                 } else {
                     $this->barrios[$id] = $id;
-                    $barrios[$clave] = ['id' => $id, 'nombre' => $nombre, 'activo' => $activo];
+                    // El sistema anterior no tenía barrios por municipio: van al de la campaña (RN-13).
+                    $barrios[$clave] = ['id' => $id, 'nombre' => $nombre, 'municipio_id' => MunicipioPredeterminado::id(), 'activo' => $activo];
                 }
             } else {
                 // Las de esta instalación (sembradas) se emparejan por nombre; las demás se agregan.

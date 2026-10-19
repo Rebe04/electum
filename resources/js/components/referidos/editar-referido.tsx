@@ -62,6 +62,7 @@ export default function EditarReferido({
         puesto_texto: fila.puesto_texto ?? '',
         mesa: fila.mesa ?? '',
         barrio_id: fila.barrio_id,
+        barrio_texto: fila.barrio_texto ?? '',
         lider_id: fila.lider?.id ?? null,
     });
     const reasigna = lideres.length > 0;
@@ -110,6 +111,7 @@ export default function EditarReferido({
         <>
             <Modal
                 abierto
+                amplio
                 onCerrar={onCerrar}
                 titulo="Editar registro"
                 acciones={
@@ -136,6 +138,7 @@ export default function EditarReferido({
                     )}
                     <CamposReferido
                         id={id}
+                        registroId={fila.id}
                         datos={form.data}
                         errores={form.errors}
                         onCambiar={(cambios) =>

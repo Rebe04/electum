@@ -48,6 +48,9 @@ export default function FilaUsuario({ fila, conCoordinador, acciones }: Props) {
                 {fila.cambiar_clave && (
                     <Chip variante="sinmesa">Sin primer ingreso</Chip>
                 )}
+                {fila.ficha_pendiente && (
+                    <Chip variante="sinmesa">Ficha pendiente</Chip>
+                )}
             </div>
             <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-suave">
                 {datos(fila, conCoordinador).map((dato) => (

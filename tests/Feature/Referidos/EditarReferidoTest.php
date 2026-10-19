@@ -307,7 +307,7 @@ describe('RF-REF-06 Auditoría de la edición', function () {
 
     it('escribe todos los cambios en el orden de la spec', function () {
         $nuevoPuesto = Puesto::factory()->create(['municipio_id' => granada()->id, 'nombre' => 'Colegio Nuevo']);
-        $nuevoBarrio = Barrio::factory()->create(['nombre' => 'La Esperanza']);
+        $nuevoBarrio = Barrio::factory()->de(granada())->create(['nombre' => 'La Esperanza']);
         $referido = Referido::factory()->de(Usuario::factory()->lider()->create(['codigo' => 'L-010']))->conPuestoEscrito('Escuela rural')->create([
             'nombre_completo' => 'Ana Pérez',
             'cedula' => '1111111',
@@ -333,6 +333,35 @@ describe('RF-REF-06 Auditoría de la edición', function () {
             .'nombre: Ana Pérez → Ana María Pérez; cédula: 1111111 → 2222222; teléfono: 3001111111 → 3002222222; '
             .'municipio: San Martín (Meta) → Granada (Meta); puesto: Escuela rural → Colegio Nuevo; mesa: 3 → —; '
             .'barrio: Centro → La Esperanza; líder: L-010 → L-020']);
+    });
+
+    it('un barrio escrito a mano se audita con su texto', function () {
+        $referido = Referido::factory()->create([
+            'municipio_id' => sanMartin()->id,
+            'barrio_id' => Barrio::factory()->create(['nombre' => 'Centro'])->id,
+        ]);
+
+        editarReferido(Usuario::factory()->admin()->create(), $referido, [
+            'municipio_id' => granada()->id,
+            'puesto_id' => null,
+            'puesto_texto' => 'Escuela rural',
+            'barrio_id' => null,
+            'barrio_texto' => 'Vereda La Cumbre',
+        ])->assertSessionHasNoErrors();
+
+        expect($referido->refresh()->only(['barrio_id', 'barrio_texto']))->toBe(['barrio_id' => null, 'barrio_texto' => 'Vereda La Cumbre'])
+            ->and(detallesDeAuditoria('edicion')[0])->toContain('barrio: Centro → Vereda La Cumbre');
+    });
+
+    it('conserva el barrio actual aunque sea de otro municipio (barrios de antes de que fueran por municipio)', function () {
+        $referido = Referido::factory()->create([
+            'municipio_id' => granada()->id,
+            'barrio_id' => Barrio::factory()->create(['nombre' => 'Centro'])->id,
+        ]);
+
+        editarReferido(Usuario::factory()->admin()->create(), $referido, ['mesa' => '7'])->assertSessionHasNoErrors();
+
+        expect($referido->refresh()->mesa)->toBe('7');
     });
 
     it('sin cambios escribe "sin cambios"', function () {

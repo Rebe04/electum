@@ -74,6 +74,9 @@ export default function ListasIndex({
     const [municipio, setMunicipio] = useState<number | null>(
         municipio_predeterminado,
     );
+    const [municipioBarrios, setMunicipioBarrios] = useState<number | null>(
+        municipio_predeterminado,
+    );
     const [accion, setAccion] = useState<Accion | null>(null);
     const [oficial, setOficial] = useState<OficialesMunicipio | null>(null);
     // Activar/Desactivar y ↑ ↓ esperan la respuesta: dos clics seguidos no envían dos cambios.
@@ -262,9 +265,19 @@ export default function ListasIndex({
                                 </div>
                             )
                         }
+                        ayuda="Elija el municipio y pegue sus barrios y veredas."
                         etiqueta="Barrios o veredas (uno por línea)"
                         placeholder="Uno por línea"
                         accion={rutasBarrios.store.form()}
+                        antes={(errores) => (
+                            <SelectorMunicipio
+                                id="barrios"
+                                municipios={municipios}
+                                valor={municipioBarrios}
+                                onCambiar={setMunicipioBarrios}
+                                error={errores.municipio_id}
+                            />
+                        )}
                         vacio="Aún no hay barrios ni veredas."
                     >
                         {barrios.map((b) => (
@@ -272,7 +285,7 @@ export default function ListasIndex({
                                 key={b.id}
                                 nombre={b.nombre}
                                 activo={b.activo}
-                                meta={[registros(b.usos)]}
+                                meta={[b.municipio, registros(b.usos)]}
                                 acciones={acciones('barrios', b)}
                             />
                         ))}

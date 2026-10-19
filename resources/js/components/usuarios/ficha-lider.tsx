@@ -4,13 +4,12 @@ import type { FormEvent } from 'react';
 import Campo from '@/components/campo';
 import Confirmar from '@/components/confirmar';
 import Modal from '@/components/modal';
+import SelectorBarrio from '@/components/referidos/selector-barrio';
+import AutorizacionLider from '@/components/usuarios/autorizacion-lider';
 import SelectorLugar from '@/components/referidos/selector-lugar';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
 import { Spinner } from '@/components/ui/spinner';
 import { mostrarAviso } from '@/lib/avisos';
 import { fechaAnio2, fechaCorta, num } from '@/lib/formato';
@@ -43,6 +42,7 @@ type Datos = {
     puesto_texto: string;
     mesa: string;
     barrio_id: number | null;
+    barrio_texto: string;
     autorizacion_datos: boolean;
 };
 
@@ -76,17 +76,15 @@ export default function FichaLiderModal({
         puesto_texto: ficha.puesto_texto ?? '',
         mesa: ficha.mesa ?? '',
         barrio_id: ficha.barrio_id,
+        barrio_texto: ficha.barrio_texto ?? '',
         autorizacion_datos: ficha.autorizacion_datos,
     });
     const id = `ficha-${ficha.id}`;
-    const barrios =
-        catalogos.barrios.some((b) => b.id === ficha.barrio_id) ||
+    // El barrio guardado se ofrece aunque ya no esté activo (la lista solo trae los activos).
+    const barrioActual =
         ficha.barrio_id === null
-            ? catalogos.barrios
-            : [
-                  ...catalogos.barrios,
-                  { id: ficha.barrio_id, nombre: ficha.barrio ?? '' },
-              ];
+            ? null
+            : { id: ficha.barrio_id, nombre: ficha.barrio ?? '' };
     const { estadisticas: cifras } = ficha;
 
     async function subirFoto(archivo: File | undefined) {
@@ -142,6 +140,7 @@ export default function FichaLiderModal({
         <>
             <Modal
                 abierto
+                amplio
                 onCerrar={onCerrar}
                 titulo={`Ficha de ${ficha.rol_etiqueta.toLowerCase()}`}
                 acciones={
@@ -328,10 +327,18 @@ export default function FichaLiderModal({
                                     puesto_id: form.data.puesto_id,
                                     puesto_texto: form.data.puesto_texto,
                                 }}
+                                // El barrio es del municipio de votación: al cambiar de municipio se borra.
                                 onCambiar={(lugar) =>
                                     form.setData((datos) => ({
                                         ...datos,
                                         ...lugar,
+                                        ...(lugar.municipio_id ===
+                                        datos.municipio_id
+                                            ? {}
+                                            : {
+                                                  barrio_id: null,
+                                                  barrio_texto: '',
+                                              }),
                                     }))
                                 }
                                 errores={form.errors}
@@ -341,7 +348,6 @@ export default function FichaLiderModal({
                         <Campo
                             id={`${id}-mesa`}
                             etiqueta="Mesa"
-                            opcional
                             error={form.errors.mesa}
                         >
                             {(control) => (
@@ -351,83 +357,37 @@ export default function FichaLiderModal({
                                     onChange={(e) =>
                                         form.setData('mesa', e.target.value)
                                     }
+                                    required
                                     maxLength={10}
                                 />
                             )}
                         </Campo>
-                        <Campo
+                        <SelectorBarrio
                             id={`${id}-barrio`}
-                            etiqueta="Barrio o vereda"
-                            error={form.errors.barrio_id}
-                        >
-                            {(control) => (
-                                <NativeSelect
-                                    {...control}
-                                    value={form.data.barrio_id ?? ''}
-                                    required
-                                    onChange={(e) =>
-                                        form.setData(
-                                            'barrio_id',
-                                            e.target.value === ''
-                                                ? null
-                                                : Number(e.target.value),
-                                        )
-                                    }
-                                >
-                                    <option value="">
-                                        Seleccione el barrio…
-                                    </option>
-                                    {barrios.map((b) => (
-                                        <option key={b.id} value={b.id}>
-                                            {b.nombre}
-                                        </option>
-                                    ))}
-                                </NativeSelect>
-                            )}
-                        </Campo>
+                            barrios={catalogos.barrios}
+                            municipioId={form.data.municipio_id}
+                            valor={{
+                                barrio_id: form.data.barrio_id,
+                                barrio_texto: form.data.barrio_texto,
+                            }}
+                            onCambiar={(barrio) =>
+                                form.setData((datos) => ({
+                                    ...datos,
+                                    ...barrio,
+                                }))
+                            }
+                            errores={form.errors}
+                            actual={barrioActual}
+                        />
                         {app.autorizacion_datos && (
-                            <div className="grid gap-1.5 sm:col-span-2">
-                                <div className="flex min-h-11 items-start gap-3">
-                                    <Checkbox
-                                        id={`${id}-autorizacion`}
-                                        className="mt-1"
-                                        checked={form.data.autorizacion_datos}
-                                        onCheckedChange={(valor) =>
-                                            form.setData(
-                                                'autorizacion_datos',
-                                                valor === true,
-                                            )
-                                        }
-                                        aria-invalid={
-                                            form.errors.autorizacion_datos
-                                                ? true
-                                                : undefined
-                                        }
-                                        aria-describedby={
-                                            form.errors.autorizacion_datos
-                                                ? `${id}-autorizacion-error`
-                                                : undefined
-                                        }
-                                    />
-                                    <Label
-                                        htmlFor={`${id}-autorizacion`}
-                                        className="leading-snug font-normal"
-                                    >
-                                        El líder autorizó el tratamiento de sus
-                                        datos personales y su foto para fines de
-                                        la campaña (Ley 1581 de 2012).
-                                    </Label>
-                                </div>
-                                {form.errors.autorizacion_datos && (
-                                    <p
-                                        id={`${id}-autorizacion-error`}
-                                        role="alert"
-                                        className="text-sm text-peligro"
-                                    >
-                                        {form.errors.autorizacion_datos}
-                                    </p>
-                                )}
-                            </div>
+                            <AutorizacionLider
+                                id={`${id}-autorizacion`}
+                                marcada={form.data.autorizacion_datos}
+                                onCambiar={(marcada) =>
+                                    form.setData('autorizacion_datos', marcada)
+                                }
+                                error={form.errors.autorizacion_datos}
+                            />
                         )}
                     </form>
 

@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Validator;
 
 /**
- * Carga en bloque de barrios y responsabilidades (RF-LIS-02): un nombre por línea.
+ * Carga en bloque de responsabilidades (RF-LIS-02), base de la de puestos y barrios: un nombre por línea.
  *
  * `nombres` llega como texto y se valida como la lista de líneas normalizadas (RN-08), sin
  * líneas en blanco y sin repetidos sin distinguir mayúsculas (queda la primera escritura).

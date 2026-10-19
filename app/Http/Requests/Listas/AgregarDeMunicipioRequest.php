@@ -9,10 +9,11 @@ use App\Support\MunicipioPredeterminado;
 use Illuminate\Validation\Rule;
 
 /**
- * Carga en bloque de puestos (RF-LIS-02). Si la petición no trae `municipio_id`, van al municipio
- * predeterminado (RN-13); si lo trae vacío (departamento elegido sin municipio), es un error.
+ * Carga en bloque de puestos o barrios (RF-LIS-02), que son de un municipio. Si la petición no trae
+ * `municipio_id`, van al municipio predeterminado (RN-13); si lo trae vacío (departamento elegido
+ * sin municipio), es un error.
  */
-final class AgregarPuestosRequest extends AgregarElementosRequest
+final class AgregarDeMunicipioRequest extends AgregarElementosRequest
 {
     protected function prepareForValidation(): void
     {

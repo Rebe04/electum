@@ -57,6 +57,14 @@ export default function TarjetaReferido({ fila, supervisor, acciones }: Props) {
                     <Chip variante="mal">Descartado</Chip>
                 )}
                 {!fila.mesa && <Chip variante="sinmesa">Sin mesa</Chip>}
+                {fila.telefono_repetido && (
+                    <Chip
+                        variante="dup"
+                        titulo="Otra persona registrada tiene este mismo teléfono"
+                    >
+                        Teléfono repetido
+                    </Chip>
+                )}
             </div>
             <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-suave">
                 {datos(fila, supervisor).map((dato) => (

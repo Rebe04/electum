@@ -107,6 +107,60 @@ describe('Modal (RNF-06, doc 06 §4)', () => {
             );
         },
     );
+
+    it.each([
+        ['móvil (bottom sheet)', false],
+        ['escritorio (Dialog)', true],
+    ])(
+        'en %s el contenido se desplaza y los botones quedan siempre visibles',
+        (_nombre, escritorio) => {
+            pantalla(escritorio);
+            render(
+                <Modal
+                    abierto
+                    onCerrar={() => {}}
+                    titulo="Editar registro"
+                    acciones={<button type="button">Guardar</button>}
+                >
+                    <input aria-label="Nombre" />
+                </Modal>,
+            );
+
+            const cuerpo = screen
+                .getByLabelText('Nombre')
+                .closest('[data-slot="modal-cuerpo"]');
+            expect(cuerpo).toHaveClass('overflow-y-auto');
+            expect(cuerpo).not.toContainElement(
+                screen.getByRole('button', { name: 'Guardar' }),
+            );
+            expect(screen.getByRole('dialog')).toHaveClass(
+                escritorio ? 'max-h-[calc(100dvh-2rem)]' : 'max-h-[92dvh]',
+            );
+        },
+    );
+
+    it('en escritorio, un formulario largo usa la ventana amplia', () => {
+        pantalla(true);
+        render(
+            <Modal abierto onCerrar={() => {}} titulo="Editar" amplio>
+                <input aria-label="Nombre" />
+            </Modal>,
+        );
+
+        expect(screen.getByRole('dialog')).toHaveClass('sm:max-w-3xl');
+    });
+
+    it('en escritorio, sin "amplio" conserva los 560 px', () => {
+        pantalla(true);
+        render(
+            <Modal abierto onCerrar={() => {}} titulo="Editar">
+                <input aria-label="Nombre" />
+            </Modal>,
+        );
+
+        expect(screen.getByRole('dialog')).toHaveClass('sm:max-w-[560px]');
+        expect(screen.getByRole('dialog')).not.toHaveClass('sm:max-w-3xl');
+    });
 });
 
 describe('Confirmar (RNF-06, doc 06 §4)', () => {

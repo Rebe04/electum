@@ -8,20 +8,24 @@ use App\Models\Puesto;
 use App\Models\Referido;
 use App\Models\Usuario;
 use App\Support\Mapas;
+use App\Support\MunicipioPredeterminado;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
- * Registros activos de un líder en los barrios dados (nombre ⇒ cantidad), en San Martín.
+ * Registros activos de un líder en los barrios dados (nombre ⇒ cantidad), en el municipio
+ * predeterminado (RN-13).
  *
  * @param  array<string, int>  $porBarrio
  */
 function referidosEnBarrios(Usuario $lider, array $porBarrio): void
 {
+    $municipio = MunicipioPredeterminado::id();
+
     foreach ($porBarrio as $nombre => $cantidad) {
-        $barrio = Barrio::query()->firstOrCreate(['nombre' => $nombre]);
-        Referido::factory()->count($cantidad)->de($lider)->create(['barrio_id' => $barrio->id, 'municipio_id' => sanMartin()->id]);
+        $barrio = Barrio::query()->firstOrCreate(['nombre' => $nombre, 'municipio_id' => $municipio]);
+        Referido::factory()->count($cantidad)->de($lider)->create(['barrio_id' => $barrio->id, 'municipio_id' => $municipio]);
     }
 }
 
@@ -182,6 +186,21 @@ describe('RF-MAP-02 · Datos', function () {
         ])->and($datos['casco'])->toBe(7)
             ->and($datos['no_ubicados'])->toBe(['total' => 1, 'nombres' => ['Barrio Inventado']])
             ->and($datos['total'])->toBe(10);
+    });
+
+    it('solo cuentan los barrios del municipio predeterminado, también los escritos a mano', function () {
+        $lider = Usuario::factory()->lider()->create();
+        referidosEnBarrios($lider, ['El Prado' => 2]);
+        // "El Prado" de Granada no es el de San Martín.
+        $pradoDeGranada = Barrio::factory()->de(granada())->create(['nombre' => 'El Prado']);
+        Referido::factory()->count(5)->de($lider)->create(['barrio_id' => $pradoDeGranada->id, 'municipio_id' => granada()->id]);
+        Referido::factory()->count(3)->de($lider)->create(['barrio_id' => null, 'barrio_texto' => 'Barrio el prado', 'municipio_id' => sanMartin()->id]);
+        Referido::factory()->de($lider)->create(['barrio_id' => null, 'barrio_texto' => 'El Prado', 'municipio_id' => granada()->id]);
+
+        $datos = propsDelMapa(Usuario::factory()->admin()->create())['datos'];
+
+        expect($datos['barrios'])->toBe([['nombre' => 'El Prado', 'referidos' => 5, 'lideres' => 1]])
+            ->and($datos['no_ubicados'])->toBe(['total' => 0, 'nombres' => []]);
     });
 
     it('el aviso de no ubicados trae los 12 primeros nombres, de más a menos referidos', function () {

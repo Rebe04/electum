@@ -272,6 +272,26 @@ export default function RegistrosIndex({
                                         Duplicados
                                     </Label>
                                 </div>
+                                {supervisor && (
+                                    <div className="flex min-h-11 items-center gap-3">
+                                        <Checkbox
+                                            id="filtro-telefono-repetido"
+                                            checked={filtros.telefono_repetido}
+                                            onCheckedChange={(valor) =>
+                                                cambiar({
+                                                    telefono_repetido:
+                                                        valor === true,
+                                                })
+                                            }
+                                        />
+                                        <Label
+                                            htmlFor="filtro-telefono-repetido"
+                                            className="font-normal"
+                                        >
+                                            Teléfono repetido
+                                        </Label>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     )}

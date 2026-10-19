@@ -1,11 +1,13 @@
+import { useEffect } from 'react';
 import type { Ref } from 'react';
 import Campo from '@/components/campo';
 import BotonRegistraduria from '@/components/referidos/boton-registraduria';
 import EstadoCedula from '@/components/referidos/estado-cedula';
+import SelectorBarrio from '@/components/referidos/selector-barrio';
 import SelectorLugar from '@/components/referidos/selector-lugar';
 import { Input } from '@/components/ui/input';
-import { NativeSelect } from '@/components/ui/native-select';
 import type { useVerificarCedula } from '@/hooks/use-verificar-cedula';
+import { useVerificarTelefono } from '@/hooks/use-verificar-telefono';
 import type { MunicipioOpcion } from '@/types/listas';
 import type {
     BarrioOpcion,
@@ -28,6 +30,8 @@ type Props = {
     actuales?: { puesto_id: number | null; barrio_id: number | null };
     /** Texto para la cédula que ya tiene el líder del registro (ver EstadoCedula). */
     textoPropio?: string;
+    /** Registro que se edita: no cuenta para el teléfono repetido (RF-REF-12). */
+    registroId?: number;
 };
 
 /**
@@ -47,10 +51,20 @@ export default function CamposReferido({
     nombreRef,
     actuales,
     textoPropio,
+    registroId,
 }: Props) {
-    const barriosVisibles = barrios.filter(
-        (b) => b.activo !== false || b.id === actuales?.barrio_id,
-    );
+    const telefono = useVerificarTelefono(registroId);
+    const { limpiar: limpiarTelefono } = telefono;
+
+    // Tras guardar, el formulario queda vacío: el aviso del teléfono anterior ya no aplica.
+    useEffect(() => {
+        if (datos.telefono === '') {
+            limpiarTelefono();
+        }
+    }, [datos.telefono, limpiarTelefono]);
+
+    const barrioActual =
+        barrios.find((b) => b.id === actuales?.barrio_id) ?? null;
 
     return (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -94,6 +108,8 @@ export default function CamposReferido({
                             value={datos.cedula}
                             onChange={(e) => {
                                 verificacion.limpiar();
+                                // El aviso del teléfono dependía de la cédula escrita (RF-REF-12).
+                                limpiarTelefono();
                                 onCambiar({ cedula: e.target.value });
                             }}
                             onBlur={(e) =>
@@ -111,26 +127,48 @@ export default function CamposReferido({
                     textoPropio={textoPropio}
                 />
             </div>
-            <Campo
-                id={`${id}-telefono`}
-                etiqueta="Teléfono"
-                error={errores.telefono}
-                className="content-start"
-            >
-                {(control) => (
-                    <Input
-                        {...control}
-                        type="tel"
-                        inputMode="tel"
-                        value={datos.telefono}
-                        onChange={(e) =>
-                            onCambiar({ telefono: e.target.value })
-                        }
-                        required
-                        autoComplete="off"
-                    />
-                )}
-            </Campo>
+            <div className="grid content-start gap-1.5">
+                <Campo
+                    id={`${id}-telefono`}
+                    etiqueta="Teléfono"
+                    error={errores.telefono}
+                >
+                    {(control) => (
+                        <Input
+                            {...control}
+                            type="tel"
+                            inputMode="tel"
+                            value={datos.telefono}
+                            aria-describedby={[
+                                control['aria-describedby'],
+                                `${id}-telefono-estado`,
+                            ]
+                                .filter(Boolean)
+                                .join(' ')}
+                            onChange={(e) => {
+                                telefono.limpiar();
+                                onCambiar({ telefono: e.target.value });
+                            }}
+                            onBlur={(e) =>
+                                void telefono.verificar(
+                                    e.target.value,
+                                    datos.cedula,
+                                )
+                            }
+                            required
+                            autoComplete="off"
+                        />
+                    )}
+                </Campo>
+                <p
+                    id={`${id}-telefono-estado`}
+                    aria-live="polite"
+                    className="text-sm font-medium text-alerta"
+                >
+                    {telefono.repetido &&
+                        '⚠ Este teléfono ya está registrado con otra persona. Puede continuar.'}
+                </p>
+            </div>
             <div className="grid gap-4 sm:col-span-2">
                 <SelectorLugar
                     id={`${id}-lugar`}
@@ -141,7 +179,18 @@ export default function CamposReferido({
                         puesto_id: datos.puesto_id,
                         puesto_texto: datos.puesto_texto,
                     }}
-                    onCambiar={onCambiar}
+                    // El barrio es del municipio de votación: al cambiar de municipio se borra.
+                    onCambiar={(lugar) =>
+                        onCambiar(
+                            lugar.municipio_id === datos.municipio_id
+                                ? lugar
+                                : {
+                                      ...lugar,
+                                      barrio_id: null,
+                                      barrio_texto: '',
+                                  },
+                        )
+                    }
                     errores={errores}
                     puestoActual={actuales?.puesto_id}
                 />
@@ -172,37 +221,18 @@ export default function CamposReferido({
                     />
                 )}
             </Campo>
-            <Campo
+            <SelectorBarrio
                 id={`${id}-barrio`}
-                etiqueta="Barrio o vereda"
-                error={errores.barrio_id}
-                className="content-start"
-            >
-                {(control) => (
-                    <NativeSelect
-                        {...control}
-                        value={datos.barrio_id ?? ''}
-                        required
-                        onChange={(e) =>
-                            onCambiar({
-                                barrio_id:
-                                    e.target.value === ''
-                                        ? null
-                                        : Number(e.target.value),
-                            })
-                        }
-                    >
-                        <option value="">Seleccione el barrio o vereda…</option>
-                        {barriosVisibles.map((b) => (
-                            <option key={b.id} value={b.id}>
-                                {b.activo === false
-                                    ? `${b.nombre} (inactivo)`
-                                    : b.nombre}
-                            </option>
-                        ))}
-                    </NativeSelect>
-                )}
-            </Campo>
+                barrios={barrios}
+                municipioId={datos.municipio_id}
+                valor={{
+                    barrio_id: datos.barrio_id,
+                    barrio_texto: datos.barrio_texto,
+                }}
+                onCambiar={onCambiar}
+                errores={errores}
+                actual={barrioActual}
+            />
         </div>
     );
 }

@@ -130,8 +130,8 @@ class DemoSeeder extends Seeder
         }
 
         foreach ([...self::BARRIOS, 'Barrio Viejo (inactivo)'] as $nombre) {
-            Barrio::query()->whereRaw('lower(nombre) = lower(?)', [$nombre])->exists()
-                || Barrio::query()->create(['nombre' => $nombre, 'activo' => ! str_contains($nombre, 'inactivo')]);
+            Barrio::query()->where('municipio_id', $municipio)->whereRaw('lower(nombre) = lower(?)', [$nombre])->exists()
+                || Barrio::query()->create(['nombre' => $nombre, 'municipio_id' => $municipio, 'activo' => ! str_contains($nombre, 'inactivo')]);
         }
 
         return $puestos;

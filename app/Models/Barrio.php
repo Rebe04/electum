@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property int $id
  * @property string $nombre
+ * @property int $municipio_id
  * @property bool $activo
  * @property-read int $usos referidos activos (scope paraListas)
  */
@@ -31,12 +33,18 @@ class Barrio extends Model
 
     protected $table = 'barrios';
 
-    protected $fillable = ['nombre', 'activo'];
+    protected $fillable = ['nombre', 'municipio_id', 'activo'];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
         return ['activo' => 'boolean'];
+    }
+
+    /** @return BelongsTo<Municipio, $this> */
+    public function municipio(): BelongsTo
+    {
+        return $this->belongsTo(Municipio::class);
     }
 
     /** @return HasMany<Referido, $this> */
@@ -77,14 +85,17 @@ class Barrio extends Model
     }
 
     /**
-     * RF-LIS-01: con sus usos (referidos activos), por nombre.
+     * RF-LIS-01: con su municipio y sus usos (referidos activos), por municipio y nombre, como los puestos.
      *
      * @param  Builder<Barrio>  $query
      */
     #[Scope]
     protected function paraListas(Builder $query): void
     {
-        $query->withCount(['referidos as usos' => fn ($referidos) => $referidos->activos()])->orderBy('nombre');
+        $query->with('municipio')
+            ->withCount(['referidos as usos' => fn ($referidos) => $referidos->activos()])
+            ->orderBy(Municipio::query()->select('nombre')->whereColumn('municipios.id', 'barrios.municipio_id'))
+            ->orderBy('nombre');
     }
 
     /** @param  Builder<Barrio>  $query */

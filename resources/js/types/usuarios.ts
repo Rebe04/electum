@@ -22,6 +22,8 @@ export type FilaUsuario = {
     registros: number;
     lideres: number;
     tiene_ficha: boolean;
+    /** Líder o coordinador sin algún dato obligatorio de la ficha (RF-USU-02). */
+    ficha_pendiente: boolean;
     tiene_foto: boolean;
     /** Acciones que permite el servidor a quien mira (UsuarioPolicy, RN-20). */
     puede: {
@@ -38,6 +40,8 @@ export type FiltrosUsuarios = {
     rol: RolUsuario | null;
     coordinador: number | 'ninguno' | null;
     activo: boolean;
+    /** Solo líderes y coordinadores con la ficha pendiente (`?pendientes=1`). */
+    pendientes: boolean;
 };
 
 export type CoordinadorOpcion = {
@@ -74,6 +78,7 @@ export type FichaLider = {
     puesto: string | null;
     mesa: string | null;
     barrio_id: number | null;
+    barrio_texto: string | null;
     barrio: string | null;
     tiene_foto: boolean;
     autorizacion_datos: boolean;

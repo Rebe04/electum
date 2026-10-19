@@ -36,6 +36,7 @@ use App\Http\Controllers\TableroController;
 use App\Http\Controllers\TestigoController;
 use App\Http\Controllers\UsuarioController;
 use App\Http\Controllers\VerificarCedulaController;
+use App\Http\Controllers\VerificarTelefonoController;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\IniciarSesion;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -75,6 +76,7 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::get('/informes', [InformeController::class, 'index'])->middleware('throttle:informes')->name('informes.index');
             Route::post('/referidos', [ReferidoController::class, 'store'])->name('referidos.store');
             Route::get('/referidos/verificar', VerificarCedulaController::class)->middleware('throttle:verificar-cedula')->name('referidos.verificar');
+            Route::get('/referidos/verificar-telefono', VerificarTelefonoController::class)->middleware('throttle:verificar-telefono')->name('referidos.verificar-telefono');
             Route::get('/referidos/plantilla', [ImportacionController::class, 'plantilla'])->middleware('descarga')->name('importacion.plantilla');
             Route::post('/referidos/importar', [ImportacionController::class, 'store'])->middleware('throttle:importaciones')->name('importacion.store');
             Route::put('/referidos/{referido}', [ReferidoController::class, 'update'])->name('referidos.update')

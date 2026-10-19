@@ -37,9 +37,12 @@ function insertarPuesto(string $nombre, array $datos = []): int
     return (int) DB::table('puestos')->insertGetId(['nombre' => $nombre, ...$datos]);
 }
 
-function insertarBarrio(string $nombre): int
+function insertarBarrio(string $nombre, ?int $municipio = null): int
 {
-    return (int) DB::table('barrios')->insertGetId(['nombre' => $nombre]);
+    return (int) DB::table('barrios')->insertGetId([
+        'nombre' => $nombre,
+        'municipio_id' => $municipio ?? DB::table('municipios')->value('id') ?? insertarMunicipio(),
+    ]);
 }
 
 function insertarResponsabilidad(string $nombre): int
@@ -181,12 +184,40 @@ it('guarda las mesas del testigo como jsonb', function () {
     expect(Schema::getColumnType('testigos', 'mesas'))->toBe('jsonb');
 });
 
-it('no repite barrios ni responsabilidades sin distinguir mayúsculas', function (string $tabla) {
-    DB::table($tabla)->insert(['nombre' => 'Centro']);
+it('no repite responsabilidades sin distinguir mayúsculas', function () {
+    DB::table('responsabilidades')->insert(['nombre' => 'Centro']);
 
-    expect(fn () => DB::table($tabla)->insert(['nombre' => 'CENTRO']))
+    expect(fn () => DB::table('responsabilidades')->insert(['nombre' => 'CENTRO']))
         ->toThrow(UniqueConstraintViolationException::class);
-})->with(['barrios', 'responsabilidades']);
+});
+
+describe('RF-LIS-01: barrios por municipio', function () {
+    it('no repite barrios del mismo municipio sin distinguir mayúsculas', function () {
+        $municipio = insertarMunicipio();
+        insertarBarrio('Centro', $municipio);
+
+        expect(fn () => insertarBarrio('CENTRO', $municipio))->toThrow(UniqueConstraintViolationException::class);
+    });
+
+    it('permite el mismo barrio en municipios distintos', function () {
+        insertarBarrio('Centro', insertarMunicipio('San Martín'));
+        insertarBarrio('Centro', insertarMunicipio('Granada'));
+
+        expect(DB::table('barrios')->count())->toBe(2);
+    });
+
+    it('exige el municipio del barrio', function () {
+        expect(sqlstate(fn () => DB::table('barrios')->insert(['nombre' => 'Centro'])))->toBe('23502');
+    });
+
+    it('un referido lleva barrio de la lista o escrito a mano, nunca ninguno', function () {
+        $lider = insertarUsuario('L-001');
+
+        insertarReferido($lider, '100', ['barrio_id' => null, 'barrio_texto' => 'El Bosque']);
+
+        expect(sqlstate(fn () => insertarReferido($lider, '200', ['barrio_id' => null, 'barrio_texto' => null])))->toBe('23514');
+    });
+});
 
 it('no repite puestos del mismo municipio sin distinguir mayúsculas', function () {
     $municipio = insertarMunicipio();

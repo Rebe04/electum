@@ -11,7 +11,7 @@ use App\Models\Usuario;
 final class GuardarFicha
 {
     /**
-     * @param  array{nombre: string, cedula: string, telefono: string, municipio_id: int, puesto_id: int|null, puesto_texto: string|null, mesa: string|null, barrio_id: int, autorizacion_datos: bool}  $datos
+     * @param  array{nombre: string, cedula: string, telefono: string, municipio_id: int, puesto_id: int|null, puesto_texto: string|null, mesa: string, barrio_id: int|null, barrio_texto: string|null, autorizacion_datos: bool}  $datos
      */
     public function handle(Usuario $por, Usuario $lider, array $datos): void
     {

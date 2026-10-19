@@ -64,6 +64,7 @@ final class UsuarioController extends Controller
                 'registros' => (int) $usuario->getAttribute('registros'),
                 'lideres' => (int) $usuario->getAttribute('lideres_asignados'),
                 'tiene_ficha' => $usuario->cedula !== null,
+                'ficha_pendiente' => $usuario->tieneFichaPendiente(),
                 'tiene_foto' => $usuario->foto !== null,
                 'puede' => [
                     'editar' => $quien->can('update', $usuario),
@@ -84,7 +85,7 @@ final class UsuarioController extends Controller
             // Opciones del formulario de la ficha: solo al abrir una (misma recarga parcial).
             'catalogosFicha' => Inertia::optional(fn () => [
                 'puestos' => Puesto::query()->activos()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre', 'municipio_id', 'mesas']),
-                'barrios' => Barrio::query()->activos()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre']),
+                'barrios' => Barrio::query()->activos()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre', 'municipio_id']),
                 'municipio_predeterminado' => MunicipioPredeterminado::id(),
             ]),
             'municipios' => Inertia::optional(fn () => Municipio::query()->alfabetico()->get(['id', 'departamento', 'nombre']))->once(),
@@ -114,7 +115,7 @@ final class UsuarioController extends Controller
     {
         /** @var Usuario $quien */
         $quien = $request->user();
-        ['usuario' => $usuario, 'clave' => $clave] = $crear->handle($quien, $request->datos());
+        ['usuario' => $usuario, 'clave' => $clave] = $crear->handle($quien, $request->datos(), $request->ficha());
 
         Inertia::flash('credenciales', [
             'titulo' => __('usuarios.creado', ['codigo' => $usuario->codigo]),
@@ -169,7 +170,7 @@ final class UsuarioController extends Controller
     /**
      * Filtros del admin tomados de la URL; un valor que no corresponde se ignora.
      *
-     * @return array{q: string, rol: Rol|null, coordinador: int|'ninguno'|null, activo: bool}
+     * @return array{q: string, rol: Rol|null, coordinador: int|'ninguno'|null, activo: bool, pendientes: bool}
      */
     private function filtros(Request $request): array
     {
@@ -185,6 +186,8 @@ final class UsuarioController extends Controller
                 default => null,
             },
             'activo' => $request->string('activo')->toString() === '1',
+            // No es `ficha`: ese parámetro abre la ficha de un usuario (`?ficha={id}`).
+            'pendientes' => $request->string('pendientes')->toString() === '1',
         ];
     }
 }

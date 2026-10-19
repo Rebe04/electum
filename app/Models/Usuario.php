@@ -40,6 +40,7 @@ use Illuminate\Support\Str;
  * @property string|null $puesto_texto
  * @property string|null $mesa
  * @property int|null $barrio_id
+ * @property string|null $barrio_texto
  * @property string|null $foto
  * @property bool $autorizacion_datos
  * @property CarbonImmutable|null $ficha_actualizada
@@ -59,7 +60,7 @@ class Usuario extends Authenticatable
     protected $fillable = [
         'codigo', 'nombre', 'usuario', 'telefono', 'password', 'rol', 'coordinador_id', 'activo',
         'cambiar_clave', 'ultimo_acceso',
-        'cedula', 'municipio_id', 'puesto_id', 'puesto_texto', 'mesa', 'barrio_id', 'foto',
+        'cedula', 'municipio_id', 'puesto_id', 'puesto_texto', 'mesa', 'barrio_id', 'barrio_texto', 'foto',
         'autorizacion_datos', 'ficha_actualizada',
     ];
 
@@ -173,6 +174,17 @@ class Usuario extends Authenticatable
         return $this->belongsTo(Puesto::class);
     }
 
+    /**
+     * RF-USU-02: un líder o coordinador sin alguno de los datos obligatorios de la ficha (los de
+     * carga masiva y los anteriores a 2026-10-19). El admin y el encuestador no tienen ficha.
+     */
+    public function tieneFichaPendiente(): bool
+    {
+        return in_array($this->rol, [Rol::Lider, Rol::Coordinador], true)
+            && ($this->cedula === null || $this->telefono === null || $this->municipio_id === null || $this->mesa === null
+                || ($this->barrio_id === null && $this->barrio_texto === null));
+    }
+
     /** @return BelongsTo<Barrio, $this> */
     public function barrio(): BelongsTo
     {
@@ -241,9 +253,10 @@ class Usuario extends Authenticatable
      * @param  int|'ninguno'|null  $coordinador
      */
     #[Scope]
-    protected function filtrar(Builder $query, string $q = '', ?Rol $rol = null, int|string|null $coordinador = null, bool $activo = false): void
+    protected function filtrar(Builder $query, string $q = '', ?Rol $rol = null, int|string|null $coordinador = null, bool $activo = false, bool $pendientes = false): void
     {
         $query
+            ->when($pendientes, fn (Builder $b) => $b->conFichaPendiente())
             ->when($q !== '', fn (Builder $b) => $b->whereAny(
                 [$this->qualifyColumn('codigo'), $this->qualifyColumn('nombre'), $this->qualifyColumn('usuario')],
                 'ilike',
@@ -255,6 +268,26 @@ class Usuario extends Authenticatable
                 ->whereNull($this->qualifyColumn('coordinador_id')))
             ->when(is_int($coordinador), fn (Builder $b) => $b->where($this->qualifyColumn('coordinador_id'), $coordinador))
             ->when($activo, fn (Builder $b) => $b->where($this->qualifyColumn('activo'), true));
+    }
+
+    /**
+     * RF-USU-02: líderes y coordinadores a los que les falta algún dato obligatorio de la ficha
+     * (RF-FIC-03); ver tieneFichaPendiente().
+     *
+     * @param  Builder<Usuario>  $query
+     */
+    #[Scope]
+    protected function conFichaPendiente(Builder $query): void
+    {
+        $query->whereIn($this->qualifyColumn('rol'), [Rol::Lider->value, Rol::Coordinador->value])
+            ->where(fn (Builder $falta) => $falta
+                ->whereNull($this->qualifyColumn('cedula'))
+                ->orWhereNull($this->qualifyColumn('telefono'))
+                ->orWhereNull($this->qualifyColumn('municipio_id'))
+                ->orWhereNull($this->qualifyColumn('mesa'))
+                ->orWhere(fn (Builder $sinBarrio) => $sinBarrio
+                    ->whereNull($this->qualifyColumn('barrio_id'))
+                    ->whereNull($this->qualifyColumn('barrio_texto'))));
     }
 
     /** @param  Builder<Usuario>  $query */
