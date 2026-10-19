@@ -133,7 +133,11 @@ describe('Modal (RNF-06, doc 06 §4)', () => {
             expect(cuerpo).not.toContainElement(
                 screen.getByRole('button', { name: 'Guardar' }),
             );
-            expect(screen.getByRole('dialog').className).toMatch(/max-h-/);
+            expect(screen.getByRole('dialog')).toHaveClass(
+                escritorio
+                    ? 'max-h-[calc(100dvh-2rem)]'
+                    : 'max-h-[92dvh]',
+            );
         },
     );
 
@@ -146,6 +150,18 @@ describe('Modal (RNF-06, doc 06 §4)', () => {
         );
 
         expect(screen.getByRole('dialog')).toHaveClass('sm:max-w-3xl');
+    });
+
+    it('en escritorio, sin "amplio" conserva los 560 px', () => {
+        pantalla(true);
+        render(
+            <Modal abierto onCerrar={() => {}} titulo="Editar">
+                <input aria-label="Nombre" />
+            </Modal>,
+        );
+
+        expect(screen.getByRole('dialog')).toHaveClass('sm:max-w-[560px]');
+        expect(screen.getByRole('dialog')).not.toHaveClass('sm:max-w-3xl');
     });
 });
 

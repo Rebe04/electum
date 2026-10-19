@@ -96,7 +96,7 @@ export default function Modal({
         <Drawer open={abierto} onOpenChange={cambiar} autoFocus>
             <DrawerContent
                 role={rol}
-                className="max-h-[92vh] pb-[env(safe-area-inset-bottom)]"
+                className="max-h-[92dvh] pb-[env(safe-area-inset-bottom)]"
                 {...sinDescripcion}
             >
                 <DrawerHeader className="text-left">
