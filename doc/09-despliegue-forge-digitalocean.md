@@ -89,7 +89,7 @@ Todas las cuentas (Forge, DigitalOcean, GitHub, Cloudflare, Resend, Sentry) con 
    php artisan db:seed --force      # responsabilidades (los municipios los carga el despliegue)
    php artisan campana:instalar     # administrador inicial: la contraseña se muestra UNA vez
    ```
-10. **Site → Domains → SSL → Let's Encrypt:** verificación HTTP-01, ECDSA y sin la cadena "ISRG Root X1". Con la nube naranja de Cloudflare, revisar si conviene DNS-01 (§7.3).
+10. **Site → Domains → SSL → Let's Encrypt:** verificación HTTP-01, ECDSA y sin la cadena "ISRG Root X1". Si la campaña va detrás de Cloudflare, mejor DNS-01 desde el principio (§7.3, paso 2).
 
 **Procesos y ajustes**
 
@@ -247,7 +247,10 @@ Con el proxy de Cloudflare, todos los usuarios llegan al servidor desde las IP d
 
 Orden para activarlo en una campaña:
 1. **`.env`: `DETRAS_DE_CLOUDFLARE=true`** y `php artisan optimize`. Es inofensivo con la nube gris, así que va primero.
-2. **Cloudflare → SSL/TLS: Full (strict).** Nunca *Flexible*: provoca redirecciones infinitas y deja un tramo sin cifrar. *Always Use HTTPS* encendido. El certificado de Let's Encrypt del servidor se queda, pero su renovación pasa a **DNS-01** desde el principio: con el firewall del paso 6, la verificación HTTP-01 directa queda bloqueada. Forge → Site → Domains → SSL → Let's Encrypt → DNS-01, con un token de Cloudflare limitado a *Zone → DNS → Edit* del dominio.
+2. **Cloudflare → SSL/TLS: Full (strict).** Nunca *Flexible*: provoca redirecciones infinitas y deja un tramo sin cifrar. *Always Use HTTPS* encendido. El certificado de Let's Encrypt del servidor se queda, pero su renovación pasa a **DNS-01** desde el principio: con el firewall del paso 6, la verificación HTTP-01 directa queda bloqueada.
+   - Forge → Site → Domains → SSL → Let's Encrypt → **DNS-01**, ECDSA y sin la cadena "ISRG Root X1". Forge no pide token: muestra un registro **CNAME** (`_acme-challenge.<dominio>` → un dominio de `on-forge.com`) que delega la comprobación en Forge. Forge nunca recibe permiso sobre el DNS de la campaña.
+   - En Cloudflare → DNS → *Add record*: el CNAME tal cual, en **DNS only (nube gris)**. Con la nube naranja, Cloudflare puede responder con datos guardados y la verificación falla.
+   - El registro se crea una vez y sirve para todas las renovaciones. Forge puede tardar varios minutos en marcarlo verificado: se recarga la página, y el certificado se pide con el botón al final del formulario.
 3. **Cloudflare → apagar Rocket Loader** (*Speed*) **y Email Obfuscation** (*Scrape Shield*). Insertan scripts que la CSP bloquea.
 4. **Cloudflare → Caching → Cache Rules:** *URI Path* igual a `/sw.js` → **Bypass cache**. Cloudflare guarda los `.js` por extensión, y un `sw.js` viejo demora las versiones nuevas en los celulares. Los archivos de `/build/assets/` sí se pueden guardar, porque llevan *hash*.
 5. **DNS:** el registro del dominio en **Proxied** (nube naranja).
