@@ -145,15 +145,17 @@ describe('Modal (RNF-06, doc 06 §4)', () => {
             const vista = Object.assign(new EventTarget(), {
                 height: window.innerHeight,
                 offsetTop: 0,
+                scale: 1,
             });
             Object.defineProperty(window, 'visualViewport', {
                 configurable: true,
                 value: vista,
             });
 
-            return (height: number, offsetTop: number) => {
+            return (height: number, offsetTop: number, scale = 1) => {
                 vista.height = height;
                 vista.offsetTop = offsetTop;
+                vista.scale = scale;
                 vista.dispatchEvent(new Event('resize'));
             };
         }
@@ -190,6 +192,24 @@ describe('Modal (RNF-06, doc 06 §4)', () => {
             await vi.waitFor(() => expect(hoja.style.bottom).toBe(''));
             expect(hoja.style.maxHeight).toBe('');
             expect(hoja).toHaveClass('max-h-[92dvh]');
+        });
+
+        it.each([
+            ['las barras del navegador cambian unos pocos píxeles', 740, 0, 1],
+            ['la persona hace zoom con los dedos', 384, 0, 2],
+        ])('no se mueve cuando %s', (_caso, height, offsetTop, scale) => {
+            pantalla(false);
+            const teclado = vistaVisible();
+            render(
+                <Modal abierto onCerrar={() => {}} titulo="Mesas">
+                    <input aria-label="Número de mesas" />
+                </Modal>,
+            );
+
+            act(() => teclado(height, offsetTop, scale));
+
+            expect(screen.getByRole('dialog').style.bottom).toBe('');
+            expect(screen.getByRole('dialog').style.maxHeight).toBe('');
         });
 
         it('en escritorio la ventana centrada no cambia', () => {

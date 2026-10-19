@@ -9,10 +9,14 @@ export type Teclado = {
 
 const sinTeclado: Teclado = { alto: 0, visible: 0 };
 
+/** Menos que esto son barras del navegador que aparecen o se esconden, no un teclado. */
+const altoMinimo = 80;
+
 function medir(): Teclado {
     const vista = window.visualViewport;
 
-    if (!vista) {
+    // Con zoom de dedos la vista visible también se achica, pero no hay teclado.
+    if (!vista || vista.scale > 1.01) {
         return sinTeclado;
     }
 
@@ -22,7 +26,9 @@ function medir(): Teclado {
         Math.round(window.innerHeight - vista.height - vista.offsetTop),
     );
 
-    return alto > 0 ? { alto, visible: Math.round(vista.height) } : sinTeclado;
+    return alto >= altoMinimo
+        ? { alto, visible: Math.round(vista.height) }
+        : sinTeclado;
 }
 
 /**

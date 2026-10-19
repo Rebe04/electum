@@ -111,7 +111,11 @@ export default function Modal({
                     teclado.alto > 0
                         ? {
                               bottom: teclado.alto,
-                              maxHeight: teclado.visible - 16,
+                              // Nunca más que el 92dvh de la clase.
+                              maxHeight: Math.min(
+                                  teclado.visible - 16,
+                                  Math.round(window.innerHeight * 0.92),
+                              ),
                           }
                         : undefined
                 }
