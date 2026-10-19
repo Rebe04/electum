@@ -177,3 +177,25 @@ jobs:
           name: rastro-e2e
           path: test-results/
           retention-days: 7
+
+  # F16 (doc 09 §7.2): el servidor de pruebas se despliega solo cuando las pruebas de main pasaron.
+  # Sin el secreto FORGE_DEPLOY_HOOK no hace nada. Los servidores de las campañas se despliegan a mano.
+  desplegar-pruebas:
+    needs: [ci, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: desplegar-pruebas
+      cancel-in-progress: false
+
+    steps:
+      - name: Pedir el despliegue a Forge
+        env:
+          FORGE_DEPLOY_HOOK: ${{ secrets.FORGE_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$FORGE_DEPLOY_HOOK" ]; then
+            echo "Sin el secreto FORGE_DEPLOY_HOOK: no se despliega."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 30 -X POST "$FORGE_DEPLOY_HOOK" > /dev/null
+          echo "Despliegue pedido a Forge."
