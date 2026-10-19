@@ -170,7 +170,7 @@ final class UsuarioController extends Controller
     /**
      * Filtros del admin tomados de la URL; un valor que no corresponde se ignora.
      *
-     * @return array{q: string, rol: Rol|null, coordinador: int|'ninguno'|null, activo: bool, ficha: 'pendiente'|null}
+     * @return array{q: string, rol: Rol|null, coordinador: int|'ninguno'|null, activo: bool, pendientes: bool}
      */
     private function filtros(Request $request): array
     {
@@ -186,7 +186,8 @@ final class UsuarioController extends Controller
                 default => null,
             },
             'activo' => $request->string('activo')->toString() === '1',
-            'ficha' => $request->string('ficha')->toString() === 'pendiente' ? 'pendiente' : null,
+            // No es `ficha`: ese parámetro abre la ficha de un usuario (`?ficha={id}`).
+            'pendientes' => $request->string('pendientes')->toString() === '1',
         ];
     }
 }

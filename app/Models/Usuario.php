@@ -253,10 +253,10 @@ class Usuario extends Authenticatable
      * @param  int|'ninguno'|null  $coordinador
      */
     #[Scope]
-    protected function filtrar(Builder $query, string $q = '', ?Rol $rol = null, int|string|null $coordinador = null, bool $activo = false, ?string $ficha = null): void
+    protected function filtrar(Builder $query, string $q = '', ?Rol $rol = null, int|string|null $coordinador = null, bool $activo = false, bool $pendientes = false): void
     {
         $query
-            ->when($ficha === 'pendiente', fn (Builder $b) => $b->conFichaPendiente())
+            ->when($pendientes, fn (Builder $b) => $b->conFichaPendiente())
             ->when($q !== '', fn (Builder $b) => $b->whereAny(
                 [$this->qualifyColumn('codigo'), $this->qualifyColumn('nombre'), $this->qualifyColumn('usuario')],
                 'ilike',

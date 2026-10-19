@@ -109,7 +109,7 @@ const props = {
         rol: null,
         coordinador: null,
         activo: false,
-        ficha: null,
+        pendientes: false,
     },
     catalogosFicha: {
         puestos: [
@@ -245,7 +245,7 @@ describe('RF-USU-02 Listado', () => {
 
         expect(inertia.get).toHaveBeenCalledWith(
             '/usuarios',
-            { ficha: 'pendiente' },
+            { pendientes: '1' },
             expect.objectContaining({ preserveState: true, replace: true }),
         );
     });

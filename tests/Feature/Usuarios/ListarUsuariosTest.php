@@ -160,7 +160,7 @@ describe('RF-USU-02 Filtros (admin)', function () {
         [$admin] = escenarioFiltros();
 
         listarComo($admin, ['q' => ' ana ', 'rol' => 'lider'])->assertInertia(fn (Assert $p) => $p
-            ->where('filtros', ['q' => 'ana', 'rol' => 'lider', 'coordinador' => null, 'activo' => false, 'ficha' => null]));
+            ->where('filtros', ['q' => 'ana', 'rol' => 'lider', 'coordinador' => null, 'activo' => false, 'pendientes' => false]));
     });
 
     it('filtra los líderes y coordinadores con la ficha pendiente', function () {
@@ -169,7 +169,7 @@ describe('RF-USU-02 Filtros (admin)', function () {
         Usuario::query()->where('codigo', 'L-001')->firstOrFail()->forceFill($completa)->save();
         $carla->forceFill([...$completa, 'cedula' => '7654321', 'barrio_texto' => null, 'barrio_id' => Barrio::factory()->create()->id])->save();
 
-        expect(codigosListados(listarComo($admin, ['ficha' => 'pendiente'])))->toBe(['L-002']);
+        expect(codigosListados(listarComo($admin, ['pendientes' => '1'])))->toBe(['L-002']);
     });
 
     it('el coordinador no puede usar filtros', function () {

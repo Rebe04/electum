@@ -68,7 +68,7 @@ function filtrar(filtros: FiltrosUsuarios): void {
                 coordinador: filtros.coordinador,
             }),
             ...(filtros.activo && { activo: '1' }),
-            ...(filtros.ficha && { ficha: filtros.ficha }),
+            ...(filtros.pendientes && { pendientes: '1' }),
         },
         { preserveState: true, preserveScroll: true, replace: true },
     );
@@ -284,13 +284,12 @@ export default function UsuariosIndex({
                         <div className="flex min-h-[46px] items-center gap-3">
                             <Checkbox
                                 id="filtro-ficha"
-                                checked={filtros.ficha === 'pendiente'}
+                                checked={filtros.pendientes}
                                 onCheckedChange={(valor) =>
                                     filtrar({
                                         ...filtros,
                                         q,
-                                        ficha:
-                                            valor === true ? 'pendiente' : null,
+                                        pendientes: valor === true,
                                     })
                                 }
                             />

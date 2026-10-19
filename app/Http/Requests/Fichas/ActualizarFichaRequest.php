@@ -65,7 +65,7 @@ final class ActualizarFichaRequest extends FormRequest
     }
 
     /**
-     * @return array{nombre: string, cedula: string, telefono: string, municipio_id: int, puesto_id: int|null, puesto_texto: string|null, mesa: string|null, barrio_id: int|null, barrio_texto: string|null, autorizacion_datos: bool}
+     * @return array{nombre: string, cedula: string, telefono: string, municipio_id: int, puesto_id: int|null, puesto_texto: string|null, mesa: string, barrio_id: int|null, barrio_texto: string|null, autorizacion_datos: bool}
      */
     public function datos(): array
     {
@@ -82,7 +82,7 @@ final class ActualizarFichaRequest extends FormRequest
             'municipio_id' => (int) $this->validated('municipio_id'),
             'puesto_id' => is_numeric($puesto) ? (int) $puesto : null,
             'puesto_texto' => is_numeric($puesto) || ! is_string($texto) ? null : $texto,
-            'mesa' => is_string($mesa) ? $mesa : null,
+            'mesa' => (string) $mesa,
             'barrio_id' => is_numeric($barrio) ? (int) $barrio : null,
             'barrio_texto' => is_numeric($barrio) || ! is_string($barrioTexto) ? null : $barrioTexto,
             'autorizacion_datos' => $this->boolean('autorizacion_datos'),

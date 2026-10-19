@@ -225,6 +225,17 @@ describe('RF-USU-03 Crear usuario', function () {
             ->toBe(['puesto_texto' => 'Escuela Rural', 'barrio_id' => null, 'barrio_texto' => 'Vereda La Cumbre']);
     });
 
+    it('el soporte crea líderes con las mismas reglas: no se salta la autorización ni la cédula única (RN-20)', function () {
+        $soporte = Usuario::factory()->soporte()->create();
+        Usuario::factory()->lider()->create(['cedula' => '1122334']);
+
+        crearUsuario(['rol' => 'lider', 'nombre' => 'Ana María Pérez', ...fichaNueva(['autorizacion_datos' => false])], $soporte)
+            ->assertSessionHasErrors('autorizacion_datos');
+        crearUsuario(['rol' => 'lider', 'nombre' => 'Ana María Pérez', ...fichaNueva(['cedula' => '1122334'])], $soporte)
+            ->assertSessionHasErrors('cedula');
+        crearUsuario(['rol' => 'lider', 'nombre' => 'Ana María Pérez', ...fichaNueva()], $soporte)->assertSessionHasNoErrors();
+    });
+
     it('sin AUTORIZACION_DATOS la casilla no se exige', function () {
         config(['campana.autorizacion_datos' => false]);
 

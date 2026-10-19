@@ -92,7 +92,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 ### RF-USU-02 · Listar usuarios (admin, coordinador)
 - Alcance RN-03. Nunca incluye testigos ni al usuario de soporte (RN-20). Los encuestadores solo los ve el admin.
 - Cada fila indica qué acciones puede hacer quien mira (editar, restablecer contraseña, cerrar sesiones), según las reglas de RF-USU-05…07; la interfaz solo muestra esas.
-- Filtros (admin): `q` (código, nombre o usuario), `rol` (lider/coordinador/encuestador/admin), `coordinador` (id o `ninguno` = líderes sin coordinador), `activo=1`, `ficha=pendiente` (líderes y coordinadores con la ficha incompleta).
+- Filtros (admin): `q` (código, nombre o usuario), `rol` (lider/coordinador/encuestador/admin), `coordinador` (id o `ninguno` = líderes sin coordinador), `activo=1`, `pendientes=1` (líderes y coordinadores con la ficha incompleta).
 - Campos: id, código, nombre, usuario, teléfono, rol, activo, coordinador (código, nombre), último acceso (local), `cambiar_clave`, bloqueado (la cuenta está bloqueada según el limitador de la cuenta, RF-AUT-01; no es una columna), registros activos (los descartados no cuentan), líderes asignados (todos los líderes con ese coordinador, también los inactivos: siguen asignados y sus registros siguen contando, RF-USU-08), tiene ficha (cédula no nula), ficha pendiente (líder o coordinador a quien le falta alguno de los datos obligatorios de la ficha: cédula, teléfono, municipio, mesa o barrio; pasa con los creados por carga masiva y con los anteriores al 2026-10-19), tiene foto.
 - Orden: admin, coordinador, líder, encuestador; luego código (insensible a mayúsculas).
 - Para admin incluye los **siguientes códigos** sugeridos por rol (placeholder del campo Código).

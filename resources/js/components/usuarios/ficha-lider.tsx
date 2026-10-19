@@ -348,7 +348,6 @@ export default function FichaLiderModal({
                         <Campo
                             id={`${id}-mesa`}
                             etiqueta="Mesa"
-                            opcional
                             error={form.errors.mesa}
                         >
                             {(control) => (
@@ -358,6 +357,7 @@ export default function FichaLiderModal({
                                     onChange={(e) =>
                                         form.setData('mesa', e.target.value)
                                     }
+                                    required
                                     maxLength={10}
                                 />
                             )}

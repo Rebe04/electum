@@ -40,7 +40,8 @@ export type FiltrosUsuarios = {
     rol: RolUsuario | null;
     coordinador: number | 'ninguno' | null;
     activo: boolean;
-    ficha: 'pendiente' | null;
+    /** Solo líderes y coordinadores con la ficha pendiente (`?pendientes=1`). */
+    pendientes: boolean;
 };
 
 export type CoordinadorOpcion = {
