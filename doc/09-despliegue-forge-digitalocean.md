@@ -146,9 +146,9 @@ REDIS_PASSWORD=null
 REDIS_PORT=6379
 
 HASH_DRIVER=argon2id
-# Tiempo mínimo de un ingreso fallido (µs). Medir Argon2id en el droplet y fijarlo apenas por encima:
-# cada ingreso fallido ocupa un worker de PHP-FPM durante este tiempo (1 s por defecto).
-AUTH_TIMEBOX_DURATION=1000000
+# Tiempo mínimo de un ingreso fallido (µs), apenas por encima de lo que tarda Argon2id en el droplet:
+# cada ingreso fallido ocupa un worker de PHP-FPM durante este tiempo. Premium Intel 2 vCPU: 349 ms (F16).
+AUTH_TIMEBOX_DURATION=500000
 FILESYSTEM_DISK=local
 BROADCAST_CONNECTION=log
 

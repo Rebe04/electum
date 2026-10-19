@@ -9,7 +9,7 @@
 | Feature (HTTP) | Pest + `RefreshDatabase` (PostgreSQL real en CI) | Cada RF, por módulo, con el flujo completo petición → respuesta → base de datos | ≥ 80 % en acciones y controladores |
 | Componentes | Vitest (`vp test`, jsdom) + Testing Library — `npm test` | `SelectorLugar`, `EstadoCedula`, indicador de cuadre E-14, cola offline (con `fake-indexeddb`), `TablaInforme` totales | Componentes críticos |
 | E2E móvil | Playwright (viewport 360 × 740, Chromium y WebKit) | Flujos críticos (§6) | Flujos críticos |
-| Carga | k6 o Playwright paralelo | Día E: N testigos enviando fotos | Antes de cada elección |
+| Carga | k6 (`tests/Carga/`, §8) | Día E: testigos enviando fotos, tablero y consultas a la vez | Antes de cada elección, en el servidor de pruebas |
 | Accesibilidad | `@axe-core/playwright` | Páginas principales | 0 violaciones serias |
 
 Base de datos de pruebas: **PostgreSQL** (no SQLite) para validar índices parciales, `ILIKE`, `AT TIME ZONE` y agregaciones. El tiempo se controla con `freezeTime()` / `travelTo()` para "hoy" y "últimos 7 días".
@@ -468,3 +468,33 @@ Divisor del porcentaje = candidatos + blanco: admin 122 + 75 + 10 = 207; C-001 9
 Variantes:
 - **Desempate**: si R1 y R2 tienen exactamente la misma hora (mismo milisegundo), es principal R2 por tener el id mayor; las cifras del admin no cambian.
 - **Candidato inactivo con votos**: si después de los reportes se desactiva "Lista B", el consolidado la sigue mostrando con 75 votos; un tercer candidato inactivo sin votos no aparece.
+
+## 8. Simulacro de carga del Día E (k6)
+
+Se corre en el servidor de pruebas (nunca en el de una campaña) antes de cada elección y después de cambios grandes. Los archivos están en `tests/Carga/`:
+
+| Archivo | Qué hace |
+|---|---|
+| `datos-volumen.sql` | Carga 40 puestos × 25 mesas, 60 barrios, 6 candidatos, 20 coordinadores (`PC-01`…), 400 líderes (`PL-001`…), 1.000 testigos con una mesa cada uno (`PT-0001`…) y 100.000 referidos en 90 días (2.000 cruces activos, 2 % descartados), en Meta/San Martín. Se niega si la base ya tiene referidos, testigos o datos de carga. No usa Faker, que no se instala en producción. |
+| `foto-e14.php` | Genera `e14.jpg` (1500 × 2000 px, ≈ 780 KB), como la foto que deja el celular. No se versiona. |
+| `dia-e.js` | Script de k6 con tres escenarios a la vez: testigos que entran y envían su E-14 con foto, coordinadores con el tablero del Día E abierto (recarga cada 15 s), y líderes recorriendo Inicio, Registros e Informes. |
+
+**Pasos:**
+1. Cargar los datos, una sola vez y sobre la base de pruebas. Todas las cuentas de carga quedan con la misma contraseña, sin cambio obligatorio:
+   ```bash
+   cd ~/<dominio>/current
+   php artisan tinker --execute="DB::unprepared(str_replace('{{clave}}', Hash::make('<clave de carga>'), file_get_contents('tests/Carga/datos-volumen.sql')));"
+   ```
+2. En el equipo que genera la carga: `php tests/Carga/foto-e14.php`.
+3. Medir mientras corre, en el servidor: `vmstat -t 5` (columnas `r` = procesos en cola, `us`/`sy` = CPU, `st` = *CPU steal*, `free` = RAM).
+4. Correr:
+   ```bash
+   cd tests/Carga
+   k6 run -e URL=https://<dominio> -e CLAVE='<clave de carga>' -e TESTIGOS=300 -e LLEGADA=300 dia-e.js
+   ```
+   Variables: `TESTIGOS` (cuántos reportan), `LLEGADA` (segundos en que llegan), `COORDINADORES`, `LIDERES` y `DURACION`. Una segunda corrida con los mismos testigos envía correcciones.
+5. Para cargas por encima de la subida del equipo propio (≈ 5 fotos por segundo con 50 Mbps), correr k6 desde un Droplet temporal en la misma región y destruirlo al terminar.
+
+**Umbrales** (el script falla si no se cumplen): menos de 1 % de peticiones fallidas, 99 % de comprobaciones correctas, p95 del envío del E-14 menor que 3 s (incluye subir la foto) y p95 del tablero y de las consultas menor que 1,5 s.
+
+**Lectura:** el envío del E-14 cuenta desde el celular, así que incluye la subida de la foto. Si una corrida falla, se mira primero `vmstat` (si la CPU no estaba al 100 %, la causa suele ser la red del equipo que genera la carga) y el log de Laravel. Ingresar es lo que más CPU consume: cada ingreso verifica Argon2id (349 ms en 2 vCPU). En un Día E real, los testigos ya ingresaron en la mañana (la sesión dura 8 horas de inactividad), así que el pico del cierre es de reportes y no de ingresos: el simulacro, que hace ingresar a cada testigo justo antes de reportar, es más duro que la realidad.
