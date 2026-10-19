@@ -92,21 +92,22 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 ### RF-USU-02 · Listar usuarios (admin, coordinador)
 - Alcance RN-03. Nunca incluye testigos ni al usuario de soporte (RN-20). Los encuestadores solo los ve el admin.
 - Cada fila indica qué acciones puede hacer quien mira (editar, restablecer contraseña, cerrar sesiones), según las reglas de RF-USU-05…07; la interfaz solo muestra esas.
-- Filtros (admin): `q` (código, nombre o usuario), `rol` (lider/coordinador/encuestador/admin), `coordinador` (id o `ninguno` = líderes sin coordinador), `activo=1`.
-- Campos: id, código, nombre, usuario, teléfono, rol, activo, coordinador (código, nombre), último acceso (local), `cambiar_clave`, bloqueado (la cuenta está bloqueada según el limitador de la cuenta, RF-AUT-01; no es una columna), registros activos (los descartados no cuentan), líderes asignados (todos los líderes con ese coordinador, también los inactivos: siguen asignados y sus registros siguen contando, RF-USU-08), tiene ficha (cédula no nula), tiene foto.
+- Filtros (admin): `q` (código, nombre o usuario), `rol` (lider/coordinador/encuestador/admin), `coordinador` (id o `ninguno` = líderes sin coordinador), `activo=1`, `pendientes=1` (líderes y coordinadores con la ficha incompleta).
+- Campos: id, código, nombre, usuario, teléfono, rol, activo, coordinador (código, nombre), último acceso (local), `cambiar_clave`, bloqueado (la cuenta está bloqueada según el limitador de la cuenta, RF-AUT-01; no es una columna), registros activos (los descartados no cuentan), líderes asignados (todos los líderes con ese coordinador, también los inactivos: siguen asignados y sus registros siguen contando, RF-USU-08), tiene ficha (cédula no nula), ficha pendiente (líder o coordinador a quien le falta alguno de los datos obligatorios de la ficha: cédula, teléfono, municipio, mesa o barrio; pasa con los creados por carga masiva y con los anteriores al 2026-10-19), tiene foto.
 - Orden: admin, coordinador, líder, encuestador; luego código (insensible a mayúsculas).
 - Para admin incluye los **siguientes códigos** sugeridos por rol (placeholder del campo Código).
 - El coordinador no se ve a sí mismo en "Mis líderes" (lo excluye el servidor). Los filtros son solo del admin; un valor de filtro que no corresponde se ignora. Vacío: "Aún no tiene líderes asignados." / admin: "No hay usuarios con estos filtros.".
-- Fila UI: "{código} · {nombre}", chip de rol, chip "Inactivo" / "Bloqueado" / "Sin primer ingreso"; "Usuario: {u}", "Tel. {t}", "Coord. {c} · {n}" / "Sin coordinador", "{n} líder(es) asignados", "{n} registro(s)", "Último acceso: {f|nunca}". Acciones: Editar (admin), Ficha / Completar ficha, Restablecer contraseña, Cerrar sesiones (admin).
+- Fila UI: "{código} · {nombre}", chip de rol, chip "Inactivo" / "Bloqueado" / "Sin primer ingreso" / "Ficha pendiente"; "Usuario: {u}", "Tel. {t}", "Coord. {c} · {n}" / "Sin coordinador", "{n} líder(es) asignados", "{n} registro(s)", "Último acceso: {f|nunca}". Acciones: Editar (admin), Ficha / Completar ficha, Restablecer contraseña, Cerrar sesiones (admin).
 
 ### RF-USU-03 · Crear usuario (admin)
 - Rol ∈ {lider, coordinador, encuestador, admin}. El encuestador se crea solo de forma individual (no por carga masiva) y nunca tiene coordinador.
 - Código opcional (vacío ⇒ automático). Usuario = código.
 - Nombre 3–100. Teléfono opcional (RN-07).
+- **Líder y coordinador con su ficha** (decidido por el dueño el 2026-10-19): al crearlos se piden también los datos de la ficha (RF-FIC-03), todos obligatorios: nombre 5–100, teléfono, cédula (única entre usuarios), lugar de votación y barrio (RF-REF-02), mesa (≤ 10) y la autorización de datos (RN-12). La foto no se pide: se agrega después desde la ficha. Si falta un dato, no se crea el usuario (errores en sus campos). Se guarda con `ficha_actualizada = ahora`. Para administrador y encuestador estos campos no aplican y se ignoran.
 - Coordinador solo para líder; debe ser un coordinador activo.
 - Código y usuario deben ser únicos sin distinguir mayúsculas, comparando contra los códigos y los usuarios existentes (error de validación en el campo).
 - Crea con clave temporal y `cambiar_clave = true`. Audita `usuario_creado` "`{código} ({rol}) {nombre}`", con la etiqueta del rol (`L-001 (Líder) Ana Pérez`). Devuelve código, usuario y clave temporal (modal "Usuario {código} creado").
-- Formulario: Rol, Nombre completo, Código "(vacío = automático)" con nota "El código también será el usuario para ingresar." (al editar: "El usuario para ingresar no cambia."), Teléfono "(opcional)", Coordinador asignado (solo líder, opción "Sin coordinador"), "Usuario activo (desmarque para bloquear el acceso)" (solo al editar).
+- Formulario: Rol, Nombre completo, Código "(vacío = automático)" con nota "El código también será el usuario para ingresar." (al editar: "El usuario para ingresar no cambia."), Teléfono "(opcional)" (obligatorio al crear un líder o coordinador), Coordinador asignado (solo líder, opción "Sin coordinador"), "Usuario activo (desmarque para bloquear el acceso)" (solo al editar). Al crear un líder o coordinador, además, la sección "Datos de la ficha": Cédula, lugar de votación (RF-REF-02), Mesa, Barrio o vereda y la casilla de autorización de RF-FIC-03, con la nota "La foto se agrega después desde la ficha.".
 
 ### RF-USU-04 · Carga masiva de usuarios (admin)
 - Texto pegado, una persona por línea. Columnas, en este orden: `código; nombre; teléfono; código del coordinador; rol`. Las columnas que falten al final se toman vacías.
@@ -169,7 +170,7 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 ### RF-FIC-03 · Guardar ficha
 - Lugar y barrio (RF-REF-02: de la lista del municipio, activo o el actual, o escrito a mano si el municipio no tiene barrios) obligatorios.
 - Autorización (RN-12) obligatoria (texto sugerido: "Debe confirmar que el líder autorizó el tratamiento de sus datos y su foto."). Casilla: "El líder autorizó el tratamiento de sus datos personales y su foto para fines de la campaña (Ley 1581 de 2012).".
-- Nombre 5–100, teléfono obligatorio, cédula obligatoria, mesa opcional ≤ 10.
+- Nombre 5–100, teléfono obligatorio, cédula obligatoria, mesa obligatoria ≤ 10 (2026-10-19: el líder debe tener su mesa de votación).
 - La cédula debe ser única entre usuarios (error de validación en el campo cédula).
 - `ficha_actualizada = ahora`. Audita `ficha_actualizada`. Devuelve la ficha.
 

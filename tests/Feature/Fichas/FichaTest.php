@@ -190,6 +190,7 @@ describe('RF-FIC-03 Guardar ficha', function () {
         'sin cédula' => [['cedula' => ''], 'cedula'],
         'cédula corta' => [['cedula' => '12'], 'cedula'],
         'mesa larga' => [['mesa' => '12345678901'], 'mesa'],
+        'sin mesa' => [['mesa' => ''], 'mesa'],
         'sin barrio' => [['barrio_id' => null], 'barrio_id'],
         'sin municipio' => [['municipio_id' => null], 'municipio_id'],
     ]);

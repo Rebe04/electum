@@ -5,12 +5,11 @@ import Campo from '@/components/campo';
 import Confirmar from '@/components/confirmar';
 import Modal from '@/components/modal';
 import SelectorBarrio from '@/components/referidos/selector-barrio';
+import AutorizacionLider from '@/components/usuarios/autorizacion-lider';
 import SelectorLugar from '@/components/referidos/selector-lugar';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { mostrarAviso } from '@/lib/avisos';
 import { fechaAnio2, fechaCorta, num } from '@/lib/formato';
@@ -349,7 +348,6 @@ export default function FichaLiderModal({
                         <Campo
                             id={`${id}-mesa`}
                             etiqueta="Mesa"
-                            opcional
                             error={form.errors.mesa}
                         >
                             {(control) => (
@@ -359,6 +357,7 @@ export default function FichaLiderModal({
                                     onChange={(e) =>
                                         form.setData('mesa', e.target.value)
                                     }
+                                    required
                                     maxLength={10}
                                 />
                             )}
@@ -381,48 +380,14 @@ export default function FichaLiderModal({
                             actual={barrioActual}
                         />
                         {app.autorizacion_datos && (
-                            <div className="grid gap-1.5 sm:col-span-2">
-                                <div className="flex min-h-11 items-start gap-3">
-                                    <Checkbox
-                                        id={`${id}-autorizacion`}
-                                        className="mt-1"
-                                        checked={form.data.autorizacion_datos}
-                                        onCheckedChange={(valor) =>
-                                            form.setData(
-                                                'autorizacion_datos',
-                                                valor === true,
-                                            )
-                                        }
-                                        aria-invalid={
-                                            form.errors.autorizacion_datos
-                                                ? true
-                                                : undefined
-                                        }
-                                        aria-describedby={
-                                            form.errors.autorizacion_datos
-                                                ? `${id}-autorizacion-error`
-                                                : undefined
-                                        }
-                                    />
-                                    <Label
-                                        htmlFor={`${id}-autorizacion`}
-                                        className="leading-snug font-normal"
-                                    >
-                                        El líder autorizó el tratamiento de sus
-                                        datos personales y su foto para fines de
-                                        la campaña (Ley 1581 de 2012).
-                                    </Label>
-                                </div>
-                                {form.errors.autorizacion_datos && (
-                                    <p
-                                        id={`${id}-autorizacion-error`}
-                                        role="alert"
-                                        className="text-sm text-peligro"
-                                    >
-                                        {form.errors.autorizacion_datos}
-                                    </p>
-                                )}
-                            </div>
+                            <AutorizacionLider
+                                id={`${id}-autorizacion`}
+                                marcada={form.data.autorizacion_datos}
+                                onCambiar={(marcada) =>
+                                    form.setData('autorizacion_datos', marcada)
+                                }
+                                error={form.errors.autorizacion_datos}
+                            />
                         )}
                     </form>
 

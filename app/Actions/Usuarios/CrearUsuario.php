@@ -27,9 +27,10 @@ final class CrearUsuario
 
     /**
      * @param  array{rol: Rol, nombre: string, codigo: string|null, telefono: string|null, coordinador_id: int|null}  $datos
+     * @param  array{cedula: string, municipio_id: int, puesto_id: int|null, puesto_texto: string|null, mesa: string, barrio_id: int|null, barrio_texto: string|null, autorizacion_datos: bool}|null  $ficha  líder o coordinador (RF-USU-03)
      * @return array{usuario: Usuario, clave: string}
      */
-    public function handle(Usuario $quien, array $datos): array
+    public function handle(Usuario $quien, array $datos, ?array $ficha = null): array
     {
         $clave = $this->generarClave->handle();
 
@@ -47,8 +48,14 @@ final class CrearUsuario
                     'password' => $clave,
                     'activo' => true,
                     'cambiar_clave' => true,
+                    ...($ficha === null ? [] : [...$ficha, 'ficha_actualizada' => now()]),
                 ]));
             } catch (UniqueConstraintViolationException $e) {
+                // Otra alta tomó la misma cédula entre la validación y el insert.
+                if ($ficha !== null && str_contains($e->getMessage(), 'usuarios_cedula_unique')) {
+                    throw ValidationException::withMessages(['cedula' => __('validation.unique', ['attribute' => __('validation.attributes.cedula')])]);
+                }
+
                 if ($datos['codigo'] !== null || $intento >= self::INTENTOS) {
                     throw ValidationException::withMessages(['codigo' => __('usuarios.codigo_repetido', ['codigo' => $codigo])]);
                 }
