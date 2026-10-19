@@ -475,7 +475,7 @@ Se corre en el servidor de pruebas (nunca en el de una campaña) antes de cada e
 
 | Archivo | Qué hace |
 |---|---|
-| `datos-volumen.sql` | Carga 40 puestos × 25 mesas, 60 barrios, 6 candidatos, 20 coordinadores (`PC-01`…), 400 líderes (`PL-001`…), 1.000 testigos con una mesa cada uno (`PT-0001`…) y 100.000 referidos en 90 días (2.000 cruces activos, 2 % descartados), en Meta/San Martín. Se niega si la base ya tiene referidos, testigos o datos de carga. No usa Faker, que no se instala en producción. |
+| `datos-volumen.sql` | Carga 40 puestos × 25 mesas, 60 barrios, 6 candidatos, 20 coordinadores (`PC-01`…), 400 líderes (`PL-001`…), 1.000 testigos con una mesa cada uno (`PT-0001`…) y 100.000 referidos en 90 días (2.000 cruces activos, 2 % descartados), en Meta/San Martín. Se niega si la base tiene algo más que administradores (referidos, testigos, listas, candidatos u otras cuentas): solo va en el servidor de pruebas, nunca en el de una campaña. No usa Faker, que no se instala en producción. |
 | `foto-e14.php` | Genera `e14.jpg` (1500 × 2000 px, ≈ 780 KB), como la foto que deja el celular. No se versiona. |
 | `dia-e.js` | Script de k6 con tres escenarios a la vez: testigos que entran y envían su E-14 con foto, coordinadores con el tablero del Día E abierto (recarga cada 15 s), y líderes recorriendo Inicio, Registros e Informes. |
 
@@ -492,7 +492,7 @@ Se corre en el servidor de pruebas (nunca en el de una campaña) antes de cada e
    cd tests/Carga
    k6 run -e URL=https://<dominio> -e CLAVE='<clave de carga>' -e TESTIGOS=300 -e LLEGADA=300 dia-e.js
    ```
-   Variables: `TESTIGOS` (cuántos reportan), `LLEGADA` (segundos en que llegan), `COORDINADORES`, `LIDERES` y `DURACION`. Una segunda corrida con los mismos testigos envía correcciones.
+   Variables: `TESTIGOS` (cuántos reportan), `LLEGADA` (segundos de la ventana de reportes), `INGRESO`, `COORDINADORES`, `LIDERES` y `DURACION`. Con `INGRESO=0`, cada testigo ingresa en los `LLEGADA` segundos y reporta 20–60 s después (más duro que la realidad). Con `INGRESO=900`, ingresan repartidos en 15 minutos y todos reportan en los `LLEGADA` segundos siguientes, como el Día E (corrida 3 de §8.1). Una segunda corrida con los mismos testigos envía correcciones.
 5. Para cargas por encima de la subida del equipo propio (≈ 5 fotos por segundo con 50 Mbps), correr k6 desde un Droplet temporal en la misma región y destruirlo al terminar.
 
 **Umbrales** (el script falla si no se cumplen): menos de 1 % de peticiones fallidas, 99 % de comprobaciones correctas, p95 del envío del E-14 menor que 3 s (incluye subir la foto) y p95 del tablero y de las consultas menor que 1,5 s.

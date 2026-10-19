@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /*
  * Foto de prueba del E-14 para el simulacro (doc 08 §8): JPEG de 1500 × 2000 px con ruido, de
- * ≈ 1 MB, como la que deja el celular después de comprimir (lado mayor 2.000 px, ≤ 1,5 MB).
+ * ≈ 780 KB, como la que deja el celular después de comprimir (lado mayor 2.000 px, ≤ 1,5 MB).
  *
  * Uso: php tests/Carga/foto-e14.php  ⇒  tests/Carga/e14.jpg (no se versiona).
  */

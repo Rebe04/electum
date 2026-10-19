@@ -1,5 +1,5 @@
 -- Datos de volumen para el simulacro del Día E en el servidor de pruebas (F16, doc 08 §8).
--- Solo para una base de pruebas: se niega si ya hay referidos, testigos o datos de carga.
+-- Solo para el servidor de pruebas: se niega si la base tiene algo más que administradores.
 -- {{clave}} es el hash Argon2id de la contraseña de todas las cuentas de carga (ver doc 08 §8).
 --
 -- Crea, en el municipio predeterminado de pruebas (Meta/San Martín):
@@ -9,9 +9,14 @@
 
 DO $$
 BEGIN
+    -- Una instalación recién montada solo tiene administradores (y el soporte): si ya hay otras
+    -- cuentas, listas o candidatos, puede ser una campaña real y no se toca.
     IF EXISTS (SELECT 1 FROM referidos)
         OR EXISTS (SELECT 1 FROM testigos)
-        OR EXISTS (SELECT 1 FROM usuarios WHERE codigo LIKE 'P_-%') THEN
+        OR EXISTS (SELECT 1 FROM puestos)
+        OR EXISTS (SELECT 1 FROM barrios)
+        OR EXISTS (SELECT 1 FROM candidatos)
+        OR EXISTS (SELECT 1 FROM usuarios WHERE rol <> 'admin') THEN
         RAISE EXCEPTION 'La base ya tiene datos: los datos de carga solo van en una base de pruebas vacía.';
     END IF;
 
