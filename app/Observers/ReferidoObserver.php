@@ -81,7 +81,9 @@ final class ReferidoObserver
                 ? $fila['puesto_texto']
                 : Puesto::query()->whereKey($fila['puesto_id'])->value('nombre')],
             'mesa' => [['mesa'], fn (array $fila): mixed => $fila['mesa']],
-            'barrio' => [['barrio_id'], fn (array $fila): mixed => Barrio::query()->whereKey($fila['barrio_id'])->value('nombre')],
+            'barrio' => [['barrio_id', 'barrio_texto'], fn (array $fila): mixed => $fila['barrio_id'] === null
+                ? $fila['barrio_texto']
+                : Barrio::query()->whereKey($fila['barrio_id'])->value('nombre')],
             'lider' => [['lider_id'], fn (array $fila): mixed => Usuario::query()->whereKey($fila['lider_id'])->value('codigo')],
         ];
 

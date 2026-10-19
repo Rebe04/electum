@@ -57,6 +57,7 @@ const ficha: FichaLider = {
     puesto: 'Colegio Central',
     mesa: '4',
     barrio_id: 5,
+    barrio_texto: null,
     barrio: 'Centro',
     tiene_foto: false,
     autorizacion_datos: true,
@@ -78,7 +79,7 @@ const catalogos: CatalogosFicha = {
     puestos: [
         { id: 1, nombre: 'Colegio Central', municipio_id: 10, mesas: 12 },
     ],
-    barrios: [{ id: 5, nombre: 'Centro' }],
+    barrios: [{ id: 5, nombre: 'Centro', municipio_id: 10 }],
     municipio_predeterminado: 10,
 };
 

@@ -77,8 +77,12 @@ const supervisor: PropsInicio = {
     mesas: { con_testigo: 182, definidas: 214 },
     barrios: {
         filas: [
-            { barrio: 'La Esperanza', personas: 120 },
-            { barrio: 'Centro', personas: 60 },
+            {
+                barrio: 'La Esperanza',
+                municipio: 'San Martín (Meta)',
+                personas: 120,
+            },
+            { barrio: 'Centro', municipio: 'San Martín (Meta)', personas: 60 },
         ],
         total: 2,
     },
@@ -113,7 +117,12 @@ const lider: PropsInicio = {
     hoy: '2026-10-17',
     actualizado: '2026-10-17T14:38:00+00:00',
     resumen: { ...resumen, equipo: null },
-    barrios: { filas: [{ barrio: 'Centro', personas: 7 }], total: 1 },
+    barrios: {
+        filas: [
+            { barrio: 'Centro', municipio: 'San Martín (Meta)', personas: 7 },
+        ],
+        total: 1,
+    },
 };
 
 // Intl usa espacios finos en "a. m."; se normalizan para buscar el texto.

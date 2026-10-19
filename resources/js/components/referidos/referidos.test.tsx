@@ -10,10 +10,17 @@ import {
     vi,
 } from 'vite-plus/test';
 import BotonRegistraduria from '@/components/referidos/boton-registraduria';
+import CamposReferido from '@/components/referidos/campos-referido';
 import EstadoCedula from '@/components/referidos/estado-cedula';
+import SelectorBarrio from '@/components/referidos/selector-barrio';
 import SelectorLugar from '@/components/referidos/selector-lugar';
 import { useVerificarCedula } from '@/hooks/use-verificar-cedula';
-import type { Lugar } from '@/types/referidos';
+import type {
+    BarrioOpcion,
+    DatosReferido,
+    Lugar,
+    UbicacionBarrio,
+} from '@/types/referidos';
 
 const avisos = vi.hoisted(() => ({ mostrarAviso: vi.fn() }));
 vi.mock('@/lib/avisos', () => avisos);
@@ -28,6 +35,61 @@ const puestos = [
     { id: 2, nombre: 'Escuela Norte', municipio_id: 10 },
     { id: 3, nombre: 'Coliseo', municipio_id: 20 },
 ];
+
+const barrios: BarrioOpcion[] = [
+    { id: 1, nombre: 'Centro', municipio_id: 10 },
+    { id: 2, nombre: 'Álamos', municipio_id: 10 },
+    { id: 3, nombre: 'Viejo', municipio_id: 10, activo: false },
+    { id: 4, nombre: 'El Bosque', municipio_id: 20 },
+];
+
+function ConBarrio({
+    municipio,
+    inicial = { barrio_id: null, barrio_texto: '' },
+    actual = null,
+}: {
+    municipio: number | null;
+    inicial?: UbicacionBarrio;
+    actual?: { id: number; nombre: string } | null;
+}) {
+    const [valor, setValor] = useState(inicial);
+
+    return (
+        <SelectorBarrio
+            id="barrio"
+            barrios={barrios}
+            municipioId={municipio}
+            valor={valor}
+            onCambiar={(cambios) => setValor((v) => ({ ...v, ...cambios }))}
+            errores={{}}
+            actual={actual}
+        />
+    );
+}
+
+function ConCampos({ inicial }: { inicial: DatosReferido }) {
+    const [datos, setDatos] = useState(inicial);
+    const verificacion = {
+        estado: null,
+        verificar: vi.fn(),
+        limpiar: vi.fn(),
+        reiniciar: vi.fn(),
+    } as unknown as ReturnType<typeof useVerificarCedula>;
+
+    return (
+        <CamposReferido
+            id="r"
+            datos={datos}
+            errores={{}}
+            onCambiar={(cambios) => setDatos((d) => ({ ...d, ...cambios }))}
+            municipios={municipios}
+            puestos={puestos}
+            barrios={barrios}
+            registraduriaUrl=""
+            verificacion={verificacion}
+        />
+    );
+}
 
 function ConLugar({ inicial }: { inicial: Lugar }) {
     const [valor, setValor] = useState(inicial);
@@ -70,6 +132,98 @@ describe('EstadoCedula (RF-REF-04)', () => {
         const { container } = render(<EstadoCedula id="e" estado={null} />);
 
         expect(container.querySelector('#e')).toBeEmptyDOMElement();
+    });
+});
+
+describe('SelectorBarrio (RF-REF-02, barrios por municipio)', () => {
+    it('sin municipio el barrio queda deshabilitado', () => {
+        render(<ConBarrio municipio={null} />);
+
+        const barrio = screen.getByLabelText('Barrio o vereda');
+        expect(barrio).toBeDisabled();
+        expect(barrio).toHaveDisplayValue('Primero elija el municipio');
+    });
+
+    it('ofrece solo los barrios activos del municipio elegido', () => {
+        render(<ConBarrio municipio={10} />);
+
+        const opciones = screen
+            .getAllByRole('option')
+            .map((o) => o.textContent);
+        expect(opciones).toEqual([
+            'Seleccione el barrio o vereda…',
+            'Centro',
+            'Álamos',
+        ]);
+    });
+
+    it('un municipio sin barrios cargados pide escribir el barrio o vereda', async () => {
+        render(<ConBarrio municipio={11} />);
+
+        const barrio = screen.getByLabelText('Barrio o vereda');
+        expect(barrio).toHaveAttribute(
+            'placeholder',
+            'Escriba el barrio o vereda',
+        );
+        expect(
+            screen.getByText(
+                'Este municipio no tiene barrios cargados: escriba el nombre del barrio o vereda.',
+            ),
+        ).toBeInTheDocument();
+
+        await userEvent.type(barrio, 'Vereda Alta');
+        expect(barrio).toHaveValue('Vereda Alta');
+    });
+
+    it('el barrio guardado se ofrece aunque esté inactivo o sea de otro municipio', () => {
+        render(
+            <ConBarrio
+                municipio={11}
+                inicial={{ barrio_id: 3, barrio_texto: '' }}
+                actual={{ id: 3, nombre: 'Viejo' }}
+            />,
+        );
+
+        expect(screen.getByLabelText('Barrio o vereda')).toHaveDisplayValue(
+            'Viejo (inactivo)',
+        );
+    });
+
+    it('en el formulario, cambiar de municipio borra el barrio y muestra los del nuevo', async () => {
+        render(
+            <ConCampos
+                inicial={{
+                    nombre_completo: '',
+                    cedula: '',
+                    telefono: '',
+                    municipio_id: 10,
+                    puesto_id: null,
+                    puesto_texto: '',
+                    mesa: '',
+                    barrio_id: 1,
+                    barrio_texto: '',
+                }}
+            />,
+        );
+
+        expect(screen.getByLabelText('Barrio o vereda')).toHaveDisplayValue(
+            'Centro',
+        );
+
+        await userEvent.selectOptions(
+            screen.getByLabelText('Departamento'),
+            'Antioquia',
+        );
+        await userEvent.selectOptions(
+            screen.getByLabelText('Municipio donde tiene inscrita la cédula'),
+            'Medellín',
+        );
+
+        const barrio = screen.getByLabelText('Barrio o vereda');
+        expect(barrio).toHaveDisplayValue('Seleccione el barrio o vereda…');
+        expect(
+            screen.getAllByRole('option').map((o) => o.textContent),
+        ).toContain('El Bosque');
     });
 });
 

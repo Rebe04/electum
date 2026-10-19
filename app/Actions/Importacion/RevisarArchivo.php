@@ -46,7 +46,7 @@ final class RevisarArchivo
     /** @var array<int, array<string, array{id: int, nombre: string}>> */
     private array $puestos = [];
 
-    /** @var array<string, array{id: int, nombre: string}> */
+    /** @var array<int, array<string, array{id: int, nombre: string}>> */
     private array $barrios = [];
 
     public function __construct(private readonly LectorHoja $lector) {}
@@ -151,7 +151,7 @@ final class RevisarArchivo
         return $columnas;
     }
 
-    /** Municipios (todos), puestos activos por municipio y barrios activos, por nombre normalizado. */
+    /** Municipios (todos), y puestos y barrios activos por municipio, por nombre normalizado. */
     private function cargarCatalogos(): void
     {
         foreach (Municipio::query()->get(['id', 'departamento', 'nombre']) as $municipio) {
@@ -167,8 +167,8 @@ final class RevisarArchivo
             $this->puestos[(int) $puesto->municipio_id][Normalizador::encabezado($puesto->nombre)] ??= ['id' => $puesto->id, 'nombre' => $puesto->nombre];
         }
 
-        foreach (Barrio::query()->activos()->get(['id', 'nombre']) as $barrio) {
-            $this->barrios[Normalizador::encabezado($barrio->nombre)] ??= ['id' => $barrio->id, 'nombre' => $barrio->nombre];
+        foreach (Barrio::query()->activos()->get(['id', 'nombre', 'municipio_id']) as $barrio) {
+            $this->barrios[$barrio->municipio_id][Normalizador::encabezado($barrio->nombre)] ??= ['id' => $barrio->id, 'nombre' => $barrio->nombre];
         }
     }
 
@@ -242,9 +242,14 @@ final class RevisarArchivo
         if ($escritoBarrio === '') {
             return $falta('barrio');
         }
-        $barrio = $this->barrios[Normalizador::encabezado($escritoBarrio)] ?? null;
-        if ($barrio === null) {
-            return __('importacion.fila.barrio_no_esta', ['barrio' => $escritoBarrio]);
+        // Como el puesto: de la lista del municipio si tiene barrios y, si no, escrito.
+        $barrios = $this->barrios[$municipio['id']] ?? [];
+        $barrio = $barrios[Normalizador::encabezado($escritoBarrio)] ?? null;
+        if ($barrios !== [] && $barrio === null) {
+            return __('importacion.fila.barrio_no_esta', ['barrio' => $escritoBarrio, 'municipio' => $municipio['nombre']]);
+        }
+        if ($barrio === null && (mb_strlen($escritoBarrio) < 3 || mb_strlen($escritoBarrio) > 100)) {
+            return __('importacion.fila.barrio_largo');
         }
 
         return new FilaImportada($numero, [
@@ -255,8 +260,9 @@ final class RevisarArchivo
             'puesto_id' => $puesto['id'] ?? null,
             'puesto_texto' => $puesto === null ? $escritoPuesto : null,
             'mesa' => $mesa === '' ? null : $mesa,
-            'barrio_id' => $barrio['id'],
-        ], $municipio['etiqueta'], $puesto['nombre'] ?? $escritoPuesto, $barrio['nombre']);
+            'barrio_id' => $barrio['id'] ?? null,
+            'barrio_texto' => $barrio === null ? $escritoBarrio : null,
+        ], $municipio['etiqueta'], $puesto['nombre'] ?? $escritoPuesto, $barrio['nombre'] ?? $escritoBarrio);
     }
 
     /**

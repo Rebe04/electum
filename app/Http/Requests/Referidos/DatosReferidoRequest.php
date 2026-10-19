@@ -30,6 +30,7 @@ abstract class DatosReferidoRequest extends FormRequest
             'cedula' => Normalizador::cedula($this->input('cedula')),
             'telefono' => Normalizador::telefono($this->input('telefono')),
             'puesto_texto' => self::textoOpcional($this->input('puesto_texto')),
+            'barrio_texto' => self::textoOpcional($this->input('barrio_texto')),
             'mesa' => self::textoOpcional($this->input('mesa')),
         ]);
     }
@@ -45,7 +46,7 @@ abstract class DatosReferidoRequest extends FormRequest
             'telefono' => $this->reglasTelefono(),
             ...$this->reglasLugar($this->input('municipio_id'), $editado?->puesto_id),
             'mesa' => ['nullable', 'string', 'max:10'],
-            'barrio_id' => $this->reglasBarrio($editado?->barrio_id),
+            ...$this->reglasBarrio($this->input('municipio_id'), $editado?->barrio_id),
             'confirmar_duplicado' => ['boolean'],
         ];
     }
@@ -57,15 +58,18 @@ abstract class DatosReferidoRequest extends FormRequest
     }
 
     /**
-     * Datos validados listos para guardar; el texto del puesto solo queda si no hay puesto de la lista.
+     * Datos validados listos para guardar; el texto del puesto o del barrio solo queda si no hay uno
+     * de la lista.
      *
-     * @return array{nombre_completo: string, cedula: string, telefono: string, municipio_id: int, puesto_id: int|null, puesto_texto: string|null, mesa: string|null, barrio_id: int}
+     * @return array{nombre_completo: string, cedula: string, telefono: string, municipio_id: int, puesto_id: int|null, puesto_texto: string|null, mesa: string|null, barrio_id: int|null, barrio_texto: string|null}
      */
     public function datos(): array
     {
         $puesto = $this->validated('puesto_id');
         $texto = $this->validated('puesto_texto');
         $mesa = $this->validated('mesa');
+        $barrio = $this->validated('barrio_id');
+        $barrioTexto = $this->validated('barrio_texto');
 
         return [
             'nombre_completo' => (string) $this->validated('nombre_completo'),
@@ -75,7 +79,8 @@ abstract class DatosReferidoRequest extends FormRequest
             'puesto_id' => is_numeric($puesto) ? (int) $puesto : null,
             'puesto_texto' => is_numeric($puesto) || ! is_string($texto) ? null : $texto,
             'mesa' => is_string($mesa) ? $mesa : null,
-            'barrio_id' => (int) $this->validated('barrio_id'),
+            'barrio_id' => is_numeric($barrio) ? (int) $barrio : null,
+            'barrio_texto' => is_numeric($barrio) || ! is_string($barrioTexto) ? null : $barrioTexto,
         ];
     }
 

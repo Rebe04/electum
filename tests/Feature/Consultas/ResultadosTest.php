@@ -210,7 +210,7 @@ describe('RF-CON-09 Mapa de resultados', function () {
     function respuestasEn(Consulta $consulta, array $porBarrio): void
     {
         foreach ($porBarrio as $nombre => $intenciones) {
-            $barrio = Barrio::query()->firstOrCreate(['nombre' => $nombre]);
+            $barrio = Barrio::query()->firstOrCreate(['nombre' => $nombre, 'municipio_id' => sanMartin()->id]);
 
             foreach ($intenciones as $i => $intencion) {
                 ConsultaRespuesta::factory()->create([

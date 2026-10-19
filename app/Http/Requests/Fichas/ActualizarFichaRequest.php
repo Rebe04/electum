@@ -36,6 +36,7 @@ final class ActualizarFichaRequest extends FormRequest
             'cedula' => Normalizador::cedula($this->input('cedula')),
             'telefono' => Normalizador::telefono($this->input('telefono')),
             'puesto_texto' => $texto('puesto_texto'),
+            'barrio_texto' => $texto('barrio_texto'),
             'mesa' => $texto('mesa'),
         ]);
     }
@@ -51,7 +52,7 @@ final class ActualizarFichaRequest extends FormRequest
             'telefono' => $this->reglasTelefono(),
             ...$this->reglasLugar($this->input('municipio_id'), $lider->puesto_id),
             'mesa' => ['nullable', 'string', 'max:10'],
-            'barrio_id' => $this->reglasBarrio($lider->barrio_id),
+            ...$this->reglasBarrio($this->input('municipio_id'), $lider->barrio_id),
             'autorizacion_datos' => config('campana.autorizacion_datos') ? ['accepted'] : ['nullable', 'boolean'],
         ];
     }
@@ -63,13 +64,15 @@ final class ActualizarFichaRequest extends FormRequest
     }
 
     /**
-     * @return array{nombre: string, cedula: string, telefono: string, municipio_id: int, puesto_id: int|null, puesto_texto: string|null, mesa: string|null, barrio_id: int, autorizacion_datos: bool}
+     * @return array{nombre: string, cedula: string, telefono: string, municipio_id: int, puesto_id: int|null, puesto_texto: string|null, mesa: string|null, barrio_id: int|null, barrio_texto: string|null, autorizacion_datos: bool}
      */
     public function datos(): array
     {
         $puesto = $this->validated('puesto_id');
         $texto = $this->validated('puesto_texto');
         $mesa = $this->validated('mesa');
+        $barrio = $this->validated('barrio_id');
+        $barrioTexto = $this->validated('barrio_texto');
 
         return [
             'nombre' => (string) $this->validated('nombre'),
@@ -79,7 +82,8 @@ final class ActualizarFichaRequest extends FormRequest
             'puesto_id' => is_numeric($puesto) ? (int) $puesto : null,
             'puesto_texto' => is_numeric($puesto) || ! is_string($texto) ? null : $texto,
             'mesa' => is_string($mesa) ? $mesa : null,
-            'barrio_id' => (int) $this->validated('barrio_id'),
+            'barrio_id' => is_numeric($barrio) ? (int) $barrio : null,
+            'barrio_texto' => is_numeric($barrio) || ! is_string($barrioTexto) ? null : $barrioTexto,
             'autorizacion_datos' => $this->boolean('autorizacion_datos'),
         ];
     }

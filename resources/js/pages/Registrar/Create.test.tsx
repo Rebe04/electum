@@ -63,7 +63,7 @@ vi.mock('@inertiajs/react', async () => {
 
 const catalogos = {
     puestos: [{ id: 1, nombre: 'Colegio Central', municipio_id: 10 }],
-    barrios: [{ id: 5, nombre: 'Centro' }],
+    barrios: [{ id: 5, nombre: 'Centro', municipio_id: 10 }],
     municipio_predeterminado: 10,
     lideres: [],
 };
@@ -178,9 +178,10 @@ describe('Registrar persona (RF-REF-03)', () => {
         );
         await userEvent.type(screen.getByLabelText('Cédula'), '1234567');
         await userEvent.type(screen.getByLabelText('Teléfono'), '3001234567');
-        await userEvent.selectOptions(
+        // Granada no tiene barrios cargados: el barrio se escribe (RF-REF-02).
+        await userEvent.type(
             screen.getByLabelText('Barrio o vereda'),
-            'Centro',
+            'Vereda La Cumbre',
         );
         await userEvent.click(screen.getByLabelText(/La persona autorizó/));
 
@@ -194,6 +195,8 @@ describe('Registrar persona (RF-REF-03)', () => {
                 nombre_completo: 'Ana María Pérez',
                 municipio_id: 11,
                 puesto_texto: 'Escuela rural',
+                barrio_id: null,
+                barrio_texto: 'Vereda La Cumbre',
                 confirmar_duplicado: false,
             }),
         );
@@ -205,6 +208,9 @@ describe('Registrar persona (RF-REF-03)', () => {
         ).toHaveDisplayValue('San Martín');
         expect(screen.getByLabelText('Puesto de votación')).toHaveDisplayValue(
             'Seleccione el puesto…',
+        );
+        expect(screen.getByLabelText('Barrio o vereda')).toHaveDisplayValue(
+            'Seleccione el barrio o vereda…',
         );
     });
 

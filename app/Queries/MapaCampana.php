@@ -51,7 +51,7 @@ final class MapaCampana
             'total' => array_sum(array_column($municipios, 'referidos')),
             'municipios' => $municipios,
             'puestos' => $this->puestos($quien, $filtros, $municipio),
-            ...$this->zonas($quien, $filtros, $ubicador),
+            ...$this->zonas($quien, $filtros, $municipio, $ubicador),
         ];
     }
 
@@ -61,9 +61,9 @@ final class MapaCampana
      *
      * @return array{barrios: list<Zona>, veredas: list<Zona>|null, casco: int|null, no_ubicados: array{total: int, nombres: list<string>}|null}
      */
-    public function zonas(Usuario $quien, FiltrosMapa $filtros, ?Ubicador $ubicador): array
+    public function zonas(Usuario $quien, FiltrosMapa $filtros, Municipio $municipio, ?Ubicador $ubicador): array
     {
-        ['grupos' => $grupos, 'no_ubicados' => $noUbicados] = $this->porZona($quien, $filtros, $ubicador);
+        ['grupos' => $grupos, 'no_ubicados' => $noUbicados] = $this->porZona($quien, $filtros, $municipio, $ubicador);
 
         return [
             'barrios' => $this->ordenar($grupos['barrios']),
@@ -100,23 +100,26 @@ final class MapaCampana
     }
 
     /**
-     * Registros y líderes distintos por zona del plano (o por barrio de la lista, sin ubicador), y
-     * los registros de los barrios de la lista que no están en el plano.
+     * Registros y líderes distintos por zona del plano (o por barrio, sin ubicador), y los registros
+     * de los barrios que no están en el plano. Cuentan los barrios del municipio: los de su lista y
+     * los escritos a mano en registros que votan allí (RF-MAP-02).
      *
      * @return array{grupos: array{veredas: array<string, array{referidos: int, lideres: array<int, true>}>, barrios: array<string, array{referidos: int, lideres: array<int, true>}>}, no_ubicados: array<string, array{referidos: int, lideres: array<int, true>}>}
      */
-    private function porZona(Usuario $quien, FiltrosMapa $filtros, ?Ubicador $ubicador): array
+    private function porZona(Usuario $quien, FiltrosMapa $filtros, Municipio $municipio, ?Ubicador $ubicador): array
     {
         $filas = $this->contados($quien, $filtros)
-            ->join('barrios as b', 'b.id', '=', 'referidos.barrio_id')
-            ->select('b.id', 'b.nombre', 'referidos.lider_id')
-            ->selectRaw('count(*) as referidos')
-            ->groupBy('b.id', 'b.nombre', 'referidos.lider_id')
+            ->leftJoin('barrios as b', 'b.id', '=', 'referidos.barrio_id')
+            ->whereRaw('coalesce(b.municipio_id, referidos.municipio_id) = ?', [$municipio->id])
+            ->select('referidos.lider_id')
+            ->selectRaw('coalesce(b.nombre, referidos.barrio_texto) as nombre, count(*) as referidos')
+            ->groupBy('referidos.lider_id')
+            ->groupByRaw('coalesce(b.nombre, referidos.barrio_texto)')
             ->get();
 
         $grupos = ['veredas' => [], 'barrios' => []];
         $noUbicados = [];
-        /** @var array<int, array{nivel: 'veredas'|'barrios', zona: string}|false> $lugares */
+        /** @var array<string, array{nivel: 'veredas'|'barrios', zona: string}|false> $lugares */
         $lugares = [];
 
         foreach ($filas as $fila) {
@@ -127,7 +130,7 @@ final class MapaCampana
             if ($ubicador === null) {
                 [$nivel, $zona] = ['barrios', $nombre];
             } else {
-                $lugar = $lugares[(int) $fila->id] ??= $ubicador->ubicar($nombre) ?? false;
+                $lugar = $lugares[$nombre] ??= $ubicador->ubicar($nombre) ?? false;
 
                 if ($lugar === false) {
                     $noUbicados[$nombre] = $this->sumar($noUbicados[$nombre] ?? null, $cantidad, $lider);

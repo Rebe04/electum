@@ -25,8 +25,9 @@ const numero = (valor: string): number | null =>
     valor === '' ? null : Number(valor);
 
 /**
- * Municipio, puesto (solo los del municipio elegido), barrio y, según el rol, líder y coordinador.
- * Al cambiar el municipio se suelta el puesto si no es de ese municipio.
+ * Municipio, puesto y barrio (solo los del municipio elegido) y, según el rol, líder y coordinador.
+ * Al cambiar el municipio se sueltan el puesto y el barrio si no son de ese municipio. Sin
+ * municipio, un barrio cuyo nombre se repite en otro municipio lleva el nombre de su municipio.
  */
 export default function SelectoresFiltro({
     filtros,
@@ -39,6 +40,24 @@ export default function SelectoresFiltro({
         (p) =>
             filtros.municipio === null || p.municipio_id === filtros.municipio,
     );
+    const barrios = catalogos.barrios.filter(
+        (b) =>
+            filtros.municipio === null || b.municipio_id === filtros.municipio,
+    );
+    const repetidos = new Set(
+        barrios
+            .map((b) => b.nombre.toLocaleLowerCase('es'))
+            .filter((nombre, i, todos) => todos.indexOf(nombre) !== i),
+    );
+    const etiquetaBarrio = (b: (typeof barrios)[number]): string => {
+        const municipio = catalogos.municipios.find(
+            (m) => m.id === b.municipio_id,
+        );
+
+        return repetidos.has(b.nombre.toLocaleLowerCase('es')) && municipio
+            ? `${b.nombre} (${municipio.nombre})`
+            : b.nombre;
+    };
 
     return (
         <>
@@ -52,6 +71,9 @@ export default function SelectoresFiltro({
                         const puesto = catalogos.puestos.find(
                             (p) => p.id === filtros.puesto,
                         );
+                        const barrio = catalogos.barrios.find(
+                            (b) => b.id === filtros.barrio,
+                        );
 
                         onCambiar({
                             municipio,
@@ -59,6 +81,11 @@ export default function SelectoresFiltro({
                                 municipio === null ||
                                 puesto?.municipio_id === municipio
                                     ? filtros.puesto
+                                    : null,
+                            barrio:
+                                municipio === null ||
+                                barrio?.municipio_id === municipio
+                                    ? filtros.barrio
                                     : null,
                         });
                     }}
@@ -98,9 +125,9 @@ export default function SelectoresFiltro({
                     }
                 >
                     <option value="">Todos los barrios</option>
-                    {catalogos.barrios.map((b) => (
+                    {barrios.map((b) => (
                         <option key={b.id} value={b.id}>
-                            {b.nombre}
+                            {etiquetaBarrio(b)}
                         </option>
                     ))}
                 </NativeSelect>

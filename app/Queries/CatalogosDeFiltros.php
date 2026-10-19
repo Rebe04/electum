@@ -31,7 +31,7 @@ final class CatalogosDeFiltros
 
         return [
             'municipios' => Municipio::query()->where($usados)->alfabetico()->get(['id', 'departamento', 'nombre']),
-            'barrios' => Barrio::query()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre', 'activo']),
+            'barrios' => Barrio::query()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre', 'activo', 'municipio_id']),
             'puestos' => Puesto::query()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre', 'municipio_id', 'activo']),
             'lideres' => $quien->rol->esSupervisor()
                 ? Usuario::query()->visiblePara($quien)

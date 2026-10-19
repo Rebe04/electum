@@ -138,7 +138,7 @@ describe('RF-FIC-02 Ver ficha', function () {
         ingresarComo($e['admin'])->get(route('usuarios.index'))->assertInertia(fn (Assert $p) => $p->missing('catalogosFicha'));
         ingresarComo($e['admin'])->get(route('usuarios.index'), [
             ...cabecerasInertia(), 'X-Inertia-Partial-Component' => 'Usuarios/Index', 'X-Inertia-Partial-Data' => 'catalogosFicha',
-        ])->assertJsonPath('props.catalogosFicha.barrios', [['id' => $e['barrio']->id, 'nombre' => 'Centro']])
+        ])->assertJsonPath('props.catalogosFicha.barrios', [['id' => $e['barrio']->id, 'nombre' => 'Centro', 'municipio_id' => sanMartin()->id]])
             ->assertJsonPath('props.catalogosFicha.puestos.0.nombre', 'Colegio Central')
             ->assertJsonPath('props.catalogosFicha.municipio_predeterminado', sanMartin()->id);
     });
@@ -193,6 +193,26 @@ describe('RF-FIC-03 Guardar ficha', function () {
         'sin barrio' => [['barrio_id' => null], 'barrio_id'],
         'sin municipio' => [['municipio_id' => null], 'municipio_id'],
     ]);
+
+    it('el barrio es del municipio de votación o, si el municipio no tiene barrios, escrito a mano', function () {
+        $e = escenarioFichas();
+        $deGranada = Barrio::factory()->de(granada())->create(['nombre' => 'El Bosque']);
+
+        guardarFicha($e['admin'], $e['l1'], datosFicha($e, ['barrio_id' => $deGranada->id]))
+            ->assertSessionHasErrors(['barrio_id' => 'Elija un barrio o vereda de la lista.']);
+
+        $enOtroMunicipio = ['municipio_id' => granada()->id, 'puesto_id' => null, 'puesto_texto' => 'Escuela rural', 'barrio_id' => $deGranada->id];
+        guardarFicha($e['admin'], $e['l1'], datosFicha($e, $enOtroMunicipio))->assertSessionHasNoErrors();
+
+        $sinBarrios = ['cedula' => '5566778', 'municipio_id' => sanMartin()->id, 'puesto_id' => $e['puesto']->id, 'barrio_id' => null, 'barrio_texto' => 'Vereda La Cumbre'];
+        $e['barrio']->update(['activo' => false]);
+        guardarFicha($e['admin'], $e['l2'], datosFicha($e, $sinBarrios))->assertSessionHasNoErrors();
+
+        expect($e['l1']->refresh()->barrio_id)->toBe($deGranada->id)
+            ->and($e['l2']->refresh()->only(['barrio_id', 'barrio_texto']))->toBe(['barrio_id' => null, 'barrio_texto' => 'Vereda La Cumbre']);
+        verFicha($e['admin'], $e['l2'])->assertJsonPath('props.ficha.barrio', 'Vereda La Cumbre')
+            ->assertJsonPath('props.ficha.barrio_texto', 'Vereda La Cumbre');
+    });
 
     it('fuera del alcance no se guarda (404)', function () {
         $e = escenarioFichas();

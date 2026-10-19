@@ -38,6 +38,11 @@ final class Informes
 
     private const string MUNICIPIO = "m.nombre || ' (' || m.departamento || ')'";
 
+    /** Barrio de la lista `b` o escrito a mano (RF-REF-02), y su municipio: el del barrio o, si es escrito, el del registro. */
+    private const string BARRIO = 'coalesce(b.nombre, c.barrio_texto)';
+
+    private const string MUNICIPIO_DEL_BARRIO = 'coalesce(b.municipio_id, c.municipio_id)';
+
     private const string FECHA_LOCAL = "'YYYY-MM-DD HH24:MI:SS'";
 
     /** Paso 2 sobre self::porCedula (alias `g` o `x`): personas, registros y sin mesa del grupo. */
@@ -133,7 +138,7 @@ final class Informes
                 'duplicado' => 11, 'fecha_registro' => 20,
             ],
             TipoInforme::Municipios => ['departamento' => 18, 'municipio' => 26, 'personas' => -12, 'registros' => -12, 'sin_mesa' => -12],
-            TipoInforme::Barrios => ['barrio' => 30, 'personas' => -12, 'registros' => -12, 'sin_mesa' => -12],
+            TipoInforme::Barrios => ['barrio' => 30, 'municipio' => 26, 'personas' => -12, 'registros' => -12, 'sin_mesa' => -12],
             TipoInforme::Puestos => ['municipio' => 26, 'puesto' => 34, 'personas' => -12, 'registros' => -12, 'con_mesa' => -12, 'sin_mesa' => -12],
             TipoInforme::Mesas => ['municipio' => 26, 'puesto' => 34, 'mesa' => 10, 'personas' => -12],
             TipoInforme::Lideres => [
@@ -174,15 +179,34 @@ final class Informes
             ->orderByDesc('personas')->orderByRaw(Colacion::sinMayusculas('m.nombre'))->orderByRaw(Colacion::sinMayusculas('m.departamento'))->orderBy('m.id');
     }
 
-    /** Una fila por barrio con registros; personas de mayor a menor, luego el nombre. */
+    /**
+     * Una fila por municipio + nombre de barrio sin distinguir mayúsculas: un barrio de la lista (único
+     * en su municipio) junto con los escritos a mano con su mismo nombre. Se muestra el nombre de la
+     * lista o, si no hay, la escritura del registro más antiguo. Personas de mayor a menor, luego
+     * barrio y municipio.
+     */
     private function porBarrio(QueryBuilder $contados): QueryBuilder
     {
-        return DB::query()->fromSub($this->porCedula($this->desde($contados), 'c.barrio_id', 'c.barrio_id'), 'g')
-            ->join('barrios as b', 'b.id', '=', 'g.barrio_id')
-            ->select('b.nombre as barrio')
-            ->selectRaw(self::PERSONAS)
-            ->groupBy('b.id', 'b.nombre')
-            ->orderByDesc('personas')->orderByRaw(Colacion::sinMayusculas('b.nombre'))->orderBy('b.id');
+        $registros = $this->desde($contados)->leftJoin('barrios as b', 'b.id', '=', 'c.barrio_id');
+        $grupos = DB::query()->fromSub($this->porCedula(
+            $registros,
+            self::MUNICIPIO_DEL_BARRIO.' as municipio_id, lower('.self::BARRIO.') as clave, max(b.nombre) as de_lista',
+            self::MUNICIPIO_DEL_BARRIO.', lower('.self::BARRIO.')',
+        ), 'x')
+            ->select('x.municipio_id', 'x.clave')
+            ->selectRaw('max(x.de_lista) as de_lista, '.self::PERSONAS)
+            ->groupBy('x.municipio_id', 'x.clave');
+
+        $escrito = '(select r.barrio_texto from referidos r where r.barrio_id is null and r.municipio_id = g.municipio_id '
+            .'and lower(r.barrio_texto) = g.clave order by r.creado_en, r.id limit 1)';
+
+        $barrio = "coalesce(g.de_lista, {$escrito})";
+
+        return DB::query()->fromSub($grupos, 'g')
+            ->join('municipios as m', 'm.id', '=', 'g.municipio_id')
+            ->selectRaw("{$barrio} as barrio, ".self::MUNICIPIO.' as municipio')
+            ->addSelect('g.personas', 'g.registros', 'g.sin_mesa')
+            ->orderByDesc('g.personas')->orderByRaw(Colacion::sinMayusculas($barrio))->orderByRaw(Colacion::sinMayusculas('m.nombre'))->orderBy('g.municipio_id');
     }
 
     /**
@@ -357,7 +381,8 @@ final class Informes
     {
         return $this->conLugarYLider($contados)
             ->whereNull('c.mesa')
-            ->select('c.nombre_completo', 'c.cedula', 'c.telefono', 'b.nombre as barrio')
+            ->select('c.nombre_completo', 'c.cedula', 'c.telefono')
+            ->selectRaw(self::BARRIO.' as barrio')
             ->selectRaw(self::MUNICIPIO.' as municipio, '.self::PUESTO.' as puesto')
             ->selectRaw("l.codigo || ' - ' || l.nombre as lider")
             ->orderByRaw(Colacion::sinMayusculas(self::PUESTO))->orderByRaw(Colacion::sinMayusculas('c.nombre_completo'))->orderBy('c.id');
@@ -369,7 +394,8 @@ final class Informes
         return $this->conLugarYLider($contados)
             ->leftJoin('usuarios as k', 'k.id', '=', 'l.coordinador_id')
             ->select('c.nombre_completo', 'c.cedula', 'c.telefono', 'm.departamento', 'm.nombre as municipio_votacion', 'c.mesa')
-            ->addSelect('b.nombre as barrio', 'l.codigo as codigo_lider', 'l.nombre as lider')
+            ->addSelect('l.codigo as codigo_lider', 'l.nombre as lider')
+            ->selectRaw(self::BARRIO.' as barrio')
             ->selectRaw(self::PUESTO.' as puesto')
             ->selectRaw("k.codigo || ' - ' || k.nombre as coordinador")
             ->selectRaw('case when '.self::DUPLICADO.' then ? end as duplicado', [__('informes.si')])
@@ -381,7 +407,7 @@ final class Informes
     {
         return $this->conPuesto($contados)
             ->join('municipios as m', 'm.id', '=', 'c.municipio_id')
-            ->join('barrios as b', 'b.id', '=', 'c.barrio_id')
+            ->leftJoin('barrios as b', 'b.id', '=', 'c.barrio_id')
             ->join('usuarios as l', 'l.id', '=', 'c.lider_id');
     }
 

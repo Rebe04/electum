@@ -196,6 +196,7 @@ return [
         'barrio_id' => 'barrio',
         'municipio_id' => 'municipio',
         'puesto_texto' => 'nombre del puesto',
+        'barrio_texto' => 'nombre del barrio o vereda',
         'mesa' => 'mesa',
         'autorizacion_datos' => 'autorización de datos',
         'lider_id' => 'líder responsable',

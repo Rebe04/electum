@@ -13,7 +13,14 @@ export type PuestoOpcion = {
 export type BarrioOpcion = {
     id: number;
     nombre: string;
+    municipio_id: number;
     activo?: boolean;
+};
+
+/** Barrio de la lista del municipio o, si el municipio no tiene, escrito a mano (RF-REF-02). */
+export type UbicacionBarrio = {
+    barrio_id: number | null;
+    barrio_texto: string;
 };
 
 /** Respuesta de la verificación en vivo (RF-REF-04). */
@@ -27,13 +34,13 @@ export type Lugar = {
 };
 
 /** Datos de una persona en el formulario (RF-REF-01), al registrar y al editar. */
-export type DatosReferido = Lugar & {
-    nombre_completo: string;
-    cedula: string;
-    telefono: string;
-    mesa: string;
-    barrio_id: number | null;
-};
+export type DatosReferido = Lugar &
+    UbicacionBarrio & {
+        nombre_completo: string;
+        cedula: string;
+        telefono: string;
+        mesa: string;
+    };
 
 export type CatalogosRegistrar = {
     puestos: PuestoOpcion[];
@@ -55,7 +62,8 @@ export type FilaReferido = {
     puesto_texto: string | null;
     puesto: string | null;
     mesa: string | null;
-    barrio_id: number;
+    barrio_id: number | null;
+    barrio_texto: string | null;
     barrio: string | null;
     lider: { id: number; codigo: string; nombre: string } | null;
     estado: 'activo' | 'descartado';

@@ -52,7 +52,7 @@ describe('RF-INF-06 Inicio (escenario I)', function () {
             // El puesto de la factory tiene 10 mesas y no hay testigos.
             ->and($t['mesas'])->toBe(['con_testigo' => 0, 'definidas' => 10])
             ->and($t['barrios'])->toBe([
-                'filas' => [['barrio' => 'La Esperanza', 'personas' => 3], ['barrio' => 'Centro', 'personas' => 2]],
+                'filas' => [['barrio' => 'La Esperanza', 'municipio' => 'San Martín (Meta)', 'personas' => 3], ['barrio' => 'Centro', 'municipio' => 'San Martín (Meta)', 'personas' => 2]],
                 'total' => 2,
             ])
             ->and($t['lideres']['total'])->toBe(6)
@@ -71,7 +71,7 @@ describe('RF-INF-06 Inicio (escenario I)', function () {
 
         expect($t)->toMatchArray(['supervisor' => true, 'admin' => false, 'cruces' => 1])
             ->and($t['resumen'])->toMatchArray(['registros' => 4, 'personas' => 3, 'equipo' => ['total' => 3, 'con_registros' => 3, 'activos_24h' => 1]])
-            ->and($t['barrios']['filas'])->toBe([['barrio' => 'Centro', 'personas' => 2], ['barrio' => 'La Esperanza', 'personas' => 1]])
+            ->and($t['barrios']['filas'])->toBe([['barrio' => 'Centro', 'municipio' => 'San Martín (Meta)', 'personas' => 2], ['barrio' => 'La Esperanza', 'municipio' => 'San Martín (Meta)', 'personas' => 1]])
             ->and($t['lideres']['total'])->toBe(4)
             ->and(array_column($t['lideres']['filas'], 'codigo'))->toBe(['L-001', 'C-001', 'L-002', 'L-004'])
             ->and(array_column($t['lideres']['filas'], 'coordinador'))->toBe([null, null, null, null])
@@ -85,7 +85,7 @@ describe('RF-INF-06 Inicio (escenario I)', function () {
         expect($t)->toMatchArray(['supervisor' => false, 'admin' => false])
             ->and($t)->not->toHaveKeys(['cruces', 'mesas', 'lideres'])
             ->and($t['resumen'])->toMatchArray(['registros' => 2, 'personas' => 2, 'personas_duplicadas' => 1, 'equipo' => null])
-            ->and($t['barrios'])->toBe(['filas' => [['barrio' => 'La Esperanza', 'personas' => 2]], 'total' => 1]);
+            ->and($t['barrios'])->toBe(['filas' => [['barrio' => 'La Esperanza', 'municipio' => 'San Martín (Meta)', 'personas' => 2]], 'total' => 1]);
     });
 
     it('el líder no puede pedir la tabla de líderes con una recarga parcial', function () {

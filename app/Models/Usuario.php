@@ -40,6 +40,7 @@ use Illuminate\Support\Str;
  * @property string|null $puesto_texto
  * @property string|null $mesa
  * @property int|null $barrio_id
+ * @property string|null $barrio_texto
  * @property string|null $foto
  * @property bool $autorizacion_datos
  * @property CarbonImmutable|null $ficha_actualizada
@@ -59,7 +60,7 @@ class Usuario extends Authenticatable
     protected $fillable = [
         'codigo', 'nombre', 'usuario', 'telefono', 'password', 'rol', 'coordinador_id', 'activo',
         'cambiar_clave', 'ultimo_acceso',
-        'cedula', 'municipio_id', 'puesto_id', 'puesto_texto', 'mesa', 'barrio_id', 'foto',
+        'cedula', 'municipio_id', 'puesto_id', 'puesto_texto', 'mesa', 'barrio_id', 'barrio_texto', 'foto',
         'autorizacion_datos', 'ficha_actualizada',
     ];
 

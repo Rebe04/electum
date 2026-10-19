@@ -81,6 +81,7 @@ function fila(cambios: Partial<FilaReferido> = {}): FilaReferido {
         puesto: 'Colegio Central',
         mesa: null,
         barrio_id: 5,
+        barrio_texto: null,
         barrio: 'Centro',
         lider: { id: 3, codigo: 'L-001', nombre: 'Luis Gómez' },
         estado: 'activo',
@@ -93,7 +94,7 @@ function fila(cambios: Partial<FilaReferido> = {}): FilaReferido {
 
 const catalogos = {
     municipios: [{ id: 10, departamento: 'Meta', nombre: 'San Martín' }],
-    barrios: [{ id: 5, nombre: 'Centro', activo: true }],
+    barrios: [{ id: 5, nombre: 'Centro', municipio_id: 10, activo: true }],
     puestos: [
         { id: 1, nombre: 'Colegio Central', municipio_id: 10, activo: true },
     ],

@@ -74,6 +74,7 @@ export type FichaLider = {
     puesto: string | null;
     mesa: string | null;
     barrio_id: number | null;
+    barrio_texto: string | null;
     barrio: string | null;
     tiene_foto: boolean;
     autorizacion_datos: boolean;

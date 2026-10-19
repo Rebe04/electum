@@ -53,6 +53,7 @@ Semilla: `database/data/municipios.json` (formato `[["Departamento", ["Municipio
 | puesto_texto | `varchar(120)` null | ficha |
 | mesa | `varchar(10)` null | ficha |
 | barrio_id | `bigint` null FK `barrios` | ficha |
+| barrio_texto | `varchar(100)` null | ficha (municipio sin barrios en la lista) |
 | foto | `varchar(80)` null | ruta relativa `lideres/<32hex>.<ext>` |
 | autorizacion_datos | `boolean` not null default false | ficha |
 | ficha_actualizada | `timestamptz` null | |
@@ -83,8 +84,10 @@ Tres catálogos separados, cada uno con su modelo (`Puesto`, `Barrio`, `Responsa
 | Columna | Tipo | Notas |
 |---|---|---|
 | id | `bigint` PK | |
-| nombre | `varchar(100)` not null | unique `lower(nombre)` (`ux_barrios`, SQL directo en la migración) |
+| nombre | `varchar(100)` not null | |
+| municipio_id | `integer` not null FK `municipios` | index; los barrios que existían antes del 2026-10-19 quedaron en el municipio predeterminado |
 | activo | `boolean` not null default true | |
+| | unique `(municipio_id, lower(nombre))` | `ux_barrios` (SQL directo en la migración) |
 
 **`responsabilidades`**
 | Columna | Tipo | Notas |
@@ -93,7 +96,7 @@ Tres catálogos separados, cada uno con su modelo (`Puesto`, `Barrio`, `Responsa
 | nombre | `varchar(100)` not null | unique `lower(nombre)` (`ux_responsabilidades`, SQL directo en la migración) |
 | activo | `boolean` not null default true | |
 
-Los nombres de los tres catálogos son únicos **sin distinguir mayúsculas** ("Centro" y "centro" son el mismo puesto).
+Los nombres de los tres catálogos son únicos **sin distinguir mayúsculas** ("Centro" y "centro" son el mismo puesto); los puestos y los barrios, dentro de su municipio.
 
 Semilla de responsabilidades (RF-LIS-05).
 
@@ -112,7 +115,8 @@ Semilla de responsabilidades (RF-LIS-05).
 | puesto_id | `bigint` null FK `puestos` | |
 | puesto_texto | `varchar(120)` null | |
 | mesa | `varchar(10)` null | texto (puede venir "12A") |
-| barrio_id | `bigint` not null FK `barrios` | |
+| barrio_id | `bigint` null FK `barrios` | |
+| barrio_texto | `varchar(100)` null | barrio escrito a mano (municipio sin barrios en la lista) |
 | lider_id | `bigint` not null FK `usuarios` | |
 | registrado_por | `bigint` not null FK `usuarios` | |
 | autorizacion_datos | `boolean` not null default false | |
@@ -122,6 +126,7 @@ Semilla de responsabilidades (RF-LIS-05).
 | actualizado_en | `timestamptz` null | |
 | actualizado_por | `bigint` null FK `usuarios` | |
 | | check `(puesto_id IS NOT NULL OR puesto_texto IS NOT NULL)` | |
+| | check `(barrio_id IS NOT NULL OR barrio_texto IS NOT NULL)` | `referidos_barrio_check` |
 
 Índices:
 - `ix_referidos_cedula (cedula, estado)`
@@ -260,7 +265,7 @@ enum RangoEdad: string { case De18A29 = '18–29'; case De30A44 = '30–44'; cas
 | Modelo | Relaciones | Scopes / accessors clave |
 |---|---|---|
 | `Usuario` | `coordinador()` belongsTo self; `lideres()` hasMany; `referidos()` (lider_id); `testigo()` hasOne (usuario_id); `municipio()`, `puesto()`, `barrio()` (ficha); `asignacionesConsulta()`, `respuestasConsulta()` (encuestador_id) | `visiblePara(Usuario)` (RN-03), `enAlcanceDe(Usuario)`, `deRol(Rol)`, `activos()`, `porUsuario(string)` (lower) |
-| `Referido` | `lider()`, `registradoPor()`, `actualizadoPor()`, `municipio()`, `puesto()`, `barrio()` | `visiblePara(Usuario)` (RN-02), `activos()`, `sinMesa()`, `duplicados()` (EXISTS activa de otro líder con la misma cédula), accessor `puesto_nombre = puesto?->nombre ?? puesto_texto`, `municipio_nombre = "{nombre} ({departamento})"` |
+| `Referido` | `lider()`, `registradoPor()`, `actualizadoPor()`, `municipio()`, `puesto()`, `barrio()` | `visiblePara(Usuario)` (RN-02), `activos()`, `sinMesa()`, `duplicados()` (EXISTS activa de otro líder con la misma cédula), accessors `puesto_nombre = puesto?->nombre ?? puesto_texto` y `barrio_nombre = barrio?->nombre ?? barrio_texto`, `municipio_nombre = "{nombre} ({departamento})"` |
 | `Puesto` | `municipio()`, `referidos()`, `testigos()`, `usuarios()` (fichas), `reportes()` | `activos()`, `paraListas()` (usos), `enUso()`; unicidad `(municipio_id, lower(nombre))` |
 | `Barrio` | `referidos()`, `usuarios()` (fichas), `asignaciones()`, `respuestas()` (consultas) | `activos()`, `paraListas()` (usos), `enUso()` (incluye consultas) |
 | `Responsabilidad` | `testigos()` | `activos()`, `paraListas()` (testigos activos), `enUso()` |
@@ -307,6 +312,7 @@ STRING_AGG(l.codigo || ' ' || l.nombre || COALESCE(' (coord. ' || c.codigo || ')
 12. `agregar_rol_encuestador` (amplía el check de `usuarios.rol` con `encuestador`; valores literales, no leídos del enum)
 12-bis. `agregar_soporte_a_usuarios` (columna `soporte`, índice único parcial y check de RN-20)
 13. `create_consultas_tables` (`consultas`, `consulta_asignaciones`, `consulta_respuestas`, con sus checks)
+13-bis. `barrios_por_municipio` (2026-10-19): `barrios.municipio_id` (los existentes pasan al municipio predeterminado; si hay barrios y `MUNICIPIO_PREDETERMINADO` no existe, la migración falla con el mensaje de RN-13), `ux_barrios` sobre `(municipio_id, lower(nombre))`, `referidos.barrio_id` opcional con `barrio_texto` y su check, y `usuarios.barrio_texto`.
 14. Seeders: `MunicipioSeeder`, `ResponsabilidadSeeder` (idempotentes, `insertOrIgnore`)
 
 Los índices parciales/por expresión se crean con `DB::statement(...)` dentro de la migración y se prueban en una prueba de esquema.
