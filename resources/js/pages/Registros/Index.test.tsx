@@ -63,6 +63,7 @@ const filtrosVacios: FiltrosRegistros = {
     puesto: null,
     sin_mesa: false,
     duplicados: false,
+    telefono_repetido: false,
     lider: null,
     estado: 'activo',
     coordinador: null,
@@ -196,6 +197,33 @@ describe('Registros por rol (RF-REF-05, RN-15)', () => {
         ).not.toBeInTheDocument();
         expect(
             screen.queryByRole('button', { name: /Eliminar/ }),
+        ).not.toBeInTheDocument();
+    });
+
+    it('el supervisor ve el chip "Teléfono repetido" y filtra por él; el líder no (RF-REF-12)', async () => {
+        como('coordinador');
+        const { unmount } = pintar([
+            fila({ otros: 0, telefono_repetido: true }),
+        ]);
+        await abrirFiltros();
+
+        expect(
+            within(screen.getByRole('listitem')).getByText('Teléfono repetido'),
+        ).toBeInTheDocument();
+        await userEvent.click(screen.getByLabelText('Teléfono repetido'));
+        expect(inertia.router.get).toHaveBeenCalledWith(
+            '/registros',
+            expect.objectContaining({ telefono_repetido: 1 }),
+            expect.anything(),
+        );
+        unmount();
+
+        como('lider');
+        pintar([fila({ otros: undefined })]);
+        await abrirFiltros();
+        expect(screen.queryByText('Teléfono repetido')).not.toBeInTheDocument();
+        expect(
+            screen.queryByLabelText('Teléfono repetido'),
         ).not.toBeInTheDocument();
     });
 

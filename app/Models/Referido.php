@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -216,6 +217,40 @@ class Referido extends Model
     }
 
     /**
+     * RF-REF-12: otro registro activo (de cualquier líder) tiene el mismo teléfono con otra cédula.
+     *
+     * @param  Builder<Referido>  $query
+     */
+    #[Scope]
+    protected function telefonoRepetido(Builder $query): void
+    {
+        $query->whereExists($this->otroConElTelefono());
+    }
+
+    /**
+     * `telefono_repetido` (RF-REF-12): true si otra persona activa tiene su teléfono, null si no.
+     * Quien la usa la ignora en un registro descartado.
+     *
+     * @param  Builder<Referido>  $query
+     */
+    #[Scope]
+    protected function conTelefonoRepetido(Builder $query): void
+    {
+        $query->addSelect(['telefono_repetido' => $this->otroConElTelefono()->limit(1)]);
+    }
+
+    /** Subconsulta de telefonoRepetido(): otro registro activo con el teléfono y otra cédula. */
+    private function otroConElTelefono(): QueryBuilder
+    {
+        $tabla = $this->getTable();
+
+        return DB::table("{$tabla} as r3")->selectRaw('true')
+            ->whereColumn('r3.telefono', "{$tabla}.telefono")
+            ->whereColumn('r3.cedula', '<>', "{$tabla}.cedula")
+            ->where('r3.estado', EstadoReferido::Activo->value);
+    }
+
+    /**
      * Filtros del listado (RF-REF-05); el alcance (RN-02) se aplica aparte con visiblePara.
      *
      * @param  Builder<Referido>  $query
@@ -230,6 +265,7 @@ class Referido extends Model
             ->when($filtros->puesto, fn (Builder $q, int $id) => $q->where($this->qualifyColumn('puesto_id'), $id))
             ->when($filtros->sinMesa, fn (Builder $q) => $q->sinMesa())
             ->when($filtros->duplicados, fn (Builder $q) => $q->duplicados())
+            ->when($filtros->telefonoRepetido, fn (Builder $q) => $q->telefonoRepetido())
             ->when($filtros->lider, fn (Builder $q, int $id) => $q->where($this->qualifyColumn('lider_id'), $id))
             ->when($filtros->coordinador, fn (Builder $q, int $id) => $q->whereIn($this->qualifyColumn('lider_id'), Usuario::query()
                 ->select('id')

@@ -227,6 +227,69 @@ describe('SelectorBarrio (RF-REF-02, barrios por municipio)', () => {
     });
 });
 
+describe('Teléfono repetido en el formulario (RF-REF-12)', () => {
+    const datos: DatosReferido = {
+        nombre_completo: '',
+        cedula: '1.122.334',
+        telefono: '',
+        municipio_id: 10,
+        puesto_id: null,
+        puesto_texto: '',
+        mesa: '',
+        barrio_id: null,
+        barrio_texto: '',
+    };
+
+    it('al salir del teléfono consulta y avisa sin impedir seguir; al escribir se borra', async () => {
+        const fetchMock = vi.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({ repetido: true }),
+        });
+        vi.stubGlobal('fetch', fetchMock);
+        render(<ConCampos inicial={datos} />);
+        const telefono = screen.getByLabelText('Teléfono');
+
+        await userEvent.type(telefono, '300 123 4567');
+        await userEvent.tab();
+
+        expect(
+            await screen.findByText(
+                '⚠ Este teléfono ya está registrado con otra persona. Puede continuar.',
+            ),
+        ).toBeInTheDocument();
+        const url = new URL(String(fetchMock.mock.calls[0][0]), 'http://x');
+        expect(url.pathname).toBe('/referidos/verificar-telefono');
+        expect(url.searchParams.get('telefono')).toBe('3001234567');
+        expect(url.searchParams.get('cedula')).toBe('1122334');
+
+        await userEvent.type(telefono, '8');
+        expect(
+            screen.queryByText(/Este teléfono ya está registrado/),
+        ).not.toBeInTheDocument();
+    });
+
+    it('con menos de 7 dígitos no consulta; si no está repetido no avisa', async () => {
+        const fetchMock = vi.fn().mockResolvedValue({
+            ok: true,
+            json: async () => ({ repetido: false }),
+        });
+        vi.stubGlobal('fetch', fetchMock);
+        render(<ConCampos inicial={datos} />);
+        const telefono = screen.getByLabelText('Teléfono');
+
+        await userEvent.type(telefono, '30012');
+        await userEvent.tab();
+        expect(fetchMock).not.toHaveBeenCalled();
+
+        await userEvent.type(telefono, '34567');
+        await userEvent.tab();
+        await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+        expect(
+            screen.queryByText(/Este teléfono ya está registrado/),
+        ).not.toBeInTheDocument();
+    });
+});
+
 describe('SelectorLugar (RF-REF-02)', () => {
     it('sin municipio el puesto queda deshabilitado', () => {
         render(

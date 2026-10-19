@@ -86,6 +86,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('verificar-cedula', fn (Request $request) => Limit::perMinute(120)
             ->by('verificar-cedula:'.$request->user()?->getAuthIdentifier()));
 
+        // RF-REF-12: lo mismo para el teléfono repetido, con su propio contador.
+        RateLimiter::for('verificar-telefono', fn (Request $request) => Limit::perMinute(120)
+            ->by('verificar-telefono:'.$request->user()?->getAuthIdentifier()));
+
         // Cada revisión lee y valida hasta 5.000 filas (RF-IMP-02…06).
         RateLimiter::for('importaciones', fn (Request $request) => Limit::perMinute(10)
             ->by('importaciones:'.$request->user()?->getAuthIdentifier()));
