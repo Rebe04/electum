@@ -134,9 +134,7 @@ describe('Modal (RNF-06, doc 06 §4)', () => {
                 screen.getByRole('button', { name: 'Guardar' }),
             );
             expect(screen.getByRole('dialog')).toHaveClass(
-                escritorio
-                    ? 'max-h-[calc(100dvh-2rem)]'
-                    : 'max-h-[92dvh]',
+                escritorio ? 'max-h-[calc(100dvh-2rem)]' : 'max-h-[92dvh]',
             );
         },
     );
