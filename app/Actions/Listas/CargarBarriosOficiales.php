@@ -30,7 +30,8 @@ final readonly class CargarBarriosOficiales
             ),
         ];
 
-        $municipioId = Municipio::query()->where('departamento', $departamento)->where('nombre', $municipio)->value('id');
+        // El mapa nombra un municipio de la tabla (mapas:validar lo revisa); si no, 404 en vez de un error de base de datos.
+        $municipioId = Municipio::query()->where('departamento', $departamento)->where('nombre', $municipio)->firstOrFail()->id;
 
         $creados = Barrio::query()->insertOrIgnore(array_map(
             fn (string $nombre): array => ['nombre' => $nombre, 'municipio_id' => $municipioId],
