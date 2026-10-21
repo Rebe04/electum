@@ -124,6 +124,13 @@ describe('Cola sin señal desde cualquier pantalla (RF-DIA-05, RF-CON-12)', () =
         await montar();
 
         expect(envio.avisarSesionTerminada).toHaveBeenCalledTimes(1);
+
+        // Mientras llega a la pantalla de ingreso no insiste ni repite el aviso.
+        await act(async () => {
+            vi.advanceTimersByTime(60_000);
+        });
+        expect(envio.enviarColaE14).toHaveBeenCalledTimes(1);
+        expect(envio.avisarSesionTerminada).toHaveBeenCalledTimes(1);
     });
 
     it('al salir de la pantalla deja de reintentar', async () => {

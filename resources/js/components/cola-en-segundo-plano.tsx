@@ -13,12 +13,6 @@ import {
 const PAGINA_E14 = 'Mesas/Index';
 const PAGINA_CONSULTAS = 'MisBarrios/Index';
 
-function revisar<T>(resultado: ResultadoSincronizacion<T> | null): void {
-    if (resultado?.sesionTerminada) {
-        avisarSesionTerminada();
-    }
-}
-
 /**
  * Envía lo guardado sin señal (E-14 del testigo, consultas del encuestador) mientras la persona
  * está en cualquier otra pantalla de la app, por ejemplo Mi cuenta (RF-DIA-05, RF-CON-12): al
@@ -37,9 +31,26 @@ export default function ColaEnSegundoPlano() {
             return;
         }
 
-        const enviarE14 = () => void enviarColaE14(usuario).then(revisar);
-        const enviarConsultas = () =>
-            void enviarColaConsultas(usuario).then(revisar);
+        // Sin sesión no se reintenta más: se avisa una vez y se lleva a ingresar.
+        let sesionTerminada = false;
+        const revisar = <T,>(
+            resultado: ResultadoSincronizacion<T> | null,
+        ): void => {
+            if (resultado?.sesionTerminada && !sesionTerminada) {
+                sesionTerminada = true;
+                avisarSesionTerminada();
+            }
+        };
+        const enviarE14 = () => {
+            if (!sesionTerminada) {
+                void enviarColaE14(usuario).then(revisar);
+            }
+        };
+        const enviarConsultas = () => {
+            if (!sesionTerminada) {
+                void enviarColaConsultas(usuario).then(revisar);
+            }
+        };
         const enviarTodo = () => {
             if (conE14) {
                 enviarE14();

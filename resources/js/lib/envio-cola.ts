@@ -50,10 +50,40 @@ export function avisarSesionTerminada(): void {
 }
 
 /**
+ * Envío en curso de cada cola. Si la página y el layout piden enviar a la vez (al cambiar de
+ * pantalla), el segundo recibe el mismo resultado sin repetir los avisos.
+ */
+const enCurso: {
+    e14?: Promise<ResultadoSincronizacion<PendienteE14> | null>;
+    consultas?: Promise<ResultadoSincronizacion<PendienteConsulta> | null>;
+} = {};
+
+/**
  * Envía los reportes E-14 guardados del usuario y avisa lo enviado y lo rechazado (RF-DIA-05).
  * `null` si no había nada en la cola. La sesión terminada la decide quien llama.
  */
-export async function enviarColaE14(
+export function enviarColaE14(
+    usuario: number,
+): Promise<ResultadoSincronizacion<PendienteE14> | null> {
+    enCurso.e14 ??= enviarE14Guardados(usuario).finally(() => {
+        delete enCurso.e14;
+    });
+
+    return enCurso.e14;
+}
+
+/** Lo mismo con las respuestas de consultas guardadas (RF-CON-12). */
+export function enviarColaConsultas(
+    usuario: number,
+): Promise<ResultadoSincronizacion<PendienteConsulta> | null> {
+    enCurso.consultas ??= enviarConsultasGuardadas(usuario).finally(() => {
+        delete enCurso.consultas;
+    });
+
+    return enCurso.consultas;
+}
+
+async function enviarE14Guardados(
     usuario: number,
 ): Promise<ResultadoSincronizacion<PendienteE14> | null> {
     if ((await pendientesDe(usuario)).length === 0) {
@@ -88,8 +118,7 @@ export async function enviarColaE14(
     return resultado;
 }
 
-/** Lo mismo con las respuestas de consultas guardadas (RF-CON-12). */
-export async function enviarColaConsultas(
+async function enviarConsultasGuardadas(
     usuario: number,
 ): Promise<ResultadoSincronizacion<PendienteConsulta> | null> {
     if ((await consultasPendientesDe(usuario)).length === 0) {
