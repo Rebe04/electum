@@ -16,8 +16,11 @@ use App\Http\Controllers\CandidatoController;
 use App\Http\Controllers\CargaMasivaUsuarioController;
 use App\Http\Controllers\ConsultaController;
 use App\Http\Controllers\CuentaController;
+use App\Http\Controllers\DevolucionAlmacenController;
 use App\Http\Controllers\DiaEController;
 use App\Http\Controllers\DuplicadoController;
+use App\Http\Controllers\EntradaAlmacenController;
+use App\Http\Controllers\EntregaAlmacenController;
 use App\Http\Controllers\ExportacionController;
 use App\Http\Controllers\FichaController;
 use App\Http\Controllers\FotoLiderController;
@@ -145,6 +148,12 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
         // RF-ALM: almacén (admin y almacenista, RN-21); los insumos y el mapa, solo el admin.
         Route::middleware('can:operar-almacen')->prefix('almacen')->name('almacen.')->group(function () {
             Route::get('/', [AlmacenController::class, 'index'])->name('index');
+            Route::get('/entrada', [EntradaAlmacenController::class, 'create'])->name('entradas.create');
+            Route::post('/entradas', [EntradaAlmacenController::class, 'store'])->name('entradas.store');
+            Route::get('/entrega', [EntregaAlmacenController::class, 'create'])->middleware('throttle:buscar-cedula-almacen')->name('entregas.create');
+            Route::post('/entregas', [EntregaAlmacenController::class, 'store'])->name('entregas.store');
+            Route::get('/devolucion', [DevolucionAlmacenController::class, 'create'])->middleware('throttle:buscar-cedula-almacen')->name('devoluciones.create');
+            Route::post('/devoluciones', [DevolucionAlmacenController::class, 'store'])->name('devoluciones.store');
 
             Route::middleware('can:administrar')->group(function () {
                 Route::get('/insumos', [InsumoController::class, 'index'])->name('insumos.index');

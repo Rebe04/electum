@@ -3,6 +3,9 @@ import ChipInsumo from '@/components/almacen/chip-insumo';
 import Kpi from '@/components/kpi';
 import { Button } from '@/components/ui/button';
 import { num } from '@/lib/formato';
+import { create as devolucion } from '@/routes/almacen/devoluciones';
+import { create as entrada } from '@/routes/almacen/entradas';
+import { create as entrega } from '@/routes/almacen/entregas';
 import { index as insumos } from '@/routes/almacen/insumos';
 import type { CifrasAlmacen, FilaExistencia } from '@/types/almacen';
 
@@ -33,6 +36,15 @@ export default function AlmacenIndex({ insumos: filas, cifras }: Props) {
                     aria-label="Acciones del almacén"
                     className="flex flex-wrap gap-2"
                 >
+                    <Button asChild>
+                        <Link href={entrada.url()}>Registrar entrada</Link>
+                    </Button>
+                    <Button asChild>
+                        <Link href={entrega.url()}>Entregar</Link>
+                    </Button>
+                    <Button asChild variant="outline">
+                        <Link href={devolucion.url()}>Recibir devolución</Link>
+                    </Button>
                     {admin && (
                         <Button asChild variant="outline">
                             <Link href={insumos.url()}>Insumos</Link>

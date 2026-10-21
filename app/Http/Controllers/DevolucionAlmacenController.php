@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Actions\Almacen\BuscarPersona;
+use App\Actions\Almacen\RegistrarMovimiento;
+use App\Enums\TipoMovimiento;
+use App\Http\Controllers\Concerns\BuscaPersonaAlmacen;
+use App\Http\Requests\Almacen\GuardarDevolucionRequest;
+use App\Models\Usuario;
+use App\Queries\Tenencias;
+use App\Support\FechaLocal;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+final class DevolucionAlmacenController extends Controller
+{
+    use BuscaPersonaAlmacen;
+
+    /** RF-ALM-05, RF-ALM-06: recibir una devolución de quien tiene insumos en su poder. */
+    public function create(Request $request, BuscarPersona $buscar, Tenencias $tenencias): Response|RedirectResponse
+    {
+        $persona = $this->personaBuscada($request, $buscar, $tenencias);
+
+        if ($persona instanceof RedirectResponse) {
+            return $persona;
+        }
+
+        return Inertia::render('Almacen/Devolucion', [
+            'hoy' => FechaLocal::hoy(),
+            'persona' => $persona,
+        ]);
+    }
+
+    public function store(GuardarDevolucionRequest $request, RegistrarMovimiento $registrar): RedirectResponse
+    {
+        /** @var Usuario $quien */
+        $quien = $request->user();
+        $registrar->handle($quien, TipoMovimiento::Devolucion, $request->datos(), $request->persona());
+        Inertia::flash('toast', ['tipo' => 'exito', 'mensaje' => __('almacen.devolucion_registrada')]);
+
+        return to_route('almacen.devoluciones.create');
+    }
+}
