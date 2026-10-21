@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\CampanaVerificar;
 use App\Enums\EstadoReferido;
 use App\Enums\Rol;
 use App\Exceptions\ConfiguracionInvalida;
@@ -19,6 +20,7 @@ use Database\Seeders\DemoSeeder;
 use Database\Seeders\ResponsabilidadSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
+use Symfony\Component\Console\Tester\CommandTester;
 
 use function Pest\Laravel\seed;
 
@@ -72,6 +74,27 @@ it('falla el comando campana:verificar si el municipio no existe', function () {
 
     expect(Artisan::call('campana:verificar'))->toBe(1)
         ->and(Artisan::output())->toContain('MUNICIPIO_PREDETERMINADO "Meta/Springfield" no existe.');
+});
+
+it('falla el comando campana:verificar si la base no pasa a minúsculas la Ñ y las tildes', function () {
+    seed(DatabaseSeeder::class);
+
+    expect(Artisan::call('campana:verificar'))->toBe(0)
+        ->and(Artisan::output())->toContain('Minúsculas con Ñ y tildes: correctas');
+
+    // Una base con la colación C: lower() solo cambia la A-Z.
+    $comando = new class extends CampanaVerificar
+    {
+        protected function minusculasConTildes(): bool
+        {
+            return false;
+        }
+    };
+    $comando->setLaravel(app());
+    $probador = new CommandTester($comando);
+
+    expect($probador->execute([]))->toBe(1)
+        ->and($probador->getDisplay())->toContain('La base de datos no pasa a minúsculas la Ñ ni las tildes');
 });
 
 describe('DemoSeeder · datos de prueba de desarrollo', function () {

@@ -80,6 +80,9 @@ export default defineConfig({
         environment: 'jsdom',
         include: ['resources/js/**/*.test.{ts,tsx}', 'build/**/*.test.ts'],
         setupFiles: ['resources/js/test/setup.ts'],
+        // Los formularios grandes (Registrar, asignaciones) tardan 2-3 s solos y pasan de 5 s
+        // cuando corre toda la suite en paralelo: el límite por defecto daba falsos rojos.
+        testTimeout: 15_000,
     },
     lint: {
         ignorePatterns: [

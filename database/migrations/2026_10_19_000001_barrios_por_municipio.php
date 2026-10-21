@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Support\MunicipioPredeterminado;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -21,9 +20,23 @@ return new class extends Migration
         });
 
         // Los barrios que ya había eran de la campaña entera: quedan en el municipio predeterminado
-        // (RN-13). Si no existe, MunicipioPredeterminado falla con el formato esperado.
+        // (RN-13). La migración lee la configuración y la tabla directamente, sin clases de la app,
+        // para que un cambio futuro en el código no la rompa en una instalación nueva.
         if (DB::table('barrios')->exists()) {
-            DB::table('barrios')->update(['municipio_id' => MunicipioPredeterminado::id()]);
+            $valor = (string) config('campana.municipio_predeterminado');
+            $partes = array_map('trim', explode('/', $valor));
+            $municipioId = isset($partes[1])
+                ? DB::table('municipios')->where('departamento', $partes[0])->where('nombre', $partes[1])->value('id')
+                : null;
+
+            if ($municipioId === null) {
+                throw new RuntimeException(sprintf(
+                    'MUNICIPIO_PREDETERMINADO "%s" no existe. Use el formato "Departamento/Municipio", por ejemplo "Meta/San Martín".',
+                    $valor,
+                ));
+            }
+
+            DB::table('barrios')->update(['municipio_id' => $municipioId]);
         }
 
         Schema::table('barrios', function (Blueprint $table) {

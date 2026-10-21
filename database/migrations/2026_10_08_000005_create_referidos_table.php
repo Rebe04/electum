@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Enums\EstadoReferido;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +25,7 @@ return new class extends Migration
             $table->foreignId('lider_id')->constrained('usuarios');
             $table->foreignId('registrado_por')->constrained('usuarios');
             $table->boolean('autorizacion_datos')->default(false);
-            $table->enum('estado', array_column(EstadoReferido::cases(), 'value'))->default(EstadoReferido::Activo->value);
+            $table->enum('estado', ['activo', 'descartado'])->default('activo');
             $table->string('motivo_descarte', 200)->nullable();
             $table->timestampTz('creado_en')->useCurrent()->index('ix_referidos_creado');
             $table->timestampTz('actualizado_en')->nullable();
