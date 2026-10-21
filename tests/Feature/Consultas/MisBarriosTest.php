@@ -82,12 +82,13 @@ describe('RF-CON-11 Mis barrios', function () {
             ->assertOk()->assertExactJson(['consultas' => []]);
     });
 
-    it('es la pantalla de entrada del encuestador y su menú es Mis barrios y Mi cuenta (RN-18)', function () {
+    it('es la pantalla de entrada del encuestador y su menú es Mis barrios, Ayuda y Mi cuenta (RN-18)', function () {
         $encuestador = Usuario::factory()->encuestador()->create();
 
         ingresarComo($encuestador)->get(route('inicio'))->assertRedirect('/mis-barrios');
         ingresarComo($encuestador)->get(route('cuenta'))->assertInertia(fn (Assert $p) => $p->where('menu', [
             ['id' => 'misbarrios', 'titulo' => 'Mis barrios', 'href' => '/mis-barrios'],
+            ['id' => 'ayuda', 'titulo' => 'Ayuda', 'href' => '/ayuda'],
             ['id' => 'cuenta', 'titulo' => 'Mi cuenta', 'href' => '/cuenta'],
         ]));
     });

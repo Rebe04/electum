@@ -45,6 +45,7 @@ El nombre de la campaña y los datos del usuario no tienen ruta: llegan como las
 |---|---|---|---|---|---|---|
 | GET | `/` | `inicio` | `InicioController` (redirect a la pantalla de entrada del rol, RF-SIS-07) | — | todos | RF-SIS-07 |
 | GET | `/cuenta` | `cuenta` | `CuentaController@show` | P | todos | RF-CTA-01 |
+| GET | `/ayuda` | `ayuda` | `AyudaController` (invocable) | P | todos | RF-SIS-11 |
 
 ### 2.3 Registro y consulta (`can:registrar`: admin, coordinador, líder)
 

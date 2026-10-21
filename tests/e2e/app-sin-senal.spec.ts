@@ -147,6 +147,57 @@ test('el testigo abre Mis mesas sin señal después de haberla usado con señal'
     await context.setOffline(false);
 });
 
+test('el testigo abre la Ayuda desde el menú y también sin señal (RF-SIS-11)', async ({
+    page,
+    context,
+}) => {
+    await page.goto('/login');
+    await page.getByLabel('Usuario').fill('T-900');
+    await page.getByLabel('Contraseña', { exact: true }).fill('E2e12345');
+    await page.getByRole('button', { name: 'Ingresar' }).click();
+    await expect(page).toHaveURL(/\/mesas$/);
+
+    await page.getByRole('link', { name: 'Ayuda' }).click();
+    await expect(page.getByRole('heading', { name: 'Ayuda' })).toBeVisible();
+    await expect(
+        page.getByText('Lo que puede hacer con su usuario de Testigo', {
+            exact: false,
+        }),
+    ).toBeVisible();
+
+    // Inertia trae la página por XHR: la página misma guarda su copia para abrirla sin señal.
+    await expect
+        .poll(
+            () =>
+                page.evaluate(async () => {
+                    const copia = await caches.open('paginas');
+
+                    return (await copia.match('/ayuda')) !== undefined;
+                }),
+            { timeout: 20_000 },
+        )
+        .toBe(true);
+
+    await page.getByText('Enviar el E-14 de una mesa').click();
+    await expect(
+        page.getByText('Toque "Tomar foto del E-14".', { exact: false }),
+    ).toBeVisible();
+
+    if (process.env.CAPTURAS) {
+        await page.screenshot({
+            path: `${process.env.CAPTURAS}/ayuda-testigo.png`,
+            fullPage: true,
+        });
+    }
+
+    await context.setOffline(true);
+    await page.goto('/ayuda');
+
+    await expect(page.getByRole('heading', { name: 'Ayuda' })).toBeVisible();
+    await expect(page.getByText('Si no hay señal')).toBeVisible();
+    await context.setOffline(false);
+});
+
 test('el manifest tiene el nombre de la campaña, la pantalla completa y el icono de la marca', async ({
     request,
 }) => {

@@ -180,6 +180,9 @@ Index: lista con chips de estado y botón "+ Nueva consulta" (modal `FormConsult
 - Estado local: `vista: 'barrios' | 'aviso' | 'barrio' | {pregunta: 1..5} | 'revision'`. Botones de opción a todo el ancho (`min-h 56px`, 1,05 rem, borde 2 px, seleccionado con borde `consulta` y fondo `consulta-fondo`), barra de progreso, pregunta en 1,3 rem.
 - Cola sin señal: el mismo módulo `cola-offline.ts` con un almacén por tipo (`consultas`), reglas de RF-CON-12; sincroniza al montar, en `online` y cada 60 s.
 
+### 5.17 `Ayuda/Index` (todos los roles, RF-SIS-11)
+Props: `intro`, `secciones` (`{titulo, texto|null, pasos[]}`). Columna de 720 px como máximo. Cada sección es un `<details>` nativo (accesible sin JavaScript) con el título en un `<h2>` dentro del `<summary>` (≥ 44 px de alto) y un chevrón que gira al abrir; la primera viene abierta. Los pasos van en una lista numerada. Testigos y encuestadores guardan la página para abrirla sin señal (`prepararPaginaSinSenal`).
+
 ## 6. Accesibilidad (WCAG 2.2 AA)
 
 - Todos los controles con `label` visible; agrupaciones con `fieldset/legend` (opciones de duplicados en importación).
