@@ -30,6 +30,7 @@ use App\Http\Controllers\FichaController;
 use App\Http\Controllers\FotoLiderController;
 use App\Http\Controllers\ImportacionController;
 use App\Http\Controllers\ImportacionPuestoController;
+use App\Http\Controllers\InformeAgendaController;
 use App\Http\Controllers\InformeController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\InsumoController;
@@ -166,6 +167,11 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             });
 
             Route::put('/ajustes', AjustesAgendaController::class)->middleware('can:administrar')->name('ajustes');
+
+            Route::middleware('can:informe-agenda')->group(function () {
+                Route::get('/informe', [InformeAgendaController::class, 'index'])->name('informe');
+                Route::get('/informe/excel', [InformeAgendaController::class, 'excel'])->middleware(['throttle:exportaciones', 'descarga'])->name('informe.excel');
+            });
         });
 
         // RF-ALM-09: Mis insumos (coordinador y líder con entregas a su nombre).

@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
-import { ajustes, index } from '@/routes/agenda';
+import { ajustes, index, informe } from '@/routes/agenda';
 import type { EventoAgenda, Responsable } from '@/types/agenda';
 
 type Props = {
@@ -102,11 +102,20 @@ export default function AgendaIndex({
                             y el administrador.
                         </p>
                     </div>
-                    {puede.gestionar && (
-                        <Button onClick={() => setAbierto({ tipo: 'nuevo' })}>
-                            + Nuevo evento
-                        </Button>
-                    )}
+                    <div className="flex flex-wrap gap-2">
+                        {puede.informe && (
+                            <Button asChild variant="outline">
+                                <Link href={informe.url()}>Informe</Link>
+                            </Button>
+                        )}
+                        {puede.gestionar && (
+                            <Button
+                                onClick={() => setAbierto({ tipo: 'nuevo' })}
+                            >
+                                + Nuevo evento
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
                 {puede.ajustes && recordatorios !== null && (
