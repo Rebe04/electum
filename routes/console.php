@@ -23,3 +23,6 @@ Schedule::command('backup:run')->cron(Programacion::cron($cadaHoras))
     ->timezone($zona)->withoutOverlapping(Programacion::bloqueo($cadaHoras))->name('respaldo');
 Schedule::command('backup:clean')->dailyAt('03:30')->timezone($zona)->name('limpiar-respaldos');
 Schedule::command('backup:monitor')->dailyAt('04:00')->timezone($zona)->name('revisar-respaldos');
+
+// RF-AGE-07: recordatorios de la agenda por correo, cada minuto.
+Schedule::command('agenda:recordatorios')->everyMinute()->withoutOverlapping(5)->name('recordatorios-agenda');

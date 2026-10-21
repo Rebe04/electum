@@ -1,4 +1,5 @@
 import {
+    CalendarDays,
     ChartColumn,
     CircleHelp,
     CircleUser,
@@ -31,6 +32,7 @@ const ICONOS: Record<string, LucideIcon> = {
     mapa: Map,
     almacen: Package,
     misinsumos: PackageCheck,
+    agenda: CalendarDays,
     consultas: MessagesSquare,
     usuarios: UsersRound,
     listas: ListTree,

@@ -22,7 +22,8 @@ use Illuminate\Support\Facades\Hash;
  * Solo para las pruebas E2E (tests/e2e, Playwright): un testigo listo para reportar (T-900, clave
  * E2e12345), su puesto de 3 mesas y dos candidatos; un encuestador (E-900) con una consulta abierta
  * y un barrio asignado; un líder (L-900) del coordinador C-900, con cédula 900111 para recibir insumos;
- * un administrador (A-900) y un almacenista (ALM-900) con dos insumos en bodega. Corre sobre una
+ * un administrador (A-900), un almacenista (ALM-900) con dos insumos en bodega y un coordinador de
+ * agenda (AG-900). Corre sobre una
  * base recién migrada.
  */
 class E2eSeeder extends Seeder
@@ -77,6 +78,10 @@ class E2eSeeder extends Seeder
         Usuario::query()->create([
             'codigo' => 'ALM-900', 'usuario' => 'ALM-900', 'nombre' => 'Almacén E2E', 'rol' => Rol::Almacenista,
             'password' => Hash::make(self::CLAVE), 'activo' => true, 'cambiar_clave' => false,
+        ]);
+        Usuario::query()->create([
+            'codigo' => 'AG-900', 'usuario' => 'AG-900', 'nombre' => 'Agenda E2E', 'rol' => Rol::CoordinadorAgenda,
+            'password' => Hash::make(self::CLAVE), 'activo' => true, 'cambiar_clave' => false, 'correo' => 'agenda@e2e.test',
         ]);
         Insumo::query()->create(['nombre' => 'Afiches E2E', 'minimo_alerta' => 10])->forceFill(['existencia' => 100])->save();
         Insumo::query()->create(['nombre' => 'Gorras E2E', 'minimo_alerta' => 10])->forceFill(['existencia' => 5])->save();

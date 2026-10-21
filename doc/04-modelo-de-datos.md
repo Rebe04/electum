@@ -41,7 +41,9 @@ Semilla: `database/data/municipios.json` (formato `[["Departamento", ["Municipio
 | usuario | `varchar(60)` not null | unique `lower(usuario)`; login insensible a mayúsculas |
 | telefono | `varchar(10)` null | |
 | password | `varchar(255)` not null | Argon2id |
-| rol | `varchar(12)` not null | check in (`admin`,`coordinador`,`lider`,`testigo`,`encuestador`,`almacenista`) — enum PHP `Rol` |
+| rol | `varchar(12)` not null | check in (`admin`,`coordinador`,`lider`,`testigo`,`encuestador`,`almacenista`,`coordinador_agenda`) — enum PHP `Rol` |
+| correo | `varchar(120)` null | en minúsculas; recordatorios de la agenda (RF-AGE-07) |
+| recibir_recordatorios | `boolean` not null default true | salirse de los recordatorios (RF-CTA-02) |
 | coordinador_id | `bigint` null FK `usuarios.id` ON DELETE SET NULL | index |
 | activo | `boolean` not null default true | |
 | cambiar_clave | `boolean` not null default true | |
@@ -288,19 +290,51 @@ Solo inserción (sin `updated_at`). Modelo `Auditoria` con `public $timestamps =
 | cantidad | `integer` not null | check 1–100.000 |
 | | unique `(movimiento_id, insumo_id)` | un insumo por movimiento |
 
+### 2.18 `agenda_eventos` (RF-AGE)
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | `bigint` PK | |
+| titulo | `varchar(120)` not null | |
+| tipo | `varchar(20)` not null | check in (`reunion`,`recorrido`,`evento_publico`,`medios`,`institucional`) — enum PHP `TipoEvento` |
+| inicio | `timestamptz` not null | index |
+| fin | `timestamptz` null | check `fin > inicio` |
+| lugar | `varchar(200)` not null | texto (sin mapa) |
+| objetivo, nota | `varchar(500)` null | |
+| solicitante_nombre, solicitante_organizacion | `varchar(120)` null | |
+| solicitante_telefono | `varchar(10)` null | RN-07 |
+| responsable_id | `bigint` null FK `usuarios` ON DELETE SET NULL | líder o coordinador; index |
+| asistentes_estimados, asistentes_reales | `integer` null | 0–100.000 |
+| estado | `varchar(15)` not null default `programada` | check in (`programada`,`reprogramada`,`realizada`,`cancelada`) — enum PHP `EstadoEvento` |
+| reprogramaciones | `integer` not null default 0 | historial de "seriedad" (RF-AGE-04) |
+| prioridad | `varchar(10)` not null default `normal` | check in (`baja`,`normal`,`alta`) |
+| recordatorio_minutos | `integer` not null default 30 | check in (0, 15, 30, 60, 120, 1440); 0 = sin recordatorio |
+| recordatorio_enviado_en | `timestamptz` null | se borra al reprogramar |
+| motivo_cancelacion | `varchar(200)` null | check: obligatorio si `cancelada` |
+| creado_por | `bigint` not null FK `usuarios` | |
+| creado_en, actualizado_en | `timestamptz` | |
+
+### 2.19 `ajustes` (clave–valor de la campaña)
+| Columna | Tipo | Notas |
+|---|---|---|
+| clave | `varchar(60)` PK | p. ej. `agenda.recordatorios` (RF-AGE-08) |
+| valor | `jsonb` not null | |
+| actualizado_en | `timestamptz` not null | |
+
 ### 2.11 Tablas de plataforma
 `migrations`, `cache`/`cache_locks` (si `CACHE_STORE=database`), `jobs`/`failed_jobs` (si se usa cola `database`). Con Redis no se requieren las de caché.
 
 ## 3. Enums PHP
 
 ```php
-enum Rol: string { case Admin = 'admin'; case Coordinador = 'coordinador'; case Lider = 'lider'; case Testigo = 'testigo'; case Encuestador = 'encuestador'; case Almacenista = 'almacenista';
-  public function prefijo(): string { return match($this) { self::Lider => 'L', self::Coordinador => 'C', self::Admin => 'A', self::Testigo => 'T', self::Encuestador => 'E', self::Almacenista => 'ALM' }; }
-  public function etiqueta(): string { return match($this) { self::Admin => 'Administrador', self::Coordinador => 'Coordinador', self::Lider => 'Líder', self::Testigo => 'Testigo', self::Encuestador => 'Encuestador', self::Almacenista => 'Almacenista' }; }
+enum Rol: string { case Admin = 'admin'; case Coordinador = 'coordinador'; case Lider = 'lider'; case Testigo = 'testigo'; case Encuestador = 'encuestador'; case Almacenista = 'almacenista'; case CoordinadorAgenda = 'coordinador_agenda';
+  public function prefijo(): string { return match($this) { self::Lider => 'L', self::Coordinador => 'C', self::Admin => 'A', self::Testigo => 'T', self::Encuestador => 'E', self::Almacenista => 'ALM', self::CoordinadorAgenda => 'AG' }; }
+  public function etiqueta(): string { return match($this) { self::Admin => 'Administrador', self::Coordinador => 'Coordinador', self::Lider => 'Líder', self::Testigo => 'Testigo', self::Encuestador => 'Encuestador', self::Almacenista => 'Almacenista', self::CoordinadorAgenda => 'Coordinador de agenda' }; }
   public function esSupervisor(): bool { return $this === self::Admin || $this === self::Coordinador; } }
 enum EstadoReferido: string { case Activo = 'activo'; case Descartado = 'descartado'; }
 enum TipoMovimiento: string { case Entrada = 'entrada'; case Entrega = 'entrega'; case Devolucion = 'devolucion'; } // RF-ALM
 enum PersonaAlmacen: string { case Usuario = 'usuario'; case Referido = 'referido'; case Externa = 'externa'; }
+enum TipoEvento: string { case Reunion = 'reunion'; case Recorrido = 'recorrido'; case EventoPublico = 'evento_publico'; case Medios = 'medios'; case Institucional = 'institucional'; } // RF-AGE
+enum EstadoEvento: string { case Programada = 'programada'; case Reprogramada = 'reprogramada'; case Realizada = 'realizada'; case Cancelada = 'cancelada'; }
 enum EstadoConsulta: string { case Abierta = 'abierta'; case Cerrada = 'cerrada'; }
 enum DecisionVoto: string { case TotalmenteDecidido = 'Totalmente decidido'; case PuedeCambiar = 'Puede cambiar'; case NoHaDecidido = 'No ha decidido';
   public function esBlando(): bool { return $this !== self::TotalmenteDecidido; } } // RF-CON-08: voto blando

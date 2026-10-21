@@ -8,7 +8,7 @@
 | `auth.session` | `AuthenticateSession` | Una contraseña cambiada en otro dispositivo cierra esta sesión. Se aplica a todo el grupo `web` (`authenticateSessions()` en `bootstrap/app.php`). |
 | `limite.sesion` | `LimiteSesion` | `now - session('login_en') > SESION_DIAS_MAXIMO` ⇒ termina la sesión igual que `auth`. |
 | `clave.cambiada` | `CambioClavePendiente` | Con `cambiar_clave` ⇒ página: redirect a `clave.edit`; JSON: 403. Va **antes** que `can:`: un testigo con clave temporal que abre una ruta de administración va a cambiar la clave, no a un 403. |
-| `can:<gate>` | Laravel (Gates) | `registrar` (admin, coordinador, líder), `supervisar` (admin, coordinador), `administrar` (admin), `reportar-e14` (testigo), `encuestar` (encuestador), `operar-almacen` (admin, almacenista) y `recibir-insumos` (coordinador o líder con al menos una entrega del almacén a su nombre, RF-ALM-09). No permitido ⇒ 403 (página de error Inertia). Las Policies afinan por registro (§4). |
+| `can:<gate>` | Laravel (Gates) | `registrar` (admin, coordinador, líder), `supervisar` (admin, coordinador), `administrar` (admin), `reportar-e14` (testigo), `encuestar` (encuestador), `operar-almacen` (admin, almacenista), `ver-agenda` y `gestionar-agenda` (admin, coordinador de agenda), `informe-agenda` (admin) y `recibir-insumos` (coordinador o líder con al menos una entrega del almacén a su nombre, RF-ALM-09). No permitido ⇒ 403 (página de error Inertia). Las Policies afinan por registro (§4). |
 | `throttle:login-ip` | RateLimiter | 30 / 15 min por IP en el ingreso (`RateLimiter::for('login-ip')`); su respuesta es `back()->withErrors(['usuario' => trans_choice('auth.throttle', 15, …)])`, sin página 429. El límite por cuenta (5 fallos / 900 s) vive en `LoginRequest::authenticate()` (doc 03 ADR-10). |
 | `throttle:verificar-cedula` | RateLimiter | 120 / min por usuario ⇒ 429 estándar. |
 | `throttle:verificar-telefono` | RateLimiter | 120 / min por usuario ⇒ 429 estándar (RF-REF-12). |
@@ -173,6 +173,22 @@ El flujo de una consulta es un **estado dentro de la página `/mis-barrios`** (n
 | GET | `/mis-insumos` | `insumos.mios` | `MisInsumosController@index` | P | RF-ALM-09 |
 | POST | `/mis-insumos/{movimiento}/confirmar` | `insumos.confirmar` | `MisInsumosController@confirmar` | A (policy: entrega suya, vigente y sin confirmar; otra ⇒ 404) | RF-ALM-09 |
 
+### 2.6-quinquies Agenda (`can:ver-agenda`; RF-AGE)
+
+| Método | URI | Nombre | Controlador | Tipo | Roles | RF |
+|---|---|---|---|---|---|---|
+| GET | `/agenda` | `agenda.index` | `AgendaController@index` | P (`?semana=AAAA-MM-DD`) | a, ag | RF-AGE-02 |
+| POST | `/agenda/eventos` | `agenda.eventos.store` | `AgendaController@store` | A (`can:gestionar-agenda`) | a, ag | RF-AGE-03 |
+| PUT | `/agenda/eventos/{evento}` | `agenda.eventos.update` | `AgendaController@update` | A | a, ag | RF-AGE-03 |
+| POST | `/agenda/eventos/{evento}/reprogramar` | `agenda.eventos.reprogramar` | `EstadoEventoController@reprogramar` | A | a, ag | RF-AGE-04 |
+| POST | `/agenda/eventos/{evento}/realizado` | `agenda.eventos.realizado` | `EstadoEventoController@realizado` | A | a, ag | RF-AGE-05 |
+| POST | `/agenda/eventos/{evento}/cancelar` | `agenda.eventos.cancelar` | `EstadoEventoController@cancelar` | A | a, ag | RF-AGE-05 |
+| PUT | `/agenda/ajustes` | `agenda.ajustes` | `AjustesAgendaController` | A (`can:administrar`) | a | RF-AGE-08 |
+| GET | `/agenda/informe` | `agenda.informe` | `InformeAgendaController@index` | P (`can:informe-agenda`) | a | RF-AGE-09 |
+| GET | `/agenda/informe/excel` | `agenda.informe.excel` | `InformeAgendaController@excel` | F | a | RF-AGE-09 |
+
+Mi cuenta: `PUT /cuenta/recordatorios` (`cuenta.recordatorios`, RF-CTA-02), solo para quien recibe recordatorios. Tarea programada: `agenda:recordatorios` cada minuto (RF-AGE-07).
+
 ### 2.7 Archivos estáticos
 `public/robots.txt` (`User-agent: *` / `Disallow: /`), `public/icono.svg`, `manifest.webmanifest` y `sw.js` (generados por Vite PWA), y los datos geográficos del mapa (`public/geo/*.json` y el plano de fondo; RF-MAP-04).
 
@@ -212,11 +228,15 @@ El flujo de una consulta es un **estado dentro de la página `/mis-barrios`** (n
 | Cargar barrios y veredas oficiales | ✓ | ✗ | ✗ | ✗ | ✗ |
 | Almacén: existencias, entradas, entregas, devoluciones, movimientos, anular, Excel | ✓ | ✗ (403) | ✗ (403) | ✗ | ✗ |
 | Almacén: insumos y mapa de entregas | ✓ | ✗ | ✗ | ✗ | ✗ |
+| Agenda: ver, crear, editar, reprogramar, cerrar, cancelar | ✓ | ✗ (403) | ✗ (403) | ✗ | ✗ |
+| Agenda: ajustes e informe | ✓ | ✗ | ✗ | ✗ | ✗ |
 | Mis insumos (ver y confirmar las propias) | ✗ | ✓ si tiene entregas | ✓ si tiene entregas | ✗ | ✗ |
 | Auditoría | ✓ | ✗ | ✗ | ✗ | ✗ |
 | Mi cuenta / cambiar clave / salir | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 **Almacenista** (RN-21): solo las filas del almacén (sin insumos ni mapa), Ayuda y Mi cuenta; todo lo demás ✗ (403).
+
+**Coordinador de agenda** (RN-22): solo la Agenda (sin ajustes ni informe), Ayuda y Mi cuenta; todo lo demás ✗ (403).
 
 ## 4. Autorización y alcance
 

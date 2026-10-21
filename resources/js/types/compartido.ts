@@ -5,7 +5,8 @@ export type Rol =
     | 'lider'
     | 'testigo'
     | 'encuestador'
-    | 'almacenista';
+    | 'almacenista'
+    | 'coordinador_agenda';
 
 /** Usuario actual (`auth.user`): sin contraseña, cédula ni teléfono. */
 export type Usuario = {

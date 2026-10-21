@@ -30,6 +30,7 @@ const GRUPO_DE: Record<string, GrupoMenu> = {
     misbarrios: 'operacion',
     almacen: 'operacion',
     misinsumos: 'operacion',
+    agenda: 'operacion',
     testigos: 'equipo',
     diae: 'equipo',
     usuarios: 'equipo',

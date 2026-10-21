@@ -28,6 +28,7 @@ final class MenuPrincipal
         ['id' => 'mapa', 'ruta' => 'mapa.index', 'gate' => 'supervisar'],
         ['id' => 'almacen', 'ruta' => 'almacen.index', 'gate' => 'operar-almacen'],
         ['id' => 'misinsumos', 'ruta' => 'insumos.mios', 'gate' => 'recibir-insumos'],
+        ['id' => 'agenda', 'ruta' => 'agenda.index', 'gate' => 'ver-agenda'],
         ['id' => 'consultas', 'ruta' => 'consultas.index', 'gate' => 'administrar'],
         ['id' => 'usuarios', 'ruta' => 'usuarios.index', 'gate' => 'supervisar'],
         ['id' => 'listas', 'ruta' => 'listas.index', 'gate' => 'administrar'],

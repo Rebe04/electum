@@ -96,7 +96,7 @@ describe('RF-USU-02 Alcance del listado', function () {
         Usuario::factory()->testigo()->create(['codigo' => 'T-003']);
 
         listarComo($admin)->assertInertia(fn (Assert $p) => $p
-            ->where('siguiente', ['lider' => 'L-008', 'coordinador' => 'C-005', 'encuestador' => 'E-001', 'almacenista' => 'ALM-001', 'admin' => 'A-002'])
+            ->where('siguiente', ['lider' => 'L-008', 'coordinador' => 'C-005', 'encuestador' => 'E-001', 'almacenista' => 'ALM-001', 'coordinador_agenda' => 'AG-001', 'admin' => 'A-002'])
             ->where('coordinadores', [
                 ['id' => $c1->id, 'codigo' => 'C-001', 'nombre' => 'Carla Gómez', 'activo' => true],
                 ['id' => $c2->id, 'codigo' => 'C-004', 'nombre' => 'Darío Mora', 'activo' => false],
@@ -201,6 +201,7 @@ describe('RF-USU-02 Columnas', function () {
             'nombre' => 'Ana Pérez',
             'usuario' => 'L-001',
             'telefono' => '3001234567',
+            'correo' => null,
             'rol' => 'lider',
             'rol_etiqueta' => 'Líder',
             'activo' => true,

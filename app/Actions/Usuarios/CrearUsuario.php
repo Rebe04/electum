@@ -26,7 +26,7 @@ final class CrearUsuario
     ) {}
 
     /**
-     * @param  array{rol: Rol, nombre: string, codigo: string|null, telefono: string|null, coordinador_id: int|null}  $datos
+     * @param  array{rol: Rol, nombre: string, codigo: string|null, telefono: string|null, correo?: string|null, coordinador_id: int|null}  $datos
      * @param  array{cedula: string, municipio_id: int, puesto_id: int|null, puesto_texto: string|null, mesa: string, barrio_id: int|null, barrio_texto: string|null, autorizacion_datos: bool}|null  $ficha  líder o coordinador (RF-USU-03)
      * @return array{usuario: Usuario, clave: string}
      */
@@ -43,6 +43,7 @@ final class CrearUsuario
                     'usuario' => $codigo,
                     'nombre' => $datos['nombre'],
                     'telefono' => $datos['telefono'],
+                    'correo' => $datos['correo'] ?? null,
                     'rol' => $datos['rol'],
                     'coordinador_id' => $datos['rol'] === Rol::Lider ? $datos['coordinador_id'] : null,
                     'password' => $clave,

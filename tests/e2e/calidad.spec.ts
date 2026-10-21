@@ -19,6 +19,8 @@ const PANTALLAS: Record<string, string[]> = {
         '/almacen',
         '/almacen/insumos',
         '/almacen/mapa',
+        '/agenda',
+        '/agenda/informe',
         '/consultas',
         '/usuarios',
         '/listas',
@@ -49,6 +51,7 @@ const PANTALLAS: Record<string, string[]> = {
         '/ayuda',
         '/cuenta',
     ],
+    'AG-900': ['/agenda', '/ayuda', '/cuenta'],
 };
 
 /** Pantallas con revisión de accesibilidad (doc 07 F14, tarea 3) y quién las ve. */
@@ -62,6 +65,8 @@ const ACCESIBILIDAD: [string, string][] = [
     ['A-900', '/consultas'],
     ['ALM-900', '/almacen'],
     ['ALM-900', '/almacen/entrega'],
+    ['AG-900', '/agenda'],
+    ['A-900', '/agenda/informe'],
 ];
 
 async function vigilar(page: Page): Promise<string[]> {

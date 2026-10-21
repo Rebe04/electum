@@ -20,6 +20,7 @@ dataset('menú por rol', [
         ['informes', 'Informes', '/informes'],
         ['mapa', 'Mapa', '/mapa'],
         ['almacen', 'Almacén', '/almacen'],
+        ['agenda', 'Agenda', '/agenda'],
         ['consultas', 'Consultas', '/consultas'],
         ['usuarios', 'Usuarios', '/usuarios'],
         ['listas', 'Listas', '/listas'],
@@ -60,6 +61,11 @@ dataset('menú por rol', [
     ]],
     'almacenista' => ['almacenista', [
         ['almacen', 'Almacén', '/almacen'],
+        ['ayuda', 'Ayuda', '/ayuda'],
+        ['cuenta', 'Mi cuenta', '/cuenta'],
+    ]],
+    'coordinador de agenda' => ['coordinadorAgenda', [
+        ['agenda', 'Agenda', '/agenda'],
         ['ayuda', 'Ayuda', '/ayuda'],
         ['cuenta', 'Mi cuenta', '/cuenta'],
     ]],

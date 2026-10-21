@@ -58,6 +58,7 @@ const ana: FilaUsuario = {
     nombre: 'Ana Pérez',
     usuario: 'L-001',
     telefono: '3001234567',
+    correo: null,
     rol: 'lider',
     rol_etiqueta: 'Líder',
     activo: false,
@@ -127,6 +128,7 @@ const props = {
         coordinador: 'C-002',
         encuestador: 'E-001',
         almacenista: 'ALM-001',
+        coordinador_agenda: 'AG-001',
         admin: 'A-002',
     },
     coordinadores: [
