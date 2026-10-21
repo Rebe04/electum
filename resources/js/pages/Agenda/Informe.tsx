@@ -138,7 +138,12 @@ export default function AgendaInforme({
                             No hay eventos en estas fechas.
                         </p>
                     ) : (
-                        <div className="-mx-3 overflow-x-auto px-3">
+                        <div
+                            className="-mx-3 overflow-x-auto px-3"
+                            role="region"
+                            aria-label="Tabla por responsable"
+                            tabIndex={0}
+                        >
                             <table className="w-full min-w-[640px] text-sm">
                                 <thead>
                                     <tr className="text-left text-suave">

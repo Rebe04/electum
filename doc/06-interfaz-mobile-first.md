@@ -190,6 +190,11 @@ Props: `intro`, `secciones` (`{titulo, texto|null, pasos[]}`). Columna de 720 px
 - `Almacen/Insumos` (admin): lista y modal para crear o editar. `Almacen/Mapa` (admin): `MapaNivel` con `TEXTOS_UNIDADES` y un ranking por nivel.
 - `MisInsumos/Index` (coordinador, líder): cifras "En su poder" y la lista con "Confirmar que recibí" (confirmación).
 
+### 5.19 Agenda (admin y coordinador de agenda, RF-AGE)
+- `Agenda/Index`: "Informe" (admin) y "+ Nuevo evento" arriba; el interruptor de recordatorios para el admin; navegación "‹ Anterior · Esta semana · Siguiente ›" y el rango. Siete tarjetas de día (una columna en el celular, siete desde 1024 px; hoy con borde azul) con los eventos como botones: hora, título, lugar, responsable, chip del tipo y del estado. Tocar abre el detalle (`DetalleEvento`) con "Avisar por WhatsApp" y las acciones; cada acción abre su modal (`FormEvento`, `ReprogramarEvento`, `CerrarEvento`, `CancelarEvento`). El cruce de horario se confirma con `Confirmar`.
+- `Agenda/Informe` (admin): fechas, cuatro cifras, la tabla por responsable (desplazable y enfocable en el celular) y la lista "Sin programar"; "Descargar Excel".
+- `Cuenta/Show`: tarjeta "Recordatorios de la agenda" para el coordinador de agenda (RF-CTA-02).
+
 ## 6. Accesibilidad (WCAG 2.2 AA)
 
 - Todos los controles con `label` visible; agrupaciones con `fieldset/legend` (opciones de duplicados en importación).

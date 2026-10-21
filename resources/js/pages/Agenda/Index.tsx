@@ -39,13 +39,14 @@ function sumarDias(fecha: string, dias: number): string {
 
 function nombreDia(fecha: string): string {
     const [a, m, d] = fecha.split('-').map(Number);
-
-    return new Intl.DateTimeFormat('es-CO', {
+    const texto = new Intl.DateTimeFormat('es-CO', {
         weekday: 'long',
         day: 'numeric',
         month: 'short',
         timeZone: 'UTC',
     }).format(new Date(Date.UTC(a, m - 1, d)));
+
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
 function rango(lunes: string): string {
@@ -152,9 +153,10 @@ export default function AgendaIndex({
                                 href={index.url({
                                     query: { semana: sumarDias(lunes, -7) },
                                 })}
+                                aria-label="Semana anterior"
                                 preserveScroll
                             >
-                                ‹ Semana anterior
+                                ‹ Anterior
                             </Link>
                         </Button>
                         <Button asChild variant="outline">
@@ -165,9 +167,10 @@ export default function AgendaIndex({
                                 href={index.url({
                                     query: { semana: sumarDias(lunes, 7) },
                                 })}
+                                aria-label="Semana siguiente"
                                 preserveScroll
                             >
-                                Semana siguiente ›
+                                Siguiente ›
                             </Link>
                         </Button>
                     </div>
@@ -188,7 +191,7 @@ export default function AgendaIndex({
                                     dia === hoy && 'ring-2 ring-primario',
                                 )}
                             >
-                                <h2 className="text-sm font-semibold capitalize">
+                                <h2 className="text-sm font-semibold">
                                     {nombreDia(dia)}
                                 </h2>
                                 {delDia.length === 0 ? (
@@ -208,8 +211,6 @@ export default function AgendaIndex({
                                             }
                                             className={cn(
                                                 'grid min-h-11 gap-1 rounded-control border border-borde p-2 text-left hover:bg-info-fondo',
-                                                evento.estado === 'cancelada' &&
-                                                    'opacity-70',
                                             )}
                                         >
                                             <span className="text-sm font-semibold tabular-nums">

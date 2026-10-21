@@ -924,7 +924,7 @@ Propuesta del socio y decisiones del dueño (2026-10-20). La agenda lleva las re
 
 ### RF-AGE-02 · Calendario
 - Encabezado "Agenda" y ayuda "Reuniones y eventos del candidato. Lo que se programa aquí solo lo ven la coordinación de agenda y el administrador.".
-- Vista por **semana** (lunes a domingo, fecha local): "‹ Semana anterior", "Esta semana", "Semana siguiente ›" y el rango "{d} al {d} de {mes} de {año}". En el celular, una lista por día (los días sin eventos dicen "Sin eventos"); desde 1024 px, siete columnas.
+- Vista por **semana** (lunes a domingo, fecha local): "‹ Anterior", "Esta semana", "Siguiente ›" (con las etiquetas accesibles "Semana anterior" y "Semana siguiente") y el rango "{d} al {d} de {mes} de {año}". En el celular, una lista por día (los días sin eventos dicen "Sin eventos"); desde 1024 px, siete columnas.
 - Cada evento: hora de inicio (y de fin si tiene), título, chip del tipo (color por tipo: reunión azul, recorrido verde, evento público ámbar, medios morado, institucional azul noche), lugar, responsable, chip del estado ("Reprogramada ×{n}", "Realizada · {n} asistentes", "Cancelada") y prioridad alta como chip "Prioridad alta". Tocarlo abre el detalle con sus acciones.
 - Botón "+ Nuevo evento" (quien gestiona). Ver la agenda no se audita.
 

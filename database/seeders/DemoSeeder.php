@@ -7,9 +7,12 @@ namespace Database\Seeders;
 use App\Actions\Almacen\AnularMovimiento;
 use App\Actions\Almacen\BuscarPersona;
 use App\Actions\Almacen\RegistrarMovimiento;
+use App\Enums\EstadoEvento;
 use App\Enums\EstadoReferido;
 use App\Enums\Rol;
+use App\Enums\TipoEvento;
 use App\Enums\TipoMovimiento;
+use App\Models\AgendaEvento;
 use App\Models\Barrio;
 use App\Models\Candidato;
 use App\Models\Insumo;
@@ -110,13 +113,54 @@ class DemoSeeder extends Seeder
         }
 
         $almacenista = $this->cuenta(Rol::Almacenista, 'ALM-001', 'Bodega Central');
+        $agenda = $this->cuenta(Rol::CoordinadorAgenda, 'AG-001', 'Agenda del candidato');
+
+        if (! AgendaEvento::query()->exists()) {
+            $this->agenda($agenda, $lideres, $coordinadores);
+        }
 
         if (! Insumo::query()->exists()) {
             $this->almacen($almacenista);
         }
 
-        $this->command->info('Datos de prueba listos. Usuarios nuevos: C-001…C-003, L-001…L-007 (L-007 inactivo), ALM-001'
+        $this->command->info('Datos de prueba listos. Usuarios nuevos: C-001…C-003, L-001…L-007 (L-007 inactivo), ALM-001, AG-001'
             .($admin->wasRecentlyCreated ? ' y admin' : '').'. Clave: '.self::CLAVE);
+    }
+
+    /**
+     * Agenda (RF-AGE): eventos de la semana pasada (realizados, uno cancelado) y de las dos
+     * siguientes, uno reprogramado, con líderes y coordinadores como responsables.
+     *
+     * @param  Collection<string, Usuario>  $lideres
+     * @param  Collection<string, Usuario>  $coordinadores
+     */
+    private function agenda(Usuario $agenda, Collection $lideres, Collection $coordinadores): void
+    {
+        $zona = FechaLocal::zona();
+        $hoy = now($zona)->startOfDay();
+        $eventos = [
+            [-6, '18:00', 'Reunión con la JAC de La Esperanza', TipoEvento::Reunion, 'Salón comunal La Esperanza', $lideres['L-002'], 'realizada', 45],
+            [-4, '08:00', 'Recorrido barrio Villa Olímpica', TipoEvento::Recorrido, 'Parque de Villa Olímpica', $lideres['L-001'], 'realizada', 80],
+            [-2, '19:00', 'Encuentro con comerciantes', TipoEvento::Reunion, 'Cámara de Comercio', $coordinadores['C-001'], 'cancelada', null],
+            [1, '07:30', 'Entrevista en la emisora local', TipoEvento::Medios, 'Emisora Comunitaria', null, 'programada', null],
+            [2, '18:00', 'Reunión con la JAC El Bosque', TipoEvento::Reunion, 'Salón comunal El Bosque', $lideres['L-004'], 'reprogramada', null],
+            [4, '16:00', 'Foro de jóvenes', TipoEvento::EventoPublico, 'Coliseo Municipal', $coordinadores['C-002'], 'programada', null],
+            [9, '10:00', 'Visita a la Alcaldía', TipoEvento::Institucional, 'Alcaldía Municipal', null, 'programada', null],
+        ];
+
+        foreach ($eventos as [$dias, $hora, $titulo, $tipo, $lugar, $responsable, $estado, $asistentes]) {
+            [$h, $m] = array_map('intval', explode(':', $hora));
+            $evento = AgendaEvento::query()->create([
+                'titulo' => $titulo, 'tipo' => $tipo, 'lugar' => $lugar, 'responsable_id' => $responsable?->id,
+                'inicio' => $hoy->addDays($dias)->setTime($h, $m)->utc(), 'asistentes_estimados' => 50, 'creado_por' => $agenda->id,
+            ]);
+            $evento->forceFill(match ($estado) {
+                'realizada' => ['estado' => EstadoEvento::Realizada, 'asistentes_reales' => $asistentes],
+                'cancelada' => ['estado' => EstadoEvento::Cancelada, 'motivo_cancelacion' => 'Lluvia fuerte'],
+                'reprogramada' => ['estado' => EstadoEvento::Reprogramada, 'reprogramaciones' => 1],
+                default => [],
+            })->save();
+        }
     }
 
     /**

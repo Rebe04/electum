@@ -7,6 +7,7 @@ use App\Enums\EstadoReferido;
 use App\Enums\Rol;
 use App\Enums\TipoMovimiento;
 use App\Exceptions\ConfiguracionInvalida;
+use App\Models\AgendaEvento;
 use App\Models\Barrio;
 use App\Models\Candidato;
 use App\Models\Insumo;
@@ -119,7 +120,9 @@ describe('DemoSeeder · datos de prueba de desarrollo', function () {
             ->and(Usuario::query()->where('rol', Rol::Almacenista)->count())->toBe(1)
             ->and(Insumo::query()->count())->toBe(5)
             ->and(MovimientoAlmacen::query()->where('tipo', TipoMovimiento::Entrega)->count())->toBeGreaterThan(5)
-            ->and(MovimientoAlmacen::query()->whereNotNull('anulado_en')->count())->toBe(1);
+            ->and(MovimientoAlmacen::query()->whereNotNull('anulado_en')->count())->toBe(1)
+            ->and(Usuario::query()->where('rol', Rol::CoordinadorAgenda)->count())->toBe(1)
+            ->and(AgendaEvento::query()->count())->toBe(7);
 
         // Las existencias quedan como entradas + devoluciones − entregas vigentes (RF-ALM-02).
         $volantes = Insumo::query()->where('nombre', 'Volantes')->firstOrFail();

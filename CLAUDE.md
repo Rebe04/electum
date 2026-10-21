@@ -7,12 +7,13 @@ Guía para Claude Code y para cualquier desarrollador que trabaje en este reposi
 **ELECTUM DATA** (*inteligencia electoral basada en datos*; antes "Referenciados") es una aplicación web *mobile first* para campañas políticas en Colombia. Permite:
 
 - Registrar **referenciados** (votantes) desde el celular, con control de **cédulas duplicadas** entre líderes.
-- Gestionar la jerarquía **Administrador → Coordinador → Líder**, más los roles **Testigo** electoral, **Encuestador** y **Almacenista**.
+- Gestionar la jerarquía **Administrador → Coordinador → Líder**, más los roles **Testigo** electoral, **Encuestador**, **Almacenista** y **Coordinador de agenda**.
 - Cargar personas desde **Excel/CSV** con revisión previa, generar **informes** y **exportar a Excel**.
 - Gestionar **testigos electorales** (puesto, mesas, responsabilidad) y su **cobertura de mesas**.
 - El **día de la elección (Día E)**: los testigos reportan el **formulario E-14** (foto + votos) desde el celular, **incluso sin señal** (cola offline), y la campaña ve un **tablero consolidado** con alertas.
 - Ver el **mapa de la campaña**: el departamento por municipios, el municipio por veredas y el casco urbano por barrios, coloreados por referidos.
 - Hacer **consultas internas de intención de voto**: los encuestadores las capturan en la calle, anónimas y sin señal; solo el administrador ve los resultados (uso interno, Ley 2494 de 2025).
+- Llevar la **agenda del candidato** (reuniones y eventos, recordatorios por correo y botón de WhatsApp, informe por responsable).
 - Llevar el **almacén** de la campaña (insumos, entregas por cédula, devoluciones; solo cantidades) con su mapa de entregas.
 - **Auditoría** completa de acciones y **respaldos** automáticos.
 
@@ -74,7 +75,7 @@ Objetivo actual: reconstruir en Laravel **todas las funciones y reglas de negoci
 - **Textos al usuario:** redactados en español, tono "usted", claros y breves; no tienen que coincidir con el sistema anterior. Van en `lang/es/*.php` (`__()`), no como literales en el código. Los mensajes de validación son los de `lang/es/validation.php`, con los nombres de campo en `attributes`.
 - **Zona horaria:** se guarda todo en **UTC** (`timestamptz`); se muestra en **America/Bogota**. Agrupaciones por día con `AT TIME ZONE 'America/Bogota'`.
 - **Configuración:** el nombre de la campaña es `APP_NAME` (único); la inactividad de la sesión es `SESSION_LIFETIME`; la salud del servidor es `/up`. Variables propias de la campaña en `config/campana.php`.
-- **Autorización:** Gates `registrar`, `supervisar`, `administrar`, `reportar-e14`, `encuestar`, `operar-almacen` y `recibir-insumos` (middleware `can:` en los grupos de rutas) y Policies por modelo (`Gate::authorize`, `->can()`). Toda ruta autenticada declara su autorización (*default deny*). Un registro fuera del alcance del usuario responde 404 (`Response::denyAsNotFound()` o *binding* acotado). El alcance de listados se aplica siempre con *scopes* Eloquent (`Referido::visiblePara($usuario)`), nunca solo en el frontend. Las capacidades se comparten con el frontend en `auth.can` (junto a `auth.user`).
+- **Autorización:** Gates `registrar`, `supervisar`, `administrar`, `reportar-e14`, `encuestar`, `operar-almacen`, `recibir-insumos`, `ver-agenda`, `gestionar-agenda`, `informe-agenda` y `recibir-recordatorios` (middleware `can:` en los grupos de rutas) y Policies por modelo (`Gate::authorize`, `->can()`). Toda ruta autenticada declara su autorización (*default deny*). Un registro fuera del alcance del usuario responde 404 (`Response::denyAsNotFound()` o *binding* acotado). El alcance de listados se aplica siempre con *scopes* Eloquent (`Referido::visiblePara($usuario)`), nunca solo en el frontend. Las capacidades se comparten con el frontend en `auth.can` (junto a `auth.user`).
 - **Validación:** `FormRequest` con reglas estándar de Laravel (`required`, `digits_between`, `Rule::unique`, `Rule::exists`, `File::image()`, `Password::defaults()`, `current_password`, `confirmed`…). La entrada se normaliza en `prepareForValidation()` (cédula sin separadores ni ceros a la izquierda, teléfono sin `57`, espacios colapsados). Reglas propias solo cuando no exista una estándar (p. ej. `Mesas`). Las reglas de negocio que rechazan una operación se expresan como errores de validación en el campo afectado.
 - **Errores:** manejo estándar de Laravel e Inertia: validación ⇒ `errors` del formulario (JSON: 422 `{message, errors}`); sin permiso ⇒ 403; no encontrado ⇒ 404; sesión expirada (CSRF) ⇒ 419 con *redirect back*; *throttle* ⇒ 429. Hay una sola página de error Inertia (`pages/error.tsx`), registrada con `Inertia::handleExceptionsUsing` en `AppServiceProvider::boot()`; ese mismo *callback* convierte el 419 en un *redirect back* a la URL anterior de la aplicación (nunca a un Referer ajeno) con aviso, porque Laravel mantiene un único callback `respond`. En `bootstrap/app.php` (`withExceptions`) solo vive el `render` de `AuthenticationException` (aviso + `clearHistory` + sesión invalidada, y después al login). Tras iniciar sesión, el usuario siempre va a `inicio`. Los avisos al usuario llegan en el *flash* `toast`. No se inventan formatos de error propios.
 - **Autenticación y sesiones:** patrón del starter kit (`LoginRequest::authenticate()` con `Auth::attempt` y `RateLimiter`, evento `Lockout`), un *user provider* con `withQuery(activo)` (un usuario inactivo no se autentica ni conserva la sesión), `AuthenticateSession` (`auth.session`): al cambiar la contraseña, las demás sesiones quedan fuera en su siguiente petición porque el hash guardado ya no coincide, y la actual se conserva porque el middleware guarda el hash nuevo al responder (no se usa `Auth::logoutOtherDevices()`). Desactivar un usuario o retirar un testigo corta su acceso en la siguiente petición.
@@ -94,7 +95,7 @@ composer install && npm ci
 cp .env.example .env && php artisan key:generate
 php artisan migrate --seed            # crea esquema, municipios y responsabilidades
 php artisan campana:instalar          # crea el administrador inicial (muestra la clave una vez)
-php artisan db:seed --class=DemoSeeder  # solo desarrollo: listas, usuarios C-/L-/ALM-001 (clave Demo12345), ~200 registros y el almacén; se suma a lo que haya
+php artisan db:seed --class=DemoSeeder  # solo desarrollo: listas, usuarios C-/L-/ALM-001/AG-001 (clave Demo12345), ~200 registros, el almacén y la agenda; se suma a lo que haya
 composer run dev                      # servidor + vite + cola + logs
 npm run build                         # antes de las pruebas: necesitan public/build (y sin public/hot)
 php artisan test                      # Pest (pruebas por módulo y requisito)
@@ -115,6 +116,7 @@ Opcional, solo si se tiene la copia local del sistema de referencia: `cd legacy/
 - Los **líderes no exportan** ni ven con quién está un duplicado; nunca exponer `otros`, nombres de otros líderes ni fichas a un líder.
 - El **testigo** solo accede a: Mis mesas, reporte E-14, candidatos activos, Ayuda, Mi cuenta, salir.
 - El **encuestador** solo accede a: Mis barrios, registrar respuestas de consulta, Ayuda, Mi cuenta, salir.
+- El **coordinador de agenda** solo accede a: Agenda (ver, programar, reprogramar, cerrar y cancelar eventos), Ayuda, Mi cuenta (clave, correo y recordatorios), salir. La agenda no la ven coordinadores ni líderes.
 - El **almacenista** solo accede a: Almacén (existencias, entradas, entregas, devoluciones, movimientos y su Excel), Ayuda, Mi cuenta, salir. Busca personas solo por cédula exacta, una a la vez y auditada; nunca lista el padrón.
 - Las **consultas de intención de voto** son anónimas (sin nombre, cédula, teléfono ni ubicación de quien responde) y de **uso interno**: resultados solo para el administrador, marca "USO INTERNO — NO PUBLICAR" y cada descarga auditada.
 - El **usuario de soporte** (RN-20) es único, está oculto, se crea solo por consola (`campana:soporte`) y es el único que modifica administradores; un admin crea admins pero no los modifica.

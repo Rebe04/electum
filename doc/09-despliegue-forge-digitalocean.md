@@ -18,7 +18,7 @@ Usuarios (celular) ──HTTPS──► Cloudflare (proxy, §7.3; opcional por c
                        ├─ Scheduler (cron cada minuto → schedule:run)
                        └─ storage/ compartido entre versiones (fotos, respaldos locales, logs)
                      DigitalOcean Spaces SFO3 (privado) ◄── respaldos cifrados (spatie/laravel-backup)
-                     Resend (SMTP) ◄── avisos de respaldos
+                     Resend (SMTP) ◄── avisos de respaldos y recordatorios de la agenda
                      GitHub (repositorio privado) ──► Forge (deploy key de solo lectura, zero downtime)
 ```
 
@@ -29,7 +29,7 @@ Usuarios (celular) ──HTTPS──► Cloudflare (proxy, §7.3; opcional por c
 | Laravel Forge | **Growth** | 19/mes, fijo | Servidores ilimitados y *zero downtime*. Hobby no sirve: solo permite un servidor externo. Business (39) agrega usuarios para el equipo, monitoreo y soporte en 8 h. |
 | DigitalOcean Spaces | Base | 5/mes, fijo | Un solo bucket para todas las campañas, cada una en su carpeta. Incluye 250 GB; el excedente cuesta 0,02 por GB. |
 | Cloudflare | Free (Pro ≈ 20–25 por dominio, opcional en campaña) | 0 | DNS, protección contra saturación y WAF (§7.3). |
-| Resend | Free (100 correos/día) | 0 | Avisos de respaldo por SMTP. |
+| Resend | Free (100 correos/día, 3.000/mes) | 0 | Avisos de respaldo y recordatorios de la agenda (RF-AGE-07: unos 2 correos por evento) por SMTP. Cada campaña verifica **su dominio** en Resend: sin eso solo se puede enviar al correo del dueño de la cuenta. |
 | Sentry | Developer (Team 29/mes) | 0–29 | Errores del servidor y del celular (§10). |
 | Dominio | `electum.com.co` (de la empresa) | ≈ 15/año | Servidor de pruebas y avisos de correo. Cada campaña compra su propio dominio. |
 | **Por campaña:** Droplet | Premium Intel 2 vCPU / 4 GB / 120 GB | 32/mes | §3. |
@@ -102,7 +102,7 @@ Todas las cuentas (Forge, DigitalOcean, GitHub, Cloudflare, Resend, Sentry) con 
 
 11. **Site → Processes → Scheduler (+):**
     - Comando `php8.4 /home/forge/<dominio>/current/artisan schedule:run`, usuario `forge`, **cada minuto**. Forge propone *Weekly*.
-    - *Monitor with heartbeats* encendido: si el scheduler se detiene, también se detienen los respaldos y su revisión diaria.
+    - *Monitor with heartbeats* encendido: si el scheduler se detiene, también se detienen los respaldos, su revisión diaria y los recordatorios de la agenda (`agenda:recordatorios`, cada minuto).
     - Comprobar con `php artisan schedule:list`. Las horas salen en UTC: el respaldo de las 02:00 de Colombia aparece a las 07:00.
 12. **Sin worker de cola:** la app no tiene trabajos en cola hoy. Si algún día los tiene, se crea en *Background processes*: `php artisan queue:work redis --sleep=3 --tries=3 --max-time=3600`.
 13. **PHP y Nginx** (§8).
