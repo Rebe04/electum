@@ -117,6 +117,24 @@ describe('RF-CAN-03 Solo lectura', function () {
         expect($escrituras)->toBeGreaterThan(40);
     });
 
+    it('cada ruta de escritura exige además un gate de escritura, no uno de lectura', function () {
+        $lectura = ['can:ver-campana', 'can:ver-supervision', 'can:ver-consultas', 'can:ver-almacen', 'can:ver-mapa-entregas', 'can:ver-agenda'];
+        $sinGate = collect(Route::getRoutes()->getRoutes())
+            ->filter(fn (Ruta $r) => in_array('auth', $r->gatherMiddleware(), true))
+            ->reject(fn (Ruta $r) => in_array($r->getName(), SoloLectura::PERMITIDAS, true))
+            ->filter(fn (Ruta $r) => array_diff($r->methods(), ['GET', 'HEAD']) !== [])
+            ->filter(function (Ruta $r) use ($lectura): bool {
+                $gates = array_filter($r->gatherMiddleware(), fn ($m) => is_string($m) && str_starts_with($m, 'can:'));
+
+                // Sin gate propio, o solo con gates de lectura (la ruta dependería del middleware).
+                return array_diff($gates, $lectura) === [];
+            })
+            ->map(fn (Ruta $r) => $r->getName())
+            ->values()->all();
+
+        expect($sinGate)->toBe([]);
+    });
+
     it('sí guarda su correo y recordatorios, y cambia su contraseña', function () {
         $candidato = Usuario::factory()->candidato()->create();
 
