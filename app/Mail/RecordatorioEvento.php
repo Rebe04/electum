@@ -28,6 +28,12 @@ final class RecordatorioEvento extends Mailable
         ]));
     }
 
+    /** Lo que escriben las personas se muestra tal cual: sin enlaces ni formato Markdown. */
+    private static function texto(?string $valor): ?string
+    {
+        return $valor === null ? null : (string) preg_replace('/([\\\\`*_\[\]()#])/', '\\\\$1', $valor);
+    }
+
     public function content(): Content
     {
         $evento = $this->evento;
@@ -35,15 +41,15 @@ final class RecordatorioEvento extends Mailable
         $responsable = $evento->responsable;
 
         return new Content(markdown: 'mail.recordatorio-evento', with: [
-            'titulo' => $evento->titulo,
+            'titulo' => self::texto($evento->titulo),
             'cuando' => __('agenda.correo.cuando', [
                 'fecha' => $inicio->translatedFormat('l j \d\e F'),
                 'hora' => $inicio->format('g:i a').($evento->fin === null ? '' : ' – '.$evento->fin->setTimezone(FechaLocal::zona())->format('g:i a')),
             ]),
             'tipo' => $evento->tipo->etiqueta(),
-            'lugar' => $evento->lugar,
-            'responsable' => $responsable === null ? null : trim("{$responsable->codigo} · {$responsable->nombre}".($responsable->telefono === null ? '' : " · Tel. {$responsable->telefono}")),
-            'solicitante' => implode(' · ', array_filter([$evento->solicitante_nombre, $evento->solicitante_organizacion, $evento->solicitante_telefono === null ? null : "Tel. {$evento->solicitante_telefono}"])) ?: null,
+            'lugar' => self::texto($evento->lugar),
+            'responsable' => $responsable === null ? null : self::texto(trim("{$responsable->codigo} · {$responsable->nombre}".($responsable->telefono === null ? '' : " · Tel. {$responsable->telefono}"))),
+            'solicitante' => self::texto(implode(' · ', array_filter([$evento->solicitante_nombre, $evento->solicitante_organizacion, $evento->solicitante_telefono === null ? null : "Tel. {$evento->solicitante_telefono}"])) ?: null),
             'whatsapp' => $responsable === null ? null : WhatsApp::enlace($responsable->telefono, SemanaAgenda::mensaje($evento)),
         ]);
     }

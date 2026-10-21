@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import Campo from '@/components/campo';
+import InputError from '@/components/input-error';
 import Confirmar from '@/components/confirmar';
 import Modal from '@/components/modal';
 import { Button } from '@/components/ui/button';
@@ -122,6 +123,7 @@ export default function FormEvento({
                     onSubmit={guardar}
                     className="grid gap-3 sm:grid-cols-2"
                 >
+                    <EstadoCambiado errores={form.errors} />
                     <Campo
                         id="evento-titulo"
                         etiqueta="Título"
@@ -387,4 +389,13 @@ export default function FormEvento({
             />
         </>
     );
+}
+
+/** Otro usuario cerró o canceló el evento mientras este modal estaba abierto (RF-AGE-05). */
+function EstadoCambiado({
+    errores,
+}: {
+    errores: Partial<Record<string, string>>;
+}) {
+    return <InputError message={errores.estado} className="sm:col-span-2" />;
 }

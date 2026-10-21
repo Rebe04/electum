@@ -110,6 +110,15 @@ describe('RF-AGE-07 Recordatorios por correo', function () {
         $correo->assertSeeInHtml('Avisar por WhatsApp');
     });
 
+    it('lo que escriben las personas no se vuelve enlace ni formato en el correo', function () {
+        $evento = AgendaEvento::factory()->create(['titulo' => 'Clic [aquí](https://malo.example) *ya*', 'lugar' => 'Salón #3', 'inicio' => horaBogota(22, 18)]);
+        $correo = new RecordatorioEvento($evento);
+
+        $correo->assertDontSeeInHtml('href="https://malo.example"', false);
+        $correo->assertSeeInHtml('Clic [aquí](https://malo.example) *ya*', false);
+        $correo->assertSeeInHtml('Salón #3', false);
+    });
+
     it('el comando corre cada minuto en el programador', function () {
         expect(Artisan::call('agenda:recordatorios'))->toBe(0);
 

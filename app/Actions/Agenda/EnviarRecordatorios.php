@@ -10,7 +10,6 @@ use App\Mail\RecordatorioEvento;
 use App\Models\AgendaEvento;
 use App\Models\Ajuste;
 use App\Models\Usuario;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -37,42 +36,44 @@ final class EnviarRecordatorios
             ->where('inicio', '>', now())
             ->whereRaw('inicio - make_interval(mins => recordatorio_minutos) <= ?', [now()])
             ->orderBy('inicio')
-            ->pluck('id');
+            ->pluck('id')
+            ->map(fn (mixed $id): int => (int) $id);
 
         foreach ($ids as $id) {
-            $avisados += DB::transaction(function () use ($id): int {
-                // Otra ejecución pudo tomarlo: se salta sin esperar.
-                $evento = AgendaEvento::query()->whereKey($id)->whereNull('recordatorio_enviado_en')->lock('for update skip locked')->first();
+            // Se reclama primero (una sola vez por horario, aunque corran dos a la vez o el proceso
+            // muera después de enviar) y se envía fuera de cualquier transacción.
+            $reclamado = AgendaEvento::query()->whereKey($id)->pendientes()->whereNull('recordatorio_enviado_en')
+                ->update(['recordatorio_enviado_en' => now()]);
 
-                if ($evento === null) {
-                    return 0;
+            if ($reclamado === 0) {
+                continue;
+            }
+
+            $evento = AgendaEvento::query()->with('responsable')->findOrFail($id);
+            $destinatarios = $this->destinatarios();
+            $enviados = 0;
+
+            foreach ($destinatarios as $correo) {
+                try {
+                    Mail::to($correo)->send(new RecordatorioEvento($evento));
+                    $enviados++;
+                } catch (Throwable $e) {
+                    Log::warning('No se pudo enviar el recordatorio de la agenda.', ['evento' => $evento->id, 'error' => $e->getMessage()]);
                 }
+            }
 
-                $evento->load('responsable');
-                $enviados = 0;
-                $destinatarios = $this->destinatarios();
+            if ($destinatarios !== [] && $enviados === 0) {
+                // Ningún correo salió: se reintenta en el siguiente minuto, hasta que el evento empiece.
+                AgendaEvento::query()->whereKey($id)->update(['recordatorio_enviado_en' => null]);
 
-                foreach ($destinatarios as $correo) {
-                    try {
-                        Mail::to($correo)->send(new RecordatorioEvento($evento));
-                        $enviados++;
-                    } catch (Throwable $e) {
-                        Log::warning('No se pudo enviar el recordatorio de la agenda.', ['evento' => $evento->id, 'error' => $e->getMessage()]);
-                    }
-                }
+                continue;
+            }
 
-                if ($destinatarios !== [] && $enviados === 0) {
-                    return 0;
-                }
+            if ($enviados > 0) {
+                AgendaAuditada::dispatch(null, 'agenda_recordatorio', __('agenda.auditoria.recordatorio', ['titulo' => $evento->titulo, 'n' => $enviados]));
+            }
 
-                $evento->forceFill(['recordatorio_enviado_en' => now()])->save();
-
-                if ($enviados > 0) {
-                    AgendaAuditada::dispatch(null, 'agenda_recordatorio', __('agenda.auditoria.recordatorio', ['titulo' => $evento->titulo, 'n' => $enviados]));
-                }
-
-                return 1;
-            });
+            $avisados++;
         }
 
         return $avisados;

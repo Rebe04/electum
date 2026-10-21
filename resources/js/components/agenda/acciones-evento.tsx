@@ -2,6 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import Campo from '@/components/campo';
+import InputError from '@/components/input-error';
 import Confirmar from '@/components/confirmar';
 import Modal from '@/components/modal';
 import { Button } from '@/components/ui/button';
@@ -65,6 +66,7 @@ export function ReprogramarEvento({ evento, hoy, onCerrar }: Props) {
                     onSubmit={guardar}
                     className="grid gap-3"
                 >
+                    <EstadoCambiado errores={form.errors} />
                     <Campo
                         id="reprogramar-fecha"
                         etiqueta="Nueva fecha"
@@ -175,6 +177,7 @@ export function CerrarEvento({ evento, onCerrar }: Omit<Props, 'hoy'>) {
             }
         >
             <form id="form-realizado" onSubmit={guardar}>
+                <EstadoCambiado errores={form.errors} />
                 <Campo
                     id="realizado-asistentes"
                     etiqueta="¿Cuántas personas asistieron?"
@@ -241,6 +244,7 @@ export function CancelarEvento({ evento, onCerrar }: Omit<Props, 'hoy'>) {
             }
         >
             <form id="form-cancelar" onSubmit={guardar}>
+                <EstadoCambiado errores={form.errors} />
                 <Campo
                     id="cancelar-motivo"
                     etiqueta="Motivo"
@@ -265,4 +269,13 @@ export function CancelarEvento({ evento, onCerrar }: Omit<Props, 'hoy'>) {
             </form>
         </Modal>
     );
+}
+
+/** Otro usuario cerró o canceló el evento mientras este modal estaba abierto (RF-AGE-05). */
+function EstadoCambiado({
+    errores,
+}: {
+    errores: Partial<Record<string, string>>;
+}) {
+    return <InputError message={errores.estado} className="sm:col-span-2" />;
 }
