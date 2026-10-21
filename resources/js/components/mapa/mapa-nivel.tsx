@@ -4,8 +4,13 @@ import { Button } from '@/components/ui/button';
 import { useArchivoMapa } from '@/hooks/use-archivo-mapa';
 import { degradado } from '@/lib/escala-color';
 import { num } from '@/lib/formato';
-import { vistaBarrios, vistaDepartamento, vistaVeredas } from '@/lib/mapa';
-import type { VistaNivel } from '@/lib/mapa';
+import {
+    TEXTOS_REFERIDOS,
+    vistaBarrios,
+    vistaDepartamento,
+    vistaVeredas,
+} from '@/lib/mapa';
+import type { TextosMapa, VistaNivel } from '@/lib/mapa';
 import { cn } from '@/lib/utils';
 import type {
     ArchivoDepartamento,
@@ -20,6 +25,8 @@ type Props = {
     /** Nombre del municipio predeterminado, para los textos. */
     municipio: string;
     className?: string;
+    /** Lo que se cuenta: referidos (por defecto) o unidades entregadas (RF-ALM-10). */
+    textos?: TextosMapa;
 };
 
 function vistaDe(
@@ -27,10 +34,15 @@ function vistaDe(
     archivo: ArchivoDepartamento | ArchivoMunicipio,
     datos: DatosNiveles,
     municipio: string,
+    textos: TextosMapa,
 ): VistaNivel | null {
     if (nivel.clave === 'departamento') {
         return 'zonas' in archivo
-            ? vistaDepartamento(archivo, { municipios: datos.municipios ?? [] })
+            ? vistaDepartamento(
+                  archivo,
+                  { municipios: datos.municipios ?? [] },
+                  textos,
+              )
             : null;
     }
 
@@ -41,8 +53,8 @@ function vistaDe(
     }
 
     return nivel.clave === 'veredas'
-        ? vistaVeredas(geo, datos, municipio)
-        : vistaBarrios(geo, datos, municipio, nivel.archivo);
+        ? vistaVeredas(geo, datos, municipio, textos)
+        : vistaBarrios(geo, datos, municipio, nivel.archivo, textos);
 }
 
 /**
@@ -54,6 +66,7 @@ export default function MapaNivel({
     datos,
     municipio,
     className,
+    textos = TEXTOS_REFERIDOS,
 }: Props) {
     const {
         datos: archivo,
@@ -61,7 +74,9 @@ export default function MapaNivel({
         reintentar,
     } = useArchivoMapa<ArchivoDepartamento | ArchivoMunicipio>(nivel.archivo);
     const [seleccionada, setSeleccionada] = useState<string | null>(null);
-    const vista = archivo ? vistaDe(nivel, archivo, datos, municipio) : null;
+    const vista = archivo
+        ? vistaDe(nivel, archivo, datos, municipio, textos)
+        : null;
     const ficha =
         vista && seleccionada ? vista.fichas[seleccionada] : undefined;
 

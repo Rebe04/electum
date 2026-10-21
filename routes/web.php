@@ -32,6 +32,7 @@ use App\Http\Controllers\InsumoController;
 use App\Http\Controllers\ListaController;
 use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\MapaController;
+use App\Http\Controllers\MapaEntregasController;
 use App\Http\Controllers\MisBarriosController;
 use App\Http\Controllers\MisInsumosController;
 use App\Http\Controllers\MisMesasController;
@@ -170,6 +171,7 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
                 Route::get('/insumos', [InsumoController::class, 'index'])->name('insumos.index');
                 Route::post('/insumos', [InsumoController::class, 'store'])->name('insumos.store');
                 Route::put('/insumos/{insumo}', [InsumoController::class, 'update'])->name('insumos.update')->whereNumber('insumo');
+                Route::get('/mapa', MapaEntregasController::class)->name('mapa');
             });
         });
 

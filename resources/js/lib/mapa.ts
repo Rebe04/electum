@@ -37,6 +37,43 @@ export function lideres(n: number): string {
     return `${num(n)} ${n === 1 ? 'líder' : 'líderes'}`;
 }
 
+/**
+ * Textos de un mapa: el de la campaña cuenta referidos y líderes; el de entregas del almacén
+ * (RF-ALM-10), unidades y personas.
+ */
+export type TextosMapa = {
+    /** "3 referidos", "3 unidades". */
+    cantidad: (n: number) => string;
+    /** Segunda línea de la ficha: "2 líderes", "2 personas". */
+    segunda: (n: number) => string;
+    /** Ficha de una zona sin datos. */
+    sin: string;
+    /** Ficha de un municipio con datos: "3 referidos votan aquí". */
+    municipio: (n: number) => string;
+    /** Lo que se cuenta, en plural, para las leyendas y descripciones. */
+    plural: string;
+};
+
+export const TEXTOS_REFERIDOS: TextosMapa = {
+    cantidad: referidos,
+    segunda: lideres,
+    sin: 'Sin referidos',
+    municipio: (n) => `${referidos(n)} votan aquí`,
+    plural: 'referidos',
+};
+
+export const TEXTOS_UNIDADES: TextosMapa = {
+    cantidad: (n) => `${num(n)} ${n === 1 ? 'unidad' : 'unidades'}`,
+    segunda: (n) => `${num(n)} ${n === 1 ? 'persona' : 'personas'}`,
+    sin: 'Sin entregas',
+    municipio: (n) =>
+        `${num(n)} ${n === 1 ? 'unidad entregada' : 'unidades entregadas'}`,
+    plural: 'unidades',
+};
+
+const mayuscula = (texto: string) =>
+    texto.charAt(0).toUpperCase() + texto.slice(1);
+
 /** De más a menos referidos; así se reparten los rótulos (RF-MAP-03). */
 function porValor<T extends { valor: number }>(zonas: T[]): T[] {
     return [...zonas].sort((a, b) => b.valor - a.valor);
@@ -46,6 +83,7 @@ function porValor<T extends { valor: number }>(zonas: T[]): T[] {
 export function vistaDepartamento(
     geo: ArchivoDepartamento,
     datos: Pick<DatosMapa, 'municipios'>,
+    textos: TextosMapa = TEXTOS_REFERIDOS,
 ): VistaNivel {
     const votan = new Map(
         datos.municipios
@@ -75,16 +113,14 @@ export function vistaDepartamento(
                 {
                     titulo: z.nombre,
                     lineas: [
-                        z.valor > 0
-                            ? `${referidos(z.valor)} votan aquí`
-                            : 'Sin referidos',
+                        z.valor > 0 ? textos.municipio(z.valor) : textos.sin,
                     ],
                 },
             ]),
         ),
-        leyenda: 'Referidos por municipio',
+        leyenda: `${mayuscula(textos.plural)} por municipio`,
         fuente: `Límites municipales: ${geo.fuente}`,
-        descripcion: `Mapa de ${geo.departamento} por municipios: ${num(conGente)} de ${num(zonas.length)} municipios con referidos.`,
+        descripcion: `Mapa de ${geo.departamento} por municipios: ${num(conGente)} de ${num(zonas.length)} municipios con ${textos.plural}.`,
     };
 }
 
@@ -97,6 +133,7 @@ export function vistaVeredas(
     nivel: NivelGeo,
     datos: Pick<DatosMapa, 'veredas' | 'casco'>,
     municipio: string,
+    textos: TextosMapa = TEXTOS_REFERIDOS,
 ): VistaNivel {
     const porNombre = new Map((datos.veredas ?? []).map((v) => [v.nombre, v]));
     const zonas = nivel.zonas.map((zona) => ({
@@ -116,15 +153,15 @@ export function vistaVeredas(
                 titulo: `Vereda ${z.nombre}`,
                 lineas:
                     z.valor > 0
-                        ? [referidos(z.valor), lideres(z.lideres)]
-                        : ['Sin referidos'],
+                        ? [textos.cantidad(z.valor), textos.segunda(z.lideres)]
+                        : [textos.sin],
             },
         ]),
     );
     fichas[CASCO] = {
         titulo: 'Casco urbano',
         lineas: [
-            `${referidos(casco)} en barrios`,
+            `${textos.cantidad(casco)} en barrios`,
             'Vea el detalle en la pestaña del casco urbano',
         ],
     };
@@ -158,10 +195,10 @@ export function vistaVeredas(
         borde: nivel.borde,
         maximo,
         fichas,
-        leyenda: 'Referidos por vereda',
+        leyenda: `${mayuscula(textos.plural)} por vereda`,
         fuente: nivel.fuente,
         nota: nivel.nota,
-        descripcion: `Mapa de ${municipio} por veredas: ${num(conGente)} de ${num(zonas.length)} veredas con referidos y ${referidos(casco)} en el casco urbano.`,
+        descripcion: `Mapa de ${municipio} por veredas: ${num(conGente)} de ${num(zonas.length)} veredas con ${textos.plural} y ${textos.cantidad(casco)} en el casco urbano.`,
     };
 }
 
@@ -171,6 +208,7 @@ export function vistaBarrios(
     datos: Pick<DatosMapa, 'barrios'>,
     municipio: string,
     archivo: string,
+    textos: TextosMapa = TEXTOS_REFERIDOS,
 ): VistaNivel {
     const porNombre = new Map(datos.barrios.map((b) => [b.nombre, b]));
     const zonas = nivel.zonas.map((zona) => ({
@@ -203,15 +241,18 @@ export function vistaBarrios(
                     titulo: `Barrio ${z.nombre}`,
                     lineas:
                         z.valor > 0
-                            ? [referidos(z.valor), lideres(z.lideres)]
-                            : ['Sin referidos'],
+                            ? [
+                                  textos.cantidad(z.valor),
+                                  textos.segunda(z.lideres),
+                              ]
+                            : [textos.sin],
                 },
             ]),
         ),
-        leyenda: 'Referidos por barrio',
+        leyenda: `${mayuscula(textos.plural)} por barrio`,
         fuente: nivel.fuente,
         nota: nivel.nota,
-        descripcion: `Mapa del casco urbano de ${municipio}: ${num(conGente)} de ${num(zonas.length)} barrios con referidos.`,
+        descripcion: `Mapa del casco urbano de ${municipio}: ${num(conGente)} de ${num(zonas.length)} barrios con ${textos.plural}.`,
     };
 }
 

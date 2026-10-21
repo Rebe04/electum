@@ -3,6 +3,7 @@ import ChipInsumo from '@/components/almacen/chip-insumo';
 import Kpi from '@/components/kpi';
 import { Button } from '@/components/ui/button';
 import { num } from '@/lib/formato';
+import { mapa } from '@/routes/almacen';
 import { create as devolucion } from '@/routes/almacen/devoluciones';
 import { create as entrada } from '@/routes/almacen/entradas';
 import { create as entrega } from '@/routes/almacen/entregas';
@@ -50,9 +51,14 @@ export default function AlmacenIndex({ insumos: filas, cifras }: Props) {
                         <Link href={movimientos.url()}>Movimientos</Link>
                     </Button>
                     {admin && (
-                        <Button asChild variant="outline">
-                            <Link href={insumos.url()}>Insumos</Link>
-                        </Button>
+                        <>
+                            <Button asChild variant="outline">
+                                <Link href={insumos.url()}>Insumos</Link>
+                            </Button>
+                            <Button asChild variant="outline">
+                                <Link href={mapa.url()}>Mapa de entregas</Link>
+                            </Button>
+                        </>
                     )}
                 </nav>
 
