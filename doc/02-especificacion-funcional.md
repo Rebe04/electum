@@ -677,7 +677,8 @@ El menú principal muestra, **en este orden**, solo las pantallas del rol:
 - Encabezado "Ayuda" y la introducción "Lo que puede hacer con su usuario de {rol}, paso a paso. Si algo no funciona como dice aquí, avísele a la coordinación de la campaña.".
 - Una sección por tarea, con título, un texto corto y, si hace falta, pasos numerados. Las secciones se abren al tocarlas; la primera viene abierta. Los textos viven en `lang/es/ayuda.php` y nombran los botones tal como aparecen en la app; el dueño y su socio los revisan.
 - Todo rol tiene su guía: un rol nuevo (almacén, agenda, candidato) se agrega con la suya.
-- Testigos y encuestadores la pueden abrir sin señal (RF-SIS-08). No se audita.
+- Testigos y encuestadores la pueden abrir sin señal (RF-SIS-08): la página guarda su copia sola para ellos. Si otra persona la abre cargando la dirección completa, el *service worker* también guarda la copia; es solo texto de ayuda y se borra al salir como las demás. No se audita.
+- El texto de "A otro administrador…" de la guía del admin supone RF-USU-09.
 
 ---
 

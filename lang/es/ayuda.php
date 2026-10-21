@@ -82,7 +82,7 @@ return [
             'titulo' => 'Consultas de intención de voto',
             'texto' => 'Son encuestas internas y anónimas que hacen los encuestadores en la calle. Solo usted ve los resultados. Son de uso interno: no se publican ni se comparten fuera del equipo.',
             'pasos' => [
-                'Cree la consulta con "+ Nueva consulta" y defina los candidatos.',
+                'Cree la consulta con "+ Nueva consulta": su nombre, los candidatos, el candidato de la campaña y los problemas del municipio.',
                 'En "Barrios y metas" asigne a cada encuestador sus barrios y cuántas consultas debe hacer.',
                 'En "Trabajo de campo" siga el avance y revise las alertas. Anule las respuestas que no sean reales.',
                 'En "Resultados" y "Mapa" vea los resultados. Cada vista y cada descarga quedan en la auditoría.',
