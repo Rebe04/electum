@@ -25,10 +25,11 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 | RN-15 | Los **líderes** nunca ven: con quién está un duplicado, cuántos otros lo tienen, fichas, exportaciones, testigos, Día E, mapa, consultas ni el almacén (solo sus propios insumos, RF-ALM-09). |
 | RN-16 | Los **testigos** solo acceden a: Mis mesas, detalle de su mesa, enviar reporte, candidatos activos, Mi cuenta (cambio de clave) y salir. |
 | RN-18 | Los **encuestadores** solo acceden a: Mis barrios (sus consultas abiertas y su propio avance), registrar una respuesta, Mi cuenta (cambio de clave) y salir. No ven resultados, referidos, catálogos ni nada más. |
-| RN-19 | **Consultas de intención de voto: uso interno** (Ley 2494 de 2025). Los resultados solo los ve el administrador; nunca se publican. La marca "USO INTERNO — NO PUBLICAR" aparece en las pantallas de resultados, en cada hoja y en el nombre de cada Excel; cada descarga queda en la auditoría. Las respuestas son **anónimas por diseño**: no existe ningún campo para nombre, cédula, teléfono, dirección ni ubicación de quien responde. |
+| RN-19 | **Consultas de intención de voto: uso interno** (Ley 2494 de 2025). Los resultados solo los ven el administrador y el candidato (RN-23, decisión del dueño del 2026-10-20); nunca se publican. La marca "USO INTERNO — NO PUBLICAR" aparece en las pantallas de resultados, en cada hoja y en el nombre de cada Excel; cada descarga queda en la auditoría. Las respuestas son **anónimas por diseño**: no existe ningún campo para nombre, cédula, teléfono, dirección ni ubicación de quien responde. |
 | RN-20 | **Usuario de soporte** (MEJORA-06). Hay como máximo **uno** por instalación: un administrador con la marca `soporte` (código `SOPORTE`, usuario `soporte`), que usa el equipo técnico para arreglar lo que haga falta. Se crea y se restablece **solo por consola** (RF-AUT-10), nunca desde la pantalla. Está **oculto**: no aparece en Usuarios ni en los selectores, y una acción de otro usuario sobre él se trata como inexistente (no encontrado); sus acciones sí quedan en la auditoría con su código. **Nunca tiene personas a su nombre**: registra o reasigna siempre a un líder (RF-REF-03, RF-REF-06), así que no aparece en informes ni exportaciones. Está **por encima de los administradores**: es el único que edita, degrada o restablece la clave de un administrador. Un administrador puede crear otro y, desde el 2026-10-20, activarlo, desactivarlo y cerrarle las sesiones (RF-USU-07, RF-USU-09), pero no modificar sus datos. **Se salta las reglas de negocio de lo editable**; cada RF dice cuáles con una línea "Soporte:". No se salta: las leyes de datos y de consultas (RN-12, RN-19), la integridad de la base de datos (unicidad, claves foráneas) ni las reglas sobre sí mismo (no se quita el rol de administrador ni se desactiva: la marca solo existe en un administrador activo). |
 | RN-21 | Los **almacenistas** (decisión del dueño, 2026-10-20) solo acceden a: Almacén (existencias, entradas, entregas, devoluciones, movimientos y su Excel; RF-ALM), Ayuda, Mi cuenta (cambio de clave) y salir. No ven referidos, usuarios, informes, mapa de la campaña ni nada más; buscan personas **solo por cédula exacta**, una a la vez (RF-ALM-05). |
 | RN-22 | Los **coordinadores de agenda** (decisión del dueño, 2026-10-20) solo acceden a: Agenda (calendario, crear, editar, reprogramar, cerrar y cancelar eventos; RF-AGE), Ayuda, Mi cuenta (cambio de clave, correo y recordatorios) y salir. No ven referidos, usuarios, informes ni el informe de la agenda. La agenda **no la ven** coordinadores ni líderes (ni quién tiene reuniones). |
+| RN-23 | El **candidato** (decisión del dueño, 2026-10-20) tiene una cuenta de **solo consulta**, de bajo riesgo: ve la información de la campaña completa, como el administrador (sin alcance), en Inicio, Registros, Informes, Día E, Mapa, Consultas (Resultados y Mapa), Almacén (existencias, movimientos y mapa de entregas) y Agenda (con su informe), más Ayuda y Mi cuenta; descarga los Excel de esas pantallas (cada descarga queda en la auditoría). **No modifica nada**: no registra, edita, descarta, importa, anula, programa ni configura; cualquier envío que cambie datos responde sin permiso (403), salvo salir, cambiar su contraseña y su correo y recordatorios (RF-CTA-02). No ve Registrar, Duplicados, Testigos, Usuarios (ni las fichas de los líderes), Listas ni Auditoría. |
 | RN-17 | Los errores inesperados muestran la página de error estándar (Inertia) sin detalles internos en producción y se registran en el log del servidor. |
 
 ---
@@ -88,24 +89,24 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 ## 2. Usuarios (USU)
 
 ### RF-USU-01 · Códigos
-- Prefijos: líder `L`, coordinador `C`, admin `A`, testigo `T`, encuestador `E`, almacenista `ALM` (`ALM-001`, RF-ALM-01), coordinador de agenda `AG` (`AG-001`, RF-AGE-01). Siguiente código = máximo sufijo numérico existente con ese prefijo + 1, con 3 dígitos (`L-001`); cuenta también los usuarios de ingreso, que conservan el código original aunque el código cambie (RF-USU-05). En cargas masivas considera también los códigos del mismo lote.
+- Prefijos: líder `L`, coordinador `C`, admin `A`, testigo `T`, encuestador `E`, almacenista `ALM` (`ALM-001`, RF-ALM-01), coordinador de agenda `AG` (`AG-001`, RF-AGE-01), candidato `CAN` (`CAN-001`, RN-23). Siguiente código = máximo sufijo numérico existente con ese prefijo + 1, con 3 dígitos (`L-001`); cuenta también los usuarios de ingreso, que conservan el código original aunque el código cambie (RF-USU-05). En cargas masivas considera también los códigos del mismo lote.
 - Código o usuario ingresado: se pasa a mayúsculas y debe cumplir `^[A-Z0-9][A-Z0-9-]{0,19}$` (letras, números y guiones, máximo 20).
 
 ### RF-USU-02 · Listar usuarios (admin, coordinador)
-- Alcance RN-03. Nunca incluye testigos ni al usuario de soporte (RN-20). Los encuestadores, los almacenistas y los coordinadores de agenda solo los ve el admin.
+- Alcance RN-03. Nunca incluye testigos ni al usuario de soporte (RN-20). Los encuestadores, los almacenistas, los coordinadores de agenda y los candidatos solo los ve el admin.
 - Cada fila indica qué acciones puede hacer quien mira (editar, restablecer contraseña, cerrar sesiones, activar o desactivar), según las reglas de RF-USU-05…07 y RF-USU-09; la interfaz solo muestra esas.
-- Filtros (admin): `q` (código, nombre o usuario), `rol` (lider/coordinador/encuestador/almacenista/coordinador_agenda/admin), `coordinador` (id o `ninguno` = líderes sin coordinador), `activo=1`, `pendientes=1` (líderes y coordinadores con la ficha incompleta).
+- Filtros (admin): `q` (código, nombre o usuario), `rol` (lider/coordinador/encuestador/almacenista/coordinador_agenda/candidato/admin), `coordinador` (id o `ninguno` = líderes sin coordinador), `activo=1`, `pendientes=1` (líderes y coordinadores con la ficha incompleta).
 - Campos: id, código, nombre, usuario, teléfono, rol, activo, coordinador (código, nombre), último acceso (local), `cambiar_clave`, bloqueado (la cuenta está bloqueada según el limitador de la cuenta, RF-AUT-01; no es una columna), registros activos (los descartados no cuentan), líderes asignados (todos los líderes con ese coordinador, también los inactivos: siguen asignados y sus registros siguen contando, RF-USU-08), tiene ficha (cédula no nula), ficha pendiente (líder o coordinador a quien le falta alguno de los datos obligatorios de la ficha: cédula, teléfono, municipio, mesa o barrio; pasa con los creados por carga masiva y con los anteriores al 2026-10-19), tiene foto.
-- Orden: admin, coordinador, líder, encuestador, almacenista, coordinador de agenda; luego código (insensible a mayúsculas).
+- Orden: admin, coordinador, líder, encuestador, almacenista, coordinador de agenda, candidato; luego código (insensible a mayúsculas).
 - Para admin incluye los **siguientes códigos** sugeridos por rol (placeholder del campo Código).
 - El coordinador no se ve a sí mismo en "Mis líderes" (lo excluye el servidor). Los filtros son solo del admin; un valor de filtro que no corresponde se ignora. Vacío: "Aún no tiene líderes asignados." / admin: "No hay usuarios con estos filtros.".
 - Fila UI: "{código} · {nombre}", chip de rol, chip "Inactivo" / "Bloqueado" / "Sin primer ingreso" / "Ficha pendiente"; "Usuario: {u}", "Tel. {t}", "Coord. {c} · {n}" / "Sin coordinador", "{n} líder(es) asignados", "{n} registro(s)", "Último acceso: {f|nunca}". Acciones: Editar (admin), Ficha / Completar ficha, Restablecer contraseña, Cerrar sesiones (admin).
 
 ### RF-USU-03 · Crear usuario (admin)
-- Rol ∈ {lider, coordinador, encuestador, almacenista, coordinador_agenda, admin}. El encuestador, el almacenista y el coordinador de agenda se crean solo de forma individual (no por carga masiva) y nunca tienen coordinador. El coordinador de agenda tiene además un **correo** opcional (para los recordatorios, RF-AGE-07).
+- Rol ∈ {lider, coordinador, encuestador, almacenista, coordinador_agenda, candidato, admin}. El encuestador, el almacenista, el coordinador de agenda y el candidato se crean solo de forma individual (no por carga masiva) y nunca tienen coordinador. El coordinador de agenda y el candidato tienen además un **correo** opcional (para los recordatorios, RF-AGE-07).
 - Código opcional (vacío ⇒ automático). Usuario = código.
 - Nombre 3–100. Teléfono opcional (RN-07).
-- **Líder y coordinador con su ficha** (MEJORA-10, decidido por el dueño el 2026-10-19): al crearlos se piden también los datos de la ficha (RF-FIC-03), todos obligatorios: nombre 5–100, teléfono, cédula (única entre usuarios), lugar de votación y barrio (RF-REF-02), mesa (≤ 10) y la autorización de datos (RN-12). La foto no se pide: se agrega después desde la ficha. Si falta un dato, no se crea el usuario (errores en sus campos). Se guarda con `ficha_actualizada = ahora`. Para administrador, encuestador, almacenista y coordinador de agenda estos campos no aplican y se ignoran.
+- **Líder y coordinador con su ficha** (MEJORA-10, decidido por el dueño el 2026-10-19): al crearlos se piden también los datos de la ficha (RF-FIC-03), todos obligatorios: nombre 5–100, teléfono, cédula (única entre usuarios), lugar de votación y barrio (RF-REF-02), mesa (≤ 10) y la autorización de datos (RN-12). La foto no se pide: se agrega después desde la ficha. Si falta un dato, no se crea el usuario (errores en sus campos). Se guarda con `ficha_actualizada = ahora`. Para administrador, encuestador, almacenista, coordinador de agenda y candidato estos campos no aplican y se ignoran.
 - Coordinador solo para líder; debe ser un coordinador activo.
 - Código y usuario deben ser únicos sin distinguir mayúsculas, comparando contra los códigos y los usuarios existentes (error de validación en el campo).
 - Crea con clave temporal y `cambiar_clave = true`. Audita `usuario_creado` "`{código} ({rol}) {nombre}`", con la etiqueta del rol (`L-001 (Líder) Ana Pérez`). Devuelve código, usuario y clave temporal (modal "Usuario {código} creado").
@@ -140,10 +141,10 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - Cambio de código: es obligatorio (no se deja vacío) y debe ser único; **el usuario de ingreso no cambia**.
 - Si un coordinador deja de serlo, sus líderes quedan sin coordinador.
 - Rol encuestador: un usuario que tiene referidos a su nombre no puede pasar a encuestador (un encuestador nunca es líder responsable de un referido; error en el campo rol). Un coordinador que pasa a encuestador libera a sus líderes, como cualquier coordinador degradado. Un encuestador nunca tiene coordinador. Un encuestador con respuestas de consultas (incluidas las anuladas) no puede dejar de ser encuestador, tampoco por el soporte: las respuestas quedan siempre a nombre de un encuestador (error en el campo rol). Uno sin respuestas que cambia de rol deja sus barrios asignados en las consultas (RF-CON-05).
-- Rol almacenista (RF-ALM-01) y coordinador de agenda (RF-AGE-01): las mismas reglas que el encuestador para quien tiene referidos (no puede pasar a almacenista; el soporte sí) y para el coordinador (libera a sus líderes); nunca tiene coordinador. Los movimientos que registró siguen a su nombre aunque cambie de rol.
+- Rol almacenista (RF-ALM-01), coordinador de agenda (RF-AGE-01) y candidato (RN-23): las mismas reglas que el encuestador para quien tiene referidos (no puede pasar a almacenista; el soporte sí) y para el coordinador (libera a sus líderes); nunca tiene coordinador. Los movimientos que registró siguen a su nombre aunque cambie de rol.
 - Soporte: puede editar, degradar y desactivar administradores, y puede pasar a encuestador a un usuario con referidos (sus referidos siguen a su nombre). Sigue validando formato y unicidad del código, nombre, teléfono, que el coordinador asignado o cambiado sea un coordinador activo y que nadie sea su propio coordinador.
 - Si se desactiva ⇒ pierde el acceso en su siguiente petición y sus sesiones dejan de ser válidas.
-- Audita `usuario_editado` con el detalle "`{código anterior}: {cambios}`". Cada cambio se escribe `campo: antes → después` y los cambios se separan con `; `, en este orden: `código`, `rol` (etiqueta: Líder, Coordinador, Encuestador, Almacenista, Coordinador de agenda, Administrador), `correo`, `coordinador` (código del coordinador), `estado` (`activo`/`inactivo`), `nombre`, `teléfono`. Un valor vacío se escribe `—`. Si nada cambió: "`{código}: sin cambios`". Ejemplo: `L-004: rol: Líder → Coordinador; coordinador: C-001 → —; teléfono: — → 3001234567`. Aviso "Usuario actualizado".
+- Audita `usuario_editado` con el detalle "`{código anterior}: {cambios}`". Cada cambio se escribe `campo: antes → después` y los cambios se separan con `; `, en este orden: `código`, `rol` (etiqueta: Líder, Coordinador, Encuestador, Almacenista, Coordinador de agenda, Candidato, Administrador), `correo`, `coordinador` (código del coordinador), `estado` (`activo`/`inactivo`), `nombre`, `teléfono`. Un valor vacío se escribe `—`. Si nada cambió: "`{código}: sin cambios`". Ejemplo: `L-004: rol: Líder → Coordinador; coordinador: C-001 → —; teléfono: — → 3001234567`. Aviso "Usuario actualizado".
 
 ### RF-USU-06 · Restablecer contraseña (admin; coordinador solo de sus líderes)
 - Un coordinador solo puede restablecer claves de sus propios líderes (Policy). Un líder de otro coordinador, un coordinador, un administrador, un encuestador o un testigo están fuera de su alcance (RN-03) y se tratan como inexistentes (RN-05: no encontrado).
@@ -641,7 +642,7 @@ Decidido por el dueño el 2026-10-19. Solo admin (y soporte, igual que el admin)
 ### RF-CTA-01
 - Muestra nombre, "{Rol} · Código {c} · Usuario {u}", "Coordinador: {código} · {nombre}" si tiene; botón "Cerrar sesión"; tarjeta "Cambiar contraseña" (RF-AUT-05) con campos "Contraseña actual", "Nueva contraseña" (nota "Mínimo 8 caracteres, con letras y números."), "Repita la nueva contraseña" y botón "Guardar contraseña".
 
-### RF-CTA-02 · Correo y recordatorios (coordinador de agenda)
+### RF-CTA-02 · Correo y recordatorios (coordinador de agenda y candidato)
 - Tarjeta "Recordatorios de la agenda" para quien los recibe (RF-AGE-07): campo **Correo** (opcional, formato de correo, ≤ 120, se guarda en minúsculas) y la casilla "Recibir los recordatorios de la agenda en mi correo" (marcada por defecto; desmarcarla es salirse). Botón "Guardar". Aviso "Datos guardados". No se audita (son datos propios).
 
 ---
@@ -664,29 +665,29 @@ Decidido por el dueño el 2026-10-19. Solo admin (y soporte, igual que el admin)
 
 El menú principal muestra, **en este orden**, solo las pantallas del rol:
 
-| Pantalla (rótulo) | Admin | Coordinador | Líder | Testigo | Encuestador | Almacenista | Coord. de agenda | Requisitos |
-|---|---|---|---|---|---|---|---|---|
-| Inicio | ✓ | ✓ | ✓ | | | | | RF-INF-06 (MEJORA-07) |
-| Registrar | ✓ | ✓ | ✓ | | | | | RF-REF-01 a RF-REF-04, RF-REF-10 |
-| Registros (líder: **Mis registros**) | ✓ | ✓ | ✓ | | | | | RF-REF-05 a RF-REF-09, RF-IMP |
-| Duplicados | ✓ | ✓ | | | | | | RF-DUP |
-| Testigos | ✓ | ✓ | | | | | | RF-TES |
-| Día E | ✓ | ✓ | | | | | | RF-DIA-07 a RF-DIA-09 |
-| Informes (líder: **Mi resumen**) | ✓ | ✓ | ✓ | | | | | RF-INF |
-| Mapa | ✓ | ✓ | | | | | | RF-MAP |
-| Almacén | ✓ | | | | | ✓ | | RF-ALM-02 a RF-ALM-08, RF-ALM-10 |
-| Mis insumos | | ✓\* | ✓\* | | | | | RF-ALM-09 |
-| Agenda | ✓ | | | | | | ✓ | RF-AGE-02 a RF-AGE-08 |
-| Consultas | ✓ | | | | | | | RF-CON-01 a RF-CON-10 |
-| Usuarios (coordinador: **Mis líderes**) | ✓ | ✓ | | | | | | RF-USU, RF-FIC |
-| Listas | ✓ | | | | | | | RF-LIS |
-| Auditoría | ✓ | | | | | | | RF-AUD |
-| Mis mesas | | | | ✓ | | | | RF-DIA-01 a RF-DIA-05 |
-| Mis barrios | | | | | ✓ | | | RF-CON-11, RF-CON-12 |
-| Ayuda | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | RF-SIS-11 |
-| Mi cuenta | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | RF-CTA |
+| Pantalla (rótulo) | Admin | Coordinador | Líder | Testigo | Encuestador | Almacenista | Coord. de agenda | Candidato | Requisitos |
+|---|---|---|---|---|---|---|---|---|---|
+| Inicio | ✓ | ✓ | ✓ | | | | | ✓ | RF-INF-06 (MEJORA-07) |
+| Registrar | ✓ | ✓ | ✓ | | | | | | RF-REF-01 a RF-REF-04, RF-REF-10 |
+| Registros (líder: **Mis registros**) | ✓ | ✓ | ✓ | | | | | ✓ | RF-REF-05 a RF-REF-09, RF-IMP |
+| Duplicados | ✓ | ✓ | | | | | | | RF-DUP |
+| Testigos | ✓ | ✓ | | | | | | | RF-TES |
+| Día E | ✓ | ✓ | | | | | | ✓ | RF-DIA-07 a RF-DIA-09 |
+| Informes (líder: **Mi resumen**) | ✓ | ✓ | ✓ | | | | | ✓ | RF-INF |
+| Mapa | ✓ | ✓ | | | | | | ✓ | RF-MAP |
+| Almacén | ✓ | | | | | ✓ | | ✓ | RF-ALM-02 a RF-ALM-08, RF-ALM-10 |
+| Mis insumos | | ✓\* | ✓\* | | | | | | RF-ALM-09 |
+| Agenda | ✓ | | | | | | ✓ | ✓ | RF-AGE-02 a RF-AGE-08 |
+| Consultas | ✓ | | | | | | | ✓ | RF-CON-01 a RF-CON-10 |
+| Usuarios (coordinador: **Mis líderes**) | ✓ | ✓ | | | | | | | RF-USU, RF-FIC |
+| Listas | ✓ | | | | | | | | RF-LIS |
+| Auditoría | ✓ | | | | | | | | RF-AUD |
+| Mis mesas | | | | ✓ | | | | | RF-DIA-01 a RF-DIA-05 |
+| Mis barrios | | | | | ✓ | | | | RF-CON-11, RF-CON-12 |
+| Ayuda | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | RF-SIS-11 |
+| Mi cuenta | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | RF-CTA |
 
-- Pantalla de entrada tras ingresar (`/`): la primera del menú del rol (Inicio para el administrador y el coordinador; para el testigo, Mis mesas; para el encuestador, Mis barrios; para el almacenista, Almacén; para el coordinador de agenda, Agenda), salvo el **líder, que entra a Registrar** aunque Inicio esté primero en su menú (MEJORA-07). Ayuda nunca es la pantalla de entrada (un testigo sin testigo activo enlazado sigue entrando a Mi cuenta).
+- Pantalla de entrada tras ingresar (`/`): la primera del menú del rol (Inicio para el administrador y el coordinador; para el testigo, Mis mesas; para el encuestador, Mis barrios; para el almacenista, Almacén; para el coordinador de agenda, Agenda; para el candidato, Inicio), salvo el **líder, que entra a Registrar** aunque Inicio esté primero en su menú (MEJORA-07). Ayuda nunca es la pantalla de entrada (un testigo sin testigo activo enlazado sigue entrando a Mi cuenta).
 - \* **Mis insumos** aparece solo cuando la persona tiene al menos una entrega del almacén a su nombre (RF-ALM-09).
 - La pantalla actual se marca en el menú. Siempre se ven el nombre de la campaña (`APP_NAME`), "{código} · {nombre}" del usuario y la etiqueta de su rol.
 - Presentación (D-9, doc 06 §3): en el celular, el menú es una barra inferior con hasta cuatro destinos; si el rol tiene más, van las tres primeras pantallas y "Menú", que muestra todas. Desde 1024 px es un menú lateral agrupado (Operación, Equipo, Inteligencia, Sistema; "Mi cuenta" al final) que conserva este orden dentro de cada grupo.
@@ -919,7 +920,7 @@ Propuesta del socio y decisiones del dueño (2026-10-20). La agenda lleva las re
 
 ### RF-AGE-01 · Rol coordinador de agenda
 - Rol `coordinador_agenda` (RN-22), con código `AG-###` (RF-USU-01) y correo opcional. Lo crea el administrador de forma individual (RF-USU-03); no tiene coordinador ni ficha. Su pantalla de entrada es Agenda (RF-SIS-07).
-- Gates: `ver-agenda` (administrador y coordinador de agenda; el candidato se agrega con su rol), `gestionar-agenda` (administrador y coordinador de agenda) e `informe-agenda` (administrador; el candidato se agrega con su rol). Otro rol ⇒ sin permiso (403).
+- Gates: `ver-agenda` (administrador, coordinador de agenda y candidato), `gestionar-agenda` (administrador y coordinador de agenda) e `informe-agenda` (administrador y candidato). Otro rol ⇒ sin permiso (403).
 - Soporte: como el administrador; no se salta ninguna regla de estados.
 
 ### RF-AGE-02 · Calendario
@@ -948,7 +949,7 @@ Propuesta del socio y decisiones del dueño (2026-10-20). La agenda lleva las re
 - En el detalle de un evento con responsable que tiene teléfono, el botón **"Avisar por WhatsApp"** abre `https://wa.me/57{teléfono}` con el mensaje escrito: "Hola {nombre}, le recordamos: {título}, {día} {fecha} a las {hora}, en {lugar}." La persona revisa y envía; la app no envía nada por WhatsApp (decisión del dueño: una integración pagada con la API de WhatsApp queda como posible adicional).
 
 ### RF-AGE-07 · Recordatorios por correo
-- Decisión del dueño (2026-10-20): un correo **antes de cada evento** a los **coordinadores de agenda** (y al candidato, cuando exista su rol) activos con correo. El tiempo lo elige quien programa el evento (RF-AGE-03; por defecto 30 minutos).
+- Decisión del dueño (2026-10-20): un correo **antes de cada evento** a los **coordinadores de agenda y al candidato** activos con correo. El tiempo lo elige quien programa el evento (RF-AGE-03; por defecto 30 minutos).
 - Se apaga en dos niveles: el administrador tiene el interruptor de la campaña ("Enviar recordatorios por correo", RF-AGE-08; encendido por defecto) y cada persona puede salirse en Mi cuenta (RF-CTA-02).
 - Lo envía una tarea programada cada minuto: eventos programados o reprogramados con recordatorio, aún sin enviar, cuya hora de aviso ya llegó y que todavía no empezaron (un evento creado dentro de la ventana avisa en el siguiente minuto). Cada evento avisa **una sola vez** por horario (reprogramar lo vuelve a habilitar): el evento se marca antes de enviar, así dos ejecuciones o una caída no duplican correos; si no sale ningún correo se vuelve a intentar el minuto siguiente, y quienes reciban el aviso se toman en ese momento (quien agregue su correo después no recibe los avisos ya enviados). Audita `agenda_recordatorio` "{título}: {n} correo(s)" (sin usuario).
 - El correo: asunto "Recordatorio: {título} a las {hora}"; el tipo, la fecha y hora, el lugar, el responsable (con su teléfono) y el solicitante; el recordatorio "Avise al responsable antes de que empiece." y, si el responsable tiene teléfono, el botón "Avisar por WhatsApp" (RF-AGE-06). Sale con el nombre de la campaña (`APP_NAME`).
@@ -957,7 +958,7 @@ Propuesta del socio y decisiones del dueño (2026-10-20). La agenda lleva las re
 ### RF-AGE-08 · Ajustes de la agenda (admin)
 - En la Agenda, el administrador ve el interruptor "Enviar recordatorios por correo" con la nota "Llegan a los coordinadores de agenda con correo que no se hayan salido en Mi cuenta.". Audita `agenda_ajustes` "recordatorios: activados|desactivados".
 
-### RF-AGE-09 · Informe de la agenda (admin)
+### RF-AGE-09 · Informe de la agenda (admin y candidato)
 - Filtros: fechas "Desde"/"Hasta" (sobre la fecha local del inicio). Un valor inválido se ignora.
 - **Por responsable** (de más a menos eventos): responsable ("código · nombre", rol), eventos, realizadas, canceladas, pendientes, reprogramaciones (suma), asistentes reales (suma de las realizadas), último evento. Los eventos sin responsable van en una fila "Sin responsable".
 - **Sin programar**: líderes y coordinadores activos que no son responsables de ningún evento en el rango.
@@ -966,3 +967,20 @@ Propuesta del socio y decisiones del dueño (2026-10-20). La agenda lleva las re
 
 ### RF-AGE-10 · Datos
 - Ver doc 04 §2.18–2.19. El teléfono del solicitante y del responsable solo sale en el detalle, en el correo y en el Excel.
+
+---
+
+## 19. Candidato (CAN) — solo consulta
+
+Decisión del dueño (2026-10-20): una cuenta para el candidato, de solo consulta y bajo riesgo (RN-23).
+
+### RF-CAN-01 · Rol candidato
+- Rol `candidato` (código `CAN-###`, RF-USU-01), con correo opcional para los recordatorios de la agenda (RF-AGE-07). Lo crea el administrador de forma individual; no tiene coordinador ni ficha. Puede haber más de uno (normalmente uno). Su pantalla de entrada es Inicio.
+
+### RF-CAN-02 · Lo que ve
+- Ve como el administrador, sin alcance: **Inicio** (tablero de toda la campaña), **Registros** (con los filtros del administrador; sin Registrar, Importar, Editar, Descartar, Restaurar ni Eliminar), **Informes** y su Excel, **Día E** (tablero, detalle, foto del E-14 y Excel), **Mapa**, **Consultas** (lista y, de cada consulta, las pestañas **Resultados** y **Mapa** con la marca de uso interno y su Excel; sin crear, editar, cerrar, eliminar, asignar ni anular), **Almacén** (existencias, movimientos, su Excel y el mapa de entregas; sin entradas, entregas, devoluciones, anulaciones ni insumos), **Agenda** (calendario sin acciones de cambio, informe y su Excel), **Ayuda** y **Mi cuenta**.
+- Las mismas auditorías que el administrador: ver resultados de consultas (RN-19) y cada descarga.
+
+### RF-CAN-03 · Solo lectura
+- Gates de lectura: `ver-campana` (Inicio, Registros, Informes: admin, coordinador, líder y candidato), `ver-supervision` (Día E, Mapa y las exportaciones de informes: admin, coordinador y candidato), `ver-consultas` (admin y candidato), `ver-almacen` (admin, almacenista y candidato) y `ver-mapa-entregas` (admin y candidato). Las acciones conservan sus gates de escritura (`registrar`, `supervisar`, `administrar`, `operar-almacen`, `gestionar-agenda`), que el candidato no tiene.
+- Además, el middleware `solo.lectura` rechaza (403) cualquier petición del candidato que no sea de lectura (GET), salvo salir, cambiar su contraseña y su correo y recordatorios. La interfaz no le muestra botones de cambio.
