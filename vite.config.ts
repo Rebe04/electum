@@ -18,7 +18,8 @@ export default defineConfig({
             input: ['resources/css/app.css', 'resources/js/app.tsx'],
             refresh: true,
         }),
-        inertia(),
+        // Sin SSR (config/inertia.php): el servidor de desarrollo no intenta pintar en Node.
+        inertia({ ssr: false }),
         react(),
         babel({
             presets: [reactCompilerPreset()],

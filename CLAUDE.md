@@ -34,11 +34,11 @@ Objetivo actual: reconstruir en Laravel **todas las funciones y reglas de negoci
 ### Entorno de desarrollo
 - Se trabaja en **WSL 2 (Ubuntu)**, con el proyecto en el sistema de archivos de Linux: `~/electo`. **Nunca** en `/mnt/c` o `/mnt/d` (muy lento y rompe la recarga de Vite).
 - Editor: VS Code con la extensión *WSL* (`code .` desde Ubuntu). Claude Code se ejecuta dentro de WSL.
-- Servicios locales en Ubuntu: PHP 8.4, Composer, Node 22, PostgreSQL, Redis. Guía de instalación: `doc/11-entorno-local-wsl.md`.
+- Servicios locales en Ubuntu: PHP 8.4, Composer, Node 24 LTS (o 22.22.2+), PostgreSQL, Redis. Guía de instalación: `doc/11-entorno-local-wsl.md`.
 
 ## 3. Stack (decidido — ver `doc/03-arquitectura-y-stack.md`)
 
-- **Backend:** Laravel 13 (13.35 instalado), PHP 8.4, Pest 5 para pruebas, Pint, Larastan.
+- **Backend:** Laravel 13 (13.38 instalado), PHP 8.4, Pest 5 para pruebas, Pint, Larastan.
 - **Frontend:** Inertia.js 3 (inertia-laravel 3.5, `@inertiajs/react` 3) + React 19 + TypeScript + Tailwind CSS 4 + shadcn/ui (React starter kit oficial de Laravel), Vite.
 - **Base de datos:** PostgreSQL 16/17 (índices únicos parciales y por expresión, `AT TIME ZONE`, `STRING_AGG`).
 - **Caché / rate limiting:** Redis (instalado por Forge). Sesiones en driver `database`.

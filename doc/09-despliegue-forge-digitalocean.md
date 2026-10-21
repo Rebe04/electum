@@ -67,6 +67,13 @@ Todas las cuentas (Forge, DigitalOcean, GitHub, Cloudflare, Resend, Sentry) con 
      - *Add server's SSH key to source control providers* **encendido**, solo para el primer despliegue (paso 8).
      - *Enable DigitalOcean weekly backups* **encendido**.
    - Guardar en el gestor la contraseña de sudo y la de la base que muestra Forge.
+   - **Node 24 LTS.** Forge instala Node 22 desde NodeSource, y Node 22 deja de recibir parches el 30 de abril de 2027, antes de las elecciones. Node solo compila la app en cada despliegue, pero se pasa a 24 una vez, por SSH con el usuario `forge` y su contraseña de sudo:
+     ```bash
+     sudo sed -i 's/node_22\.x/node_24.x/' /etc/apt/sources.list.d/nodesource.list
+     sudo apt-get update && sudo apt-get install -y nodejs
+     node -v   # v24.x
+     ```
+     La app también compila con Node 22.18 o más (las pruebas del cliente piden 22.22.2); el CI usa 24.
 3. **Server → Overview → Databases (+):** base `electum` con un usuario propio (`electum`) y una contraseña larga. No usar `forge` para la app.
 
 **Dominio y site**

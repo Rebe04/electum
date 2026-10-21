@@ -26,7 +26,7 @@ final class LegadoImportar extends Command
         $simular = (bool) $this->option('simular');
 
         try {
-            $informe = $importar->handle((string) $this->argument('base'), (string) $this->argument('archivos'), $simular);
+            $informe = $importar->handle($this->input()->string('base')->value(), $this->input()->string('archivos')->value(), $simular);
         } catch (LegadoInvalido $e) {
             $this->error($e->getMessage());
 

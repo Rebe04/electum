@@ -54,7 +54,7 @@ final class CampanaSoporte extends Command
             DB::transaction(function () use ($clave): void {
                 Usuario::query()->forceCreate([
                     'codigo' => self::CODIGO,
-                    'nombre' => trim((string) $this->argument('nombre')) ?: 'Soporte',
+                    'nombre' => $this->input()->string('nombre')->trim()->value() ?: 'Soporte',
                     'usuario' => self::USUARIO,
                     'password' => $clave,
                     'rol' => Rol::Admin,
