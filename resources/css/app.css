@@ -169,6 +169,24 @@
     h3 {
         @apply text-base;
     }
+
+    /*
+     * Safari del iPhone pinta la fecha y la hora con su control nativo, que tiene ancho mínimo
+     * propio: en una cuadrícula de dos columnas se salía de la tarjeta y crecía en alto. Sin la
+     * apariencia nativa el campo toma el ancho y el alto de los demás (al tocarlo sigue abriendo
+     * el selector del teléfono).
+     */
+    input[type='date'],
+    input[type='time'],
+    input[type='datetime-local'] {
+        -webkit-appearance: none;
+        appearance: none;
+        min-width: 0;
+    }
+
+    input::-webkit-date-and-time-value {
+        text-align: left;
+    }
 }
 
 /*

@@ -164,6 +164,10 @@ return [
     | los usa el formulario de cambio de contraseña.
     */
     'custom' => [
+        // Filtros de fechas (Movimientos, informe de la agenda y resultados de consultas).
+        'hasta' => [
+            'after_or_equal' => 'La fecha final no puede ser anterior a la inicial.',
+        ],
         'codigo' => [
             'regex' => 'El código solo admite letras, números y guiones, y empieza por letra o número (máximo 20).',
         ],

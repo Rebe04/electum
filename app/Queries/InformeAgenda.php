@@ -9,6 +9,7 @@ use App\Enums\Rol;
 use App\Models\AgendaEvento;
 use App\Models\Usuario;
 use App\Support\FechaLocal;
+use App\Support\RangoFechas;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -30,7 +31,10 @@ final class InformeAgenda
                 && checkdate((int) substr($valor, 5, 2), (int) substr($valor, 8, 2), (int) substr($valor, 0, 4)) ? $valor : null;
         };
 
-        return ['desde' => $fecha($request->query('desde')), 'hasta' => $fecha($request->query('hasta'))];
+        $filtros = ['desde' => $fecha($request->query('desde')), 'hasta' => $fecha($request->query('hasta'))];
+        RangoFechas::exigirOrden($filtros['desde'], $filtros['hasta']);
+
+        return $filtros;
     }
 
     /**

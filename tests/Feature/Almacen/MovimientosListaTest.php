@@ -52,6 +52,17 @@ function excelDelAlmacen(TestResponse $respuesta): array
 }
 
 describe('RF-ALM-07 Movimientos', function () {
+    it('"Hasta" antes de "Desde" es un error en Hasta, en la lista y en el Excel', function () {
+        $caso = ingresarComo(Usuario::factory()->almacenista()->create());
+
+        $caso->from(route('almacen.movimientos.index'))->get(route('almacen.movimientos.index', ['desde' => '2026-10-21', 'hasta' => '2026-10-20']))
+            ->assertRedirect(route('almacen.movimientos.index'))
+            ->assertSessionHasErrors(['hasta' => 'La fecha final no puede ser anterior a la inicial.']);
+        $caso->from(route('almacen.movimientos.index'))->get(route('almacen.movimientos.excel', ['desde' => '2026-10-21', 'hasta' => '2026-10-20']))
+            ->assertSessionHasErrors('hasta');
+        $caso->get(route('almacen.movimientos.index', ['desde' => '2026-10-21', 'hasta' => '2026-10-21']))->assertOk();
+    });
+
     it('lista lo más reciente primero, con persona, lugar, quién registró y los filtros', function () {
         $municipio = sanMartin();
         $afiches = Insumo::factory()->create(['nombre' => 'Afiches']);

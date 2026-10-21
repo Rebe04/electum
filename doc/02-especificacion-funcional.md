@@ -810,7 +810,7 @@ Reglas generales: RN-18 y RN-19. Una consulta es un sondeo interno con **5 pregu
 - **Anular** (una o varias respuestas no anuladas de esa consulta): motivo obligatorio ≤ 200 (ejemplo "Ej.: consultas inventadas, se repiten las respuestas"); texto "Las respuestas anuladas no cuentan en los resultados. Se pueden restaurar."; aviso "Respuestas anuladas". Audita `consulta_respuesta_anulada` "`{nombre}: {n} respuestas. {motivo}`". **Restaurar** borra motivo y quién anuló; audita `consulta_respuesta_restaurada` "`{nombre}: respuesta {id}`".
 
 ### RF-CON-08 · Resultados (admin)
-- Excluyen siempre las anuladas. Filtros: barrio ("Todos los barrios", incluidos inactivos) y fechas "Desde"/"Hasta" (AAAA-MM-DD, ambas incluidas, sobre la fecha local de captura). Un valor inválido es un error de validación.
+- Excluyen siempre las anuladas. Filtros: barrio ("Todos los barrios", incluidos inactivos) y fechas "Desde"/"Hasta" (AAAA-MM-DD, ambas incluidas, sobre la fecha local de captura). Un valor inválido es un error de validación. Si "Hasta" es anterior a "Desde" no se filtra: error en el campo Hasta "La fecha final no puede ser anterior a la inicial." (2026-10-21).
 - Ver resultados (o el mapa) audita `consulta_resultados_vistos` "`{nombre} ({filtros})`": cada consulta de resultados queda auditada con sus filtros (D-8).
 - Fórmulas: porcentaje = a ÷ b × 100 redondeado a 1 decimal (0 si b = 0); **margen de error** (95 %) = 1,96 × √(0,25 ÷ n) × 100, en puntos, 1 decimal (vacío si n = 0; n = 42 ⇒ 15,1).
 - KPIs: "Consultas válidas", "Margen de error (puntos)", "Nivel de confianza" (95 %), "Barrios para reforzar". Si 0 < n < 100: "Con menos de 100 consultas el margen de error es muy alto. Tome los resultados como una señal, no como una medición.". Aviso: "USO INTERNO — NO PUBLICAR. Resultados para uso interno de la campaña. No se publican ni se comparten fuera del equipo (Ley 2494 de 2025). Cada descarga queda registrada en Auditoría.".
@@ -888,7 +888,7 @@ Propuesta del socio y decisiones del dueño (2026-10-20). El almacén lleva **so
 - Avisos "Entrega registrada" / "Devolución registrada".
 
 ### RF-ALM-07 · Movimientos y anulación
-- Lista de movimientos, el más reciente primero (fecha y luego id), 50 por página. Filtros: tipo ("Todos", Entrada, Entrega, Devolución), insumo, fechas "Desde"/"Hasta" (sobre la fecha del movimiento, ambas incluidas) y cédula exacta. Un valor inválido se ignora.
+- Lista de movimientos, el más reciente primero (fecha y luego id), 50 por página. Filtros: tipo ("Todos", Entrada, Entrega, Devolución), insumo, fechas "Desde"/"Hasta" (sobre la fecha del movimiento, ambas incluidas) y cédula exacta. Un valor inválido se ignora. Si "Hasta" es anterior a "Desde" no se filtra: error en el campo Hasta "La fecha final no puede ser anterior a la inicial." (2026-10-21).
 - Cada fila: fecha, chip del tipo, las líneas ("{cantidad} {insumo}"), la persona ("{nombre} · C.C. {cédula}" y su tipo; las entradas no tienen persona), el lugar, acta y nota, "Registró: {código} · {nombre}", y chip "Anulado" (con el motivo) o "Recibido el {fecha}" (entregas confirmadas, RF-ALM-09).
 - **Anular** (admin y almacenista): motivo obligatorio 5–200 ("Ej.: cantidad mal escrita, se registra de nuevo"); confirmación "Anular movimiento" / "Se devuelve la existencia y el movimiento queda tachado con su motivo. No se puede deshacer.". Un movimiento anulado no cuenta en existencias, en lo que tiene cada persona ni en el mapa; nunca se borra ni se restaura (para corregir, se registra de nuevo). Revierte la existencia; no se puede anular si deja una existencia negativa (una entrada o una devolución cuyas unidades ya se entregaron: "No se puede anular: la bodega ya no tiene esas unidades.") ni si la persona quedaría con más devuelto que recibido ("Primero anule las devoluciones de esta persona."). Audita `almacen_anulacion` "{tipo} {id}: {motivo}". Aviso "Movimiento anulado".
 - Soporte: anula como el administrador, con las mismas reglas.
@@ -962,7 +962,7 @@ Propuesta del socio y decisiones del dueño (2026-10-20). La agenda lleva las re
 - En la Agenda, el administrador ve el interruptor "Enviar recordatorios por correo" con la nota "Llegan a los coordinadores de agenda y al candidato, si tienen correo y no se salieron en Mi cuenta.". Audita `agenda_ajustes` "recordatorios: activados|desactivados".
 
 ### RF-AGE-09 · Informe de la agenda (admin y candidato)
-- Filtros: fechas "Desde"/"Hasta" (sobre la fecha local del inicio). Un valor inválido se ignora.
+- Filtros: fechas "Desde"/"Hasta" (sobre la fecha local del inicio). Un valor inválido se ignora. Si "Hasta" es anterior a "Desde" no se filtra: error en el campo Hasta "La fecha final no puede ser anterior a la inicial." (2026-10-21).
 - **Por responsable** (de más a menos eventos): responsable ("código · nombre", rol), eventos, realizadas, canceladas, pendientes, reprogramaciones (suma), asistentes reales (suma de las realizadas), último evento. Los eventos sin responsable van en una fila "Sin responsable".
 - **Sin programar**: líderes y coordinadores activos que no son responsables de ningún evento en el rango.
 - Cifras: eventos, realizadas, canceladas, asistentes reales.

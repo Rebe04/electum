@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 
 /**
  * Filtros de Movimientos y de su Excel (RF-ALM-07, RF-ALM-08): tipo, insumo, fechas y cédula
- * exacta. Un valor inválido se ignora.
+ * exacta. Un valor inválido se ignora; "Hasta" anterior a "Desde" es un error (RangoFechas).
  */
 final readonly class FiltrosMovimientos
 {
@@ -32,6 +32,7 @@ final readonly class FiltrosMovimientos
         $insumo = filter_var($request->query('insumo'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $cedula = Normalizador::cedula($request->query('cedula'));
         $tipo = $request->query('tipo');
+        RangoFechas::exigirOrden($fecha('desde'), $fecha('hasta'));
 
         return new self(
             tipo: is_string($tipo) ? TipoMovimiento::tryFrom($tipo) : null,

@@ -46,7 +46,8 @@ export default function AlmacenMovimientos({
     insumos,
 }: Props) {
     // El candidato ve y descarga, sin anular (RN-23).
-    const lectura = usePage().props.auth.can['solo-lectura'] === true;
+    const { auth, errors } = usePage().props;
+    const lectura = auth.can['solo-lectura'] === true;
     const [borrador, setBorrador] = useState({
         tipo: filtros.tipo ?? '',
         insumo: filtros.insumo === null ? '' : String(filtros.insumo),
@@ -142,7 +143,11 @@ export default function AlmacenMovimientos({
                             />
                         )}
                     </Campo>
-                    <Campo id="filtro-hasta" etiqueta="Hasta">
+                    <Campo
+                        id="filtro-hasta"
+                        etiqueta="Hasta"
+                        error={errors.hasta}
+                    >
                         {(control) => (
                             <Input
                                 {...control}
