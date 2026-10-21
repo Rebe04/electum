@@ -6,6 +6,8 @@ namespace App\Providers;
 
 use App\Auth\UsuariosActivosProvider;
 use App\Enums\Rol;
+use App\Enums\TipoMovimiento;
+use App\Models\MovimientoAlmacen;
 use App\Models\Usuario;
 use App\Support\Mapas;
 use App\Support\ProxiesConfiables;
@@ -213,6 +215,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('encuestar', fn (Usuario $u): bool => $u->rol === Rol::Encuestador);
         // RF-ALM-01: el almacén lo operan el administrador y el almacenista (RN-21).
         Gate::define('operar-almacen', fn (Usuario $u): bool => in_array($u->rol, [Rol::Admin, Rol::Almacenista], true));
+        // RF-ALM-09: "Mis insumos" para el coordinador o líder con al menos una entrega a su nombre.
+        Gate::define('recibir-insumos', fn (Usuario $u): bool => in_array($u->rol, [Rol::Coordinador, Rol::Lider], true)
+            && MovimientoAlmacen::query()->where('usuario_id', $u->id)->where('tipo', TipoMovimiento::Entrega->value)->exists());
     }
 
     /**

@@ -38,7 +38,10 @@ function anularMovimiento(MovimientoAlmacen $movimiento, string $motivo = 'Canti
         ->post(route('almacen.movimientos.anular', $movimiento), ['motivo' => $motivo]);
 }
 
-/** @return array<string, list<array<int, mixed>>> */
+/**
+ * @param  TestResponse<Response>  $respuesta
+ * @return array<string, list<array<int, mixed>>>
+ */
 function excelDelAlmacen(TestResponse $respuesta): array
 {
     $respuesta->assertOk();

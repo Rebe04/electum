@@ -33,6 +33,7 @@ use App\Http\Controllers\ListaController;
 use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\MapaController;
 use App\Http\Controllers\MisBarriosController;
+use App\Http\Controllers\MisInsumosController;
 use App\Http\Controllers\MisMesasController;
 use App\Http\Controllers\MovimientoAlmacenController;
 use App\Http\Controllers\PuestoController;
@@ -144,6 +145,12 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::get('/mis-barrios', [MisBarriosController::class, 'index'])->name('barrios.mios');
             Route::get('/mis-barrios/datos', [MisBarriosController::class, 'datos'])->name('barrios.mios.datos');
             Route::post('/mis-barrios/respuestas', [RespuestaConsultaController::class, 'store'])->middleware('throttle:respuestas-consulta')->name('respuestas.store');
+        });
+
+        // RF-ALM-09: Mis insumos (coordinador y líder con entregas a su nombre).
+        Route::middleware('can:recibir-insumos')->group(function () {
+            Route::get('/mis-insumos', [MisInsumosController::class, 'index'])->name('insumos.mios');
+            Route::post('/mis-insumos/{movimiento}/confirmar', [MisInsumosController::class, 'confirmar'])->name('insumos.confirmar')->whereNumber('movimiento');
         });
 
         // RF-ALM: almacén (admin y almacenista, RN-21); los insumos y el mapa, solo el admin.
