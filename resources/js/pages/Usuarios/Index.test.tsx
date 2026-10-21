@@ -457,7 +457,7 @@ describe('RF-USU-03 y RF-USU-05 Formulario', () => {
             ),
         ).toHaveDisplayValue('San Martín');
         expect(
-            within(dialogo).getByLabelText(/El líder autorizó/),
+            within(dialogo).getByLabelText(/La persona autorizó/),
         ).toBeInTheDocument();
     });
 

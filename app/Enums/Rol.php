@@ -55,6 +55,22 @@ enum Rol: string
         return [self::Testigo->value, self::Encuestador->value, self::Almacenista->value, self::CoordinadorAgenda->value, self::Candidato->value];
     }
 
+    /**
+     * Roles con ficha (RF-USU-03, RF-FIC-01): todo el equipo de trabajo (decisión del dueño,
+     * 2026-10-21); el administrador y el candidato no, y el testigo tiene sus datos en Testigos.
+     *
+     * @return list<self>
+     */
+    public static function conFicha(): array
+    {
+        return [self::Lider, self::Coordinador, self::CoordinadorAgenda, self::Almacenista, self::Encuestador];
+    }
+
+    public function llevaFicha(): bool
+    {
+        return in_array($this, self::conFicha(), true);
+    }
+
     /** Recibe los recordatorios de la agenda por correo y tiene campo de correo (RF-AGE-07). */
     public function recibeRecordatorios(): bool
     {

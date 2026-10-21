@@ -5,6 +5,21 @@ import type { Rol } from '@/types/compartido';
 /** Roles que se gestionan desde Usuarios (los testigos tienen su módulo). */
 export type RolUsuario = Exclude<Rol, 'testigo'>;
 
+/** Roles con ficha (RF-USU-03, RF-FIC-01): todo el equipo menos el administrador y el candidato. */
+export const ROLES_CON_FICHA: readonly RolUsuario[] = [
+    'lider',
+    'coordinador',
+    'coordinador_agenda',
+    'almacenista',
+    'encuestador',
+];
+
+/** Los roles que registran personas: su ficha muestra las cifras de sus registros. */
+export const ROLES_QUE_REGISTRAN: readonly RolUsuario[] = [
+    'lider',
+    'coordinador',
+];
+
 export type FilaUsuario = {
     id: number;
     codigo: string;

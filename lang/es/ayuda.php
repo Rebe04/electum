@@ -111,7 +111,7 @@ return [
             'titulo' => 'Usuarios',
             'texto' => 'Aquí se crean los líderes, coordinadores, encuestadores y administradores, y se asigna a cada líder su coordinador.',
             'pasos' => [
-                '"+ Nuevo usuario" crea uno. Al crear un líder o un coordinador se llenan también los datos de su ficha.',
+                '"+ Nuevo usuario" crea uno. Al crear a alguien del equipo (líder, coordinador, coordinador de agenda, almacenista o encuestador) se llenan también los datos de su ficha.',
                 '"Carga masiva" crea muchos de una vez a partir de una lista pegada.',
                 'Las contraseñas temporales se muestran una sola vez: descárguelas o anótelas.',
                 '"Restablecer contraseña" da una nueva clave temporal y cierra sus sesiones.',
@@ -356,7 +356,7 @@ return [
         ],
         [
             'titulo' => 'Usuarios y fichas',
-            'texto' => 'En Usuarios ve el equipo de la campaña y filtra por rol o coordinador. Con "Ficha" abre los datos de un líder o coordinador: su foto, su cédula, dónde vota y cuántos registros tiene. Puede descargar las fichas en Excel, pero no cambia nada.',
+            'texto' => 'En Usuarios ve el equipo de la campaña y filtra por rol o coordinador. Con "Ficha" abre los datos de cada persona del equipo: su foto, su cédula y dónde vota (y cuántos registros tiene, si registra personas). Puede descargar las fichas en Excel, pero no cambia nada.',
         ],
         [
             'titulo' => 'Descargas',

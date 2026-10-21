@@ -103,9 +103,11 @@ final class CrearUsuarioRequest extends DatosUsuarioRequest
         ];
     }
 
-    /** RF-USU-03: el líder y el coordinador llevan ficha; el admin y el encuestador, no. */
+    /** RF-USU-03: el equipo lleva ficha (Rol::conFicha); el admin y el candidato, no. */
     private function conFicha(): bool
     {
-        return in_array($this->input('rol'), [Rol::Lider->value, Rol::Coordinador->value], true);
+        $rol = $this->input('rol');
+
+        return is_string($rol) && Rol::tryFrom($rol)?->llevaFicha() === true;
     }
 }
