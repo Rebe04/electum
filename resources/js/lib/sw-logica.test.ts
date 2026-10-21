@@ -21,6 +21,7 @@ describe('service worker (RF-SIS-08)', () => {
             '/mis-barrios',
         );
         expect(rutaParaGuardar(respuesta('https://x.co/mesas'))).toBe('/mesas');
+        expect(rutaParaGuardar(respuesta('https://x.co/ayuda'))).toBe('/ayuda');
         expect(rutaParaGuardar(respuesta('https://x.co/login'))).toBe('/login');
         // "/" redirige a la pantalla de entrada: se guarda como esa pantalla.
         expect(rutaParaGuardar(respuesta('https://x.co/mis-barrios?x=1'))).toBe(

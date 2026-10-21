@@ -1,5 +1,6 @@
 import {
     ChartColumn,
+    CircleHelp,
     CircleUser,
     ClipboardList,
     Copy,
@@ -32,6 +33,7 @@ const ICONOS: Record<string, LucideIcon> = {
     auditoria: History,
     mesas: LayoutGrid,
     misbarrios: MapPin,
+    ayuda: CircleHelp,
     cuenta: CircleUser,
 };
 

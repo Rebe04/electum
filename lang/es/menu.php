@@ -21,5 +21,6 @@ return [
     'listas' => 'Listas',
     'auditoria' => 'Auditoría',
     'mesas' => 'Mis mesas',
+    'ayuda' => 'Ayuda',
     'cuenta' => 'Mi cuenta',
 ];

@@ -17,7 +17,7 @@ use function Pest\Laravel\getJson;
 // doc 05 §1 "Regla de oro": toda ruta exige autenticación y una capacidad (default deny).
 
 /** Rutas comunes a todo usuario autenticado: no declaran `can:`. */
-const RUTAS_DE_TODOS = ['logout', 'clave.edit', 'clave.update', 'inicio', 'cuenta'];
+const RUTAS_DE_TODOS = ['logout', 'clave.edit', 'clave.update', 'inicio', 'cuenta', 'ayuda'];
 
 /** Rutas que sirven aun con contraseña temporal (cambiarla o salir). */
 const RUTAS_CON_CLAVE_TEMPORAL = ['logout', 'clave.edit', 'clave.update'];

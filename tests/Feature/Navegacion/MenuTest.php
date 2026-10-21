@@ -23,6 +23,7 @@ dataset('menú por rol', [
         ['usuarios', 'Usuarios', '/usuarios'],
         ['listas', 'Listas', '/listas'],
         ['auditoria', 'Auditoría', '/auditoria'],
+        ['ayuda', 'Ayuda', '/ayuda'],
         ['cuenta', 'Mi cuenta', '/cuenta'],
     ]],
     'coordinador' => ['coordinador', [
@@ -35,6 +36,7 @@ dataset('menú por rol', [
         ['informes', 'Informes', '/informes'],
         ['mapa', 'Mapa', '/mapa'],
         ['usuarios', 'Mis líderes', '/usuarios'],
+        ['ayuda', 'Ayuda', '/ayuda'],
         ['cuenta', 'Mi cuenta', '/cuenta'],
     ]],
     'lider' => ['lider', [
@@ -42,14 +44,17 @@ dataset('menú por rol', [
         ['registrar', 'Registrar', '/registrar'],
         ['registros', 'Mis registros', '/registros'],
         ['informes', 'Mi resumen', '/informes'],
+        ['ayuda', 'Ayuda', '/ayuda'],
         ['cuenta', 'Mi cuenta', '/cuenta'],
     ]],
     'testigo' => ['testigo', [
         ['mesas', 'Mis mesas', '/mesas'],
+        ['ayuda', 'Ayuda', '/ayuda'],
         ['cuenta', 'Mi cuenta', '/cuenta'],
     ]],
     'encuestador' => ['encuestador', [
         ['misbarrios', 'Mis barrios', '/mis-barrios'],
+        ['ayuda', 'Ayuda', '/ayuda'],
         ['cuenta', 'Mi cuenta', '/cuenta'],
     ]],
 ]);

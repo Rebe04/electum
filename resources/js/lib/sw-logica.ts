@@ -11,8 +11,13 @@ export const MAXIMO_ARCHIVOS = 300;
 /** Con una copia guardada, cuánto se espera a la red antes de abrir la copia (señal débil). */
 export const ESPERA_RED_MS = 5_000;
 
-/** Páginas que se abren sin señal: las de quien trabaja en la calle y el ingreso. */
-export const PAGINAS_SIN_SENAL = ['/mesas', '/mis-barrios', '/login'] as const;
+/** Páginas que se abren sin señal: las de quien trabaja en la calle, su Ayuda y el ingreso. */
+export const PAGINAS_SIN_SENAL = [
+    '/mesas',
+    '/mis-barrios',
+    '/ayuda',
+    '/login',
+] as const;
 
 /** Sin señal y sin la página pedida guardada (p. ej. "/", el inicio de la app), se abre la primera de estas. */
 export const ORDEN_SUSTITUTA = ['/mis-barrios', '/mesas', '/login'] as const;

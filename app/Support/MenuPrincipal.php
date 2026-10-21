@@ -32,6 +32,7 @@ final class MenuPrincipal
         ['id' => 'auditoria', 'ruta' => 'auditoria.index', 'gate' => 'administrar'],
         ['id' => 'mesas', 'ruta' => 'mesas.index', 'gate' => 'reportar-e14'],
         ['id' => 'misbarrios', 'ruta' => 'barrios.mios', 'gate' => 'encuestar'],
+        ['id' => 'ayuda', 'ruta' => 'ayuda', 'gate' => null],
         ['id' => 'cuenta', 'ruta' => 'cuenta', 'gate' => null],
     ];
 
@@ -61,15 +62,16 @@ final class MenuPrincipal
 
     /**
      * Pantalla de entrada tras ingresar (RF-SIS-07): la primera del menú; el líder entra a
-     * Registrar aunque Inicio esté antes en su menú (MEJORA-07).
+     * Registrar aunque Inicio esté antes en su menú (MEJORA-07). Ayuda nunca es la entrada
+     * (RF-SIS-11): un testigo sin mesas sigue entrando a Mi cuenta.
      */
     public function entrada(Usuario $usuario): string
     {
-        $menu = $this->para($usuario);
-
-        if ($usuario->rol === Rol::Lider) {
-            $menu = array_values(array_filter($menu, fn (array $entrada): bool => $entrada['id'] !== 'inicio'));
-        }
+        $saltar = $usuario->rol === Rol::Lider ? ['inicio', 'ayuda'] : ['ayuda'];
+        $menu = array_values(array_filter(
+            $this->para($usuario),
+            fn (array $entrada): bool => ! in_array($entrada['id'], $saltar, true),
+        ));
 
         // Mi cuenta siempre está en el menú.
         return $menu[0]['href'];

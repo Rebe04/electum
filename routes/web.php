@@ -8,6 +8,7 @@ use App\Http\Controllers\AsignacionConsultaController;
 use App\Http\Controllers\AuditoriaController;
 use App\Http\Controllers\Auth\CambioClaveController;
 use App\Http\Controllers\Auth\SesionController;
+use App\Http\Controllers\AyudaController;
 use App\Http\Controllers\BarrioController;
 use App\Http\Controllers\BarrioOficialController;
 use App\Http\Controllers\CandidatoController;
@@ -67,6 +68,7 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
     Route::middleware('clave.cambiada')->group(function () {
         Route::get('/', InicioController::class)->name('inicio');
         Route::get('/cuenta', [CuentaController::class, 'show'])->name('cuenta');
+        Route::get('/ayuda', AyudaController::class)->name('ayuda');
 
         // doc 05 §2.3 · Registro y consulta. Las rutas literales de /referidos van antes que /referidos/{referido}.
         Route::middleware('can:registrar')->group(function () {
