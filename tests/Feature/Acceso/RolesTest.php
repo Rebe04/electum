@@ -13,11 +13,12 @@ beforeEach(function () {
 });
 
 dataset('matriz de gates', [
-    'admin' => ['admin', ['registrar' => true, 'supervisar' => true, 'administrar' => true, 'reportar-e14' => false, 'encuestar' => false]],
-    'coordinador' => ['coordinador', ['registrar' => true, 'supervisar' => true, 'administrar' => false, 'reportar-e14' => false, 'encuestar' => false]],
-    'lider' => ['lider', ['registrar' => true, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => false, 'encuestar' => false]],
-    'testigo' => ['testigo', ['registrar' => false, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => true, 'encuestar' => false]],
-    'encuestador' => ['encuestador', ['registrar' => false, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => false, 'encuestar' => true]],
+    'admin' => ['admin', ['registrar' => true, 'supervisar' => true, 'administrar' => true, 'reportar-e14' => false, 'encuestar' => false, 'operar-almacen' => true]],
+    'coordinador' => ['coordinador', ['registrar' => true, 'supervisar' => true, 'administrar' => false, 'reportar-e14' => false, 'encuestar' => false, 'operar-almacen' => false]],
+    'lider' => ['lider', ['registrar' => true, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => false, 'encuestar' => false, 'operar-almacen' => false]],
+    'testigo' => ['testigo', ['registrar' => false, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => true, 'encuestar' => false, 'operar-almacen' => false]],
+    'encuestador' => ['encuestador', ['registrar' => false, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => false, 'encuestar' => true, 'operar-almacen' => false]],
+    'almacenista' => ['almacenista', ['registrar' => false, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => false, 'encuestar' => false, 'operar-almacen' => true]],
 ]);
 
 it('los gates dan la matriz de capacidades por rol', function (string $rol, array $esperado) {

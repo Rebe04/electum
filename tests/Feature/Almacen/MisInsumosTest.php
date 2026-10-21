@@ -57,7 +57,7 @@ describe('RF-ALM-09 Mis insumos', function () {
         $lider = Usuario::factory()->lider()->create(['cedula' => '1234']);
         $entrega = movimientoDeUsuario($lider, TipoMovimiento::Entrega, Insumo::factory()->conExistencia(10)->create(), 3);
 
-        ingresarComo($lider)->from(route('insumos.mios'))->post(route('insumos.confirmar', $entrega))
+        ingresarComo($lider)->from(route('cuenta'))->post(route('insumos.confirmar', $entrega))
             ->assertRedirect(route('insumos.mios'))
             ->assertInertiaFlash('toast', ['tipo' => 'exito', 'mensaje' => 'Entrega confirmada']);
         ingresarComo($lider)->post(route('insumos.confirmar', $entrega))->assertNotFound();

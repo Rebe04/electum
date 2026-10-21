@@ -5,9 +5,13 @@ declare(strict_types=1);
 use App\Console\Commands\CampanaVerificar;
 use App\Enums\EstadoReferido;
 use App\Enums\Rol;
+use App\Enums\TipoMovimiento;
 use App\Exceptions\ConfiguracionInvalida;
 use App\Models\Barrio;
 use App\Models\Candidato;
+use App\Models\Insumo;
+use App\Models\MovimientoAlmacen;
+use App\Models\MovimientoLinea;
 use App\Models\Municipio;
 use App\Models\Puesto;
 use App\Models\Referido;
@@ -111,7 +115,18 @@ describe('DemoSeeder · datos de prueba de desarrollo', function () {
             ->and(Referido::query()->activos()->whereNull('mesa')->count())->toBeGreaterThan(0)
             ->and(Referido::query()->whereColumn('registrado_por', '<>', 'lider_id')->count())->toBeGreaterThan(0)
             ->and(Testigo::query()->count())->toBeGreaterThan(0)
-            ->and(Candidato::query()->count())->toBe(3);
+            ->and(Candidato::query()->count())->toBe(3)
+            ->and(Usuario::query()->where('rol', Rol::Almacenista)->count())->toBe(1)
+            ->and(Insumo::query()->count())->toBe(5)
+            ->and(MovimientoAlmacen::query()->where('tipo', TipoMovimiento::Entrega)->count())->toBeGreaterThan(5)
+            ->and(MovimientoAlmacen::query()->whereNotNull('anulado_en')->count())->toBe(1);
+
+        // Las existencias quedan como entradas + devoluciones − entregas vigentes (RF-ALM-02).
+        $volantes = Insumo::query()->where('nombre', 'Volantes')->firstOrFail();
+        $neto = MovimientoLinea::query()->where('insumo_id', $volantes->id)
+            ->whereHas('movimiento', fn ($q) => $q->whereNull('anulado_en'))->with('movimiento')->get()
+            ->sum(fn (MovimientoLinea $l): int => $l->movimiento->tipo->signo() * $l->cantidad);
+        expect($volantes->existencia)->toBe($neto);
 
         // Las cuentas de prueba entran sin cambiar la clave.
         $lider = Usuario::query()->where('usuario', 'L-001')->firstOrFail();

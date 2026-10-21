@@ -79,6 +79,16 @@ return [
             'texto' => 'El mapa pinta los municipios, las veredas y los barrios según cuántos referidos tiene cada uno. Sirve para ver dónde falta trabajo.',
         ],
         [
+            'titulo' => 'Almacén',
+            'texto' => 'Lleva los insumos de la campaña (afiches, gorras…): solo cantidades, nunca dinero. Puede hacer todo lo del almacenista y, además:',
+            'pasos' => [
+                'En "Insumos" cree cada insumo con su unidad y el mínimo que dispara el aviso "Quedan pocas". Un insumo no se borra: se desactiva.',
+                'Cree el usuario almacenista en Usuarios con el rol "Almacenista". Él solo ve el almacén.',
+                'En "Mapa de entregas" vea en qué barrios y veredas quedaron los insumos.',
+                'Un error se corrige anulando el movimiento en "Movimientos", con su motivo.',
+            ],
+        ],
+        [
             'titulo' => 'Consultas de intención de voto',
             'texto' => 'Son encuestas internas y anónimas que hacen los encuestadores en la calle. Solo usted ve los resultados. Son de uso interno: no se publican ni se comparten fuera del equipo.',
             'pasos' => [
@@ -144,6 +154,10 @@ return [
             'titulo' => 'Testigos, Día E, Informes y Mapa',
             'texto' => 'Puede crear testigos y ver la cobertura de mesas, seguir los reportes del Día E, descargar los informes de su equipo en Excel y ver el mapa.',
         ],
+        [
+            'titulo' => 'Mis insumos',
+            'texto' => 'Si el almacén le entrega insumos a su nombre, en el menú aparece "Mis insumos". Allí ve lo que tiene en su poder y toca "Confirmar que recibí" en cada entrega cuando la tenga en sus manos.',
+        ],
     ],
 
     'lider' => [
@@ -165,6 +179,10 @@ return [
         [
             'titulo' => 'Inicio y Mi resumen',
             'texto' => 'Inicio le muestra cuántas personas lleva, cuántas registró hoy y en la semana, y cuántas están sin mesa. Mi resumen las cuenta por barrio, puesto y mesa.',
+        ],
+        [
+            'titulo' => 'Mis insumos',
+            'texto' => 'Si el almacén le entrega insumos a su nombre, en el menú aparece "Mis insumos". Allí ve lo que tiene en su poder y toca "Confirmar que recibí" en cada entrega cuando la tenga en sus manos.',
         ],
     ],
 

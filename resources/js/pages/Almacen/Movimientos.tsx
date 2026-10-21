@@ -81,7 +81,7 @@ export default function AlmacenMovimientos({
                 <form
                     onSubmit={filtrar}
                     aria-label="Filtros"
-                    className="grid gap-3 rounded-tarjeta bg-superficie p-3 shadow-tarjeta sm:grid-cols-3 sm:p-4 lg:grid-cols-6"
+                    className="grid grid-cols-2 gap-3 rounded-tarjeta bg-superficie p-3 shadow-tarjeta sm:grid-cols-3 sm:p-4 lg:grid-cols-6"
                 >
                     <Campo id="filtro-tipo" etiqueta="Tipo">
                         {(control) => (

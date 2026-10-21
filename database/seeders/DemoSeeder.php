@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Actions\Almacen\AnularMovimiento;
+use App\Actions\Almacen\BuscarPersona;
+use App\Actions\Almacen\RegistrarMovimiento;
 use App\Enums\EstadoReferido;
 use App\Enums\Rol;
+use App\Enums\TipoMovimiento;
 use App\Models\Barrio;
 use App\Models\Candidato;
+use App\Models\Insumo;
 use App\Models\Municipio;
 use App\Models\Puesto;
 use App\Models\Referido;
 use App\Models\Responsabilidad;
 use App\Models\Testigo;
 use App\Models\Usuario;
+use App\Support\FechaLocal;
 use App\Support\MunicipioPredeterminado;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
@@ -103,8 +109,66 @@ class DemoSeeder extends Seeder
             }
         }
 
-        $this->command->info('Datos de prueba listos. Usuarios nuevos: C-001…C-003, L-001…L-007 (L-007 inactivo)'
+        $almacenista = $this->cuenta(Rol::Almacenista, 'ALM-001', 'Bodega Central');
+
+        if (! Insumo::query()->exists()) {
+            $this->almacen($almacenista);
+        }
+
+        $this->command->info('Datos de prueba listos. Usuarios nuevos: C-001…C-003, L-001…L-007 (L-007 inactivo), ALM-001'
             .($admin->wasRecentlyCreated ? ' y admin' : '').'. Clave: '.self::CLAVE);
+    }
+
+    /**
+     * Almacén (RF-ALM): cinco insumos con su entrada y entregas a referidos (con su barrio, para el
+     * mapa de entregas), una devolución y una entrega anulada. Usa las acciones reales: las
+     * existencias quedan bien.
+     */
+    private function almacen(Usuario $almacenista): void
+    {
+        $registrar = app(RegistrarMovimiento::class);
+        // Nombre => [cantidad que entra, mínimo de alerta].
+        $catalogo = ['Afiches' => [500, 100], 'Pendones' => [40, 10], 'Gorras' => [120, 30], 'Camisetas' => [60, 20], 'Volantes' => [2000, 300]];
+        $insumos = collect($catalogo)->map(fn (array $datos, string $nombre) => Insumo::query()->create(['nombre' => $nombre, 'minimo_alerta' => $datos[1]]));
+
+        $registrar->handle($almacenista, TipoMovimiento::Entrada, [
+            'fecha' => now(FechaLocal::zona())->subDays(20)->toDateString(), 'acta' => 'ACT-001', 'nota' => 'Compra inicial',
+            'lineas' => array_values($insumos->map(fn (Insumo $i, string $nombre) => ['insumo_id' => $i->id, 'cantidad' => $catalogo[$nombre][0]])->all()),
+        ], null);
+
+        $buscar = app(BuscarPersona::class);
+        $personas = Referido::query()->activos()->inRandomOrder()->limit(15)->pluck('cedula');
+        $entregas = [];
+
+        foreach ($personas as $i => $cedula) {
+            $persona = $buscar->handle((string) $cedula);
+
+            if ($persona === null) {
+                continue;
+            }
+
+            $entregas[] = $registrar->handle($almacenista, TipoMovimiento::Entrega, [
+                'fecha' => now(FechaLocal::zona())->subDays(15 - $i)->toDateString(), 'acta' => null, 'nota' => null,
+                'lineas' => [
+                    ['insumo_id' => $insumos['Afiches']->id, 'cantidad' => fake()->numberBetween(10, 30)],
+                    ['insumo_id' => $insumos['Volantes']->id, 'cantidad' => fake()->numberBetween(50, 120)],
+                    ...($i % 3 === 0 ? [['insumo_id' => $insumos['Gorras']->id, 'cantidad' => fake()->numberBetween(5, 10)]] : []),
+                ],
+            ], $persona);
+        }
+
+        $ultima = end($entregas);
+
+        if ($ultima !== false && $ultima->cedula !== null) {
+            $registrar->handle($almacenista, TipoMovimiento::Devolucion, [
+                'fecha' => now(FechaLocal::zona())->toDateString(), 'acta' => null, 'nota' => 'Sobraron',
+                'lineas' => [['insumo_id' => $insumos['Volantes']->id, 'cantidad' => 20]],
+            ], $buscar->handle($ultima->cedula));
+        }
+
+        if (count($entregas) > 1) {
+            app(AnularMovimiento::class)->handle($almacenista, $entregas[0], 'Prueba: entrega anulada');
+        }
     }
 
     /**

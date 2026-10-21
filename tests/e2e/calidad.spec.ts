@@ -16,6 +16,9 @@ const PANTALLAS: Record<string, string[]> = {
         '/dia-e',
         '/informes',
         '/mapa',
+        '/almacen',
+        '/almacen/insumos',
+        '/almacen/mapa',
         '/consultas',
         '/usuarios',
         '/listas',
@@ -37,6 +40,15 @@ const PANTALLAS: Record<string, string[]> = {
     'L-900': ['/inicio', '/registrar', '/registros', '/informes', '/cuenta'],
     'T-900': ['/mesas', '/cuenta'],
     'E-900': ['/mis-barrios', '/cuenta'],
+    'ALM-900': [
+        '/almacen',
+        '/almacen/entrada',
+        '/almacen/entrega',
+        '/almacen/devolucion',
+        '/almacen/movimientos',
+        '/ayuda',
+        '/cuenta',
+    ],
 };
 
 /** Pantallas con revisión de accesibilidad (doc 07 F14, tarea 3) y quién las ve. */
@@ -48,6 +60,8 @@ const ACCESIBILIDAD: [string, string][] = [
     ['T-900', '/mesas'],
     ['E-900', '/mis-barrios'],
     ['A-900', '/consultas'],
+    ['ALM-900', '/almacen'],
+    ['ALM-900', '/almacen/entrega'],
 ];
 
 async function vigilar(page: Page): Promise<string[]> {

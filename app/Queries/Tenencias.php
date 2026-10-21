@@ -49,4 +49,26 @@ final class Tenencias
             ])
             ->all());
     }
+
+    /**
+     * Lo que un usuario tiene en su poder (RF-ALM-09): por su id en los movimientos, para "Mis insumos".
+     *
+     * @return list<array{insumo: string, unidad: string, cantidad: int}>
+     */
+    public function deUsuario(int $usuario): array
+    {
+        return array_values(DB::table('movimiento_lineas as l')
+            ->join('movimientos_almacen as m', 'm.id', '=', 'l.movimiento_id')
+            ->join('insumos as i', 'i.id', '=', 'l.insumo_id')
+            ->where('m.usuario_id', $usuario)
+            ->whereNull('m.anulado_en')
+            ->whereIn('m.tipo', [TipoMovimiento::Entrega->value, TipoMovimiento::Devolucion->value])
+            ->groupBy('i.id', 'i.nombre', 'i.unidad')
+            ->havingRaw('sum(case when m.tipo = ? then l.cantidad else -l.cantidad end) > 0', [TipoMovimiento::Entrega->value])
+            ->selectRaw('i.nombre, i.unidad, sum(case when m.tipo = ? then l.cantidad else -l.cantidad end) as cantidad', [TipoMovimiento::Entrega->value])
+            ->orderByRaw('lower(i.nombre)')
+            ->get()
+            ->map(fn (object $f): array => ['insumo' => (string) $f->nombre, 'unidad' => (string) $f->unidad, 'cantidad' => (int) $f->cantidad])
+            ->all());
+    }
 }
