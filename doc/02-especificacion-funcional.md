@@ -679,7 +679,7 @@ El menú principal muestra, **en este orden**, solo las pantallas del rol:
 | Mis insumos | | ✓\* | ✓\* | | | | | | RF-ALM-09 |
 | Agenda | ✓ | | | | | | ✓ | ✓ | RF-AGE-02 a RF-AGE-08 |
 | Consultas | ✓ | | | | | | | ✓ | RF-CON-01 a RF-CON-10 |
-| Usuarios (coordinador: **Mis líderes**) | ✓ | ✓ | | | | | | | RF-USU, RF-FIC |
+| Usuarios (coordinador: **Mis líderes**) | ✓ | ✓ | | | | | | ✓ (solo lectura, 2026-10-21) | RF-USU, RF-FIC |
 | Listas | ✓ | | | | | | | | RF-LIS |
 | Auditoría | ✓ | | | | | | | | RF-AUD |
 | Mis mesas | | | | ✓ | | | | | RF-DIA-01 a RF-DIA-05 |
