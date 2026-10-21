@@ -41,6 +41,8 @@ export type Tenencia = {
 
 /** Resultado de buscar una cédula en entregas y devoluciones (RF-ALM-05). */
 export type PersonaBuscada = {
+    /** Marca de la búsqueda (RF-ALM-05): se envía al guardar para volver a ella si hay un error. */
+    busqueda: string | null;
     cedula: string;
     encontrada: boolean;
     tipo: 'usuario' | 'referido' | 'externa' | null;

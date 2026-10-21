@@ -27,7 +27,7 @@ final class SemanaAgenda
      */
     public static function mes(mixed $mes, mixed $fecha): CarbonImmutable
     {
-        $valido = is_string($mes) && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $mes) === 1;
+        $valido = is_string($mes) && preg_match('/^(19|20)\d{2}-(0[1-9]|1[0-2])$/', $mes) === 1;
 
         return ($valido ? CarbonImmutable::createFromFormat('!Y-m', $mes, FechaLocal::zona()) : self::dia($fecha))->startOfMonth();
     }

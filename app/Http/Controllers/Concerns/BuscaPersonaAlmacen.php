@@ -23,7 +23,7 @@ trait BuscaPersonaAlmacen
     /**
      * La persona de la búsqueda de esta pantalla; null sin búsqueda o al entrar sin su marca.
      *
-     * @return array{cedula: string, encontrada: bool, tipo: string|null, nombre: string|null, etiqueta: string|null, lugar: string|null, tenencias: list<array{insumo_id: int, nombre: string, unidad: string, cantidad: int, activo: bool}>}|null
+     * @return array{busqueda: string|null, cedula: string, encontrada: bool, tipo: string|null, nombre: string|null, etiqueta: string|null, lugar: string|null, tenencias: list<array{insumo_id: int, nombre: string, unidad: string, cantidad: int, activo: bool}>}|null
      */
     private function personaBuscada(Request $request, string $pantalla, BuscarPersona $buscar, Tenencias $tenencias): ?array
     {
@@ -36,6 +36,8 @@ trait BuscaPersonaAlmacen
         $persona = $buscar->handle($cedula);
 
         return [
+            // La pantalla la devuelve al guardar: un error vuelve a esta misma búsqueda.
+            'busqueda' => BusquedaPersona::marca($request),
             'cedula' => $cedula,
             'encontrada' => $persona !== null,
             'tipo' => $persona?->tipo->value,

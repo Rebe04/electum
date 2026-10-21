@@ -71,6 +71,7 @@ export default function AlmacenEntrega({
 
         form.transform((d) => ({
             ...d,
+            busqueda: persona.busqueda,
             cedula: persona.cedula,
             lineas: lineasParaEnviar(d.lineas),
         }));

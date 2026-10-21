@@ -148,6 +148,7 @@ describe('RF-AGE-02 Calendario', function () {
                 ->where('calendario.desde', '2026-11-30')->where('calendario.hasta', '2027-01-03'));
         $caso->get(route('agenda.index', ['vista' => 'año', 'mes' => '2026-13', 'semana' => '2026-11-04']))
             ->assertInertia(fn (Assert $p) => $p->where('vista', 'semana')->where('calendario.mes', '2026-11'));
+        $caso->get(route('agenda.index', ['mes' => '0000-01']))->assertInertia(fn (Assert $p) => $p->where('calendario.mes', '2026-10'));
     });
 });
 

@@ -53,7 +53,7 @@ final class EntregaAlmacenController extends Controller
             $registrar->handle($quien, TipoMovimiento::Entrega, $request->datos(), $request->persona());
         } catch (ValidationException $e) {
             // Sin existencias suficientes: vuelve a la pantalla con la persona buscada.
-            throw $e->redirectTo(BusquedaPersona::url($request->session(), BusquedaPersona::ENTREGA));
+            throw $e->redirectTo(BusquedaPersona::url($request, BusquedaPersona::ENTREGA));
         }
 
         Inertia::flash('toast', ['tipo' => 'exito', 'mensaje' => __('almacen.entrega_registrada')]);

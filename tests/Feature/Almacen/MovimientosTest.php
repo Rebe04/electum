@@ -110,6 +110,14 @@ function urlDeBusqueda(TestCase $caso, string $cedula, string $pantalla = 'almac
     return $url;
 }
 
+/** La marca de la búsqueda en la dirección de la pantalla. */
+function marcaDe(string $url): string
+{
+    expect(preg_match('/[?&]busqueda=([A-Za-z0-9]+)/', $url, $partes))->toBe(1);
+
+    return $partes[1];
+}
+
 /**
  * Busca la cédula y devuelve la pantalla con la persona.
  *
@@ -127,7 +135,7 @@ describe('RF-ALM-05 Buscar a la persona por cédula', function () {
         $lider = Usuario::factory()->lider()->create(['codigo' => 'L-010', 'nombre' => 'Luis Rojas', 'cedula' => '5555', 'municipio_id' => $municipio->id, 'barrio_id' => $barrio->id]);
 
         buscarEnAlmacen(ingresarComo(Usuario::factory()->almacenista()->create()), '5.555')
-            ->assertInertia(fn (Assert $p) => $p->component('Almacen/Entrega')->where('persona', [
+            ->assertInertia(fn (Assert $p) => $p->component('Almacen/Entrega')->where('persona', fn (Collection $persona) => $persona->except('busqueda')->all() === [
                 'cedula' => '5555', 'encontrada' => true, 'tipo' => 'usuario', 'nombre' => 'Luis Rojas',
                 'etiqueta' => 'Usuario · Líder', 'lugar' => 'El Prado · San Martín (Meta)', 'tenencias' => [],
             ]));
@@ -156,9 +164,9 @@ describe('RF-ALM-05 Buscar a la persona por cédula', function () {
         $url = urlDeBusqueda($caso, '7777');
         $caso->get($url)->assertInertia(fn (Assert $p) => $p->where('persona.nombre', 'María López'));
 
-        // El error vuelve a la pantalla con la marca, aunque no se sepa de dónde vino.
+        // El error vuelve a la pantalla con la marca que envió, aunque no se sepa de dónde vino.
         $caso->post(route('almacen.entregas.store'), [
-            'fecha' => now('America/Bogota')->toDateString(), 'cedula' => '7777', 'lineas' => [['insumo_id' => $afiches->id, 'cantidad' => 999]],
+            'fecha' => now('America/Bogota')->toDateString(), 'busqueda' => marcaDe($url), 'cedula' => '7777', 'lineas' => [['insumo_id' => $afiches->id, 'cantidad' => 999]],
         ])->assertRedirect($url)->assertSessionHasErrors('lineas.0.cantidad');
         $caso->get($url)->assertInertia(fn (Assert $p) => $p->where('persona.nombre', 'María López'));
 
@@ -198,8 +206,21 @@ describe('RF-ALM-05 Buscar a la persona por cédula', function () {
         $url = urlDeBusqueda($caso, '4444', 'almacen.devoluciones.create');
 
         $caso->post(route('almacen.devoluciones.store'), [
-            'fecha' => now('America/Bogota')->toDateString(), 'cedula' => '4444', 'lineas' => [['insumo_id' => $afiches->id, 'cantidad' => 9]],
+            'fecha' => now('America/Bogota')->toDateString(), 'busqueda' => marcaDe($url), 'cedula' => '4444', 'lineas' => [['insumo_id' => $afiches->id, 'cantidad' => 9]],
         ])->assertRedirect($url)->assertSessionHasErrors('lineas.0.cantidad');
+    });
+
+    it('con dos pestañas, el error de la primera no le muestra la persona de la segunda', function () {
+        ['afiches' => $afiches] = bodega();
+        Referido::factory()->create(['cedula' => '7777']);
+        Referido::factory()->create(['cedula' => '8888']);
+        $caso = ingresarComo(Usuario::factory()->almacenista()->create());
+        $primera = urlDeBusqueda($caso, '7777');
+        urlDeBusqueda($caso, '8888');
+
+        $caso->post(route('almacen.entregas.store'), [
+            'fecha' => now('America/Bogota')->toDateString(), 'busqueda' => marcaDe($primera), 'cedula' => '7777', 'lineas' => [['insumo_id' => $afiches->id, 'cantidad' => 999]],
+        ])->assertRedirect(route('almacen.entregas.create'))->assertSessionHasErrors('lineas.0.cantidad');
     });
 
     it('sin búsqueda no hay persona; una cédula inválida vuelve con el error y no se audita', function () {

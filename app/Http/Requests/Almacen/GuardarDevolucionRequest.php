@@ -57,6 +57,6 @@ final class GuardarDevolucionRequest extends DatosMovimientoRequest
     /** Un error vuelve a la pantalla con la persona buscada (su marca), sin depender de la URL anterior. */
     protected function getRedirectUrl(): string
     {
-        return BusquedaPersona::url($this->session(), BusquedaPersona::DEVOLUCION);
+        return BusquedaPersona::url($this, BusquedaPersona::DEVOLUCION);
     }
 }

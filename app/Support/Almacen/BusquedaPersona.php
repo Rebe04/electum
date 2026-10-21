@@ -47,14 +47,28 @@ final class BusquedaPersona
         return is_string($cedula) && preg_match('/^\d{3,11}$/', $cedula) === 1 ? $cedula : null;
     }
 
-    /** Adónde vuelve un error del formulario: la pantalla con la marca de su búsqueda, si la tiene. */
-    public static function url(Session $sesion, string $pantalla): string
+    /**
+     * Adónde vuelve un error del formulario: la pantalla con la marca que envió (`busqueda`) si
+     * sigue siendo la última búsqueda de esa pantalla; si no (otra pestaña buscó después), la
+     * pantalla vacía, para no mostrar a otra persona con lo que se escribió.
+     */
+    public static function url(Request $request, string $pantalla): string
     {
-        $busqueda = $sesion->get(self::SESION);
+        $busqueda = $request->session()->get(self::SESION);
+        $marca = $request->input('busqueda');
 
-        return is_array($busqueda) && ($busqueda['pantalla'] ?? null) === $pantalla && is_string($busqueda['marca'] ?? null)
-            ? route($pantalla, ['busqueda' => $busqueda['marca']])
+        return is_string($marca) && is_array($busqueda) && ($busqueda['pantalla'] ?? null) === $pantalla
+            && is_string($busqueda['marca'] ?? null) && hash_equals($busqueda['marca'], $marca)
+            ? route($pantalla, ['busqueda' => $marca])
             : route($pantalla);
+    }
+
+    /** La marca de la búsqueda que muestra la pantalla (la que viene en su dirección). */
+    public static function marca(Request $request): ?string
+    {
+        $marca = $request->query('busqueda');
+
+        return is_string($marca) ? $marca : null;
     }
 
     public static function olvidar(Session $sesion): void

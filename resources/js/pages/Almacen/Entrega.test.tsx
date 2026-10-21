@@ -36,6 +36,7 @@ vi.mock('@inertiajs/react', () => ({
 }));
 
 const persona = (cambios: Partial<PersonaBuscada>): PersonaBuscada => ({
+    busqueda: 'marca-de-prueba',
     cedula: '1234',
     encontrada: true,
     tipo: 'usuario',
@@ -130,6 +131,7 @@ describe('RF-ALM-05, RF-ALM-06 · Entregar', () => {
 
         expect(enviado.transformar).toHaveBeenCalledWith(
             expect.objectContaining({
+                busqueda: 'marca-de-prueba',
                 cedula: '999',
                 nombre: 'Ana Externa',
                 telefono: '3001234567',
