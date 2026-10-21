@@ -89,14 +89,16 @@ test('el coordinador de agenda programa, reprograma y cancela un evento', async 
         year: 'numeric',
         timeZone: 'UTC',
     }).format(new Date(Date.UTC(a, m - 1, d)));
-    await page.goto(`/agenda?semana=${dia}`);
+    // Se entra con `mes` en la URL: la visita al día la deja sin él, así se sabe que la página
+    // ya se volvió a montar (si no, el detalle que se abra antes se cierra al montarse).
+    await page.goto(`/agenda?semana=${dia}&mes=${dia.slice(0, 7)}`);
     const mes = page.getByRole('button', { name: /de \d{4}$/ });
     await expect(mes).toHaveAttribute('aria-expanded', 'false');
     await mes.click();
     await page
         .getByRole('button', { name: `${etiqueta}: 1 evento`, exact: true })
         .click();
-    await expect(page).toHaveURL(new RegExp(`semana=${dia}`));
+    await expect(page).toHaveURL(new RegExp(`\\?semana=${dia}$`));
     await expect(mes).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByText('Reprogramada ×1')).toBeVisible();
 
