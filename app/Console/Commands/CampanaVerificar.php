@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  * `migrate --seed`: si falla, la instalación no debe quedar en servicio (RN-13).
  */
 #[Signature('campana:verificar')]
-#[Description('Verifica la configuración de la campaña (municipio predeterminado, orden alfabético español y cifrado de los respaldos)')]
+#[Description('Verifica la configuración de la campaña (municipio predeterminado, orden alfabético español, minúsculas con Ñ y tildes, y cifrado de los respaldos)')]
 class CampanaVerificar extends Command
 {
     public function handle(): int
@@ -41,7 +41,25 @@ class CampanaVerificar extends Command
 
         $this->info(sprintf('Colación española: %s', Colacion::ES));
 
+        // Los nombres repetidos (candidatos, listas, barrios, puestos) se comparan con lower() en los
+        // índices únicos y con mb_strtolower en PHP. Una base creada con la colación C solo pasa a
+        // minúsculas la A-Z: "ÑAME" y "ñame" quedarían como nombres distintos.
+        if (! $this->minusculasConTildes()) {
+            $this->error('La base de datos no pasa a minúsculas la Ñ ni las tildes: créela con una colación UTF-8, por ejemplo C.UTF-8 (doc 09 §8.3).');
+
+            return self::FAILURE;
+        }
+
+        $this->info('Minúsculas con Ñ y tildes: correctas');
+
         return $this->verificarRespaldos();
+    }
+
+    protected function minusculasConTildes(): bool
+    {
+        $texto = 'ÑÁÉÍÓÚÜ';
+
+        return DB::selectOne('SELECT lower(?) AS minusculas', [$texto])?->minusculas === mb_strtolower($texto);
     }
 
     /**

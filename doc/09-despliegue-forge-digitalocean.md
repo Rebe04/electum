@@ -226,7 +226,7 @@ $RESTART_QUEUES()
 ```
 
 - **`set -e`:** el despliegue se detiene ante el primer error.
-- **`campana:verificar` antes de `$ACTIVATE_RELEASE()`:** si el municipio predeterminado, la colación española o el cifrado de los respaldos fallan, la versión nueva no se activa y la anterior sigue en servicio.
+- **`campana:verificar` antes de `$ACTIVATE_RELEASE()`:** si el municipio predeterminado, la colación española, las minúsculas con Ñ y tildes o el cifrado de los respaldos fallan, la versión nueva no se activa y la anterior sigue en servicio.
 - **`npm ci`, sin `|| npm install`:** instala exactamente las versiones del `package-lock.json`.
 - **`MunicipioSeeder` en cada despliegue:** carga los municipios del país en el primero y no duplica nada en los siguientes. Las responsabilidades **no** van en el script, porque volverían a crear las que el administrador cambió; se cargan una vez (§5, paso 9).
 - **Sin `storage:link` y sin recargar PHP-FPM:** no hay archivos públicos en `storage`, y *zero downtime* no necesita recargar FPM.
@@ -354,6 +354,7 @@ location /build/assets/ {
 | `shared_buffers` | 25 % de la RAM | `postgresql.conf` (opcional) |
 | Extensión `pg_trgm` | la crea la migración (`CREATE EXTENSION IF NOT EXISTS pg_trgm`) | Es confiable: basta con que el usuario de la base tenga permiso `CREATE` (doc 04 §2.5) |
 | Colación ICU | `es-x-icu` disponible | Viene en el paquete de Ubuntu. La usa el orden alfabético español (RF-REF-11), y la revisa `campana:verificar` |
+| Colación de la base | UTF-8 (`C.UTF-8`, la que crea Forge) | Con la colación `C`, `lower()` solo cambia la A-Z y los nombres repetidos con Ñ o tildes no se detectan. `campana:verificar` falla si la base no pasa a minúsculas la Ñ y las tildes |
 
 ## 9. Respaldos y restauración
 

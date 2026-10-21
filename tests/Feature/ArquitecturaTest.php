@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Enums\EstadoReferido;
+use App\Enums\Rol;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
@@ -94,3 +97,27 @@ it('el proyecto real incluye su propio código en la revisión', function () {
         ->and($archivos)->not->toContain('tests/Feature/ArquitecturaTest.php')
         ->and($archivos)->not->toContain('database/database.sqlite');
 });
+
+it('las migraciones no dependen de clases de la app', function () {
+    // Una migración es la foto del esquema en su fecha: si leyera un enum o un modelo, cambiar ese
+    // código rompería las instalaciones nuevas. Los valores van escritos y se cambian con otra migración.
+    $hallazgos = collect(File::files(database_path('migrations')))
+        ->filter(fn (SplFileInfo $archivo) => preg_match('/\bApp\\\\/', (string) file_get_contents($archivo->getPathname())) === 1)
+        ->map(fn (SplFileInfo $archivo) => $archivo->getFilename())
+        ->values()
+        ->all();
+
+    expect($hallazgos)->toBe([]);
+});
+
+it('los valores permitidos en la base coinciden con los enums', function (string $restriccion, array $valores) {
+    // La migración escribe los valores; esta prueba avisa si el enum cambia sin su migración.
+    $definicion = (string) DB::table('pg_constraint')->where('conname', $restriccion)
+        ->selectRaw('pg_get_constraintdef(oid) AS def')->value('def');
+    preg_match_all("/'([^']+)'::/", $definicion, $coincidencias);
+
+    expect($coincidencias[1])->toEqualCanonicalizing($valores);
+})->with([
+    'roles' => ['usuarios_rol_check', array_column(Rol::cases(), 'value')],
+    'estado de los registros' => ['referidos_estado_check', array_column(EstadoReferido::cases(), 'value')],
+]);

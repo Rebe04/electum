@@ -90,6 +90,8 @@ nvm alias default 22
 node -v && npm -v
 ```
 
+Las pruebas del cliente (`npm test`) usan jsdom 30, que pide **Node 22.22.2 o más**. Con una versión anterior de Node 22, `nvm install 22` instala la última.
+
 ### 2.4 PostgreSQL
 
 ```bash
@@ -243,7 +245,7 @@ Luego crear el repositorio privado en GitHub y hacer `git remote add origin … 
 | PHP | `php -v` | 8.4.x |
 | Extensiones | `php -m` | pdo_pgsql, redis, intl, pcntl, mbstring, zip, gd |
 | Composer | `composer -V` | 2.x |
-| Node | `node -v` | v22.x |
+| Node | `node -v` | v22.22.2 o más |
 | PostgreSQL | `psql … -c "select 1"` | 1 |
 | Redis | `redis-cli ping` | PONG |
 | Laravel | `php artisan about` | Driver de BD `pgsql`, caché `redis` |
