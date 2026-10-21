@@ -13,7 +13,7 @@
 | `throttle:verificar-cedula` | RateLimiter | 120 / min por usuario ⇒ 429 estándar. |
 | `throttle:verificar-telefono` | RateLimiter | 120 / min por usuario ⇒ 429 estándar (RF-REF-12). |
 | `throttle:respuestas-consulta` | RateLimiter | 40 / min por usuario al registrar respuestas de consultas (RF-CON-12) ⇒ 429 JSON. |
-| `throttle:buscar-cedula-almacen` | RateLimiter | 30 / min por usuario, solo cuando la petición trae `?cedula=` (búsqueda de la persona en entregas y devoluciones, RF-ALM-05) ⇒ página `error` 429. |
+| `throttle:buscar-cedula-almacen` | RateLimiter | 30 / min por usuario en la búsqueda de la persona (`almacen.persona.buscar`, RF-ALM-05) ⇒ vuelve a la pantalla con el aviso en el campo cédula. |
 | `throttle:6,1` | RateLimiter | 6 / min por usuario en el cambio de la propia contraseña (`clave.update`) ⇒ página `error` 429. |
 | (global) | `CabecerasSeguridad` + CSP | Cabeceras RNF-04 y `X-Robots-Tag: noindex, nofollow` en todas las respuestas. |
 
@@ -156,7 +156,8 @@ El flujo de una consulta es un **estado dentro de la página `/mis-barrios`** (n
 | PUT | `/almacen/insumos/{insumo}` | `almacen.insumos.update` | `InsumoController@update` | A | a | RF-ALM-03 |
 | GET | `/almacen/entrada` | `almacen.entradas.create` | `EntradaAlmacenController@create` | P | a, alm | RF-ALM-04 |
 | POST | `/almacen/entradas` | `almacen.entradas.store` | `EntradaAlmacenController@store` | A | a, alm | RF-ALM-04 |
-| GET | `/almacen/entrega` | `almacen.entregas.create` | `EntregaAlmacenController@create` | P (`?cedula=` busca a la persona: recarga parcial de `persona`; `throttle:buscar-cedula-almacen`) | a, alm | RF-ALM-05, RF-ALM-06 |
+| GET | `/almacen/entrega` | `almacen.entregas.create` | `EntregaAlmacenController@create` | P (`persona`: la última búsqueda, guardada en la sesión) | a, alm | RF-ALM-05, RF-ALM-06 |
+| POST | `/almacen/persona` | `almacen.persona.buscar` | `BuscarPersonaAlmacenController` | A (`cedula`, `pantalla` = entrega o devolucion; audita, `throttle:buscar-cedula-almacen`, guarda la cédula en la sesión y vuelve a esa pantalla) | a, alm | RF-ALM-05 |
 | POST | `/almacen/entregas` | `almacen.entregas.store` | `EntregaAlmacenController@store` | A | a, alm | RF-ALM-06 |
 | GET | `/almacen/devolucion` | `almacen.devoluciones.create` | `DevolucionAlmacenController@create` | P (igual que la entrega) | a, alm | RF-ALM-05, RF-ALM-06 |
 | POST | `/almacen/devoluciones` | `almacen.devoluciones.store` | `DevolucionAlmacenController@store` | A | a, alm | RF-ALM-06 |

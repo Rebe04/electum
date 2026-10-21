@@ -229,12 +229,6 @@ export default function AlmacenMovimientos({
                                                 · {m.persona.tipo}
                                             </span>
                                         )}
-                                        {m.persona.telefono && (
-                                            <span className="text-suave">
-                                                {' '}
-                                                · Tel. {m.persona.telefono}
-                                            </span>
-                                        )}
                                     </p>
                                 )}
                                 {m.lugar && (

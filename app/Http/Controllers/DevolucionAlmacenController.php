@@ -22,13 +22,9 @@ final class DevolucionAlmacenController extends Controller
     use BuscaPersonaAlmacen;
 
     /** RF-ALM-05, RF-ALM-06: recibir una devolución de quien tiene insumos en su poder. */
-    public function create(Request $request, BuscarPersona $buscar, Tenencias $tenencias): Response|RedirectResponse
+    public function create(Request $request, BuscarPersona $buscar, Tenencias $tenencias): Response
     {
         $persona = $this->personaBuscada($request, $buscar, $tenencias);
-
-        if ($persona instanceof RedirectResponse) {
-            return $persona;
-        }
 
         return Inertia::render('Almacen/Devolucion', [
             'hoy' => FechaLocal::hoy(),
@@ -42,6 +38,8 @@ final class DevolucionAlmacenController extends Controller
         $quien = $request->user();
         $registrar->handle($quien, TipoMovimiento::Devolucion, $request->datos(), $request->persona());
         Inertia::flash('toast', ['tipo' => 'exito', 'mensaje' => __('almacen.devolucion_registrada')]);
+
+        $request->session()->forget(self::SESION);
 
         return to_route('almacen.devoluciones.create');
     }

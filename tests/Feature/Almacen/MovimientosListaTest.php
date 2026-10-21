@@ -65,7 +65,7 @@ describe('RF-ALM-07 Movimientos', function () {
         $caso->get(route('almacen.movimientos.index'))
             ->assertInertia(fn (Assert $p) => $p->component('Almacen/Movimientos')
                 ->where('movimientos.data.0.id', $entrega->id)
-                ->where('movimientos.data.0.persona', ['nombre' => 'Pedro Pérez', 'cedula' => '4444', 'tipo' => 'Persona externa', 'telefono' => '3001234567'])
+                ->where('movimientos.data.0.persona', ['nombre' => 'Pedro Pérez', 'cedula' => '4444', 'tipo' => 'Persona externa'])
                 ->where('movimientos.data.0.lugar', 'La Esperanza · San Martín (Meta)')
                 ->where('movimientos.data.0.registro', 'ALM-777 · Bodega')
                 ->where('movimientos.data.2.id', $entrada->id)
@@ -127,8 +127,9 @@ describe('RF-ALM-07 Movimientos', function () {
 
         ingresarComo(Usuario::factory()->almacenista()->create())->get(route('almacen.index'))
             ->assertInertia(fn (Assert $p) => $p->where('insumos.0.existencia', 50)->where('insumos.0.entregadas', 0));
-        ingresarComo(Usuario::factory()->almacenista()->create())->get(route('almacen.devoluciones.create', ['cedula' => '4444']))
-            ->assertInertia(fn (Assert $p) => $p->where('persona.tenencias', []));
+        $caso = ingresarComo(Usuario::factory()->almacenista()->create());
+        $caso->post(route('almacen.persona.buscar'), ['cedula' => '4444']);
+        $caso->get(route('almacen.devoluciones.create'))->assertInertia(fn (Assert $p) => $p->where('persona.tenencias', []));
     });
 
     it('un barrio guardado en un movimiento ya no se puede eliminar de las listas', function () {

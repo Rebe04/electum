@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import AlmacenEntrega from '@/pages/Almacen/Entrega';
 import type { PersonaBuscada } from '@/types/almacen';
 
-const inertia = vi.hoisted(() => ({ get: vi.fn(), reload: vi.fn() }));
+const inertia = vi.hoisted(() => ({ post: vi.fn() }));
 const enviado = vi.hoisted(() => ({ post: vi.fn(), transformar: vi.fn() }));
 
 vi.mock('@inertiajs/react', () => ({
@@ -62,7 +62,7 @@ describe('RF-ALM-05, RF-ALM-06 · Entregar', () => {
         vi.clearAllMocks();
     });
 
-    it('sin buscar solo pide la cédula; buscar recarga solo la persona', async () => {
+    it('sin buscar solo pide la cédula; buscar envía la cédula y conserva el formulario', async () => {
         render(<AlmacenEntrega {...props} persona={null} />);
 
         expect(
@@ -75,13 +75,10 @@ describe('RF-ALM-05, RF-ALM-06 · Entregar', () => {
         );
         await userEvent.click(screen.getByRole('button', { name: 'Buscar' }));
 
-        expect(inertia.get).toHaveBeenCalledWith(
-            '/almacen/entrega',
-            { cedula: '1234' },
-            expect.objectContaining({
-                only: ['persona', 'errors'],
-                preserveState: true,
-            }),
+        expect(inertia.post).toHaveBeenCalledWith(
+            '/almacen/persona',
+            { cedula: '1234', pantalla: 'entrega' },
+            expect.objectContaining({ preserveState: true }),
         );
     });
 

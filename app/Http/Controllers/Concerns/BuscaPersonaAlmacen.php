@@ -7,40 +7,34 @@ namespace App\Http\Controllers\Concerns;
 use App\Actions\Almacen\BuscarPersona;
 use App\Models\Barrio;
 use App\Models\Municipio;
-use App\Models\Usuario;
 use App\Queries\Tenencias;
 use App\Support\Almacen\PersonaEnAlmacen;
-use App\Support\Normalizador;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * La búsqueda por cédula de las pantallas de entrega y devolución (RF-ALM-05): `?cedula=` en la
- * misma página, con recarga parcial de `persona`. Cada búsqueda queda auditada.
+ * La persona buscada por cédula en entregas y devoluciones (RF-ALM-05). La búsqueda es un POST
+ * (BuscarPersonaAlmacenController) que la audita y guarda la cédula en la sesión; las pantallas la
+ * leen de ahí sin volver a auditar, así un error de validación o recargar no la pierden. Se olvida
+ * al guardar el movimiento.
  */
 trait BuscaPersonaAlmacen
 {
+    public const string SESION = 'almacen.cedula';
+
     /**
-     * La persona para la pantalla; null sin búsqueda. Una cédula inválida vuelve a la página sin
-     * buscar, con el error en el campo.
+     * La persona de la última búsqueda; null sin búsqueda.
      *
-     * @return array{cedula: string, encontrada: bool, tipo: string|null, nombre: string|null, etiqueta: string|null, lugar: string|null, tenencias: list<array{insumo_id: int, nombre: string, unidad: string, cantidad: int, activo: bool}>}|RedirectResponse|null
+     * @return array{cedula: string, encontrada: bool, tipo: string|null, nombre: string|null, etiqueta: string|null, lugar: string|null, tenencias: list<array{insumo_id: int, nombre: string, unidad: string, cantidad: int, activo: bool}>}|null
      */
-    private function personaBuscada(Request $request, BuscarPersona $buscar, Tenencias $tenencias): array|RedirectResponse|null
+    private function personaBuscada(Request $request, BuscarPersona $buscar, Tenencias $tenencias): ?array
     {
-        if (! $request->filled('cedula')) {
+        $cedula = $request->session()->get(self::SESION);
+
+        if (! is_string($cedula) || preg_match('/^\d{3,11}$/', $cedula) !== 1) {
             return null;
         }
 
-        $cedula = Normalizador::cedula($request->query('cedula'));
-
-        if (preg_match('/^\d{3,11}$/', $cedula) !== 1) {
-            return redirect($request->url())->withErrors(['cedula' => __('validation.digits_between', ['attribute' => __('validation.attributes.cedula'), 'min' => 3, 'max' => 11])]);
-        }
-
-        /** @var Usuario $quien */
-        $quien = $request->user();
-        $persona = $buscar->auditada($quien, $cedula);
+        $persona = $buscar->handle($cedula);
 
         return [
             'cedula' => $cedula,

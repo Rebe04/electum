@@ -26,14 +26,10 @@ final class EntregaAlmacenController extends Controller
 {
     use BuscaPersonaAlmacen;
 
-    /** RF-ALM-05, RF-ALM-06: entregar; `?cedula=` busca a la persona (auditado, con límite). */
-    public function create(Request $request, BuscarPersona $buscar, Tenencias $tenencias): Response|RedirectResponse
+    /** RF-ALM-05, RF-ALM-06: entregar a la persona buscada (BuscaPersonaAlmacen) o a una persona externa. */
+    public function create(Request $request, BuscarPersona $buscar, Tenencias $tenencias): Response
     {
         $persona = $this->personaBuscada($request, $buscar, $tenencias);
-
-        if ($persona instanceof RedirectResponse) {
-            return $persona;
-        }
 
         return Inertia::render('Almacen/Entrega', [
             'insumos' => Insumo::query()->activos()->alfabetico()->get(['id', 'nombre', 'unidad', 'existencia']),
@@ -52,6 +48,8 @@ final class EntregaAlmacenController extends Controller
         $quien = $request->user();
         $registrar->handle($quien, TipoMovimiento::Entrega, $request->datos(), $request->persona());
         Inertia::flash('toast', ['tipo' => 'exito', 'mensaje' => __('almacen.entrega_registrada')]);
+
+        $request->session()->forget(self::SESION);
 
         return to_route('almacen.entregas.create');
     }

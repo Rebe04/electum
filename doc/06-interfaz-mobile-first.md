@@ -185,7 +185,7 @@ Props: `intro`, `secciones` (`{titulo, texto|null, pasos[]}`). Columna de 720 px
 
 ### 5.18 Almacén (admin y almacenista, RF-ALM)
 - `Almacen/Index`: acciones arriba (Registrar entrada, Entregar en azul; las demás en contorno), tres cifras y una tarjeta por insumo con la existencia grande y su chip ("Agotado" rojo, "Quedan pocas" ámbar, "Inactivo" gris).
-- `Almacen/Entrada`, `Almacen/Entrega`, `Almacen/Devolucion`: una tarjeta para buscar la cédula (`BuscarCedula`, recarga parcial de `persona`) y otra con el formulario: fecha, acta, nota y las líneas (`LineasInsumo`: select del insumo con lo disponible, cantidad y quitar; "+ Agregar insumo" hasta 30 sin repetir). La persona externa agrega nombre, teléfono y el lugar opcional con `SelectorMunicipio` y `SelectorBarrio`.
+- `Almacen/Entrada`, `Almacen/Entrega`, `Almacen/Devolucion`: una tarjeta para buscar la cédula (`BuscarCedula`: POST de la búsqueda; el servidor recuerda la persona hasta guardar) y otra con el formulario: fecha, acta, nota y las líneas (`LineasInsumo`: select del insumo con lo disponible, cantidad y quitar; "+ Agregar insumo" hasta 30 sin repetir). La persona externa agrega nombre, teléfono y el lugar opcional con `SelectorMunicipio` y `SelectorBarrio`.
 - `Almacen/Movimientos`: filtros en dos columnas en el celular, tarjetas con chips de tipo y estado, "Anular" con un modal que pide el motivo; "Descargar Excel" con `BotonDescarga`.
 - `Almacen/Insumos` (admin): lista y modal para crear o editar. `Almacen/Mapa` (admin): `MapaNivel` con `TEXTOS_UNIDADES` y un ranking por nivel.
 - `MisInsumos/Index` (coordinador, líder): cifras "En su poder" y la lista con "Confirmar que recibí" (confirmación).

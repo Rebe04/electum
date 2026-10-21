@@ -870,7 +870,7 @@ Propuesta del socio y decisiones del dueño (2026-10-20). El almacén lleva **so
 - Entregas y devoluciones empiezan por la cédula de quien recibe o devuelve (RN-06). La búsqueda es **exacta y de una cédula a la vez**: no hay listas ni búsquedas por nombre, y no se navega ni se exporta el padrón de referidos (Ley 1581).
 - Orden de búsqueda: (1) **usuario** activo con esa cédula en su ficha (líder o coordinador, RF-FIC); (2) **referido** activo (si varios líderes lo tienen, es la misma persona: se toma el registro más antiguo); (3) una persona que **ya tuvo movimientos** con esa cédula: se reutilizan nombre, teléfono y lugar de su último movimiento, como persona externa (así una persona externa puede devolver lo que recibió); (4) si no aparece, se escribe a mano (**persona externa**). Al guardar, el servidor vuelve a buscar la cédula (sin auditar de nuevo): lo escrito a mano solo cuenta en el caso (4).
 - Lo que se muestra de la persona encontrada: nombre, "Usuario · {rol}" o "Referido", y su barrio o vereda y municipio de votación. Nunca el líder del referido, su teléfono ni otros datos. También lo que **tiene en su poder** (entregado menos devuelto, sin anuladas) por insumo.
-- Cada búsqueda audita `almacen_cedula` "cédula {c}: usuario {código} | referido | no encontrada". Límite: 30 búsquedas por minuto por usuario ("Demasiadas búsquedas seguidas. Espere un momento.").
+- Cada búsqueda audita `almacen_cedula` "cédula {c}: usuario {código} | referido | no encontrada". Límite: 30 búsquedas por minuto por usuario ("Demasiadas búsquedas seguidas. Espere un momento.", en el campo). La cédula buscada queda en la sesión hasta guardar el movimiento: recargar la pantalla o un error del formulario no la pierden ni vuelven a auditar.
 - Externa: **nombre** 5–120, **teléfono** (RN-07) y lugar opcional: municipio y, si se elige, su barrio o vereda como en RF-REF-02 (de la lista del municipio o escrito si no tiene lista). Sin lugar, la entrega cuenta en el total pero no se pinta en el mapa.
 
 ### RF-ALM-06 · Entregar y recibir devoluciones
@@ -898,7 +898,7 @@ Propuesta del socio y decisiones del dueño (2026-10-20). El almacén lleva **so
 
 ### RF-ALM-10 · Mapa de entregas (admin)
 - Usa los mapas del municipio predeterminado (RF-MAP-03, RF-MAP-04) y su coincidencia de nombres; el color es por **unidades entregadas** (entregas − devoluciones, sin anuladas) según el lugar guardado en cada movimiento. Filtro por insumo ("Todos los insumos"). No se audita.
-- Niveles y textos como el mapa de la campaña, con "unidades" en lugar de "referidos": ficha "{n} unidades" y "{n} persona(s)" (cédulas distintas), leyendas "Unidades por municipio / vereda / barrio". Cifras: "Unidades entregadas" y "Sin lugar" (entregas sin municipio o barrio, que no se pintan).
+- Niveles y textos como el mapa de la campaña, con "unidades" en lugar de "referidos": ficha "{n} unidades" y "{n} persona(s)" (cédulas distintas), leyendas "Unidades por municipio / vereda / barrio". Cifras: "Unidades entregadas" y "Sin lugar" (entregas sin municipio, que no se pintan; las que tienen municipio pero no barrio cuentan solo en el nivel de municipios). Una zona cuyo neto no es positivo (por ejemplo, una devolución con el lugar nuevo de la persona) no se pinta.
 - Encabezado "Mapa de entregas" y ayuda "Dónde quedaron los insumos entregados, según el lugar de quien los recibió.".
 
 ### RF-ALM-11 · Datos y privacidad

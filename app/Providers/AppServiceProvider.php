@@ -113,14 +113,12 @@ class AppServiceProvider extends ServiceProvider
             ->by('respuestas-consulta:'.$request->user()?->getAuthIdentifier())
             ->response(fn (Request $request, array $cabeceras) => response()->json(['message' => __('consultas.demasiados_envios')], 429, $cabeceras)));
 
-        // RF-ALM-05: 30 búsquedas de cédula por minuto y usuario en entregas y devoluciones; abrir
-        // la página sin buscar no cuenta. Al pasarse, la misma página sin la búsqueda y el aviso
-        // en el campo (volver "atrás" repetiría la búsqueda).
-        RateLimiter::for('buscar-cedula-almacen', fn (Request $request) => $request->filled('cedula')
-            ? Limit::perMinute(30)
-                ->by('buscar-cedula-almacen:'.$request->user()?->getAuthIdentifier())
-                ->response(fn (Request $request) => redirect($request->url())->withErrors(['cedula' => __('almacen.demasiadas_busquedas')]))
-            : Limit::none());
+        // RF-ALM-05: 30 búsquedas de cédula por minuto y usuario (POST de la búsqueda); al pasarse,
+        // vuelve a la pantalla con el aviso en el campo.
+        RateLimiter::for('buscar-cedula-almacen', fn (Request $request) => Limit::perMinute(30)
+            ->by('buscar-cedula-almacen:'.$request->user()?->getAuthIdentifier())
+            ->response(fn (Request $request) => to_route($request->input('pantalla') === 'devolucion' ? 'almacen.devoluciones.create' : 'almacen.entregas.create')
+                ->withErrors(['cedula' => __('almacen.demasiadas_busquedas')])));
     }
 
     /**

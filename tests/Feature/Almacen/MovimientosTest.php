@@ -13,6 +13,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\TestCase;
 
 use function Pest\Laravel\travelTo;
 
@@ -94,13 +95,26 @@ describe('RF-ALM-04 Registrar entrada', function () {
     });
 });
 
+/**
+ * Busca la cédula como la pantalla (POST) y devuelve la pantalla con la persona.
+ *
+ * @return TestResponse<Response>
+ */
+function buscarEnAlmacen(TestCase $caso, string $cedula, string $pantalla = 'almacen.entregas.create'): TestResponse
+{
+    $caso->post(route('almacen.persona.buscar'), ['cedula' => $cedula, 'pantalla' => $pantalla === 'almacen.devoluciones.create' ? 'devolucion' : 'entrega'])
+        ->assertRedirect(route($pantalla));
+
+    return $caso->get(route($pantalla));
+}
+
 describe('RF-ALM-05 Buscar a la persona por cédula', function () {
     it('encuentra un usuario activo con ficha, sin su teléfono ni su líder, y audita la búsqueda', function () {
         $municipio = sanMartin();
         $barrio = Barrio::factory()->create(['nombre' => 'El Prado', 'municipio_id' => $municipio->id]);
         $lider = Usuario::factory()->lider()->create(['codigo' => 'L-010', 'nombre' => 'Luis Rojas', 'cedula' => '5555', 'municipio_id' => $municipio->id, 'barrio_id' => $barrio->id]);
 
-        ingresarComo(Usuario::factory()->almacenista()->create())->get(route('almacen.entregas.create', ['cedula' => '5.555']))
+        buscarEnAlmacen(ingresarComo(Usuario::factory()->almacenista()->create()), '5.555')
             ->assertInertia(fn (Assert $p) => $p->component('Almacen/Entrega')->where('persona', [
                 'cedula' => '5555', 'encontrada' => true, 'tipo' => 'usuario', 'nombre' => 'Luis Rojas',
                 'etiqueta' => 'Usuario · Líder', 'lugar' => 'El Prado · San Martín (Meta)', 'tenencias' => [],
@@ -110,40 +124,60 @@ describe('RF-ALM-05 Buscar a la persona por cédula', function () {
     });
 
     it('si no es usuario busca entre los referidos activos, el más antiguo', function () {
-        $primero = Referido::factory()->create(['cedula' => '7777', 'nombre_completo' => 'María López']);
+        Referido::factory()->create(['cedula' => '7777', 'nombre_completo' => 'María López']);
         Referido::factory()->create(['cedula' => '7777', 'nombre_completo' => 'Maria Lopez Dup']);
         Referido::factory()->create(['cedula' => '8888', 'estado' => 'descartado']);
-
         $caso = ingresarComo(Usuario::factory()->almacenista()->create());
-        $caso->get(route('almacen.entregas.create', ['cedula' => '7777']))
+
+        buscarEnAlmacen($caso, '7777')
             ->assertInertia(fn (Assert $p) => $p->where('persona.tipo', 'referido')->where('persona.nombre', 'María López')->where('persona.etiqueta', 'Referido'));
-        $caso->get(route('almacen.entregas.create', ['cedula' => '8888']))
+        buscarEnAlmacen($caso, '8888')
             ->assertInertia(fn (Assert $p) => $p->where('persona.encontrada', false)->where('persona.nombre', null));
 
-        expect(detallesDeAuditoria('almacen_cedula'))->toBe(['cédula 7777: referido', 'cédula 8888: no encontrada'])
-            ->and($primero->id)->toBeInt();
+        expect(detallesDeAuditoria('almacen_cedula'))->toBe(['cédula 7777: referido', 'cédula 8888: no encontrada']);
     });
 
-    it('sin cédula no busca ni audita; una cédula inválida vuelve con el error', function () {
+    it('la persona se recuerda sin volver a auditar: recargar o un error del formulario no la pierden', function () {
+        ['afiches' => $afiches] = bodega();
+        Referido::factory()->create(['cedula' => '7777', 'nombre_completo' => 'María López']);
+        $caso = ingresarComo(Usuario::factory()->almacenista()->create());
+        buscarEnAlmacen($caso, '7777');
+
+        $caso->from(route('almacen.entregas.create'))->post(route('almacen.entregas.store'), [
+            'fecha' => now('America/Bogota')->toDateString(), 'cedula' => '7777', 'lineas' => [['insumo_id' => $afiches->id, 'cantidad' => 999]],
+        ])->assertRedirect(route('almacen.entregas.create'))->assertSessionHasErrors('lineas.0.cantidad');
+        $caso->get(route('almacen.entregas.create'))->assertInertia(fn (Assert $p) => $p->where('persona.nombre', 'María López'));
+
+        expect(detallesDeAuditoria('almacen_cedula'))->toBe(['cédula 7777: referido']);
+
+        // Al guardar se olvida.
+        $caso->post(route('almacen.entregas.store'), [
+            'fecha' => now('America/Bogota')->toDateString(), 'cedula' => '7777', 'lineas' => [['insumo_id' => $afiches->id, 'cantidad' => 1]],
+        ])->assertRedirect(route('almacen.entregas.create'));
+        $caso->get(route('almacen.entregas.create'))->assertInertia(fn (Assert $p) => $p->where('persona', null));
+    });
+
+    it('sin búsqueda no hay persona; una cédula inválida vuelve con el error y no se audita', function () {
         $caso = ingresarComo(Usuario::factory()->almacenista()->create());
 
         $caso->get(route('almacen.entregas.create'))->assertInertia(fn (Assert $p) => $p->where('persona', null));
-        $caso->get(route('almacen.entregas.create', ['cedula' => '12']))
+        $caso->from(route('almacen.devoluciones.create'))->post(route('almacen.persona.buscar'), ['cedula' => '12'])
             ->assertRedirect(route('almacen.entregas.create'))
             ->assertSessionHasErrors('cedula');
 
         expect(detallesDeAuditoria('almacen_cedula'))->toBe([]);
     });
 
-    it('permite 30 búsquedas por minuto; abrir la página sin buscar no cuenta', function () {
+    it('permite 30 búsquedas por minuto; abrir la pantalla no cuenta', function () {
         $caso = ingresarComo(Usuario::factory()->almacenista()->create());
 
         for ($i = 0; $i < 30; $i++) {
-            $caso->get(route('almacen.devoluciones.create', ['cedula' => (string) (1000 + $i)]))->assertOk();
+            $caso->post(route('almacen.persona.buscar'), ['cedula' => (string) (1000 + $i), 'pantalla' => 'devolucion'])
+                ->assertRedirect(route('almacen.devoluciones.create'))->assertSessionHasNoErrors();
+            $caso->get(route('almacen.devoluciones.create'))->assertOk();
         }
 
-        $caso->get(route('almacen.entregas.create'))->assertOk();
-        $caso->get(route('almacen.entregas.create', ['cedula' => '2000']))
+        $caso->from(route('almacen.devoluciones.create'))->post(route('almacen.persona.buscar'), ['cedula' => '2000'])
             ->assertRedirect(route('almacen.entregas.create'))
             ->assertSessionHasErrors(['cedula' => 'Demasiadas búsquedas seguidas. Espere un momento.']);
     });
@@ -155,11 +189,15 @@ describe('RF-ALM-05 Buscar a la persona por cédula', function () {
             'lineas' => [['insumo_id' => $afiches->id, 'cantidad' => 3]],
         ])->assertSessionHasNoErrors();
 
-        ingresarComo(Usuario::factory()->almacenista()->create())->get(route('almacen.devoluciones.create', ['cedula' => '4444']))
+        buscarEnAlmacen(ingresarComo(Usuario::factory()->almacenista()->create()), '4444', 'almacen.devoluciones.create')
             ->assertInertia(fn (Assert $p) => $p->component('Almacen/Devolucion')
                 ->where('persona.tipo', 'externa')->where('persona.nombre', 'Pedro Externo')->where('persona.etiqueta', 'Persona externa')
                 ->where('persona.tenencias', [['insumo_id' => $afiches->id, 'nombre' => 'Afiches', 'unidad' => 'unidades', 'cantidad' => 3, 'activo' => true]]));
     });
+
+    it('coordinadores y líderes no buscan (403)', function (string $rol) {
+        ingresarComo(Usuario::factory()->{$rol}()->create())->post(route('almacen.persona.buscar'), ['cedula' => '1234'])->assertForbidden();
+    })->with(['coordinador', 'lider']);
 });
 
 describe('RF-ALM-06 Entregar', function () {

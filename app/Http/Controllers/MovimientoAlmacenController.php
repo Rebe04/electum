@@ -6,7 +6,6 @@ namespace App\Http\Controllers;
 
 use App\Actions\Almacen\AnularMovimiento;
 use App\Actions\Almacen\ExportarMovimientos;
-use App\Enums\PersonaAlmacen;
 use App\Http\Requests\Almacen\AnularMovimientoRequest;
 use App\Models\Insumo;
 use App\Models\MovimientoAlmacen;
@@ -43,7 +42,6 @@ final class MovimientoAlmacenController extends Controller
                     'nombre' => (string) $m->nombre,
                     'cedula' => $m->cedula,
                     'tipo' => $m->persona_tipo?->etiqueta(),
-                    'telefono' => $m->persona_tipo === PersonaAlmacen::Externa ? $m->telefono : null,
                 ],
                 'lugar' => implode(' · ', array_filter([$m->barrioNombre(), $m->municipio?->etiqueta])) ?: null,
                 'acta' => $m->acta,

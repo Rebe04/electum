@@ -11,7 +11,7 @@ import TarjetaPersona from '@/components/almacen/tarjeta-persona';
 import VolverAlmacen from '@/components/almacen/volver-almacen';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { create, store } from '@/routes/almacen/devoluciones';
+import { store } from '@/routes/almacen/devoluciones';
 import type { LineaForm, PersonaBuscada } from '@/types/almacen';
 
 type Props = { hoy: string; persona: PersonaBuscada | null };
@@ -61,7 +61,8 @@ export default function AlmacenDevolucion({ hoy, persona }: Props) {
 
                 <section className="grid gap-3 rounded-tarjeta bg-superficie p-4 shadow-tarjeta">
                     <BuscarCedula
-                        url={create.url()}
+                        key={persona?.cedula ?? ''}
+                        pantalla="devolucion"
                         inicial={persona?.cedula ?? ''}
                     />
                     {persona?.encontrada && (

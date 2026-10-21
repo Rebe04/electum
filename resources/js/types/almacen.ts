@@ -69,7 +69,6 @@ export type FilaMovimiento = {
         nombre: string;
         cedula: string;
         tipo: string | null;
-        telefono: string | null;
     } | null;
     lugar: string | null;
     acta: string | null;

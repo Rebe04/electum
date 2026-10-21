@@ -1,4 +1,4 @@
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import BuscarCedula from '@/components/almacen/buscar-cedula';
 import DatosMovimiento from '@/components/almacen/datos-movimiento';
@@ -15,7 +15,7 @@ import SelectorMunicipio from '@/components/selector-municipio';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
-import { create, store } from '@/routes/almacen/entregas';
+import { store } from '@/routes/almacen/entregas';
 import type { InsumoActivo, LineaForm, PersonaBuscada } from '@/types/almacen';
 import type { MunicipioOpcion } from '@/types/listas';
 import type { BarrioOpcion } from '@/types/referidos';
@@ -76,10 +76,7 @@ export default function AlmacenEntrega({
         }));
         form.post(store.url(), {
             preserveScroll: true,
-            onSuccess: () => {
-                form.reset();
-                router.reload({ only: ['insumos'] });
-            },
+            onSuccess: () => form.reset(),
         });
     }
 
@@ -93,7 +90,8 @@ export default function AlmacenEntrega({
 
                 <section className="grid gap-3 rounded-tarjeta bg-superficie p-4 shadow-tarjeta">
                     <BuscarCedula
-                        url={create.url()}
+                        key={persona?.cedula ?? ''}
+                        pantalla="entrega"
                         inicial={persona?.cedula ?? ''}
                     />
                     {persona?.encontrada && (

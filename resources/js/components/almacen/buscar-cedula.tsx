@@ -5,32 +5,32 @@ import Campo from '@/components/campo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
+import { buscar } from '@/routes/almacen/persona';
 
 type Props = {
-    /** URL de la página (entrega o devolución); la búsqueda va en `?cedula=`. */
-    url: string;
+    /** Pantalla que busca: el servidor vuelve a ella. */
+    pantalla: 'entrega' | 'devolucion';
+    /** Cédula de la persona buscada (la que guarda el servidor), para mostrarla en el campo. */
     inicial?: string;
 };
 
 /**
- * Busca a la persona por su cédula exacta (RF-ALM-05) con una recarga parcial de `persona`. Cada
- * búsqueda queda en la auditoría: no es un buscador por nombre.
+ * Busca a la persona por su cédula exacta (RF-ALM-05). La búsqueda queda en la auditoría y el
+ * servidor la recuerda hasta guardar el movimiento: no es un buscador por nombre.
  */
-export default function BuscarCedula({ url, inicial = '' }: Props) {
+export default function BuscarCedula({ pantalla, inicial = '' }: Props) {
     const { errors } = usePage().props;
     const [cedula, setCedula] = useState(inicial);
     const [buscando, setBuscando] = useState(false);
 
-    function buscar(e: FormEvent) {
+    function enviar(e: FormEvent) {
         e.preventDefault();
-        router.get(
-            url,
-            { cedula },
+        router.post(
+            buscar.url(),
+            { cedula, pantalla },
             {
-                only: ['persona', 'errors'],
                 preserveState: true,
                 preserveScroll: true,
-                replace: true,
                 onStart: () => setBuscando(true),
                 onFinish: () => setBuscando(false),
             },
@@ -38,7 +38,7 @@ export default function BuscarCedula({ url, inicial = '' }: Props) {
     }
 
     return (
-        <form onSubmit={buscar} className="grid gap-2" role="search">
+        <form onSubmit={enviar} className="grid gap-2" role="search">
             <Campo
                 id="buscar-cedula"
                 etiqueta="Cédula de quien recibe o devuelve"
