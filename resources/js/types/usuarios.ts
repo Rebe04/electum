@@ -11,6 +11,8 @@ export type FilaUsuario = {
     nombre: string;
     usuario: string;
     telefono: string | null;
+    /** Solo de quien recibe los recordatorios de la agenda (RF-AGE-07). */
+    correo: string | null;
     rol: RolUsuario;
     rol_etiqueta: string;
     activo: boolean;

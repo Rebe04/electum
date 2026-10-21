@@ -17,6 +17,7 @@ return [
     'ultimo_admin' => 'Debe quedar al menos un administrador activo.',
     'encuestador_con_registros' => 'Este usuario tiene registros a su nombre; no puede ser encuestador.',
     'almacenista_con_registros' => 'Este usuario tiene registros a su nombre; no puede ser almacenista.',
+    'agenda_con_registros' => 'Este usuario tiene registros a su nombre; no puede ser coordinador de agenda.',
     'encuestador_con_respuestas' => 'Este encuestador tiene respuestas de consultas; no puede cambiar de rol.',
     // RF-USU-04: carga masiva.
     'carga' => [
@@ -40,6 +41,7 @@ return [
         'estado' => 'estado',
         'nombre' => 'nombre',
         'telefono' => 'teléfono',
+        'correo' => 'correo',
         'activo' => 'activo',
         'inactivo' => 'inactivo',
         'sin_cambios' => 'sin cambios',

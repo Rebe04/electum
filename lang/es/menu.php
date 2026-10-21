@@ -16,6 +16,7 @@ return [
     'mapa' => 'Mapa',
     'almacen' => 'Almacén',
     'misinsumos' => 'Mis insumos',
+    'agenda' => 'Agenda',
     'consultas' => 'Consultas',
     'misbarrios' => 'Mis barrios',
     'usuarios' => 'Usuarios',

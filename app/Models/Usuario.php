@@ -27,6 +27,8 @@ use Illuminate\Support\Str;
  * @property string $nombre
  * @property string $usuario
  * @property string|null $telefono
+ * @property string|null $correo
+ * @property bool $recibir_recordatorios
  * @property string $password
  * @property Rol $rol
  * @property int|null $coordinador_id
@@ -58,13 +60,16 @@ class Usuario extends Authenticatable
     protected $table = 'usuarios';
 
     protected $fillable = [
-        'codigo', 'nombre', 'usuario', 'telefono', 'password', 'rol', 'coordinador_id', 'activo',
+        'codigo', 'nombre', 'usuario', 'telefono', 'correo', 'recibir_recordatorios', 'password', 'rol', 'coordinador_id', 'activo',
         'cambiar_clave', 'ultimo_acceso',
         'cedula', 'municipio_id', 'puesto_id', 'puesto_texto', 'mesa', 'barrio_id', 'barrio_texto', 'foto',
         'autorizacion_datos', 'ficha_actualizada',
     ];
 
     protected $hidden = ['password'];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['recibir_recordatorios' => true];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -75,6 +80,7 @@ class Usuario extends Authenticatable
             'activo' => 'boolean',
             'cambiar_clave' => 'boolean',
             'soporte' => 'boolean',
+            'recibir_recordatorios' => 'boolean',
             'ultimo_acceso' => 'immutable_datetime',
             'autorizacion_datos' => 'boolean',
             'ficha_actualizada' => 'immutable_datetime',
@@ -242,7 +248,7 @@ class Usuario extends Authenticatable
                 'referidos as registros' => fn ($referidos) => $referidos->activos(),
                 'lideres as lideres_asignados',
             ])
-            ->orderByRaw("case usuarios.rol when 'admin' then 0 when 'coordinador' then 1 when 'lider' then 2 when 'encuestador' then 3 else 4 end")
+            ->orderByRaw("case usuarios.rol when 'admin' then 0 when 'coordinador' then 1 when 'lider' then 2 when 'encuestador' then 3 when 'almacenista' then 4 else 5 end")
             ->orderByRaw('lower(usuarios.codigo)');
     }
 

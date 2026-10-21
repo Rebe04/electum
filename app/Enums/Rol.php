@@ -13,6 +13,7 @@ enum Rol: string
     case Testigo = 'testigo';
     case Encuestador = 'encuestador';
     case Almacenista = 'almacenista';
+    case CoordinadorAgenda = 'coordinador_agenda';
 
     public function prefijo(): string
     {
@@ -23,6 +24,7 @@ enum Rol: string
             self::Testigo => 'T',
             self::Encuestador => 'E',
             self::Almacenista => 'ALM',
+            self::CoordinadorAgenda => 'AG',
         };
     }
 
@@ -35,18 +37,25 @@ enum Rol: string
             self::Testigo => 'Testigo',
             self::Encuestador => 'Encuestador',
             self::Almacenista => 'Almacenista',
+            self::CoordinadorAgenda => 'Coordinador de agenda',
         };
     }
 
     /**
-     * Roles que nunca tienen referidos a su nombre (RN-16, RN-18, RN-21): no salen como líderes en
+     * Roles que nunca tienen referidos a su nombre (RN-16, RN-18, RN-21, RN-22): no salen como líderes en
      * los filtros.
      *
      * @return list<string>
      */
     public static function sinRegistros(): array
     {
-        return [self::Testigo->value, self::Encuestador->value, self::Almacenista->value];
+        return [self::Testigo->value, self::Encuestador->value, self::Almacenista->value, self::CoordinadorAgenda->value];
+    }
+
+    /** Recibe los recordatorios de la agenda por correo y tiene campo de correo (RF-AGE-07). */
+    public function recibeRecordatorios(): bool
+    {
+        return $this === self::CoordinadorAgenda;
     }
 
     public function esSupervisor(): bool

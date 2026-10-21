@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AccesoTestigoController;
+use App\Http\Controllers\AgendaController;
+use App\Http\Controllers\AjustesAgendaController;
 use App\Http\Controllers\AlmacenController;
 use App\Http\Controllers\AnulacionConsultaController;
 use App\Http\Controllers\AsignacionConsultaController;
@@ -22,6 +24,7 @@ use App\Http\Controllers\DiaEController;
 use App\Http\Controllers\DuplicadoController;
 use App\Http\Controllers\EntradaAlmacenController;
 use App\Http\Controllers\EntregaAlmacenController;
+use App\Http\Controllers\EstadoEventoController;
 use App\Http\Controllers\ExportacionController;
 use App\Http\Controllers\FichaController;
 use App\Http\Controllers\FotoLiderController;
@@ -77,6 +80,7 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
     Route::middleware('clave.cambiada')->group(function () {
         Route::get('/', InicioController::class)->name('inicio');
         Route::get('/cuenta', [CuentaController::class, 'show'])->name('cuenta');
+        Route::put('/cuenta/recordatorios', [CuentaController::class, 'recordatorios'])->middleware('can:recibir-recordatorios')->name('cuenta.recordatorios');
         Route::get('/ayuda', AyudaController::class)->name('ayuda');
 
         // doc 05 §2.3 · Registro y consulta. Las rutas literales de /referidos van antes que /referidos/{referido}.
@@ -147,6 +151,21 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::get('/mis-barrios', [MisBarriosController::class, 'index'])->name('barrios.mios');
             Route::get('/mis-barrios/datos', [MisBarriosController::class, 'datos'])->name('barrios.mios.datos');
             Route::post('/mis-barrios/respuestas', [RespuestaConsultaController::class, 'store'])->middleware('throttle:respuestas-consulta')->name('respuestas.store');
+        });
+
+        // RF-AGE: agenda del candidato (admin y coordinador de agenda, RN-22).
+        Route::middleware('can:ver-agenda')->prefix('agenda')->name('agenda.')->group(function () {
+            Route::get('/', [AgendaController::class, 'index'])->name('index');
+
+            Route::middleware('can:gestionar-agenda')->group(function () {
+                Route::post('/eventos', [AgendaController::class, 'store'])->name('eventos.store');
+                Route::put('/eventos/{evento}', [AgendaController::class, 'update'])->name('eventos.update')->whereNumber('evento');
+                Route::post('/eventos/{evento}/reprogramar', [EstadoEventoController::class, 'reprogramar'])->name('eventos.reprogramar')->whereNumber('evento');
+                Route::post('/eventos/{evento}/realizado', [EstadoEventoController::class, 'realizado'])->name('eventos.realizado')->whereNumber('evento');
+                Route::post('/eventos/{evento}/cancelar', [EstadoEventoController::class, 'cancelar'])->name('eventos.cancelar')->whereNumber('evento');
+            });
+
+            Route::put('/ajustes', AjustesAgendaController::class)->middleware('can:administrar')->name('ajustes');
         });
 
         // RF-ALM-09: Mis insumos (coordinador y líder con entregas a su nombre).

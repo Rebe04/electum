@@ -25,6 +25,7 @@ export const ROLES: { valor: RolUsuario; etiqueta: string }[] = [
     { valor: 'coordinador', etiqueta: 'Coordinador' },
     { valor: 'encuestador', etiqueta: 'Encuestador' },
     { valor: 'almacenista', etiqueta: 'Almacenista' },
+    { valor: 'coordinador_agenda', etiqueta: 'Coordinador de agenda' },
     { valor: 'admin', etiqueta: 'Administrador' },
 ];
 
@@ -75,6 +76,7 @@ export default function FormUsuario({
         nombre: usuario?.nombre ?? '',
         codigo: usuario?.codigo ?? '',
         telefono: usuario?.telefono ?? '',
+        correo: usuario?.correo ?? '',
         coordinador_id: coordinadorActual ? String(coordinadorActual.id) : '',
         activo: usuario?.activo ?? true,
         cedula: '',
@@ -105,7 +107,7 @@ export default function FormUsuario({
         const opcionesVisita = { preserveScroll: true, onSuccess: onCerrar };
 
         if (creando) {
-            // Sin ficha (admin, encuestador, almacenista) sus campos no se envían.
+            // Sin ficha (admin, encuestador, almacenista, coordinador de agenda) sus campos no se envían.
             form.transform((datos) =>
                 conFicha
                     ? { ...datos, municipio_id: municipio }
@@ -246,6 +248,30 @@ export default function FormUsuario({
                         />
                     )}
                 </Campo>
+                {form.data.rol === 'coordinador_agenda' && (
+                    <Campo
+                        id={`${id}-correo`}
+                        etiqueta="Correo"
+                        opcional
+                        nota="Para los recordatorios de la agenda."
+                        error={form.errors.correo}
+                        className="content-start"
+                    >
+                        {(control) => (
+                            <Input
+                                {...control}
+                                type="email"
+                                inputMode="email"
+                                value={form.data.correo}
+                                onChange={(e) =>
+                                    form.setData('correo', e.target.value)
+                                }
+                                maxLength={120}
+                                autoComplete="off"
+                            />
+                        )}
+                    </Campo>
+                )}
                 {form.data.rol === 'lider' && (
                     <Campo
                         id={`${id}-coordinador`}

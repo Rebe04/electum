@@ -79,6 +79,15 @@ return [
             'texto' => 'El mapa pinta los municipios, las veredas y los barrios según cuántos referidos tiene cada uno. Sirve para ver dónde falta trabajo.',
         ],
         [
+            'titulo' => 'Agenda del candidato',
+            'texto' => 'La lleva el coordinador de agenda; usted puede hacer lo mismo y además:',
+            'pasos' => [
+                'Cree el usuario en Usuarios con el rol "Coordinador de agenda" y su correo.',
+                'En Agenda encienda o apague "Enviar recordatorios por correo" para toda la campaña.',
+                'En "Informe" vea los eventos por responsable, quién no ha programado y cuántas veces se reprogramó cada uno. Descárguelo en Excel.',
+            ],
+        ],
+        [
             'titulo' => 'Almacén',
             'texto' => 'Lleva los insumos de la campaña (afiches, gorras…): solo cantidades, nunca dinero. Puede hacer todo lo del almacenista y, además:',
             'pasos' => [
@@ -283,6 +292,40 @@ return [
         [
             'titulo' => 'Informes para el equipo',
             'texto' => 'En Movimientos filtre por fechas, tipo o insumo y toque "Descargar Excel". El archivo trae los movimientos y las existencias. Cada descarga queda registrada.',
+        ],
+    ],
+
+    'coordinador_agenda' => [
+        [
+            'titulo' => 'Su trabajo',
+            'texto' => 'Usted lleva la agenda del candidato: reuniones, recorridos y eventos. Solo usted y el administrador la ven.',
+        ],
+        [
+            'titulo' => 'Programar un evento',
+            'pasos' => [
+                'En Agenda toque "+ Nuevo evento".',
+                'Escriba el título, el tipo, la fecha y hora, y el lugar.',
+                'Si alguien lo pidió, anote quién (nombre, teléfono y organización).',
+                'Elija el responsable: el líder o coordinador que lo organiza.',
+                'Elija cuánto antes quiere el recordatorio por correo (30 minutos si no lo cambia).',
+                'Toque "Guardar". Si se cruza con otro evento, la app le avisa y usted decide.',
+            ],
+        ],
+        [
+            'titulo' => 'Avisar al responsable',
+            'texto' => 'Abra el evento y toque "Avisar por WhatsApp": se abre WhatsApp con el mensaje escrito para el responsable. Revíselo y envíelo. El recordatorio por correo también trae ese botón.',
+        ],
+        [
+            'titulo' => 'Si cambia la fecha',
+            'texto' => 'Abra el evento y toque "Reprogramar". El evento queda como reprogramado y cuenta cuántas veces se movió. El recordatorio se envía con la hora nueva.',
+        ],
+        [
+            'titulo' => 'Después del evento',
+            'texto' => 'Toque "Marcar realizado" y escriba cuántas personas asistieron. Si no se hizo, toque "Cancelar evento" y escriba el motivo.',
+        ],
+        [
+            'titulo' => 'Recordatorios por correo',
+            'texto' => 'Para recibirlos, escriba su correo en Mi cuenta. Allí mismo puede dejar de recibirlos.',
         ],
     ],
 

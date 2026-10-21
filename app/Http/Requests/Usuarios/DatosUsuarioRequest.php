@@ -31,6 +31,7 @@ abstract class DatosUsuarioRequest extends FormRequest
             'nombre' => Str::squish(Normalizador::cadena($this->input('nombre'))),
             'codigo' => Str::upper(trim(Normalizador::cadena($this->input('codigo')))),
             'telefono' => Normalizador::telefono($this->input('telefono')),
+            'correo' => ($correo = Str::lower(trim(Normalizador::cadena($this->input('correo'))))) === '' ? null : $correo,
         ]);
     }
 
@@ -44,6 +45,7 @@ abstract class DatosUsuarioRequest extends FormRequest
             'nombre' => ['required', 'string', 'min:3', 'max:100'],
             'codigo' => [$editado === null ? 'nullable' : 'required', 'string', 'regex:'.self::FORMATO_CODIGO, new CodigoLibre($editado)],
             'telefono' => ['nullable', 'digits_between:7,10'],
+            'correo' => ['nullable', 'email:rfc', 'max:120'],
             'coordinador_id' => [
                 'exclude_unless:rol,'.Rol::Lider->value,
                 'nullable',
@@ -67,7 +69,7 @@ abstract class DatosUsuarioRequest extends FormRequest
     /**
      * Datos validados listos para guardar; sin coordinador si el rol no es líder.
      *
-     * @return array{rol: Rol, nombre: string, codigo: string|null, telefono: string|null, coordinador_id: int|null}
+     * @return array{rol: Rol, nombre: string, codigo: string|null, telefono: string|null, correo: string|null, coordinador_id: int|null}
      */
     public function datos(): array
     {
@@ -80,6 +82,8 @@ abstract class DatosUsuarioRequest extends FormRequest
             'nombre' => (string) $this->validated('nombre'),
             'codigo' => is_string($codigo) && $codigo !== '' ? $codigo : null,
             'telefono' => is_string($this->validated('telefono')) ? $this->validated('telefono') : null,
+            // Solo quien recibe recordatorios tiene correo (RF-AGE-07); a los demás se les quita.
+            'correo' => $rol->recibeRecordatorios() && is_string($this->validated('correo')) ? $this->validated('correo') : null,
             'coordinador_id' => $rol === Rol::Lider && is_numeric($coordinador) ? (int) $coordinador : null,
         ];
     }

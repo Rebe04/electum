@@ -213,6 +213,13 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('encuestar', fn (Usuario $u): bool => $u->rol === Rol::Encuestador);
         // RF-ALM-01: el almacén lo operan el administrador y el almacenista (RN-21).
         Gate::define('operar-almacen', fn (Usuario $u): bool => in_array($u->rol, [Rol::Admin, Rol::Almacenista], true));
+        // RF-AGE-01: la agenda la ven y la manejan el administrador y el coordinador de agenda; el
+        // informe y los ajustes son del administrador (RN-22).
+        Gate::define('ver-agenda', fn (Usuario $u): bool => in_array($u->rol, [Rol::Admin, Rol::CoordinadorAgenda], true));
+        Gate::define('gestionar-agenda', fn (Usuario $u): bool => in_array($u->rol, [Rol::Admin, Rol::CoordinadorAgenda], true));
+        Gate::define('informe-agenda', fn (Usuario $u): bool => $u->rol === Rol::Admin);
+        // RF-CTA-02: su correo y la casilla de los recordatorios, en Mi cuenta.
+        Gate::define('recibir-recordatorios', fn (Usuario $u): bool => $u->rol->recibeRecordatorios());
         // RF-ALM-09: "Mis insumos" para el coordinador o líder con al menos una entrega a su nombre.
         Gate::define('recibir-insumos', fn (Usuario $u): bool => in_array($u->rol, [Rol::Coordinador, Rol::Lider], true)
             && MovimientoAlmacen::query()->where('usuario_id', $u->id)->where('tipo', TipoMovimiento::Entrega->value)->exists());

@@ -21,7 +21,7 @@ final class ActualizarUsuario
 {
     public function __construct(private readonly CerrarSesiones $cerrarSesiones) {}
 
-    /** @param  array{rol?: Rol, nombre?: string, codigo?: string|null, telefono?: string|null, coordinador_id?: int|null, activo?: bool}  $datos */
+    /** @param  array{rol?: Rol, nombre?: string, codigo?: string|null, telefono?: string|null, correo?: string|null, coordinador_id?: int|null, activo?: bool}  $datos */
     public function handle(Usuario $quien, Usuario $usuario, array $datos): void
     {
         try {
@@ -32,7 +32,7 @@ final class ActualizarUsuario
         }
     }
 
-    /** @param  array{rol?: Rol, nombre?: string, codigo?: string|null, telefono?: string|null, coordinador_id?: int|null, activo?: bool}  $datos */
+    /** @param  array{rol?: Rol, nombre?: string, codigo?: string|null, telefono?: string|null, correo?: string|null, coordinador_id?: int|null, activo?: bool}  $datos */
     private function guardar(Usuario $quien, Usuario $usuario, array $datos): void
     {
         DB::transaction(function () use ($quien, $usuario, $datos): void {
@@ -49,6 +49,10 @@ final class ActualizarUsuario
 
             if (array_key_exists('telefono', $datos)) {
                 $usuario->telefono = $datos['telefono'];
+            }
+
+            if (array_key_exists('correo', $datos)) {
+                $usuario->correo = $datos['correo'];
             }
 
             if ($usuario->rol !== Rol::Lider) {
@@ -111,6 +115,7 @@ final class ActualizarUsuario
             'estado' => __($usuario->activo ? 'usuarios.detalle.activo' : 'usuarios.detalle.inactivo'),
             'nombre' => $usuario->nombre,
             'telefono' => $usuario->telefono ?? '—',
+            'correo' => $usuario->correo ?? '—',
         ];
     }
 

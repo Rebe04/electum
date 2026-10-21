@@ -105,6 +105,7 @@ describe('RF-USU-03 Crear usuario', function () {
         ['coordinador', 'C-001'],
         ['encuestador', 'E-001'],
         ['almacenista', 'ALM-001'],
+        ['coordinador_agenda', 'AG-001'],
         ['admin', 'A-002'],
     ]);
 

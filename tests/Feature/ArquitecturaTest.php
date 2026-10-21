@@ -2,8 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Enums\EstadoEvento;
 use App\Enums\EstadoReferido;
+use App\Enums\PersonaAlmacen;
+use App\Enums\PrioridadEvento;
 use App\Enums\Rol;
+use App\Enums\TipoEvento;
+use App\Enums\TipoMovimiento;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
@@ -120,4 +125,9 @@ it('los valores permitidos en la base coinciden con los enums', function (string
 })->with([
     'roles' => ['usuarios_rol_check', array_column(Rol::cases(), 'value')],
     'estado de los registros' => ['referidos_estado_check', array_column(EstadoReferido::cases(), 'value')],
+    'tipo de movimiento del almacén' => ['movimientos_almacen_tipo_check', array_column(TipoMovimiento::cases(), 'value')],
+    'persona del almacén' => ['movimientos_almacen_persona_tipo_check', array_column(PersonaAlmacen::cases(), 'value')],
+    'tipo de evento' => ['agenda_eventos_tipo_check', array_column(TipoEvento::cases(), 'value')],
+    'estado de evento' => ['agenda_eventos_estado_check', array_column(EstadoEvento::cases(), 'value')],
+    'prioridad de evento' => ['agenda_eventos_prioridad_check', array_column(PrioridadEvento::cases(), 'value')],
 ]);

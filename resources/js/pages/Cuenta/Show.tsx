@@ -1,17 +1,27 @@
 import { Form, Head, Link, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import Campo from '@/components/campo';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { olvidarPaginas } from '@/lib/paginas-sin-senal';
 import { logout } from '@/routes';
 import { update } from '@/routes/clave';
+import { recordatorios as guardarRecordatorios } from '@/routes/cuenta';
 
 const tarjeta = 'rounded-tarjeta bg-superficie p-4 shadow-tarjeta';
 
 // RF-CTA-01 · doc 06 §5.12. El cambio de contraseña usa la misma ruta que el cambio obligatorio
 // (RF-AUT-05); con la clave ya personal, el servidor vuelve aquí con el aviso.
-export default function CuentaShow() {
+type Props = {
+    /** Solo para quien recibe los recordatorios de la agenda (RF-CTA-02). */
+    recordatorios?: { correo: string | null; recibir: boolean } | null;
+};
+
+export default function CuentaShow({ recordatorios = null }: Props) {
     const usuario = usePage().props.auth.user;
 
     if (!usuario) {
@@ -117,7 +127,74 @@ export default function CuentaShow() {
                         )}
                     </Form>
                 </section>
+
+                {recordatorios && <Recordatorios inicial={recordatorios} />}
             </div>
         </>
+    );
+}
+
+/** RF-CTA-02: correo para los recordatorios de la agenda y la casilla para salirse. */
+function Recordatorios({
+    inicial,
+}: {
+    inicial: { correo: string | null; recibir: boolean };
+}) {
+    const [recibir, setRecibir] = useState(inicial.recibir);
+
+    return (
+        <section className={tarjeta} aria-labelledby="titulo-recordatorios">
+            <h2 id="titulo-recordatorios" className="mb-3 font-semibold">
+                Recordatorios de la agenda
+            </h2>
+            <Form
+                action={guardarRecordatorios()}
+                options={{ preserveScroll: true }}
+                transform={(datos) => ({ ...datos, recibir })}
+                className="grid gap-4"
+            >
+                {({ errors, processing }) => (
+                    <>
+                        <Campo
+                            id="recordatorios-correo"
+                            etiqueta="Correo"
+                            opcional
+                            error={errors.correo}
+                        >
+                            {(control) => (
+                                <Input
+                                    {...control}
+                                    name="correo"
+                                    type="email"
+                                    inputMode="email"
+                                    defaultValue={inicial.correo ?? ''}
+                                    maxLength={120}
+                                    autoComplete="email"
+                                />
+                            )}
+                        </Campo>
+                        <div className="flex items-center gap-3">
+                            <Checkbox
+                                id="recordatorios-recibir"
+                                checked={recibir}
+                                onCheckedChange={(v) => setRecibir(v === true)}
+                            />
+                            <Label htmlFor="recordatorios-recibir">
+                                Recibir los recordatorios de la agenda en mi
+                                correo
+                            </Label>
+                        </div>
+                        <Button
+                            type="submit"
+                            className="justify-self-start"
+                            disabled={processing}
+                        >
+                            {processing && <Spinner />}
+                            Guardar
+                        </Button>
+                    </>
+                )}
+            </Form>
+        </section>
     );
 }

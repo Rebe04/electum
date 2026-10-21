@@ -66,6 +66,10 @@ final class ActualizarUsuarioRequest extends DatosUsuarioRequest
                 $validator->errors()->add('rol', __('usuarios.almacenista_con_registros'));
             }
 
+            if ($rol === Rol::CoordinadorAgenda && $usuario->rol !== Rol::CoordinadorAgenda && ! $quien->soporte && $usuario->referidos()->exists()) {
+                $validator->errors()->add('rol', __('usuarios.agenda_con_registros'));
+            }
+
             // Ni el soporte: las respuestas de las consultas quedan siempre a nombre de un encuestador.
             if ($usuario->rol === Rol::Encuestador && $rol !== null && $rol !== Rol::Encuestador && $usuario->respuestasConsulta()->exists()) {
                 $validator->errors()->add('rol', __('usuarios.encuestador_con_respuestas'));
@@ -73,7 +77,7 @@ final class ActualizarUsuarioRequest extends DatosUsuarioRequest
         }];
     }
 
-    /** @return array{rol: Rol, nombre: string, codigo: string|null, telefono: string|null, coordinador_id: int|null, activo: bool} */
+    /** @return array{rol: Rol, nombre: string, codigo: string|null, telefono: string|null, correo: string|null, coordinador_id: int|null, activo: bool} */
     public function datos(): array
     {
         return [...parent::datos(), 'activo' => $this->boolean('activo')];
