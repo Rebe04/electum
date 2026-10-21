@@ -96,16 +96,28 @@ describe('RF-ALM-04 Registrar entrada', function () {
 });
 
 /**
- * Busca la cédula como la pantalla (POST) y devuelve la pantalla con la persona.
+ * Busca la cédula como la pantalla (POST): vuelve a la pantalla con la marca de la búsqueda.
+ *
+ * @return string La dirección de la pantalla con la marca.
+ */
+function urlDeBusqueda(TestCase $caso, string $cedula, string $pantalla = 'almacen.entregas.create'): string
+{
+    $respuesta = $caso->post(route('almacen.persona.buscar'), ['cedula' => $cedula, 'pantalla' => $pantalla === 'almacen.devoluciones.create' ? 'devolucion' : 'entrega'])
+        ->assertRedirect()->assertSessionHasNoErrors();
+    $url = (string) $respuesta->headers->get('Location');
+    expect($url)->toMatch('/^'.preg_quote(route($pantalla), '/').'\\?busqueda=[A-Za-z0-9]{20,}$/');
+
+    return $url;
+}
+
+/**
+ * Busca la cédula y devuelve la pantalla con la persona.
  *
  * @return TestResponse<Response>
  */
 function buscarEnAlmacen(TestCase $caso, string $cedula, string $pantalla = 'almacen.entregas.create'): TestResponse
 {
-    $caso->post(route('almacen.persona.buscar'), ['cedula' => $cedula, 'pantalla' => $pantalla === 'almacen.devoluciones.create' ? 'devolucion' : 'entrega'])
-        ->assertRedirect(route($pantalla));
-
-    return $caso->get(route($pantalla));
+    return $caso->get(urlDeBusqueda($caso, $cedula, $pantalla));
 }
 
 describe('RF-ALM-05 Buscar a la persona por cédula', function () {
@@ -141,12 +153,14 @@ describe('RF-ALM-05 Buscar a la persona por cédula', function () {
         ['afiches' => $afiches] = bodega();
         Referido::factory()->create(['cedula' => '7777', 'nombre_completo' => 'María López']);
         $caso = ingresarComo(Usuario::factory()->almacenista()->create());
-        buscarEnAlmacen($caso, '7777');
+        $url = urlDeBusqueda($caso, '7777');
+        $caso->get($url)->assertInertia(fn (Assert $p) => $p->where('persona.nombre', 'María López'));
 
-        $caso->from(route('almacen.entregas.create'))->post(route('almacen.entregas.store'), [
+        // El error vuelve a la pantalla con la marca, aunque no se sepa de dónde vino.
+        $caso->post(route('almacen.entregas.store'), [
             'fecha' => now('America/Bogota')->toDateString(), 'cedula' => '7777', 'lineas' => [['insumo_id' => $afiches->id, 'cantidad' => 999]],
-        ])->assertRedirect(route('almacen.entregas.create'))->assertSessionHasErrors('lineas.0.cantidad');
-        $caso->get(route('almacen.entregas.create'))->assertInertia(fn (Assert $p) => $p->where('persona.nombre', 'María López'));
+        ])->assertRedirect($url)->assertSessionHasErrors('lineas.0.cantidad');
+        $caso->get($url)->assertInertia(fn (Assert $p) => $p->where('persona.nombre', 'María López'));
 
         expect(detallesDeAuditoria('almacen_cedula'))->toBe(['cédula 7777: referido']);
 
@@ -154,7 +168,38 @@ describe('RF-ALM-05 Buscar a la persona por cédula', function () {
         $caso->post(route('almacen.entregas.store'), [
             'fecha' => now('America/Bogota')->toDateString(), 'cedula' => '7777', 'lineas' => [['insumo_id' => $afiches->id, 'cantidad' => 1]],
         ])->assertRedirect(route('almacen.entregas.create'));
+        $caso->get($url)->assertInertia(fn (Assert $p) => $p->where('persona', null));
+    });
+
+    it('al volver a entrar a la pantalla no queda la persona anterior precargada', function () {
+        Referido::factory()->create(['cedula' => '7777', 'nombre_completo' => 'María López']);
+        $caso = ingresarComo(Usuario::factory()->almacenista()->create());
+        $url = urlDeBusqueda($caso, '7777');
+
+        // Desde el menú o los botones (sin la marca) la pantalla está vacía, también la otra.
         $caso->get(route('almacen.entregas.create'))->assertInertia(fn (Assert $p) => $p->where('persona', null));
+        $caso->get(str_replace(route('almacen.entregas.create'), route('almacen.devoluciones.create'), $url))
+            ->assertInertia(fn (Assert $p) => $p->where('persona', null));
+        $caso->get(route('almacen.entregas.create', ['busqueda' => 'otra-marca']))->assertInertia(fn (Assert $p) => $p->where('persona', null));
+
+        // Una búsqueda nueva reemplaza la anterior.
+        $nueva = urlDeBusqueda($caso, '8888', 'almacen.devoluciones.create');
+        $caso->get($url)->assertInertia(fn (Assert $p) => $p->where('persona', null));
+        $caso->get($nueva)->assertInertia(fn (Assert $p) => $p->where('persona.cedula', '8888'));
+    });
+
+    it('el error de una devolución vuelve a la pantalla con la persona', function () {
+        ['afiches' => $afiches] = bodega();
+        registrarEnAlmacen('almacen.entregas.store', [
+            'cedula' => '4444', 'nombre' => 'Pedro Externo', 'telefono' => '3001112233',
+            'lineas' => [['insumo_id' => $afiches->id, 'cantidad' => 3]],
+        ])->assertSessionHasNoErrors();
+        $caso = ingresarComo(Usuario::factory()->almacenista()->create());
+        $url = urlDeBusqueda($caso, '4444', 'almacen.devoluciones.create');
+
+        $caso->post(route('almacen.devoluciones.store'), [
+            'fecha' => now('America/Bogota')->toDateString(), 'cedula' => '4444', 'lineas' => [['insumo_id' => $afiches->id, 'cantidad' => 9]],
+        ])->assertRedirect($url)->assertSessionHasErrors('lineas.0.cantidad');
     });
 
     it('sin búsqueda no hay persona; una cédula inválida vuelve con el error y no se audita', function () {
@@ -172,9 +217,7 @@ describe('RF-ALM-05 Buscar a la persona por cédula', function () {
         $caso = ingresarComo(Usuario::factory()->almacenista()->create());
 
         for ($i = 0; $i < 30; $i++) {
-            $caso->post(route('almacen.persona.buscar'), ['cedula' => (string) (1000 + $i), 'pantalla' => 'devolucion'])
-                ->assertRedirect(route('almacen.devoluciones.create'))->assertSessionHasNoErrors();
-            $caso->get(route('almacen.devoluciones.create'))->assertOk();
+            $caso->get(urlDeBusqueda($caso, (string) (1000 + $i), 'almacen.devoluciones.create'))->assertOk();
         }
 
         $caso->from(route('almacen.devoluciones.create'))->post(route('almacen.persona.buscar'), ['cedula' => '2000'])

@@ -16,7 +16,7 @@ type Props = {
 
 /**
  * Busca a la persona por su cédula exacta (RF-ALM-05). La búsqueda queda en la auditoría y el
- * servidor la recuerda hasta guardar el movimiento: no es un buscador por nombre.
+ * servidor la recuerda en esta pantalla hasta guardar el movimiento: no es un buscador por nombre.
  */
 export default function BuscarCedula({ pantalla, inicial = '' }: Props) {
     const { errors } = usePage().props;

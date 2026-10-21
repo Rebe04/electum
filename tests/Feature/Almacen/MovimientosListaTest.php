@@ -128,8 +128,8 @@ describe('RF-ALM-07 Movimientos', function () {
         ingresarComo(Usuario::factory()->almacenista()->create())->get(route('almacen.index'))
             ->assertInertia(fn (Assert $p) => $p->where('insumos.0.existencia', 50)->where('insumos.0.entregadas', 0));
         $caso = ingresarComo(Usuario::factory()->almacenista()->create());
-        $caso->post(route('almacen.persona.buscar'), ['cedula' => '4444']);
-        $caso->get(route('almacen.devoluciones.create'))->assertInertia(fn (Assert $p) => $p->where('persona.tenencias', []));
+        $url = (string) $caso->post(route('almacen.persona.buscar'), ['cedula' => '4444', 'pantalla' => 'devolucion'])->headers->get('Location');
+        $caso->get($url)->assertInertia(fn (Assert $p) => $p->where('persona.cedula', '4444')->where('persona.tenencias', []));
     });
 
     it('un barrio guardado en un movimiento ya no se puede eliminar de las listas', function () {

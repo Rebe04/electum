@@ -157,7 +157,7 @@ El flujo de una consulta es un **estado dentro de la página `/mis-barrios`** (n
 | GET | `/almacen/entrada` | `almacen.entradas.create` | `EntradaAlmacenController@create` | P | a, alm | RF-ALM-04 |
 | POST | `/almacen/entradas` | `almacen.entradas.store` | `EntradaAlmacenController@store` | A | a, alm | RF-ALM-04 |
 | GET | `/almacen/entrega` | `almacen.entregas.create` | `EntregaAlmacenController@create` | P (`persona`: la última búsqueda, guardada en la sesión) | a, alm | RF-ALM-05, RF-ALM-06 |
-| POST | `/almacen/persona` | `almacen.persona.buscar` | `BuscarPersonaAlmacenController` | A (`cedula`, `pantalla` = entrega o devolucion; audita, `throttle:buscar-cedula-almacen`, guarda la cédula en la sesión y vuelve a esa pantalla) | a, alm | RF-ALM-05 |
+| POST | `/almacen/persona` | `almacen.persona.buscar` | `BuscarPersonaAlmacenController` | A (`cedula`, `pantalla` = entrega o devolucion; audita, `throttle:buscar-cedula-almacen`, guarda la cédula en la sesión con una marca al azar y vuelve a esa pantalla con `?busqueda={marca}`; sin la marca la pantalla sale vacía) | a, alm | RF-ALM-05 |
 | POST | `/almacen/entregas` | `almacen.entregas.store` | `EntregaAlmacenController@store` | A | a, alm | RF-ALM-06 |
 | GET | `/almacen/devolucion` | `almacen.devoluciones.create` | `DevolucionAlmacenController@create` | P (igual que la entrega) | a, alm | RF-ALM-05, RF-ALM-06 |
 | POST | `/almacen/devoluciones` | `almacen.devoluciones.store` | `DevolucionAlmacenController@store` | A | a, alm | RF-ALM-06 |
