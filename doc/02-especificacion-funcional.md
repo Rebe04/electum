@@ -22,11 +22,12 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 | RN-12 | **Autorización de datos** (`AUTORIZACION_DATOS=1`, por defecto): obligatoria al registrar referidos, al importar y al guardar la ficha de un líder. |
 | RN-13 | **Municipio predeterminado** (`MUNICIPIO_PREDETERMINADO`, formato `Departamento/Municipio`, por defecto `Meta/San Martín`). Si el municipio configurado no existe, `campana:verificar` falla con un mensaje claro que indica el formato esperado (por ejemplo `Meta/San Martín`). |
 | RN-14 | **Nada con registros asociados se borra**: listas, candidatos y testigos con uso se desactivan/retiran. Los referidos descartados no se borran (solo el admin elimina definitivamente). |
-| RN-15 | Los **líderes** nunca ven: con quién está un duplicado, cuántos otros lo tienen, fichas, exportaciones, testigos, Día E, mapa ni consultas. |
+| RN-15 | Los **líderes** nunca ven: con quién está un duplicado, cuántos otros lo tienen, fichas, exportaciones, testigos, Día E, mapa, consultas ni el almacén (solo sus propios insumos, RF-ALM-09). |
 | RN-16 | Los **testigos** solo acceden a: Mis mesas, detalle de su mesa, enviar reporte, candidatos activos, Mi cuenta (cambio de clave) y salir. |
 | RN-18 | Los **encuestadores** solo acceden a: Mis barrios (sus consultas abiertas y su propio avance), registrar una respuesta, Mi cuenta (cambio de clave) y salir. No ven resultados, referidos, catálogos ni nada más. |
 | RN-19 | **Consultas de intención de voto: uso interno** (Ley 2494 de 2025). Los resultados solo los ve el administrador; nunca se publican. La marca "USO INTERNO — NO PUBLICAR" aparece en las pantallas de resultados, en cada hoja y en el nombre de cada Excel; cada descarga queda en la auditoría. Las respuestas son **anónimas por diseño**: no existe ningún campo para nombre, cédula, teléfono, dirección ni ubicación de quien responde. |
 | RN-20 | **Usuario de soporte** (MEJORA-06). Hay como máximo **uno** por instalación: un administrador con la marca `soporte` (código `SOPORTE`, usuario `soporte`), que usa el equipo técnico para arreglar lo que haga falta. Se crea y se restablece **solo por consola** (RF-AUT-10), nunca desde la pantalla. Está **oculto**: no aparece en Usuarios ni en los selectores, y una acción de otro usuario sobre él se trata como inexistente (no encontrado); sus acciones sí quedan en la auditoría con su código. **Nunca tiene personas a su nombre**: registra o reasigna siempre a un líder (RF-REF-03, RF-REF-06), así que no aparece en informes ni exportaciones. Está **por encima de los administradores**: es el único que edita, degrada o restablece la clave de un administrador. Un administrador puede crear otro y, desde el 2026-10-20, activarlo, desactivarlo y cerrarle las sesiones (RF-USU-07, RF-USU-09), pero no modificar sus datos. **Se salta las reglas de negocio de lo editable**; cada RF dice cuáles con una línea "Soporte:". No se salta: las leyes de datos y de consultas (RN-12, RN-19), la integridad de la base de datos (unicidad, claves foráneas) ni las reglas sobre sí mismo (no se quita el rol de administrador ni se desactiva: la marca solo existe en un administrador activo). |
+| RN-21 | Los **almacenistas** (decisión del dueño, 2026-10-20) solo acceden a: Almacén (existencias, entradas, entregas, devoluciones, movimientos y su Excel; RF-ALM), Ayuda, Mi cuenta (cambio de clave) y salir. No ven referidos, usuarios, informes, mapa de la campaña ni nada más; buscan personas **solo por cédula exacta**, una a la vez (RF-ALM-05). |
 | RN-17 | Los errores inesperados muestran la página de error estándar (Inertia) sin detalles internos en producción y se registran en el log del servidor. |
 
 ---
@@ -86,24 +87,24 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 ## 2. Usuarios (USU)
 
 ### RF-USU-01 · Códigos
-- Prefijos: líder `L`, coordinador `C`, admin `A`, testigo `T`, encuestador `E`. Siguiente código = máximo sufijo numérico existente con ese prefijo + 1, con 3 dígitos (`L-001`); cuenta también los usuarios de ingreso, que conservan el código original aunque el código cambie (RF-USU-05). En cargas masivas considera también los códigos del mismo lote.
+- Prefijos: líder `L`, coordinador `C`, admin `A`, testigo `T`, encuestador `E`, almacenista `ALM` (`ALM-001`, RF-ALM-01). Siguiente código = máximo sufijo numérico existente con ese prefijo + 1, con 3 dígitos (`L-001`); cuenta también los usuarios de ingreso, que conservan el código original aunque el código cambie (RF-USU-05). En cargas masivas considera también los códigos del mismo lote.
 - Código o usuario ingresado: se pasa a mayúsculas y debe cumplir `^[A-Z0-9][A-Z0-9-]{0,19}$` (letras, números y guiones, máximo 20).
 
 ### RF-USU-02 · Listar usuarios (admin, coordinador)
-- Alcance RN-03. Nunca incluye testigos ni al usuario de soporte (RN-20). Los encuestadores solo los ve el admin.
+- Alcance RN-03. Nunca incluye testigos ni al usuario de soporte (RN-20). Los encuestadores y los almacenistas solo los ve el admin.
 - Cada fila indica qué acciones puede hacer quien mira (editar, restablecer contraseña, cerrar sesiones, activar o desactivar), según las reglas de RF-USU-05…07 y RF-USU-09; la interfaz solo muestra esas.
-- Filtros (admin): `q` (código, nombre o usuario), `rol` (lider/coordinador/encuestador/admin), `coordinador` (id o `ninguno` = líderes sin coordinador), `activo=1`, `pendientes=1` (líderes y coordinadores con la ficha incompleta).
+- Filtros (admin): `q` (código, nombre o usuario), `rol` (lider/coordinador/encuestador/almacenista/admin), `coordinador` (id o `ninguno` = líderes sin coordinador), `activo=1`, `pendientes=1` (líderes y coordinadores con la ficha incompleta).
 - Campos: id, código, nombre, usuario, teléfono, rol, activo, coordinador (código, nombre), último acceso (local), `cambiar_clave`, bloqueado (la cuenta está bloqueada según el limitador de la cuenta, RF-AUT-01; no es una columna), registros activos (los descartados no cuentan), líderes asignados (todos los líderes con ese coordinador, también los inactivos: siguen asignados y sus registros siguen contando, RF-USU-08), tiene ficha (cédula no nula), ficha pendiente (líder o coordinador a quien le falta alguno de los datos obligatorios de la ficha: cédula, teléfono, municipio, mesa o barrio; pasa con los creados por carga masiva y con los anteriores al 2026-10-19), tiene foto.
-- Orden: admin, coordinador, líder, encuestador; luego código (insensible a mayúsculas).
+- Orden: admin, coordinador, líder, encuestador, almacenista; luego código (insensible a mayúsculas).
 - Para admin incluye los **siguientes códigos** sugeridos por rol (placeholder del campo Código).
 - El coordinador no se ve a sí mismo en "Mis líderes" (lo excluye el servidor). Los filtros son solo del admin; un valor de filtro que no corresponde se ignora. Vacío: "Aún no tiene líderes asignados." / admin: "No hay usuarios con estos filtros.".
 - Fila UI: "{código} · {nombre}", chip de rol, chip "Inactivo" / "Bloqueado" / "Sin primer ingreso" / "Ficha pendiente"; "Usuario: {u}", "Tel. {t}", "Coord. {c} · {n}" / "Sin coordinador", "{n} líder(es) asignados", "{n} registro(s)", "Último acceso: {f|nunca}". Acciones: Editar (admin), Ficha / Completar ficha, Restablecer contraseña, Cerrar sesiones (admin).
 
 ### RF-USU-03 · Crear usuario (admin)
-- Rol ∈ {lider, coordinador, encuestador, admin}. El encuestador se crea solo de forma individual (no por carga masiva) y nunca tiene coordinador.
+- Rol ∈ {lider, coordinador, encuestador, almacenista, admin}. El encuestador y el almacenista se crean solo de forma individual (no por carga masiva) y nunca tienen coordinador.
 - Código opcional (vacío ⇒ automático). Usuario = código.
 - Nombre 3–100. Teléfono opcional (RN-07).
-- **Líder y coordinador con su ficha** (MEJORA-10, decidido por el dueño el 2026-10-19): al crearlos se piden también los datos de la ficha (RF-FIC-03), todos obligatorios: nombre 5–100, teléfono, cédula (única entre usuarios), lugar de votación y barrio (RF-REF-02), mesa (≤ 10) y la autorización de datos (RN-12). La foto no se pide: se agrega después desde la ficha. Si falta un dato, no se crea el usuario (errores en sus campos). Se guarda con `ficha_actualizada = ahora`. Para administrador y encuestador estos campos no aplican y se ignoran.
+- **Líder y coordinador con su ficha** (MEJORA-10, decidido por el dueño el 2026-10-19): al crearlos se piden también los datos de la ficha (RF-FIC-03), todos obligatorios: nombre 5–100, teléfono, cédula (única entre usuarios), lugar de votación y barrio (RF-REF-02), mesa (≤ 10) y la autorización de datos (RN-12). La foto no se pide: se agrega después desde la ficha. Si falta un dato, no se crea el usuario (errores en sus campos). Se guarda con `ficha_actualizada = ahora`. Para administrador, encuestador y almacenista estos campos no aplican y se ignoran.
 - Coordinador solo para líder; debe ser un coordinador activo.
 - Código y usuario deben ser únicos sin distinguir mayúsculas, comparando contra los códigos y los usuarios existentes (error de validación en el campo).
 - Crea con clave temporal y `cambiar_clave = true`. Audita `usuario_creado` "`{código} ({rol}) {nombre}`", con la etiqueta del rol (`L-001 (Líder) Ana Pérez`). Devuelve código, usuario y clave temporal (modal "Usuario {código} creado").
@@ -138,9 +139,10 @@ Fuente de verdad: este documento. El sistema anterior (Node y SQLite; versión d
 - Cambio de código: es obligatorio (no se deja vacío) y debe ser único; **el usuario de ingreso no cambia**.
 - Si un coordinador deja de serlo, sus líderes quedan sin coordinador.
 - Rol encuestador: un usuario que tiene referidos a su nombre no puede pasar a encuestador (un encuestador nunca es líder responsable de un referido; error en el campo rol). Un coordinador que pasa a encuestador libera a sus líderes, como cualquier coordinador degradado. Un encuestador nunca tiene coordinador. Un encuestador con respuestas de consultas (incluidas las anuladas) no puede dejar de ser encuestador, tampoco por el soporte: las respuestas quedan siempre a nombre de un encuestador (error en el campo rol). Uno sin respuestas que cambia de rol deja sus barrios asignados en las consultas (RF-CON-05).
+- Rol almacenista (RF-ALM-01): las mismas reglas que el encuestador para quien tiene referidos (no puede pasar a almacenista; el soporte sí) y para el coordinador (libera a sus líderes); nunca tiene coordinador. Los movimientos que registró siguen a su nombre aunque cambie de rol.
 - Soporte: puede editar, degradar y desactivar administradores, y puede pasar a encuestador a un usuario con referidos (sus referidos siguen a su nombre). Sigue validando formato y unicidad del código, nombre, teléfono, que el coordinador asignado o cambiado sea un coordinador activo y que nadie sea su propio coordinador.
 - Si se desactiva ⇒ pierde el acceso en su siguiente petición y sus sesiones dejan de ser válidas.
-- Audita `usuario_editado` con el detalle "`{código anterior}: {cambios}`". Cada cambio se escribe `campo: antes → después` y los cambios se separan con `; `, en este orden: `código`, `rol` (etiqueta: Líder, Coordinador, Encuestador, Administrador), `coordinador` (código del coordinador), `estado` (`activo`/`inactivo`), `nombre`, `teléfono`. Un valor vacío se escribe `—`. Si nada cambió: "`{código}: sin cambios`". Ejemplo: `L-004: rol: Líder → Coordinador; coordinador: C-001 → —; teléfono: — → 3001234567`. Aviso "Usuario actualizado".
+- Audita `usuario_editado` con el detalle "`{código anterior}: {cambios}`". Cada cambio se escribe `campo: antes → después` y los cambios se separan con `; `, en este orden: `código`, `rol` (etiqueta: Líder, Coordinador, Encuestador, Almacenista, Administrador), `coordinador` (código del coordinador), `estado` (`activo`/`inactivo`), `nombre`, `teléfono`. Un valor vacío se escribe `—`. Si nada cambió: "`{código}: sin cambios`". Ejemplo: `L-004: rol: Líder → Coordinador; coordinador: C-001 → —; teléfono: — → 3001234567`. Aviso "Usuario actualizado".
 
 ### RF-USU-06 · Restablecer contraseña (admin; coordinador solo de sus líderes)
 - Un coordinador solo puede restablecer claves de sus propios líderes (Policy). Un líder de otro coordinador, un coordinador, un administrador, un encuestador o un testigo están fuera de su alcance (RN-03) y se tratan como inexistentes (RN-05: no encontrado).
@@ -627,6 +629,8 @@ Decidido por el dueño el 2026-10-19. Solo admin (y soporte, igual que el admin)
 
 **MEJORA-12** (RF-LIS-08): puestos_importados "Puestos: cargar Excel".
 
+**Almacén** (RF-ALM): insumo_creado "Insumo: crear", insumo_editado "Insumo: editar", almacen_entrada "Almacén: entrada", almacen_entrega "Almacén: entrega", almacen_devolucion "Almacén: devolución", almacen_anulacion "Almacén: anular movimiento", almacen_cedula "Almacén: buscar cédula", almacen_recibido "Almacén: recibido confirmado", almacen_exportado "Almacén: descarga en Excel".
+
 ---
 
 ## 12. Mi cuenta (CTA)
@@ -654,26 +658,29 @@ Decidido por el dueño el 2026-10-19. Solo admin (y soporte, igual que el admin)
 
 El menú principal muestra, **en este orden**, solo las pantallas del rol:
 
-| Pantalla (rótulo) | Admin | Coordinador | Líder | Testigo | Encuestador | Requisitos |
-|---|---|---|---|---|---|---|
-| Inicio | ✓ | ✓ | ✓ | | | RF-INF-06 (MEJORA-07) |
-| Registrar | ✓ | ✓ | ✓ | | | RF-REF-01 a RF-REF-04, RF-REF-10 |
-| Registros (líder: **Mis registros**) | ✓ | ✓ | ✓ | | | RF-REF-05 a RF-REF-09, RF-IMP |
-| Duplicados | ✓ | ✓ | | | | RF-DUP |
-| Testigos | ✓ | ✓ | | | | RF-TES |
-| Día E | ✓ | ✓ | | | | RF-DIA-07 a RF-DIA-09 |
-| Informes (líder: **Mi resumen**) | ✓ | ✓ | ✓ | | | RF-INF |
-| Mapa | ✓ | ✓ | | | | RF-MAP |
-| Consultas | ✓ | | | | | RF-CON-01 a RF-CON-10 |
-| Usuarios (coordinador: **Mis líderes**) | ✓ | ✓ | | | | RF-USU, RF-FIC |
-| Listas | ✓ | | | | | RF-LIS |
-| Auditoría | ✓ | | | | | RF-AUD |
-| Mis mesas | | | | ✓ | | RF-DIA-01 a RF-DIA-05 |
-| Mis barrios | | | | | ✓ | RF-CON-11, RF-CON-12 |
-| Ayuda | ✓ | ✓ | ✓ | ✓ | ✓ | RF-SIS-11 |
-| Mi cuenta | ✓ | ✓ | ✓ | ✓ | ✓ | RF-CTA |
+| Pantalla (rótulo) | Admin | Coordinador | Líder | Testigo | Encuestador | Almacenista | Requisitos |
+|---|---|---|---|---|---|---|---|
+| Inicio | ✓ | ✓ | ✓ | | | | RF-INF-06 (MEJORA-07) |
+| Registrar | ✓ | ✓ | ✓ | | | | RF-REF-01 a RF-REF-04, RF-REF-10 |
+| Registros (líder: **Mis registros**) | ✓ | ✓ | ✓ | | | | RF-REF-05 a RF-REF-09, RF-IMP |
+| Duplicados | ✓ | ✓ | | | | | RF-DUP |
+| Testigos | ✓ | ✓ | | | | | RF-TES |
+| Día E | ✓ | ✓ | | | | | RF-DIA-07 a RF-DIA-09 |
+| Informes (líder: **Mi resumen**) | ✓ | ✓ | ✓ | | | | RF-INF |
+| Mapa | ✓ | ✓ | | | | | RF-MAP |
+| Almacén | ✓ | | | | | ✓ | RF-ALM-02 a RF-ALM-08, RF-ALM-10 |
+| Mis insumos | | ✓\* | ✓\* | | | | RF-ALM-09 |
+| Consultas | ✓ | | | | | | RF-CON-01 a RF-CON-10 |
+| Usuarios (coordinador: **Mis líderes**) | ✓ | ✓ | | | | | RF-USU, RF-FIC |
+| Listas | ✓ | | | | | | RF-LIS |
+| Auditoría | ✓ | | | | | | RF-AUD |
+| Mis mesas | | | | ✓ | | | RF-DIA-01 a RF-DIA-05 |
+| Mis barrios | | | | | ✓ | | RF-CON-11, RF-CON-12 |
+| Ayuda | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | RF-SIS-11 |
+| Mi cuenta | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | RF-CTA |
 
-- Pantalla de entrada tras ingresar (`/`): la primera del menú del rol (Inicio para el administrador y el coordinador; para el testigo, Mis mesas; para el encuestador, Mis barrios), salvo el **líder, que entra a Registrar** aunque Inicio esté primero en su menú (MEJORA-07). Ayuda nunca es la pantalla de entrada (un testigo sin testigo activo enlazado sigue entrando a Mi cuenta).
+- Pantalla de entrada tras ingresar (`/`): la primera del menú del rol (Inicio para el administrador y el coordinador; para el testigo, Mis mesas; para el encuestador, Mis barrios; para el almacenista, Almacén), salvo el **líder, que entra a Registrar** aunque Inicio esté primero en su menú (MEJORA-07). Ayuda nunca es la pantalla de entrada (un testigo sin testigo activo enlazado sigue entrando a Mi cuenta).
+- \* **Mis insumos** aparece solo cuando la persona tiene al menos una entrega del almacén a su nombre (RF-ALM-09).
 - La pantalla actual se marca en el menú. Siempre se ven el nombre de la campaña (`APP_NAME`), "{código} · {nombre}" del usuario y la etiqueta de su rol.
 - Presentación (D-9, doc 06 §3): en el celular, el menú es una barra inferior con hasta cuatro destinos; si el rol tiene más, van las tres primeras pantallas y "Menú", que muestra todas. Desde 1024 px es un menú lateral agrupado (Operación, Equipo, Inteligencia, Sistema; "Mi cuenta" al final) que conserva este orden dentro de cada grupo.
 - Fuera del marco con menú: el ingreso (RF-AUT-01) y el cambio de contraseña obligatorio (RF-AUT-04).
@@ -684,7 +691,7 @@ El menú principal muestra, **en este orden**, solo las pantallas del rol:
 - Decisión del dueño (2026-10-20): una pantalla **Ayuda** (`/ayuda`) en el menú de todos los roles, antes de "Mi cuenta", con la guía de uso **solo del rol de quien la abre** (el soporte ve la del administrador) y, al final, lo común a todos (Mi cuenta y contraseña, datos personales).
 - Encabezado "Ayuda" y la introducción "Lo que puede hacer con su usuario de {rol}, paso a paso. Si algo no funciona como dice aquí, avísele a la coordinación de la campaña.".
 - Una sección por tarea, con título, un texto corto y, si hace falta, pasos numerados. Las secciones se abren al tocarlas; la primera viene abierta. Los textos viven en `lang/es/ayuda.php` y nombran los botones tal como aparecen en la app; el dueño y su socio los revisan.
-- Todo rol tiene su guía: un rol nuevo (almacén, agenda, candidato) se agrega con la suya.
+- Todo rol tiene su guía: un rol nuevo (almacén, agenda, candidato) se agrega con la suya. El almacenista tiene la suya (RF-ALM); la del administrador explica el almacén y la del coordinador y el líder, Mis insumos.
 - Testigos y encuestadores la pueden abrir sin señal (RF-SIS-08): la página guarda su copia sola para ellos. Si otra persona la abre cargando la dirección completa, el *service worker* también guarda la copia; es solo texto de ayuda y se borra al salir como las demás. No se audita.
 - El texto de "A otro administrador…" de la guía del admin supone RF-USU-09.
 
@@ -828,3 +835,71 @@ Reglas generales: RN-18 y RN-19. Una consulta es un sondeo interno con **5 pregu
 - El barrio asignado cuenta aunque esté inactivo: desactivar un barrio solo lo saca de los selectores nuevos; para que el encuestador deje de consultar allí, el administrador quita la asignación (decisión del 2026-10-18). Un `cliente_id` que ya usó otro encuestador es un error de validación (no se toma como reintento). El reintento responde también cuántas lleva en ese barrio.
 - `capturada_en` = hora del celular; si es inválida, más de 10 minutos en el futuro o de hace más de 15 días, se usa la hora del servidor. `recibida_en` = hora del servidor. Responde el número de sus respuestas válidas en ese barrio. No se audita. Ruta JSON (como el E-14).
 - **Cola sin señal** (cliente): si el envío falla por red se guarda en el celular (IndexedDB, por usuario, como RF-DIA-05) con `cliente_id` UUID y se avisa "Sin señal: la consulta quedó guardada en este celular y se enviará sola.". Reintenta al iniciar, al volver la conexión, cada 60 s con conexión y con "Reintentar ahora", **en cualquier pantalla de la app** (decisión del 2026-10-20); en orden; se detiene ante falta de red, sesión terminada, acceso negado por ahora (403, p. ej. contraseña temporal sin cambiar) o 429 (conserva el resto). Éxito: "✓ {n} consulta(s) guardada(s) enviada(s)". Si el servidor la rechaza (consulta cerrada, barrio ya no asignado, opción inválida) se descarta y avisa "Una consulta guardada no se pudo enviar: {mensaje}". **Si la sesión terminó al guardar, la respuesta se guarda en la cola** y se envía tras volver a ingresar (D-2).
+
+---
+
+## 17. Almacén (ALM) — admin y almacenista; coordinador y líder en "Mis insumos"
+
+Propuesta del socio y decisiones del dueño (2026-10-20). El almacén lleva **solo cantidades, nunca dinero**: qué insumos de campaña (afiches, pendones, gorras…) entran a la bodega, a quién se entregan y quién los devuelve. Reglas generales: RN-21 y RN-14 (nada se borra: un movimiento equivocado se **anula** con un motivo, RF-ALM-07).
+
+### RF-ALM-01 · Rol almacenista
+- Rol `almacenista` (RN-21), con código `ALM-###` (RF-USU-01). Lo crea el administrador de forma individual (RF-USU-03); no tiene coordinador ni ficha. Su pantalla de entrada es Almacén (RF-SIS-07).
+- Gate `operar-almacen`: administrador y almacenista. El administrador además maneja los insumos (RF-ALM-03) y ve el mapa de entregas (RF-ALM-10). Cualquier otro rol que abra una pantalla del almacén recibe sin permiso (403).
+- Soporte: opera el almacén como el administrador. No se salta ninguna regla de existencias ni de devoluciones: son de integridad.
+
+### RF-ALM-02 · Existencias (Almacén)
+- Encabezado "Almacén" y ayuda "Insumos de la campaña en bodega. Solo cantidades, sin dinero.".
+- Cifras: "Insumos" (activos), "Unidades en bodega" (suma de existencias de los activos) y "Por agotarse" (activos con existencia ≤ mínimo de alerta, incluidos los agotados).
+- Una tarjeta por insumo activo (orden alfabético): nombre, "{existencia} {unidad}" y, si aplica, chip "Agotado" (existencia 0) o "Quedan pocas" (0 < existencia ≤ mínimo). Debajo, "Entregadas: {n}" (entregas menos devoluciones, sin anuladas). Los insumos inactivos con existencia van al final, con chip "Inactivo".
+- Acciones: "Registrar entrada", "Entregar", "Recibir devolución", "Movimientos"; solo el administrador: "Insumos" y "Mapa de entregas".
+- Vacío: "Aún no hay insumos." y, para el administrador, "Créelos en Insumos."; para el almacenista, "Pida al administrador que los cree.".
+- La existencia de cada insumo se guarda en el insumo y la cambian solo los movimientos, dentro de la misma transacción (con el insumo bloqueado para que dos entregas a la vez no dejen menos de 0). Siempre coincide con entradas + devoluciones − entregas, sin anuladas. Ver existencias no se audita.
+
+### RF-ALM-03 · Insumos (admin)
+- Lista: nombre, unidad, existencia, mínimo de alerta, estado ("Activo"/"Inactivo"); orden alfabético. Botón "+ Nuevo insumo".
+- Campos: **nombre** 2–60 (RN-08), único sin distinguir mayúsculas ("Ya existe un insumo con ese nombre."); **unidad** 2–20, por defecto "unidades" (ej. "unidades", "cajas", "rollos"); **mínimo de alerta** entero 0–100.000, por defecto 0 (nota "Cuando queden esta cantidad o menos, el insumo se marca \"Quedan pocas\"."); **activo** (solo al editar).
+- La existencia no se escribe a mano: solo cambia con entradas, entregas y devoluciones.
+- Un insumo **no se borra**; se desactiva. Inactivo: no aparece para entradas ni entregas nuevas; sí para devoluciones de quien lo tenga, y sus movimientos se conservan.
+- Auditan `insumo_creado` ("{nombre}") e `insumo_editado` ("{nombre}: {cambios}", con el formato de RF-USU-05: `nombre`, `unidad`, `mínimo`, `estado`). Avisos "Insumo creado" / "Insumo actualizado".
+
+### RF-ALM-04 · Registrar entrada
+- Lo que llega a la bodega. Campos: **fecha** (por defecto hoy, fecha local; no puede ser futura), **acta o soporte** opcional ≤ 40, **nota** opcional ≤ 300 (ej. "Donación de la sede, factura 123") y **líneas**: insumo activo + cantidad entera 1–100.000; de 1 a 30 líneas, sin repetir insumo ("El insumo {x} está repetido.").
+- Guarda un movimiento con sus líneas y suma cada cantidad a la existencia. Audita `almacen_entrada` "{n} insumo(s): {cantidad} {insumo}, …{; acta X}". Aviso "Entrada registrada".
+
+### RF-ALM-05 · Buscar a la persona por cédula
+- Entregas y devoluciones empiezan por la cédula de quien recibe o devuelve (RN-06). La búsqueda es **exacta y de una cédula a la vez**: no hay listas ni búsquedas por nombre, y no se navega ni se exporta el padrón de referidos (Ley 1581).
+- Orden de búsqueda: (1) **usuario** activo con esa cédula en su ficha (líder o coordinador, RF-FIC); (2) **referido** activo (si varios líderes lo tienen, es la misma persona: se toma el registro más antiguo); (3) si no aparece, se escribe a mano (**persona externa**).
+- Lo que se muestra de la persona encontrada: nombre, "Usuario · {rol}" o "Referido", y su barrio o vereda y municipio de votación. Nunca el líder del referido, su teléfono ni otros datos. También lo que **tiene en su poder** (entregado menos devuelto, sin anuladas) por insumo.
+- Cada búsqueda audita `almacen_cedula` "cédula {c}: usuario {código} | referido | no encontrada". Límite: 30 búsquedas por minuto por usuario ("Demasiadas búsquedas seguidas. Espere un momento.").
+- Externa: **nombre** 5–120, **teléfono** (RN-07) y lugar opcional: municipio y barrio o vereda como en RF-REF-02 (de la lista del municipio o escrito si no tiene lista). Sin lugar, la entrega cuenta en el total pero no se pinta en el mapa.
+
+### RF-ALM-06 · Entregar y recibir devoluciones
+- **Entrega**: persona (RF-ALM-05), fecha (como en RF-ALM-04), acta opcional, nota opcional y líneas (insumo activo + cantidad, 1–30 líneas sin repetir insumo). Cada cantidad debe ser ≤ la existencia en ese momento ("Solo quedan {n} {unidad} de {insumo}."). Resta de la existencia. Audita `almacen_entrega` "{nombre} (C.C. {cédula}): {cantidad} {insumo}, …".
+- **Devolución**: la misma persona devuelve lo que recibió. Solo se ofrecen los insumos que tiene en su poder (también inactivos), y cada cantidad debe ser ≤ lo que tiene de ese insumo ("{nombre} solo tiene {n} {unidad} de {insumo}."). Suma a la existencia. Audita `almacen_devolucion` con el mismo formato. Sin nada en su poder: "Esta persona no tiene insumos por devolver.".
+- La persona queda guardada en el movimiento con su tipo (usuario, referido o externa), cédula, nombre y lugar (municipio y barrio o barrio escrito) **del momento**: si después cambian sus datos, el movimiento no cambia. Lo que tiene una persona se cuenta por su cédula.
+- Avisos "Entrega registrada" / "Devolución registrada".
+
+### RF-ALM-07 · Movimientos y anulación
+- Lista de movimientos, el más reciente primero (fecha y luego id), 50 por página. Filtros: tipo ("Todos", Entrada, Entrega, Devolución), insumo, fechas "Desde"/"Hasta" (sobre la fecha del movimiento, ambas incluidas) y cédula exacta. Un valor inválido se ignora.
+- Cada fila: fecha, chip del tipo, las líneas ("{cantidad} {insumo}"), la persona ("{nombre} · C.C. {cédula}" y su tipo; las entradas no tienen persona), el lugar, acta y nota, "Registró: {código} · {nombre}", y chip "Anulado" (con el motivo) o "Recibido el {fecha}" (entregas confirmadas, RF-ALM-09).
+- **Anular** (admin y almacenista): motivo obligatorio 5–200 ("Ej.: cantidad mal escrita, se registra de nuevo"); confirmación "Anular movimiento" / "Se devuelve la existencia y el movimiento queda tachado con su motivo. No se puede deshacer.". Un movimiento anulado no cuenta en existencias, en lo que tiene cada persona ni en el mapa; nunca se borra ni se restaura (para corregir, se registra de nuevo). Revierte la existencia; no se puede anular si deja una existencia negativa (una entrada o una devolución cuyas unidades ya se entregaron: "No se puede anular: la bodega ya no tiene esas unidades.") ni si la persona quedaría con más devuelto que recibido ("Primero anule las devoluciones de esta persona."). Audita `almacen_anulacion` "{tipo} {id}: {motivo}". Aviso "Movimiento anulado".
+- Soporte: anula como el administrador, con las mismas reglas.
+
+### RF-ALM-08 · Excel de movimientos (admin y almacenista)
+- El almacenista sí descarga (decisión del dueño: rinde informes al equipo base). Botón "Descargar Excel" con los filtros de la lista.
+- Archivo `almacen-movimientos-{AAAA-MM-DD}.xlsx` (fecha local), formato común (RF-INF-05). Hoja **Movimientos** (una fila por línea, incluye anulados): Fecha · Tipo · Insumo · Cantidad · Unidad · Persona · Cédula · Tipo de persona · Teléfono (solo externas) · Municipio · Barrio o vereda · Acta · Nota · Registró · Anulado (Sí/No) · Motivo de anulación · Recibido (fecha de confirmación). Hoja **Existencias**: Insumo · Unidad · Existencia · Mínimo · Entregadas · Estado.
+- Audita `almacen_exportado` "{filtros}: {n} filas". Una descarga a la vez (RF-INF-04).
+
+### RF-ALM-09 · Mis insumos (coordinador y líder)
+- Pantalla "Mis insumos" para el coordinador o líder que tiene **al menos una entrega a su nombre** (persona encontrada como usuario, RF-ALM-05); a los demás no les aparece en el menú y la dirección responde sin permiso (403). Los referidos y las personas externas no tienen cuenta: no confirman.
+- Ayuda "Lo que el almacén le ha entregado. Confirme cada entrega cuando la tenga en sus manos.". Cifra "En su poder" por insumo (entregado − devuelto, sin anuladas).
+- Lista de sus entregas y devoluciones (la más reciente primero): fecha, tipo, líneas, quién la registró y estado: "Por confirmar" con el botón **"Confirmar que recibí"**, "Recibido el {fecha}" o "Anulada" (con el motivo).
+- Confirmar: solo entregas suyas, no anuladas y sin confirmar (otra cosa: no encontrado). Guarda la fecha; no se deshace. Audita `almacen_recibido` "{tipo} {id}". Aviso "Entrega confirmada". El almacén ve la confirmación en Movimientos.
+
+### RF-ALM-10 · Mapa de entregas (admin)
+- Usa los mapas del municipio predeterminado (RF-MAP-03, RF-MAP-04) y su coincidencia de nombres; el color es por **unidades entregadas** (entregas − devoluciones, sin anuladas) según el lugar guardado en cada movimiento. Filtro por insumo ("Todos los insumos"). No se audita.
+- Niveles y textos como el mapa de la campaña, con "unidades" en lugar de "referidos": ficha "{n} unidades" y "{n} persona(s)" (cédulas distintas), leyendas "Unidades por municipio / vereda / barrio". Cifras: "Unidades entregadas" y "Sin lugar" (entregas sin municipio o barrio, que no se pintan).
+- Encabezado "Mapa de entregas" y ayuda "Dónde quedaron los insumos entregados, según el lugar de quien los recibió.".
+
+### RF-ALM-11 · Datos y privacidad
+- Ver doc 04 §2.15–2.17. La persona externa guarda solo nombre, cédula, teléfono y lugar (datos mínimos, RNF-05). Los teléfonos solo salen en el Excel de movimientos.

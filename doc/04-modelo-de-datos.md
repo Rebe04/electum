@@ -41,7 +41,7 @@ Semilla: `database/data/municipios.json` (formato `[["Departamento", ["Municipio
 | usuario | `varchar(60)` not null | unique `lower(usuario)`; login insensible a mayúsculas |
 | telefono | `varchar(10)` null | |
 | password | `varchar(255)` not null | Argon2id |
-| rol | `varchar(12)` not null | check in (`admin`,`coordinador`,`lider`,`testigo`,`encuestador`) — enum PHP `Rol` |
+| rol | `varchar(12)` not null | check in (`admin`,`coordinador`,`lider`,`testigo`,`encuestador`,`almacenista`) — enum PHP `Rol` |
 | coordinador_id | `bigint` null FK `usuarios.id` ON DELETE SET NULL | index |
 | activo | `boolean` not null default true | |
 | cambiar_clave | `boolean` not null default true | |
@@ -243,17 +243,64 @@ Solo inserción (sin `updated_at`). Modelo `Auditoria` con `public $timestamps =
 | anulada_por | `bigint` null FK `usuarios` | |
 | | index `(consulta_id, anulada)`, `(encuestador_id, capturada_en)`, `(barrio_id)`; parcial `ix_consulta_respuestas_validas (consulta_id, encuestador_id, barrio_id) WHERE NOT anulada` (conteos de cada envío, Mis barrios y Trabajo de campo) | |
 
+### 2.15 `insumos` (RF-ALM-03)
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | `bigint` PK | |
+| nombre | `varchar(60)` not null | unique `lower(nombre)` |
+| unidad | `varchar(20)` not null default `unidades` | |
+| existencia | `integer` not null default 0 | check `>= 0`; la cambian solo los movimientos (RF-ALM-02) |
+| minimo_alerta | `integer` not null default 0 | check 0–100.000 |
+| activo | `boolean` not null default true | |
+| creado_en | `timestamptz` not null | `UPDATED_AT = null` |
+
+### 2.16 `movimientos_almacen` (RF-ALM-04…09)
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | `bigint` PK | |
+| tipo | `varchar(10)` not null | check in (`entrada`,`entrega`,`devolucion`) — enum PHP `TipoMovimiento` |
+| fecha | `date` not null | fecha local del movimiento (no futura) |
+| acta | `varchar(40)` null | |
+| nota | `varchar(300)` null | |
+| persona_tipo | `varchar(10)` null | check in (`usuario`,`referido`,`externa`); null solo en entradas (check) |
+| usuario_id | `bigint` null FK `usuarios` ON DELETE SET NULL | si la persona es un usuario (RF-ALM-09: Mis insumos); el movimiento conserva cédula y nombre |
+| referido_id | `bigint` null FK `referidos` ON DELETE SET NULL | si la persona es un referido (RF-REF-09 lo puede eliminar; el movimiento se conserva) |
+| cedula | `varchar(11)` null | de la persona, al momento (RN-06) |
+| nombre | `varchar(120)` null | de la persona, al momento |
+| telefono | `varchar(10)` null | solo personas externas (RN-07) |
+| municipio_id | `integer` null FK `municipios` | lugar de la persona, al momento |
+| barrio_id | `bigint` null FK `barrios` | |
+| barrio_texto | `varchar(100)` null | barrio escrito (municipio sin lista) |
+| registrado_por | `bigint` not null FK `usuarios` | |
+| creado_en | `timestamptz` not null | |
+| confirmado_en | `timestamptz` null | entrega confirmada por quien recibió (RF-ALM-09) |
+| anulado_en | `timestamptz` null | RF-ALM-07 |
+| anulado_por | `bigint` null FK `usuarios` | |
+| motivo_anulacion | `varchar(200)` null | check: obligatorio si `anulado_en` |
+| | index `(fecha, id)`, `(cedula)`, `(usuario_id)`; check: persona completa (cédula y nombre) en entregas y devoluciones | |
+
+### 2.17 `movimiento_lineas`
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | `bigint` PK | |
+| movimiento_id | `bigint` not null FK `movimientos_almacen` | index |
+| insumo_id | `bigint` not null FK `insumos` | index |
+| cantidad | `integer` not null | check 1–100.000 |
+| | unique `(movimiento_id, insumo_id)` | un insumo por movimiento |
+
 ### 2.11 Tablas de plataforma
 `migrations`, `cache`/`cache_locks` (si `CACHE_STORE=database`), `jobs`/`failed_jobs` (si se usa cola `database`). Con Redis no se requieren las de caché.
 
 ## 3. Enums PHP
 
 ```php
-enum Rol: string { case Admin = 'admin'; case Coordinador = 'coordinador'; case Lider = 'lider'; case Testigo = 'testigo'; case Encuestador = 'encuestador';
-  public function prefijo(): string { return match($this) { self::Lider => 'L', self::Coordinador => 'C', self::Admin => 'A', self::Testigo => 'T', self::Encuestador => 'E' }; }
-  public function etiqueta(): string { return match($this) { self::Admin => 'Administrador', self::Coordinador => 'Coordinador', self::Lider => 'Líder', self::Testigo => 'Testigo', self::Encuestador => 'Encuestador' }; }
+enum Rol: string { case Admin = 'admin'; case Coordinador = 'coordinador'; case Lider = 'lider'; case Testigo = 'testigo'; case Encuestador = 'encuestador'; case Almacenista = 'almacenista';
+  public function prefijo(): string { return match($this) { self::Lider => 'L', self::Coordinador => 'C', self::Admin => 'A', self::Testigo => 'T', self::Encuestador => 'E', self::Almacenista => 'ALM' }; }
+  public function etiqueta(): string { return match($this) { self::Admin => 'Administrador', self::Coordinador => 'Coordinador', self::Lider => 'Líder', self::Testigo => 'Testigo', self::Encuestador => 'Encuestador', self::Almacenista => 'Almacenista' }; }
   public function esSupervisor(): bool { return $this === self::Admin || $this === self::Coordinador; } }
 enum EstadoReferido: string { case Activo = 'activo'; case Descartado = 'descartado'; }
+enum TipoMovimiento: string { case Entrada = 'entrada'; case Entrega = 'entrega'; case Devolucion = 'devolucion'; } // RF-ALM
+enum PersonaAlmacen: string { case Usuario = 'usuario'; case Referido = 'referido'; case Externa = 'externa'; }
 enum EstadoConsulta: string { case Abierta = 'abierta'; case Cerrada = 'cerrada'; }
 enum DecisionVoto: string { case TotalmenteDecidido = 'Totalmente decidido'; case PuedeCambiar = 'Puede cambiar'; case NoHaDecidido = 'No ha decidido';
   public function esBlando(): bool { return $this !== self::TotalmenteDecidido; } } // RF-CON-08: voto blando
@@ -267,11 +314,14 @@ enum RangoEdad: string { case De18A29 = '18–29'; case De30A44 = '30–44'; cas
 | `Usuario` | `coordinador()` belongsTo self; `lideres()` hasMany; `referidos()` (lider_id); `testigo()` hasOne (usuario_id); `municipio()`, `puesto()`, `barrio()` (ficha); `asignacionesConsulta()`, `respuestasConsulta()` (encuestador_id) | `visiblePara(Usuario)` (RN-03), `enAlcanceDe(Usuario)`, `deRol(Rol)`, `activos()`, `porUsuario(string)` (lower) |
 | `Referido` | `lider()`, `registradoPor()`, `actualizadoPor()`, `municipio()`, `puesto()`, `barrio()` | `visiblePara(Usuario)` (RN-02), `activos()`, `sinMesa()`, `duplicados()` (EXISTS activa de otro líder con la misma cédula), accessors `puesto_nombre = puesto?->nombre ?? puesto_texto` y `barrio_nombre = barrio?->nombre ?? barrio_texto`, `municipio_nombre = "{nombre} ({departamento})"` |
 | `Puesto` | `municipio()`, `referidos()`, `testigos()`, `usuarios()` (fichas), `reportes()` | `activos()`, `paraListas()` (usos), `enUso()`; unicidad `(municipio_id, lower(nombre))` |
-| `Barrio` | `referidos()`, `usuarios()` (fichas), `asignaciones()`, `respuestas()` (consultas) | `activos()`, `paraListas()` (usos), `enUso()` (incluye consultas) |
+| `Barrio` | `referidos()`, `usuarios()` (fichas), `asignaciones()`, `respuestas()` (consultas), `movimientosAlmacen()` | `activos()`, `paraListas()` (usos), `enUso()` (incluye consultas y almacén) |
 | `Responsabilidad` | `testigos()` | `activos()`, `paraListas()` (testigos activos), `enUso()` |
 | `Municipio` | `puestos()` | `etiqueta = "{nombre} ({departamento})"` |
 | `Testigo` | `puesto()`, `responsabilidad()`, `registradoPor()`, `usuario()`, `reportes()` | `visiblePara(Usuario)` (RN-04), `activos()`, cast `mesas` → `array` (lista de enteros) |
 | `Candidato` | `votos()` | `activos()->orderBy('orden')->orderBy('id')`, `paraListas()` (usos = votos registrados), `enUso()` |
+| `Insumo` | `lineas()` | `activos()`, accessors de alerta (`agotado`, `por_agotarse`) |
+| `MovimientoAlmacen` | `lineas()`, `usuario()`, `referido()`, `municipio()`, `barrio()`, `registradoPor()`, `anuladoPor()` | `vigentes()` (sin anular), `dePersona(cedula)`, `filtrar(FiltrosMovimientos)` |
+| `MovimientoLinea` | `movimiento()`, `insumo()` | |
 | `ReporteMesa` | `testigo()`, `puesto()`, `votos()`, `enviadoPor()` | `visiblePara(Usuario)` vía testigo |
 | `ReporteVoto` | `reporte()`, `candidato()` | PK compuesta (sin `id`, `$incrementing = false`) |
 | `Auditoria` | `usuario()` | `registrar(?Usuario, string, ?string, ?string)` |
