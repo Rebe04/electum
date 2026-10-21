@@ -25,8 +25,8 @@ final class CampanaCrearAdmin extends Command
 {
     public function handle(GenerarClaveTemporal $generarClave, GenerarCodigo $generarCodigo): int
     {
-        $usuario = trim((string) $this->argument('usuario')) ?: 'admin';
-        $nombre = trim((string) $this->argument('nombre')) ?: 'Administrador';
+        $usuario = $this->input()->string('usuario')->trim()->value() ?: 'admin';
+        $nombre = $this->input()->string('nombre')->trim()->value() ?: 'Administrador';
         $clave = $generarClave->handle();
 
         $existente = Usuario::query()->porUsuario($usuario)->first();

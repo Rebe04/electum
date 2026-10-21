@@ -80,17 +80,19 @@ source ~/.bashrc
 laravel --version
 ```
 
-### 2.3 Node.js 22 (con nvm)
+### 2.3 Node.js 24 LTS (con nvm)
 
 ```bash
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
 source ~/.bashrc
-nvm install 22
-nvm alias default 22
+nvm install 24
+nvm alias default 24
 node -v && npm -v
 ```
 
-Las pruebas del cliente (`npm test`) usan jsdom 30, que pide **Node 22.22.2 o más**. Con una versión anterior de Node 22, `nvm install 22` instala la última.
+Node 24 es la versión del CI y la recomendada para los servidores (Node 22 deja de recibir parches en abril de 2027). La app también funciona con **Node 22.22.2 o más**: jsdom 30 (pruebas del cliente) y Vite+ 1.3 no aceptan versiones anteriores.
+
+Vite+ reemplaza a Vite: en `package.json`, `vite` es un alias de `@voidzero-dev/vite-plus-core` y `overrides` fija ese alias y la versión de Vitest que trae Vite+. Al actualizar `vite-plus` se cambian juntas las tres versiones (`vite-plus`, `vite` y `overrides`) y se regenera el `package-lock.json`.
 
 ### 2.4 PostgreSQL
 
@@ -245,7 +247,7 @@ Luego crear el repositorio privado en GitHub y hacer `git remote add origin … 
 | PHP | `php -v` | 8.4.x |
 | Extensiones | `php -m` | pdo_pgsql, redis, intl, pcntl, mbstring, zip, gd |
 | Composer | `composer -V` | 2.x |
-| Node | `node -v` | v22.22.2 o más |
+| Node | `node -v` | v24.x (o v22.22.2 o más) |
 | PostgreSQL | `psql … -c "select 1"` | 1 |
 | Redis | `redis-cli ping` | PONG |
 | Laravel | `php artisan about` | Driver de BD `pgsql`, caché `redis` |

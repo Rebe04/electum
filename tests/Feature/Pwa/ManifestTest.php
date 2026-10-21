@@ -47,3 +47,16 @@ describe('RF-SIS-04 Manifest de la PWA', function () {
         }
     });
 });
+
+describe('RF-SIS-08 Archivos que descarga el celular', function () {
+    it('la compilación y el precache no incluyen las pruebas del cliente', function () {
+        /** @var array<string, array{file: string}> $manifiesto */
+        $manifiesto = json_decode((string) file_get_contents(public_path('build/manifest.json')), true, flags: JSON_THROW_ON_ERROR);
+        $prueba = '/\.test[.-]/';
+
+        expect(preg_grep($prueba, array_keys($manifiesto)))->toBe([])
+            ->and(preg_grep($prueba, array_column($manifiesto, 'file')))->toBe([])
+            ->and((string) file_get_contents(public_path('sw.js')))->not->toMatch('/\.test-[\w-]+\.js/')
+            ->and(array_keys($manifiesto))->toContain('resources/js/pages/Ayuda/Index.tsx');
+    });
+});

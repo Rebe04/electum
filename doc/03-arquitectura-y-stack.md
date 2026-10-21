@@ -5,12 +5,12 @@
 | Capa | Elección | Versión objetivo |
 |---|---|---|
 | Lenguaje servidor | PHP | 8.4 |
-| Framework | Laravel | 13.x (13.35 instalado) |
+| Framework | Laravel | 13.x (13.38 instalado) |
 | Puente SPA | Inertia.js (servidor `inertiajs/inertia-laravel`, cliente `@inertiajs/react`) | 3.x |
 | UI | React + TypeScript | React 19, TS 5 |
 | Estilos | Tailwind CSS (configuración CSS-first con `@theme`); solo tema claro; identidad ELECTUM DATA (D-9, doc 06 §1) con Lexend y Source Sans 3 servidas por la app (`@fontsource-variable/*`) | 4.x |
 | Componentes | shadcn/ui (Radix) del React starter kit + `sonner` (avisos) + `vaul` (bottom sheet) | — |
-| Iconos | `lucide-react` | — |
+| Iconos | `lucide-react` | 1.x |
 | Rutas tipadas en el cliente | Wayfinder (incluido en el starter kit) | — |
 | Base de datos | PostgreSQL | 16 o 17 |
 | Caché, rate limiting, colas | Redis (phpredis) | 7 |
@@ -19,8 +19,9 @@
 | Respaldos | `spatie/laravel-backup` + disco S3 (DigitalOcean Spaces) | 10.x |
 | CSP / cabeceras | `spatie/laravel-csp` (nonce) + middleware `CabecerasSeguridad` | — |
 | PWA | `vite-plugin-pwa` (Workbox) + `idb` (IndexedDB) | — |
-| Pruebas | Pest (+ plugin Laravel), Vitest + Testing Library, Playwright (E2E móvil) | Pest 5 |
-| Calidad | Pint, Larastan (nivel 7), Vite+ (`vp check`: Oxlint y Oxfmt, configurados en `vite.config.ts`), `tsc --noEmit` | — |
+| Pruebas | Pest (+ plugin Laravel), Vitest + Testing Library, Playwright (E2E móvil) | Pest 5, Vitest 5 (el de Vite+) |
+| Calidad | Pint, Larastan (nivel 7), Vite+ (`vp check`: Oxlint y Oxfmt, configurados en `vite.config.ts`), `tsc --noEmit` | Vite+ 1.3 |
+| Compilación del cliente | Node.js (solo en el despliegue; el servidor no ejecuta Node) | 24 LTS (22.22.2+ funciona) |
 | Servidor | DigitalOcean Droplet Ubuntu 24.04 LTS, aprovisionado por **Laravel Forge** (Nginx + PHP-FPM + PostgreSQL + Redis + Let's Encrypt) | — |
 | Almacenamiento de objetos | DigitalOcean Spaces (respaldos; opcional para fotos) | — |
 

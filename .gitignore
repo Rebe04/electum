@@ -53,3 +53,4 @@ yarn-error.log
 /public/sw.js.map
 /public/workbox-*.js
 /tests/Carga/e14.jpg
+.vitest/

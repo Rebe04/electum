@@ -1,4 +1,5 @@
 import { createInertiaApp, router } from '@inertiajs/react';
+import type { ResolvedComponent } from '@inertiajs/react';
 import { setNonce } from 'get-nonce';
 import { Toaster } from '@/components/ui/sonner';
 import AppLayout from '@/layouts/app-layout';
@@ -41,8 +42,24 @@ function tieneApp(props: object): props is { app: AppInfo } {
     );
 }
 
+// Las pruebas de cada página (*.test.tsx) viven a su lado: sin excluirlas, el build y el
+// precache del service worker las incluirían y cada celular las descargaría.
+const paginas = import.meta.glob<{ default: ResolvedComponent }>([
+    './pages/**/*.tsx',
+    '!./pages/**/*.test.tsx',
+]);
+
 void createInertiaApp({
     nonce,
+    resolve: async (name) => {
+        const pagina = paginas[`./pages/${name}.tsx`];
+
+        if (!pagina) {
+            throw new Error(`Page not found: ${name}`);
+        }
+
+        return (await pagina()).default;
+    },
     // El mismo nombre que el <title> de Blade: config('app.name').
     title: (title, page) => {
         // `title` recibe la página sin las props compartidas tipadas: se comprueba la forma, no se fuerza.
