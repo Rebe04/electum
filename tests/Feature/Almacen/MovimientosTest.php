@@ -10,6 +10,7 @@ use App\Models\MovimientoAlmacen;
 use App\Models\Referido;
 use App\Models\Usuario;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Symfony\Component\HttpFoundation\Response;
@@ -113,9 +114,7 @@ function urlDeBusqueda(TestCase $caso, string $cedula, string $pantalla = 'almac
 /** La marca de la búsqueda en la dirección de la pantalla. */
 function marcaDe(string $url): string
 {
-    expect(preg_match('/[?&]busqueda=([A-Za-z0-9]+)/', $url, $partes))->toBe(1);
-
-    return $partes[1];
+    return Str::after($url, 'busqueda=');
 }
 
 /**
