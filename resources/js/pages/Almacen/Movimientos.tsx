@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import AnularMovimiento from '@/components/almacen/anular-movimiento';
@@ -45,6 +45,8 @@ export default function AlmacenMovimientos({
     filtros,
     insumos,
 }: Props) {
+    // El candidato ve y descarga, sin anular (RN-23).
+    const lectura = usePage().props.auth.can['solo-lectura'] === true;
     const [borrador, setBorrador] = useState({
         tipo: filtros.tipo ?? '',
         insumo: filtros.insumo === null ? '' : String(filtros.insumo),
@@ -254,7 +256,7 @@ export default function AlmacenMovimientos({
                                         {m.motivo_anulacion}
                                     </p>
                                 )}
-                                {!m.anulado && (
+                                {!m.anulado && !lectura && (
                                     <Button
                                         variant="outline"
                                         className="justify-self-start"

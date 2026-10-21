@@ -8,7 +8,7 @@
 | `auth.session` | `AuthenticateSession` | Una contraseña cambiada en otro dispositivo cierra esta sesión. Se aplica a todo el grupo `web` (`authenticateSessions()` en `bootstrap/app.php`). |
 | `limite.sesion` | `LimiteSesion` | `now - session('login_en') > SESION_DIAS_MAXIMO` ⇒ termina la sesión igual que `auth`. |
 | `clave.cambiada` | `CambioClavePendiente` | Con `cambiar_clave` ⇒ página: redirect a `clave.edit`; JSON: 403. Va **antes** que `can:`: un testigo con clave temporal que abre una ruta de administración va a cambiar la clave, no a un 403. |
-| `can:<gate>` | Laravel (Gates) | `registrar` (admin, coordinador, líder), `supervisar` (admin, coordinador), `administrar` (admin), `reportar-e14` (testigo), `encuestar` (encuestador), `operar-almacen` (admin, almacenista), `ver-agenda` y `gestionar-agenda` (admin, coordinador de agenda), `informe-agenda` (admin) y `recibir-insumos` (coordinador o líder con al menos una entrega del almacén a su nombre, RF-ALM-09). No permitido ⇒ 403 (página de error Inertia). Las Policies afinan por registro (§4). |
+| `can:<gate>` | Laravel (Gates) | `registrar` (admin, coordinador, líder), `supervisar` (admin, coordinador), `administrar` (admin), `reportar-e14` (testigo), `encuestar` (encuestador), `operar-almacen` (admin, almacenista), `ver-agenda` (admin, coordinador de agenda, candidato), `gestionar-agenda` (admin, coordinador de agenda), `informe-agenda` (admin, candidato), y los de lectura del candidato (RF-CAN-03): `ver-campana`, `ver-supervision`, `ver-consultas`, `ver-almacen`, `ver-mapa-entregas` y `recibir-insumos` (coordinador o líder con al menos una entrega del almacén a su nombre, RF-ALM-09). No permitido ⇒ 403 (página de error Inertia). Las Policies afinan por registro (§4). |
 | `throttle:login-ip` | RateLimiter | 30 / 15 min por IP en el ingreso (`RateLimiter::for('login-ip')`); su respuesta es `back()->withErrors(['usuario' => trans_choice('auth.throttle', 15, …)])`, sin página 429. El límite por cuenta (5 fallos / 900 s) vive en `LoginRequest::authenticate()` (doc 03 ADR-10). |
 | `throttle:verificar-cedula` | RateLimiter | 120 / min por usuario ⇒ 429 estándar. |
 | `throttle:verificar-telefono` | RateLimiter | 120 / min por usuario ⇒ 429 estándar (RF-REF-12). |
@@ -17,7 +17,7 @@
 | `throttle:6,1` | RateLimiter | 6 / min por usuario en el cambio de la propia contraseña (`clave.update`) ⇒ página `error` 429. |
 | (global) | `CabecerasSeguridad` + CSP | Cabeceras RNF-04 y `X-Robots-Tag: noindex, nofollow` en todas las respuestas. |
 
-Orden en un grupo autenticado: `auth` → `auth.session` → `limite.sesion` → `clave.cambiada` → `can:<gate>`. `limite.sesion` y `clave.cambiada` también corren antes que `SubstituteBindings` (lista de prioridad de middleware): un id inexistente en la URL no adelanta un 404 al redirect de la sesión vencida o de la contraseña temporal.
+Orden en un grupo autenticado: `auth` → `auth.session` → `limite.sesion` → `solo.lectura` → `clave.cambiada` → `can:<gate>`. `solo.lectura` (RN-23) rechaza con 403 cualquier petición del candidato que no sea GET, salvo `logout`, `clave.update` y `cuenta.recordatorios`. `limite.sesion` y `clave.cambiada` también corren antes que `SubstituteBindings` (lista de prioridad de middleware): un id inexistente en la URL no adelanta un 404 al redirect de la sesión vencida o de la contraseña temporal.
 
 **Regla de oro** (*default deny*): toda ruta autenticada tiene `can:` o está en la lista de **rutas comunes** (`logout`, `clave.edit`, `clave.update`, `inicio`, `cuenta`). Una prueba recorre `Route::getRoutes()` y reporta cualquier ruta autenticada que no cumpla, que no tenga `limite.sesion`, o que tenga `can:` antes de `clave.cambiada` (RN-16, RN-18).
 
@@ -237,6 +237,8 @@ Mi cuenta: `PUT /cuenta/recordatorios` (`cuenta.recordatorios`, RF-CTA-02), solo
 **Almacenista** (RN-21): solo las filas del almacén (sin insumos ni mapa), Ayuda y Mi cuenta; todo lo demás ✗ (403).
 
 **Coordinador de agenda** (RN-22): solo la Agenda (sin ajustes ni informe), Ayuda y Mi cuenta; todo lo demás ✗ (403).
+
+**Candidato** (RN-23, RF-CAN-02): lectura de Inicio, Registros, Informes (+ Excel), Día E (+ foto y Excel), Mapa, Consultas (Resultados, Mapa y Excel), Almacén (existencias, movimientos, Excel y mapa de entregas) y Agenda (+ informe y Excel), como el administrador y sin alcance; cualquier escritura ✗ (403).
 
 ## 4. Autorización y alcance
 

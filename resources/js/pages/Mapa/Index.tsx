@@ -51,7 +51,7 @@ export default function MapaIndex({
     lideres,
 }: Props) {
     const { auth } = usePage().props;
-    const admin = auth.can.administrar === true;
+    const admin = auth.can['ver-todo'] === true;
     // El nivel se recuerda mientras la página esté abierta; si ya no existe, el primero.
     const [elegido, setElegido] = useState<ClaveNivel | null>(nivel);
     const actual =

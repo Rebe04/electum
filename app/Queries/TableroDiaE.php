@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Queries;
 
-use App\Enums\Rol;
 use App\Models\Candidato;
 use App\Models\ReporteMesa;
 use App\Models\Usuario;
@@ -225,7 +224,7 @@ final class TableroDiaE
         $puestos = DB::table('puestos as p')
             ->join('municipios as m', 'm.id', '=', 'p.municipio_id')
             ->where('p.activo', true)
-            ->when($quien->rol !== Rol::Admin, fn (Builder $q) => $q->whereExists(fn (Builder $t) => $t
+            ->when(! $quien->rol->veTodo(), fn (Builder $q) => $q->whereExists(fn (Builder $t) => $t
                 ->from('testigos')->whereColumn('testigos.puesto_id', 'p.id')->where('testigos.registrado_por', $quien->id)))
             ->orderByRaw(Colacion::sinMayusculas('m.nombre').', '.Colacion::sinMayusculas('p.nombre').', p.id')
             ->selectRaw("p.id, p.nombre, p.mesas, m.nombre || ' (' || m.departamento || ')' as municipio")
@@ -257,7 +256,7 @@ final class TableroDiaE
     {
         return DB::table('reportes_mesa as r')
             ->join('testigos as t', 't.id', '=', 'r.testigo_id')
-            ->when($quien->rol !== Rol::Admin, fn (Builder $q) => $q->where('t.registrado_por', $quien->id))
+            ->when(! $quien->rol->veTodo(), fn (Builder $q) => $q->where('t.registrado_por', $quien->id))
             ->when($puesto !== null, fn (Builder $q) => $q->where('r.puesto_id', $puesto)->where('r.mesa', $mesa));
     }
 

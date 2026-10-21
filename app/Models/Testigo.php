@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Enums\Rol;
 use App\Support\Normalizador;
 use Carbon\CarbonImmutable;
 use Database\Factories\TestigoFactory;
@@ -120,14 +119,14 @@ class Testigo extends Model
     }
 
     /**
-     * RN-04: admin todos; los demás, los testigos que registraron.
+     * RN-04: admin (y el candidato, RN-23) todos; los demás, los testigos que registraron.
      *
      * @param  Builder<Testigo>  $query
      */
     #[Scope]
     protected function visiblePara(Builder $query, Usuario $quien): void
     {
-        if ($quien->rol !== Rol::Admin) {
+        if (! $quien->rol->veTodo()) {
             $query->where($this->qualifyColumn('registrado_por'), $quien->id);
         }
     }

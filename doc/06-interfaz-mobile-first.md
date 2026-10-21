@@ -195,6 +195,9 @@ Props: `intro`, `secciones` (`{titulo, texto|null, pasos[]}`). Columna de 720 px
 - `Agenda/Informe` (admin): fechas, cuatro cifras, la tabla por responsable (desplazable y enfocable en el celular) y la lista "Sin programar"; "Descargar Excel".
 - `Cuenta/Show`: tarjeta "Recordatorios de la agenda" para el coordinador de agenda (RF-CTA-02).
 
+### 5.20 Candidato (solo consulta, RN-23)
+- Las mismas páginas que el administrador, sin ningún botón de cambio: las páginas lo deciden con `auth.can['solo-lectura']` (acciones) y `auth.can['ver-todo']` (filtros y vistas del administrador). En Consultas solo aparecen las pestañas que manda el servidor (`pestanas`: Resultados y Mapa). En Inicio ve las cifras sin los enlaces a Duplicados y Testigos.
+
 ## 6. Accesibilidad (WCAG 2.2 AA)
 
 - Todos los controles con `label` visible; agrupaciones con `fieldset/legend` (opciones de duplicados en importación).

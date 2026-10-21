@@ -8,6 +8,7 @@ use App\Http\Middleware\EsDescarga;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\IniciarSesion;
 use App\Http\Middleware\LimiteSesion;
+use App\Http\Middleware\SoloLectura;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -38,6 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'limite.sesion' => LimiteSesion::class,
             'clave.cambiada' => CambioClavePendiente::class,
+            'solo.lectura' => SoloLectura::class,
             EsDescarga::ALIAS => EsDescarga::class,
         ]);
 
@@ -45,6 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // con la sesión vencida o la contraseña temporal, un id inexistente no responde 404.
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: LimiteSesion::class);
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: CambioClavePendiente::class);
+        $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: SoloLectura::class);
 
         // RF-USU-04: el texto de la carga masiva no se recorta; una tabulación al principio es una columna vacía.
         $middleware->trimStrings(except: ['lineas']);

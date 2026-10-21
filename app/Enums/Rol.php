@@ -14,6 +14,7 @@ enum Rol: string
     case Encuestador = 'encuestador';
     case Almacenista = 'almacenista';
     case CoordinadorAgenda = 'coordinador_agenda';
+    case Candidato = 'candidato';
 
     public function prefijo(): string
     {
@@ -25,6 +26,7 @@ enum Rol: string
             self::Encuestador => 'E',
             self::Almacenista => 'ALM',
             self::CoordinadorAgenda => 'AG',
+            self::Candidato => 'CAN',
         };
     }
 
@@ -38,24 +40,37 @@ enum Rol: string
             self::Encuestador => 'Encuestador',
             self::Almacenista => 'Almacenista',
             self::CoordinadorAgenda => 'Coordinador de agenda',
+            self::Candidato => 'Candidato',
         };
     }
 
     /**
-     * Roles que nunca tienen referidos a su nombre (RN-16, RN-18, RN-21, RN-22): no salen como líderes en
+     * Roles que nunca tienen referidos a su nombre (RN-16, RN-18, RN-21, RN-22, RN-23): no salen como líderes en
      * los filtros.
      *
      * @return list<string>
      */
     public static function sinRegistros(): array
     {
-        return [self::Testigo->value, self::Encuestador->value, self::Almacenista->value, self::CoordinadorAgenda->value];
+        return [self::Testigo->value, self::Encuestador->value, self::Almacenista->value, self::CoordinadorAgenda->value, self::Candidato->value];
     }
 
     /** Recibe los recordatorios de la agenda por correo y tiene campo de correo (RF-AGE-07). */
     public function recibeRecordatorios(): bool
     {
-        return $this === self::CoordinadorAgenda;
+        return $this === self::CoordinadorAgenda || $this === self::Candidato;
+    }
+
+    /** Ve la campaña completa, sin alcance: el administrador y el candidato (RN-23). */
+    public function veTodo(): bool
+    {
+        return $this === self::Admin || $this === self::Candidato;
+    }
+
+    /** Ve las pantallas de supervisión (sin poder cambiar nada si es el candidato, RN-23). */
+    public function veComoSupervisor(): bool
+    {
+        return $this->esSupervisor() || $this === self::Candidato;
     }
 
     public function esSupervisor(): bool

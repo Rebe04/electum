@@ -47,6 +47,7 @@ function Cargando({ alto }: { alto: string }) {
 export default function InicioIndex({
     supervisor,
     admin,
+    lectura = false,
     hoy,
     actualizado,
     resumen,
@@ -101,6 +102,7 @@ export default function InicioIndex({
 
                 {supervisor ? (
                     <CifrasEquipo
+                        lectura={lectura}
                         resumen={resumen}
                         cruces={cruces ?? 0}
                         mesas={mesas ?? { con_testigo: 0, definidas: 0 }}
@@ -263,10 +265,12 @@ function Cifra({
 }
 
 function CifrasEquipo({
+    lectura,
     resumen,
     cruces,
     mesas,
 }: {
+    lectura: boolean;
     resumen: PropsInicio['resumen'];
     cruces: number;
     mesas: { con_testigo: number; definidas: number };
@@ -276,6 +280,7 @@ function CifrasEquipo({
         con_registros: 0,
         activos_24h: 0,
     };
+    // El candidato no entra a Duplicados ni a Testigos (RN-23): ve las cifras sin los enlaces.
 
     return (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -301,7 +306,7 @@ function CifrasEquipo({
                 valor={num(cruces)}
                 alerta={cruces > 0}
             >
-                {cruces > 0 ? (
+                {cruces > 0 && lectura ? null : cruces > 0 ? (
                     <Link
                         href={duplicados.url()}
                         className="w-fit rounded-full bg-alerta-fondo px-3 py-1 text-sm font-semibold text-alerta"
@@ -329,9 +334,11 @@ function CifrasEquipo({
                 ) : (
                     <p className="text-sm text-suave">Sin mesas definidas</p>
                 )}
-                <Link href={testigos.url()} className={enlace}>
-                    Ver testigos
-                </Link>
+                {!lectura && (
+                    <Link href={testigos.url()} className={enlace}>
+                        Ver testigos
+                    </Link>
+                )}
             </Cifra>
         </div>
     );

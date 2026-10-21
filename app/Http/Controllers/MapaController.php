@@ -42,7 +42,7 @@ final class MapaController extends Controller
             'municipio' => ['departamento' => $municipio->departamento, 'nombre' => $municipio->nombre],
             'filtros' => $filtros->toArray(),
             'datos' => $mapa->datos($quien, $filtros, $municipio, Ubicador::de($mapas, $municipio->departamento, $municipio->nombre)),
-            'coordinadores' => $quien->rol === Rol::Admin
+            'coordinadores' => $quien->rol->veTodo()
                 ? Usuario::query()->deRol(Rol::Coordinador)->orderByRaw('lower(codigo)')->get(['id', 'codigo', 'nombre', 'activo'])
                 : [],
             'lideres' => FiltrosMapa::lideres($quien, $filtros->coordinador)->orderByRaw('lower(codigo)')->get(['id', 'codigo', 'nombre', 'activo']),

@@ -58,7 +58,7 @@ final class ReferidoController extends Controller
         }
 
         $sesion->put(self::FILTROS_EN_SESION, $filtros->consulta());
-        $supervisor = $quien->rol->esSupervisor();
+        $supervisor = $quien->rol->veComoSupervisor();
 
         $filas = Referido::query()
             ->visiblePara($quien)

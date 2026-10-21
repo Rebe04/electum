@@ -71,7 +71,8 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [SesionController::class, 'store'])->middleware('throttle:login-ip')->name('login.store');
 });
 
-Route::middleware(['auth', 'limite.sesion'])->group(function () {
+// RN-23: `solo.lectura` rechaza las escrituras del candidato (salvo salir, su clave y sus recordatorios).
+Route::middleware(['auth', 'limite.sesion', 'solo.lectura'])->group(function () {
     Route::post('/logout', [SesionController::class, 'destroy'])->name('logout');
 
     Route::get('/cambiar-clave', [CambioClaveController::class, 'edit'])->name('clave.edit');
@@ -85,12 +86,16 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
         Route::get('/ayuda', AyudaController::class)->name('ayuda');
 
         // doc 05 §2.3 · Registro y consulta. Las rutas literales de /referidos van antes que /referidos/{referido}.
-        Route::middleware('can:registrar')->group(function () {
+        // Lectura: también el candidato (RF-CAN-03).
+        Route::middleware('can:ver-campana')->group(function () {
             // Mismas consultas que Informes: comparte su límite (la página y sus cargas diferidas cuentan).
             Route::get('/inicio', TableroController::class)->middleware('throttle:informes')->name('tablero');
-            Route::get('/registrar', [ReferidoController::class, 'create'])->name('referidos.create');
             Route::get('/registros', [ReferidoController::class, 'index'])->name('referidos.index');
             Route::get('/informes', [InformeController::class, 'index'])->middleware('throttle:informes')->name('informes.index');
+        });
+
+        Route::middleware('can:registrar')->group(function () {
+            Route::get('/registrar', [ReferidoController::class, 'create'])->name('referidos.create');
             Route::post('/referidos', [ReferidoController::class, 'store'])->name('referidos.store');
             Route::get('/referidos/verificar', VerificarCedulaController::class)->middleware('throttle:verificar-cedula')->name('referidos.verificar');
             Route::get('/referidos/verificar-telefono', VerificarTelefonoController::class)->middleware('throttle:verificar-telefono')->name('referidos.verificar-telefono');
@@ -101,19 +106,23 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
         });
 
         // doc 05 §2.4 · Supervisores.
-        Route::middleware('can:supervisar')->group(function () {
-            Route::get('/duplicados', [DuplicadoController::class, 'index'])->name('duplicados.index');
+        // Lectura de supervisión: también el candidato (RF-CAN-03).
+        Route::middleware('can:ver-supervision')->group(function () {
             // Recorre los registros del alcance como un informe: comparte su límite.
             Route::get('/mapa', [MapaController::class, 'index'])->middleware('throttle:informes')->name('mapa.index');
-            Route::post('/duplicados/resolver', [DuplicadoController::class, 'resolver'])->name('duplicados.resolver');
             Route::get('/exportar/{tipo}', ExportacionController::class)->middleware(['throttle:exportaciones', 'descarga'])->name('exportar')
                 ->where('tipo', '[a-z_]+');
-            Route::get('/usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
-            Route::get('/testigos', [TestigoController::class, 'index'])->name('testigos.index');
             Route::get('/dia-e', [DiaEController::class, 'index'])->name('diae.index');
             Route::get('/dia-e/exportar', [DiaEController::class, 'exportar'])->middleware(['throttle:exportaciones', 'descarga'])->name('diae.exportar');
             Route::get('/dia-e/reportes/{reporte}/foto', [DiaEController::class, 'foto'])->middleware('descarga')->name('diae.foto')
                 ->whereNumber('reporte');
+        });
+
+        Route::middleware('can:supervisar')->group(function () {
+            Route::get('/duplicados', [DuplicadoController::class, 'index'])->name('duplicados.index');
+            Route::post('/duplicados/resolver', [DuplicadoController::class, 'resolver'])->name('duplicados.resolver');
+            Route::get('/usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
+            Route::get('/testigos', [TestigoController::class, 'index'])->name('testigos.index');
             Route::get('/testigos/exportar', [TestigoController::class, 'exportar'])->middleware(['throttle:exportaciones', 'descarga'])->name('testigos.exportar');
             Route::post('/testigos', [TestigoController::class, 'store'])->name('testigos.store');
             Route::put('/testigos/{testigo}', [TestigoController::class, 'update'])->name('testigos.update')
@@ -181,25 +190,39 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
         });
 
         // RF-ALM: almacén (admin y almacenista, RN-21); los insumos y el mapa, solo el admin.
-        Route::middleware('can:operar-almacen')->prefix('almacen')->name('almacen.')->group(function () {
-            Route::get('/', [AlmacenController::class, 'index'])->name('index');
-            Route::get('/entrada', [EntradaAlmacenController::class, 'create'])->name('entradas.create');
-            Route::post('/entradas', [EntradaAlmacenController::class, 'store'])->name('entradas.store');
-            Route::get('/entrega', [EntregaAlmacenController::class, 'create'])->name('entregas.create');
-            Route::post('/entregas', [EntregaAlmacenController::class, 'store'])->name('entregas.store');
-            Route::get('/devolucion', [DevolucionAlmacenController::class, 'create'])->name('devoluciones.create');
-            Route::post('/persona', BuscarPersonaAlmacenController::class)->middleware('throttle:buscar-cedula-almacen')->name('persona.buscar');
-            Route::post('/devoluciones', [DevolucionAlmacenController::class, 'store'])->name('devoluciones.store');
-            Route::get('/movimientos', [MovimientoAlmacenController::class, 'index'])->name('movimientos.index');
-            Route::get('/movimientos/excel', [MovimientoAlmacenController::class, 'excel'])->middleware(['throttle:exportaciones', 'descarga'])->name('movimientos.excel');
-            Route::post('/movimientos/{movimiento}/anular', [MovimientoAlmacenController::class, 'anular'])->name('movimientos.anular')->whereNumber('movimiento');
-
-            Route::middleware('can:administrar')->group(function () {
-                Route::get('/insumos', [InsumoController::class, 'index'])->name('insumos.index');
-                Route::post('/insumos', [InsumoController::class, 'store'])->name('insumos.store');
-                Route::put('/insumos/{insumo}', [InsumoController::class, 'update'])->name('insumos.update')->whereNumber('insumo');
-                Route::get('/mapa', MapaEntregasController::class)->name('mapa');
+        Route::prefix('almacen')->name('almacen.')->group(function () {
+            // Lectura: también el candidato (RF-CAN-03).
+            Route::middleware('can:ver-almacen')->group(function () {
+                Route::get('/', [AlmacenController::class, 'index'])->name('index');
+                Route::get('/movimientos', [MovimientoAlmacenController::class, 'index'])->name('movimientos.index');
+                Route::get('/movimientos/excel', [MovimientoAlmacenController::class, 'excel'])->middleware(['throttle:exportaciones', 'descarga'])->name('movimientos.excel');
             });
+            Route::get('/mapa', MapaEntregasController::class)->middleware('can:ver-mapa-entregas')->name('mapa');
+
+            Route::middleware('can:operar-almacen')->group(function () {
+                Route::get('/entrada', [EntradaAlmacenController::class, 'create'])->name('entradas.create');
+                Route::post('/entradas', [EntradaAlmacenController::class, 'store'])->name('entradas.store');
+                Route::get('/entrega', [EntregaAlmacenController::class, 'create'])->name('entregas.create');
+                Route::post('/entregas', [EntregaAlmacenController::class, 'store'])->name('entregas.store');
+                Route::get('/devolucion', [DevolucionAlmacenController::class, 'create'])->name('devoluciones.create');
+                Route::post('/persona', BuscarPersonaAlmacenController::class)->middleware('throttle:buscar-cedula-almacen')->name('persona.buscar');
+                Route::post('/devoluciones', [DevolucionAlmacenController::class, 'store'])->name('devoluciones.store');
+                Route::post('/movimientos/{movimiento}/anular', [MovimientoAlmacenController::class, 'anular'])->name('movimientos.anular')->whereNumber('movimiento');
+
+                Route::middleware('can:administrar')->group(function () {
+                    Route::get('/insumos', [InsumoController::class, 'index'])->name('insumos.index');
+                    Route::post('/insumos', [InsumoController::class, 'store'])->name('insumos.store');
+                    Route::put('/insumos/{insumo}', [InsumoController::class, 'update'])->name('insumos.update')->whereNumber('insumo');
+                });
+            });
+        });
+
+        // RF-CON, RN-19: las consultas las ven el administrador y el candidato (RN-23).
+        Route::middleware('can:ver-consultas')->group(function () {
+            Route::resource('consultas', ConsultaController::class)->only(['index', 'show'])->whereNumber('consulta');
+            // Cada descarga lee toda la consulta: comparte el límite de las exportaciones.
+            Route::get('/consultas/{consulta}/exportar', [ConsultaController::class, 'exportar'])->middleware(['throttle:exportaciones', 'descarga'])
+                ->name('consultas.exportar')->whereNumber('consulta');
         });
 
         // doc 05 §2.5 · Administrador.
@@ -229,15 +252,12 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::resource('candidatos', CandidatoController::class)->only(['store', 'update', 'destroy']);
 
             // doc 05 §2.5 · Consultas de intención de voto (RF-CON, RN-19: solo el administrador).
-            Route::resource('consultas', ConsultaController::class)->only(['index', 'store', 'show', 'update', 'destroy'])
+            Route::resource('consultas', ConsultaController::class)->only(['store', 'update', 'destroy'])
                 ->whereNumber('consulta');
             Route::post('/consultas/{consulta}/estado', [ConsultaController::class, 'estado'])->name('consultas.estado')
                 ->whereNumber('consulta');
             Route::put('/consultas/{consulta}/asignaciones', AsignacionConsultaController::class)->name('consultas.asignaciones')
                 ->whereNumber('consulta');
-            // Cada descarga lee toda la consulta: comparte el límite de las exportaciones.
-            Route::get('/consultas/{consulta}/exportar', [ConsultaController::class, 'exportar'])->middleware(['throttle:exportaciones', 'descarga'])
-                ->name('consultas.exportar')->whereNumber('consulta');
             Route::post('/consultas/{consulta}/anulaciones', [AnulacionConsultaController::class, 'store'])->name('consultas.anular')
                 ->whereNumber('consulta');
             Route::delete('/consultas/{consulta}/anulaciones/{respuesta}', [AnulacionConsultaController::class, 'destroy'])->name('consultas.restaurar')

@@ -70,6 +70,10 @@ final class ActualizarUsuarioRequest extends DatosUsuarioRequest
                 $validator->errors()->add('rol', __('usuarios.agenda_con_registros'));
             }
 
+            if ($rol === Rol::Candidato && $usuario->rol !== Rol::Candidato && ! $quien->soporte && $usuario->referidos()->exists()) {
+                $validator->errors()->add('rol', __('usuarios.candidato_con_registros'));
+            }
+
             // Ni el soporte: las respuestas de las consultas quedan siempre a nombre de un encuestador.
             if ($usuario->rol === Rol::Encuestador && $rol !== null && $rol !== Rol::Encuestador && $usuario->respuestasConsulta()->exists()) {
                 $validator->errors()->add('rol', __('usuarios.encuestador_con_respuestas'));

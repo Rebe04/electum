@@ -39,8 +39,9 @@ final class TableroController extends Controller
         /** @var Usuario $quien */
         $quien = $request->user();
         $sinFiltros = new FiltrosInforme;
-        $supervisor = $quien->rol->esSupervisor();
-        $admin = $quien->rol === Rol::Admin;
+        // El candidato ve el tablero de toda la campaña, como el administrador (RN-23).
+        $supervisor = $quien->rol->veComoSupervisor();
+        $admin = $quien->rol->veTodo();
         $cifras = null;
         $resumen = function () use (&$cifras, $informes, $quien, $sinFiltros): array {
             return $cifras ??= $informes->resumen($quien, $sinFiltros);
@@ -49,6 +50,7 @@ final class TableroController extends Controller
         return Inertia::render('Inicio/Index', [
             'supervisor' => $supervisor,
             'admin' => $admin,
+            'lectura' => $quien->rol === Rol::Candidato,
             'hoy' => FechaLocal::hoy(),
             'actualizado' => CarbonImmutable::now()->utc()->toIso8601String(),
             // En closures: una recarga parcial (las diferidas) no vuelve a calcular las cifras.

@@ -243,6 +243,7 @@ Cómo se corren: `npm run build && npm run e2e`. `playwright.config.ts` levanta 
 5. **Tablero**: el admin abre Día E, espera el *polling* y abre "Ver E-14".
 6. **Sesión terminada con la app abierta**: se desactiva al usuario desde otro contexto y se navega → ingreso con el aviso "Su sesión terminó…".
 7. **Almacén** (RF-ALM, `tests/e2e/almacen.spec.ts`): el almacenista ALM-900 entra a Almacén, registra una entrada, entrega al líder L-900 buscado por su cédula y a una persona externa, recibe una devolución y la anula; el líder confirma en "Mis insumos". `calidad.spec.ts` recorre además las pantallas del almacén (CSP, consola y accesibilidad de Almacén y Entregar).
+9. **Candidato** (RN-23, `tests/e2e/candidato.spec.ts`): CAN-900 recorre Inicio, Registros, Informes, Día E, Mapa, Almacén, Agenda y Consultas sin ver ningún botón de cambio; `calidad.spec.ts` revisa CSP y consola en esas pantallas. En Pest, `CandidatoTest` recorre **todas** las rutas autenticadas que no son GET y exige 403.
 8. **Agenda** (RF-AGE, `tests/e2e/agenda.spec.ts`): el coordinador de agenda AG-900 programa un evento con responsable, lo reprograma ("Reprogramada ×1") y lo cancela; el administrador abre el informe. `calidad.spec.ts` revisa la Agenda y el Informe.
 
 ## 7. Escenarios de datos con cifras esperadas

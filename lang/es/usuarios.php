@@ -18,6 +18,7 @@ return [
     'encuestador_con_registros' => 'Este usuario tiene registros a su nombre; no puede ser encuestador.',
     'almacenista_con_registros' => 'Este usuario tiene registros a su nombre; no puede ser almacenista.',
     'agenda_con_registros' => 'Este usuario tiene registros a su nombre; no puede ser coordinador de agenda.',
+    'candidato_con_registros' => 'Este usuario tiene registros a su nombre; no puede ser candidato.',
     'encuestador_con_respuestas' => 'Este encuestador tiene respuestas de consultas; no puede cambiar de rol.',
     // RF-USU-04: carga masiva.
     'carga' => [

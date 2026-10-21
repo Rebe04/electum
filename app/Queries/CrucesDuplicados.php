@@ -28,7 +28,7 @@ final class CrucesDuplicados
      */
     public function paginar(Usuario $quien): LengthAwarePaginator
     {
-        $admin = $quien->rol === Rol::Admin;
+        $admin = $quien->rol->veTodo();
 
         $cedulas = $this->cedulas($quien)
             ->selectRaw('max(referidos.creado_en) as ultimo')
@@ -67,7 +67,7 @@ final class CrucesDuplicados
      */
     private function cedulas(Usuario $quien): QueryBuilder
     {
-        $admin = $quien->rol === Rol::Admin;
+        $admin = $quien->rol->veTodo();
 
         return Referido::query()->toBase()
             ->select('referidos.cedula')

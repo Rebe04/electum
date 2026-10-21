@@ -36,7 +36,7 @@ final readonly class FiltrosRegistros
 
     public static function desde(Request $request, Usuario $quien): self
     {
-        $supervisor = $quien->rol->esSupervisor();
+        $supervisor = $quien->rol->veComoSupervisor();
         $estado = self::texto($request, 'estado');
 
         return new self(
@@ -49,7 +49,7 @@ final readonly class FiltrosRegistros
             duplicados: self::texto($request, 'duplicados') === '1',
             lider: $supervisor ? self::entero($request, 'lider') : null,
             estado: $supervisor && in_array($estado, self::ESTADOS, true) ? $estado : 'activo',
-            coordinador: $quien->rol === Rol::Admin ? self::entero($request, 'coordinador') : null,
+            coordinador: $quien->rol->veTodo() ? self::entero($request, 'coordinador') : null,
             pagina: self::entero($request, 'pagina'),
             telefonoRepetido: $supervisor && self::texto($request, 'telefono_repetido') === '1',
         );

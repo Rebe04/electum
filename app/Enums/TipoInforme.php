@@ -36,8 +36,8 @@ enum TipoInforme: string
     public function permitidoPara(Usuario $quien): bool
     {
         return match ($this) {
-            self::Lideres, self::Duplicados, self::Base => $quien->rol->esSupervisor(),
-            self::Coordinadores => $quien->rol === Rol::Admin,
+            self::Lideres, self::Duplicados, self::Base => $quien->rol->veComoSupervisor(),
+            self::Coordinadores => $quien->rol->veTodo(),
             default => true,
         };
     }

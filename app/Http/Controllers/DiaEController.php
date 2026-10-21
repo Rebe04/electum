@@ -32,6 +32,7 @@ final class DiaEController extends Controller
         $reporte = filter_var($request->query('reporte'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
         return Inertia::render('DiaE/Index', [
+            // Solo para el aviso con el enlace a Listas: el candidato no entra a Listas (RN-23).
             'admin' => $quien->rol === Rol::Admin,
             'tablero' => fn (): array => $tablero->calcular($quien),
             'reporte' => fn (): ?array => $reporte === false ? null : $tablero->detalle($quien, $reporte),

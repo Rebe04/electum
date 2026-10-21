@@ -137,8 +137,8 @@ export default function AgendaIndex({
                             </Label>
                         </div>
                         <p className="text-sm text-suave">
-                            Llegan a los coordinadores de agenda con correo que
-                            no se hayan salido en Mi cuenta.
+                            Llegan a los coordinadores de agenda y al candidato,
+                            si tienen correo y no se salieron en Mi cuenta.
                         </p>
                     </section>
                 )}

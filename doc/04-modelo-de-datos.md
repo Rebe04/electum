@@ -41,7 +41,7 @@ Semilla: `database/data/municipios.json` (formato `[["Departamento", ["Municipio
 | usuario | `varchar(60)` not null | unique `lower(usuario)`; login insensible a mayúsculas |
 | telefono | `varchar(10)` null | |
 | password | `varchar(255)` not null | Argon2id |
-| rol | `varchar(12)` not null | check in (`admin`,`coordinador`,`lider`,`testigo`,`encuestador`,`almacenista`,`coordinador_agenda`) — enum PHP `Rol` |
+| rol | `varchar(12)` not null | check in (`admin`,`coordinador`,`lider`,`testigo`,`encuestador`,`almacenista`,`coordinador_agenda`,`candidato`) — enum PHP `Rol` |
 | correo | `varchar(120)` null | en minúsculas; recordatorios de la agenda (RF-AGE-07) |
 | recibir_recordatorios | `boolean` not null default true | salirse de los recordatorios (RF-CTA-02) |
 | coordinador_id | `bigint` null FK `usuarios.id` ON DELETE SET NULL | index |
@@ -326,9 +326,9 @@ Solo inserción (sin `updated_at`). Modelo `Auditoria` con `public $timestamps =
 ## 3. Enums PHP
 
 ```php
-enum Rol: string { case Admin = 'admin'; case Coordinador = 'coordinador'; case Lider = 'lider'; case Testigo = 'testigo'; case Encuestador = 'encuestador'; case Almacenista = 'almacenista'; case CoordinadorAgenda = 'coordinador_agenda';
-  public function prefijo(): string { return match($this) { self::Lider => 'L', self::Coordinador => 'C', self::Admin => 'A', self::Testigo => 'T', self::Encuestador => 'E', self::Almacenista => 'ALM', self::CoordinadorAgenda => 'AG' }; }
-  public function etiqueta(): string { return match($this) { self::Admin => 'Administrador', self::Coordinador => 'Coordinador', self::Lider => 'Líder', self::Testigo => 'Testigo', self::Encuestador => 'Encuestador', self::Almacenista => 'Almacenista', self::CoordinadorAgenda => 'Coordinador de agenda' }; }
+enum Rol: string { case Admin = 'admin'; case Coordinador = 'coordinador'; case Lider = 'lider'; case Testigo = 'testigo'; case Encuestador = 'encuestador'; case Almacenista = 'almacenista'; case CoordinadorAgenda = 'coordinador_agenda'; case Candidato = 'candidato';
+  public function prefijo(): string { return match($this) { self::Lider => 'L', self::Coordinador => 'C', self::Admin => 'A', self::Testigo => 'T', self::Encuestador => 'E', self::Almacenista => 'ALM', self::CoordinadorAgenda => 'AG', self::Candidato => 'CAN' }; }
+  public function etiqueta(): string { return match($this) { self::Admin => 'Administrador', self::Coordinador => 'Coordinador', self::Lider => 'Líder', self::Testigo => 'Testigo', self::Encuestador => 'Encuestador', self::Almacenista => 'Almacenista', self::CoordinadorAgenda => 'Coordinador de agenda', self::Candidato => 'Candidato' }; }
   public function esSupervisor(): bool { return $this === self::Admin || $this === self::Coordinador; } }
 enum EstadoReferido: string { case Activo = 'activo'; case Descartado = 'descartado'; }
 enum TipoMovimiento: string { case Entrada = 'entrada'; case Entrega = 'entrega'; case Devolucion = 'devolucion'; } // RF-ALM

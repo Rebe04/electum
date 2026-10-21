@@ -16,7 +16,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
     const { props, url } = usePage();
     const { app, auth, menu } = props;
     // El panel de quienes supervisan aprovecha pantallas anchas (doc 06 §2).
-    const panelAncho = auth.can.supervisar === true;
+    const panelAncho =
+        auth.can.supervisar === true || auth.can['ver-todo'] === true;
     const usuario = auth.user;
     const [credenciales, setCredenciales] = useState<Credenciales | null>(null);
 

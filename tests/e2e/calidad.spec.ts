@@ -52,6 +52,21 @@ const PANTALLAS: Record<string, string[]> = {
         '/cuenta',
     ],
     'AG-900': ['/agenda', '/ayuda', '/cuenta'],
+    'CAN-900': [
+        '/inicio',
+        '/registros',
+        '/informes',
+        '/dia-e',
+        '/mapa',
+        '/almacen',
+        '/almacen/movimientos',
+        '/almacen/mapa',
+        '/agenda',
+        '/agenda/informe',
+        '/consultas',
+        '/ayuda',
+        '/cuenta',
+    ],
 };
 
 /** Pantallas con revisión de accesibilidad (doc 07 F14, tarea 3) y quién las ve. */

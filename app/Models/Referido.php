@@ -175,7 +175,8 @@ class Referido extends Model
         $lider = $this->qualifyColumn('lider_id');
 
         match ($quien->rol) {
-            Rol::Admin => null,
+            // El candidato ve toda la campaña, como el administrador (RN-23).
+            Rol::Admin, Rol::Candidato => null,
             Rol::Coordinador => $query->whereIn($lider, Usuario::query()
                 ->select('id')
                 ->where('id', $quien->id)

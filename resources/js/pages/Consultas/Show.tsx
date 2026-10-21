@@ -24,6 +24,8 @@ import type {
 
 type Props = {
     pestana: PestanaConsulta;
+    /** Pestañas que puede ver (el candidato, solo Resultados y Mapa: RF-CAN-02). */
+    pestanas?: PestanaConsulta[];
     consulta: ConsultaDetalle;
     campo?: CampoConsulta | null;
     metas?: MetasConsulta | null;
@@ -36,6 +38,7 @@ type Props = {
 // RF-CON-02 · doc 06 §5.15: la consulta por pestañas (`?pestana=`).
 export default function ConsultasShow({
     pestana,
+    pestanas,
     consulta,
     campo,
     metas,
@@ -90,7 +93,9 @@ export default function ConsultasShow({
                     aria-label="Pestañas de la consulta"
                     className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0"
                 >
-                    {PESTANAS.map((p) => (
+                    {PESTANAS.filter(
+                        (p) => !pestanas || pestanas.includes(p.id),
+                    ).map((p) => (
                         <Link
                             key={p.id}
                             href={show.url(consulta.id, {

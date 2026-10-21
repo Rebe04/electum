@@ -13,12 +13,13 @@ beforeEach(function () {
 });
 
 dataset('matriz de gates', [
-    'admin' => ['admin', ['registrar' => true, 'supervisar' => true, 'administrar' => true, 'reportar-e14' => false, 'encuestar' => false, 'operar-almacen' => true]],
-    'coordinador' => ['coordinador', ['registrar' => true, 'supervisar' => true, 'administrar' => false, 'reportar-e14' => false, 'encuestar' => false, 'operar-almacen' => false]],
-    'lider' => ['lider', ['registrar' => true, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => false, 'encuestar' => false, 'operar-almacen' => false]],
-    'testigo' => ['testigo', ['registrar' => false, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => true, 'encuestar' => false, 'operar-almacen' => false]],
-    'encuestador' => ['encuestador', ['registrar' => false, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => false, 'encuestar' => true, 'operar-almacen' => false]],
-    'almacenista' => ['almacenista', ['registrar' => false, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => false, 'encuestar' => false, 'operar-almacen' => true]],
+    'admin' => ['admin', ['registrar' => true, 'supervisar' => true, 'administrar' => true, 'reportar-e14' => false, 'encuestar' => false, 'operar-almacen' => true, 'ver-todo' => true, 'solo-lectura' => false]],
+    'coordinador' => ['coordinador', ['registrar' => true, 'supervisar' => true, 'administrar' => false, 'reportar-e14' => false, 'encuestar' => false, 'operar-almacen' => false, 'ver-todo' => false, 'solo-lectura' => false]],
+    'lider' => ['lider', ['registrar' => true, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => false, 'encuestar' => false, 'operar-almacen' => false, 'ver-todo' => false, 'solo-lectura' => false]],
+    'testigo' => ['testigo', ['registrar' => false, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => true, 'encuestar' => false, 'operar-almacen' => false, 'ver-todo' => false, 'solo-lectura' => false]],
+    'encuestador' => ['encuestador', ['registrar' => false, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => false, 'encuestar' => true, 'operar-almacen' => false, 'ver-todo' => false, 'solo-lectura' => false]],
+    'almacenista' => ['almacenista', ['registrar' => false, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => false, 'encuestar' => false, 'operar-almacen' => true, 'ver-todo' => false, 'solo-lectura' => false]],
+    'candidato' => ['candidato', ['registrar' => false, 'supervisar' => false, 'administrar' => false, 'reportar-e14' => false, 'encuestar' => false, 'operar-almacen' => false, 'ver-todo' => true, 'solo-lectura' => true]],
 ]);
 
 it('los gates dan la matriz de capacidades por rol', function (string $rol, array $esperado) {
