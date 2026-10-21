@@ -3,8 +3,6 @@
 declare(strict_types=1);
 
 use App\Enums\Rol;
-use App\Models\Barrio;
-use App\Models\Puesto;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -24,31 +22,6 @@ function crearUsuario(array $datos, ?Usuario $como = null): TestResponse
     return ingresarComo($como)
         ->from(route('usuarios.index'))
         ->post(route('usuarios.store'), $datos);
-}
-
-/**
- * Datos de la ficha de un líder o coordinador nuevo, válidos (RF-USU-03): en San Martín, con
- * puesto y barrio de la lista y una cédula distinta en cada llamada.
- *
- * @param  array<string, mixed>  $cambios
- * @return array<string, mixed>
- */
-function fichaNueva(array $cambios = []): array
-{
-    $puesto = Puesto::query()->where('nombre', 'I.E. Central')->first()
-        ?? Puesto::factory()->create(['nombre' => 'I.E. Central', 'municipio_id' => sanMartin()->id]);
-    $barrio = Barrio::query()->where('nombre', 'Centro')->first() ?? Barrio::factory()->create(['nombre' => 'Centro']);
-
-    return [
-        'telefono' => '3001234567',
-        'cedula' => (string) fake()->unique()->numberBetween(1_000_000, 99_999_999),
-        'municipio_id' => $puesto->municipio_id,
-        'puesto_id' => $puesto->id,
-        'mesa' => '4',
-        'barrio_id' => $barrio->id,
-        'autorizacion_datos' => true,
-        ...$cambios,
-    ];
 }
 
 describe('RF-USU-03 Crear usuario', function () {

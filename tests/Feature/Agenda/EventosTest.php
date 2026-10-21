@@ -50,7 +50,7 @@ function programar(array $datos, ?Usuario $como = null): TestResponse
 describe('RF-AGE-01 Rol coordinador de agenda', function () {
     it('el admin lo crea con código AG y correo en minúsculas', function () {
         ingresarComo(adminAlmacen())->from(route('usuarios.index'))
-            ->post(route('usuarios.store'), ['rol' => 'coordinador_agenda', 'nombre' => 'Agenda Central', 'correo' => ' Agenda@Campana.CO '])
+            ->post(route('usuarios.store'), ['rol' => 'coordinador_agenda', 'nombre' => 'Agenda Central', 'correo' => ' Agenda@Campana.CO ', ...fichaNueva()])
             ->assertSessionHasNoErrors();
 
         expect(Usuario::query()->where('nombre', 'Agenda Central')->sole()->only(['codigo', 'correo']))->toBe(['codigo' => 'AG-001', 'correo' => 'agenda@campana.co']);
@@ -66,7 +66,7 @@ describe('RF-AGE-01 Rol coordinador de agenda', function () {
     });
 
     it('a los demás roles no se les guarda correo', function () {
-        ingresarComo(adminAlmacen())->post(route('usuarios.store'), ['rol' => 'encuestador', 'nombre' => 'Eva Sáenz', 'correo' => 'eva@x.co'])->assertSessionHasNoErrors();
+        ingresarComo(adminAlmacen())->post(route('usuarios.store'), ['rol' => 'encuestador', 'nombre' => 'Eva Sáenz', 'correo' => 'eva@x.co', ...fichaNueva()])->assertSessionHasNoErrors();
 
         expect(Usuario::query()->where('nombre', 'Eva Sáenz')->value('correo'))->toBeNull();
     });
