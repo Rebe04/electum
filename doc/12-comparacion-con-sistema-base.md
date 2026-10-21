@@ -89,15 +89,17 @@ Cada una hizo el inventario de las funciones del sistema base y las buscó en es
 
 ## 5. Pendiente: decisiones del dueño
 
-1. **¿El socio tiene datos reales en el sistema base?** F17 ya está lista (opción A de contraseñas: cada quien entra con su clave de siempre). Si los tiene, conviene ensayar con una copia de su respaldo (`--simular`) antes del corte.
-2. **Admin frente a admin.** Hoy solo el soporte puede editar, desactivar o cerrar las sesiones de un administrador. ¿Se permite que un admin al menos desactive y cierre las sesiones de otro?
-3. **Reportes E-14 rechazados en la cola.** Hoy se descartan (como en el sistema base). ¿Se guardan como borrador con su foto?
-4. **Reintento en segundo plano fuera de Mis mesas y Mis barrios.** Hoy la cola solo se envía mientras esas pantallas están abiertas, igual que antes salvo en "Mi cuenta". ¿Se mueve el reintento a toda la app?
-5. **`Permissions-Policy: camera=()`.** El sistema base lo tenía. La foto con `<input capture>` no lo necesita, pero conviene confirmarlo en un celular real antes de restaurarlo.
+1. ~~**¿El socio tiene datos reales en el sistema base?**~~ Resuelta (2026-10-20): no, eran datos de prueba. F17 queda lista por si una campaña futura trae datos del sistema base.
+2. ~~**Admin frente a admin.**~~ Resuelta (2026-10-20): un admin desactiva, activa y cierra las sesiones de otro, sin editarlo (RF-USU-07, RF-USU-09).
+3. ~~**Reportes E-14 rechazados en la cola.**~~ Resuelta (2026-10-20): se siguen descartando con aviso (RF-DIA-05).
+4. ~~**Reintento en segundo plano fuera de Mis mesas y Mis barrios.**~~ Resuelta (2026-10-20): la cola se envía en cualquier pantalla (RF-DIA-05, RF-CON-12).
+5. ~~**`Permissions-Policy: camera=()`.**~~ Resuelta (2026-10-20): restaurada (RNF-04); falta confirmar la foto en un celular real.
 6. ~~**IP real detrás de un proxy.**~~ Resuelta en F16 (RNF-12): con `DETRAS_DE_CLOUDFLARE` la app confía en los rangos de Cloudflare además del Nginx local (doc 09 §7.3).
-7. **Una descarga de Excel a la vez por usuario.** Esa regla existe hoy y no está escrita en RF-INF-04. ¿Se confirma?
-8. **Guía de uso por rol.** El sistema base tenía una. ¿Se escribe como documento o como pantalla "Ayuda"?
+7. ~~**Una descarga de Excel a la vez por usuario.**~~ Resuelta (2026-10-20): se confirma y queda escrita en RF-INF-04.
+8. ~~**Guía de uso por rol.**~~ Decidida (2026-10-20): pantalla "Ayuda" dentro de la app; pendiente de implementar.
 9. ~~**Costo de Argon2id (F16).**~~ Resuelta (2026-10-19): se conserva 64 MB y t=4 (349 ms por ingreso). El dueño prefiere no bajar la protección de las contraseñas; las olas de ingresos del Día E se atienden ampliando el servidor y con el ingreso escalonado de los testigos en la mañana (doc 09, runbook del Día E).
+
+Del PR #24 (consultas), también resueltas el 2026-10-20: las alertas siguen con la hora del celular (RF-CON-07) y Trabajo de campo ya no muestra la intención ni la segunda opción de una respuesta suelta (RF-CON-06).
 
 **Medir en F16 (staging):**
 - Lighthouse.

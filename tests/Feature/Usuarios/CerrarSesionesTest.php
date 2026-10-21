@@ -52,13 +52,14 @@ describe('RF-USU-07 Cerrar sesiones', function () {
             ->and(detallesDeAuditoria('sesiones_cerradas'))->toBe(['A-001']);
     });
 
-    it('un admin no cierra las sesiones de otro admin (403); el soporte sí', function () {
+    it('un admin cierra las sesiones de otro admin (decisión del 2026-10-20); el soporte también', function () {
         $otro = Usuario::factory()->admin()->create();
         sesionEnBase($otro, 5);
 
-        cerrarSesiones(Usuario::factory()->admin()->create(), $otro)->assertForbidden();
-        expect(sesionesDe($otro))->toHaveCount(1);
+        cerrarSesiones(Usuario::factory()->admin()->create(), $otro)->assertSessionHasNoErrors();
+        expect(sesionesDe($otro))->toBe([]);
 
+        sesionEnBase($otro, 5);
         cerrarSesiones(Usuario::factory()->soporte()->create(), $otro)->assertSessionHasNoErrors();
         expect(sesionesDe($otro))->toBe([]);
     });

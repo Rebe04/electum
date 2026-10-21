@@ -1,6 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import ColaEnSegundoPlano from '@/components/cola-en-segundo-plano';
 import MenuInferior from '@/components/menu-inferior';
 import MenuLateral from '@/components/menu-lateral';
 import MostrarClave from '@/components/mostrar-clave';
@@ -83,6 +84,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 credenciales={credenciales}
                 onCerrar={() => setCredenciales(null)}
             />
+            <ColaEnSegundoPlano />
         </div>
     );
 }

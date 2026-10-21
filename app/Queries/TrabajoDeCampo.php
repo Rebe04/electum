@@ -31,6 +31,13 @@ use stdClass;
  */
 final class TrabajoDeCampo
 {
+    /**
+     * RN-19 (decidido por el dueño el 2026-10-20): esta pestaña no se audita, así que de una
+     * respuesta suelta no muestra por quién votaría (intención ni segunda opción). Para revisar una
+     * alerta bastan la hora, el barrio y el resto; el voto solo se ve agregado en Resultados.
+     */
+    private const array CAMPOS_VISIBLES = ['decision', 'problema', 'edad'];
+
     /** Filas de alertas por encuestador y de anuladas que llegan a la pantalla. */
     public const int LIMITE_FILAS = 200;
 
@@ -237,7 +244,7 @@ final class TrabajoDeCampo
     }
 
     /**
-     * Respuestas con barrio, encuestador, hora local y las 5 respuestas en texto.
+     * Respuestas con barrio, encuestador, hora local y, en texto, las respuestas sin voto.
      *
      * @param  callable(Builder): mixed  $acotar
      * @return list<array{id: int, encuestador_id: int, hora: string, barrio: string, encuestador: string, codigo: string, respuestas: string, motivo_anulacion: string|null}>
@@ -248,7 +255,7 @@ final class TrabajoDeCampo
         $consulta = DB::table('consulta_respuestas as r')
             ->join('barrios as b', 'b.id', '=', 'r.barrio_id')
             ->join('usuarios as u', 'u.id', '=', 'r.encuestador_id')
-            ->selectRaw('r.id, r.encuestador_id, r.motivo_anulacion, r.intencion, r.segunda, r.decision, r.problema, r.edad, r.capturada_en, b.nombre as barrio, u.codigo, u.nombre');
+            ->selectRaw('r.id, r.encuestador_id, r.motivo_anulacion, r.decision, r.problema, r.edad, r.capturada_en, b.nombre as barrio, u.codigo, u.nombre');
         $acotar($consulta);
 
         return array_values($consulta->get()->map(fn (stdClass $r): array => [
@@ -258,7 +265,7 @@ final class TrabajoDeCampo
             'barrio' => (string) $r->barrio,
             'encuestador' => "{$r->codigo} · {$r->nombre}",
             'codigo' => (string) $r->codigo,
-            'respuestas' => implode(' · ', array_map(fn (string $c): string => (string) $r->{$c}, PreguntasConsulta::CAMPOS)),
+            'respuestas' => implode(' · ', array_map(fn (string $c): string => (string) $r->{$c}, self::CAMPOS_VISIBLES)),
             'motivo_anulacion' => $r->motivo_anulacion === null ? null : (string) $r->motivo_anulacion,
         ])->all());
     }

@@ -14,6 +14,7 @@ use App\Enums\Rol;
 use App\Events\SesionesCerradas;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Usuarios\ActualizarUsuarioRequest;
+use App\Http\Requests\Usuarios\CambiarEstadoUsuarioRequest;
 use App\Http\Requests\Usuarios\CrearUsuarioRequest;
 use App\Models\Barrio;
 use App\Models\Municipio;
@@ -70,6 +71,7 @@ final class UsuarioController extends Controller
                     'editar' => $quien->can('update', $usuario),
                     'restablecer' => $quien->can('restablecerClave', $usuario),
                     'cerrar_sesiones' => $quien->can('cerrarSesiones', $usuario),
+                    'estado' => $quien->can('cambiarEstado', $usuario),
                     'ficha' => $quien->can('verFicha', $usuario),
                 ],
             ]),
@@ -134,6 +136,22 @@ final class UsuarioController extends Controller
         $actualizar->handle($quien, $usuario, $request->datos());
 
         Inertia::flash('toast', ['tipo' => 'exito', 'mensaje' => __('usuarios.actualizado')]);
+
+        return back();
+    }
+
+    /**
+     * RF-USU-09 (la ruta exige `can:cambiarEstado,usuario`): solo el estado; lo demás del otro
+     * administrador no se toca. La edición audita, cierra sus sesiones y conserva un admin activo.
+     */
+    public function estado(CambiarEstadoUsuarioRequest $request, Usuario $usuario, ActualizarUsuario $actualizar): RedirectResponse
+    {
+        /** @var Usuario $quien */
+        $quien = $request->user();
+        $activo = $request->boolean('activo');
+        $actualizar->handle($quien, $usuario, ['activo' => $activo]);
+
+        Inertia::flash('toast', ['tipo' => 'exito', 'mensaje' => __($activo ? 'usuarios.activado' : 'usuarios.desactivado')]);
 
         return back();
     }

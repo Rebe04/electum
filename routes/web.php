@@ -146,6 +146,8 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
                 ->whereNumber('usuario')->can('update', 'usuario');
             Route::post('/usuarios/{usuario}/cerrar-sesiones', [UsuarioController::class, 'cerrarSesiones'])->name('usuarios.cerrar-sesiones')
                 ->whereNumber('usuario')->can('cerrarSesiones', 'usuario');
+            Route::put('/usuarios/{usuario}/estado', [UsuarioController::class, 'estado'])->name('usuarios.estado')
+                ->whereNumber('usuario')->can('cambiarEstado', 'usuario');
             Route::delete('/testigos/{testigo}', [TestigoController::class, 'destroy'])->name('testigos.destroy')
                 ->whereNumber('testigo')->can('gestionar', 'testigo');
             Route::delete('/referidos/{referido}', [ReferidoController::class, 'destroy'])->name('referidos.destroy')

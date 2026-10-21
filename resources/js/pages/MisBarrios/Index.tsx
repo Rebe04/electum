@@ -9,7 +9,6 @@ import {
     consultasPendientesDe,
     guardarConsultaPendiente,
     guardarUltimaInfo,
-    sincronizarConsultas,
     ultimaInfo,
 } from '@/lib/cola-offline';
 import {
@@ -17,10 +16,15 @@ import {
     pedirAlmacenamientoPersistente,
     prepararPaginaSinSenal,
 } from '@/lib/paginas-sin-senal';
-import type { Decision, PendienteConsulta } from '@/lib/cola-offline';
+import type { PendienteConsulta } from '@/lib/cola-offline';
 import { nuevoClienteId } from '@/lib/e14';
 import { enviarRespuesta } from '@/lib/encuesta';
-import type { EnvioRespuesta, ResultadoRespuesta } from '@/lib/encuesta';
+import type { EnvioRespuesta } from '@/lib/encuesta';
+import {
+    avisarSesionTerminada,
+    enviarColaConsultas,
+    REINTENTO_CONSULTAS_MS,
+} from '@/lib/envio-cola';
 import { num } from '@/lib/formato';
 import { login } from '@/routes';
 import { datos as rutaDatos } from '@/routes/barrios/mios';
@@ -32,8 +36,6 @@ import type {
 
 type Props = { datos: MisBarrios };
 
-/** Cada cuánto se reintenta la cola con la app abierta (RF-CON-12). */
-const REINTENTO_MS = 60_000;
 const ULTIMA_INFO = 'barrios';
 
 /** Por qué quedó en la cola una consulta que no se pudo enviar ahora (RF-CON-12). */
@@ -45,29 +47,6 @@ const AVISO_COLA = {
     servidor:
         'El servidor no respondió: la consulta quedó guardada en este celular y se enviará sola.',
 } as const;
-
-function decisionDe(resultado: ResultadoRespuesta): Decision {
-    switch (resultado.tipo) {
-        case 'ok':
-            return { tipo: 'enviado' };
-        case 'rechazado':
-            return { tipo: 'descartar', mensaje: resultado.mensaje };
-        case 'sesion':
-            return { tipo: 'detener', motivo: 'sesion' };
-        default:
-            return { tipo: 'detener' };
-    }
-}
-
-function envioDe(p: PendienteConsulta): EnvioRespuesta {
-    return {
-        cliente_id: p.cliente_id,
-        consulta_id: p.consulta_id,
-        barrio_id: p.barrio_id,
-        respuestas: p.respuestas,
-        capturada_en: p.capturada_en,
-    };
-}
 
 /**
  * Mis barrios del encuestador (RF-CON-11, RF-CON-12, doc 06 §5.16): su avance por barrio y el
@@ -90,16 +69,6 @@ export default function MisBarriosIndex({ datos: inicial }: Props) {
         setPendientes(await consultasPendientesDe(usuario));
     }, [usuario]);
 
-    /** Sin sesión, nada se puede enviar: se avisa y se lleva a ingresar (lo guardado se conserva). */
-    const sesionTerminada = useCallback(() => {
-        mostrarAviso({
-            tipo: 'error',
-            mensaje:
-                'Su sesión terminó: ingrese de nuevo. Lo guardado en este celular se enviará después.',
-        });
-        router.visit(login.url());
-    }, []);
-
     const refrescar = useCallback(async () => {
         try {
             const respuesta = await http.getClient().request({
@@ -116,14 +85,14 @@ export default function MisBarriosIndex({ datos: inicial }: Props) {
                 error instanceof HttpResponseError &&
                 [401, 419].includes(error.response.status)
             ) {
-                sesionTerminada();
+                avisarSesionTerminada();
 
                 return;
             }
 
             setSinSenal(!(error instanceof HttpResponseError));
         }
-    }, [usuario, sesionTerminada]);
+    }, [usuario]);
 
     const sincronizarCola = useCallback(async () => {
         if ((await consultasPendientesDe(usuario)).length === 0) {
@@ -133,38 +102,23 @@ export default function MisBarriosIndex({ datos: inicial }: Props) {
         setSincronizando(true);
 
         try {
-            const resultado = await sincronizarConsultas(
-                usuario,
-                async (item) =>
-                    decisionDe(await enviarRespuesta(envioDe(item))),
-            );
+            const resultado = await enviarColaConsultas(usuario);
 
-            if (resultado.sesionTerminada) {
-                sesionTerminada();
+            if (resultado?.sesionTerminada) {
+                avisarSesionTerminada();
             }
 
-            for (const { mensaje } of resultado.descartados) {
-                mostrarAviso({
-                    tipo: 'error',
-                    mensaje: `Una consulta guardada no se pudo enviar: ${mensaje}`,
-                });
-            }
-
-            if (resultado.enviados > 0) {
-                mostrarAviso({
-                    tipo: 'exito',
-                    mensaje: `✓ ${resultado.enviados} consulta(s) guardada(s) enviada(s)`,
-                });
-            }
-
-            if (resultado.enviados > 0 || resultado.descartados.length > 0) {
+            if (
+                resultado &&
+                (resultado.enviados > 0 || resultado.descartados.length > 0)
+            ) {
                 void refrescar();
             }
         } finally {
             setSincronizando(false);
             await cargarPendientes();
         }
-    }, [usuario, cargarPendientes, refrescar, sesionTerminada]);
+    }, [usuario, cargarPendientes, refrescar]);
 
     // Al abrir: guarda lo descargado para sin señal (o muestra lo último descargado) y envía lo
     // que haya quedado en la cola; luego cada 60 s y al volver la señal.
@@ -199,7 +153,7 @@ export default function MisBarriosIndex({ datos: inicial }: Props) {
             }
 
             void sincronizarCola();
-        }, REINTENTO_MS);
+        }, REINTENTO_CONSULTAS_MS);
         const alVolver = () => {
             void refrescar();
             void sincronizarCola();

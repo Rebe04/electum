@@ -30,6 +30,8 @@ export type FilaUsuario = {
         editar: boolean;
         restablecer: boolean;
         cerrar_sesiones: boolean;
+        /** RF-USU-09: activar o desactivar a otro administrador (sin poder editarlo). */
+        estado: boolean;
         /** RF-FIC-01: el admin, de líderes y coordinadores; el coordinador, de sus líderes. */
         ficha: boolean;
     };

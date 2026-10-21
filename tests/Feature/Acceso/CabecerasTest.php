@@ -21,7 +21,7 @@ it('envía las cabeceras de seguridad en todas las respuestas', function (string
     expect($r->headers->get('X-Content-Type-Options'))->toBe('nosniff')
         ->and($r->headers->get('X-Frame-Options'))->toBe('DENY')
         ->and($r->headers->get('Referrer-Policy'))->toBe('no-referrer')
-        ->and($r->headers->get('Permissions-Policy'))->toBe('microphone=(), geolocation=(), payment=()')
+        ->and($r->headers->get('Permissions-Policy'))->toBe('camera=(), microphone=(), geolocation=(), payment=()')
         ->and($r->headers->get('Cross-Origin-Opener-Policy'))->toBe('same-origin')
         ->and($r->headers->get('Cross-Origin-Resource-Policy'))->toBe('same-origin')
         ->and($r->headers->get('X-Robots-Tag'))->toBe('noindex, nofollow')

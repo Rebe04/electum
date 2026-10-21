@@ -49,12 +49,12 @@ describe('RF-CON-06 Trabajo de campo (escenario Q)', function () {
         expect(array_column($alertas, 'encuestador'))->toBe(['E-001 · Elena Ruiz', 'E-002 · Mario Díaz'])
             ->and(array_column($alertas, 'total'))->toBe([6, 4])
             ->and(array_map(fn (array $r) => [$r['hora'], $r['barrio'], $r['respuestas'], $r['motivos']], $alertas[0]['respuestas']))->toBe([
-                ['10-20 09:00', 'Norte', 'Ana · Beto · Totalmente decidido · Empleo · 18–29', ['6 o más consultas en 10 minutos']],
-                ['10-20 09:01', 'Norte', 'Ana · Beto · Totalmente decidido · Empleo · 30–44', ['6 o más consultas en 10 minutos']],
-                ['10-20 09:02', 'Norte', 'Ana · Beto · Totalmente decidido · Empleo · 45–59', ['6 o más consultas en 10 minutos']],
-                ['10-20 09:03', 'Norte', 'Ana · Beto · Totalmente decidido · Empleo · 60 o más', ['6 o más consultas en 10 minutos']],
-                ['10-20 09:04', 'Norte', 'Beto · Ana · Puede cambiar · Vías · 18–29', ['6 o más consultas en 10 minutos']],
-                ['10-20 09:05', 'Norte', 'Beto · Ana · Puede cambiar · Vías · 30–44', ['6 o más consultas en 10 minutos']],
+                ['10-20 09:00', 'Norte', 'Totalmente decidido · Empleo · 18–29', ['6 o más consultas en 10 minutos']],
+                ['10-20 09:01', 'Norte', 'Totalmente decidido · Empleo · 30–44', ['6 o más consultas en 10 minutos']],
+                ['10-20 09:02', 'Norte', 'Totalmente decidido · Empleo · 45–59', ['6 o más consultas en 10 minutos']],
+                ['10-20 09:03', 'Norte', 'Totalmente decidido · Empleo · 60 o más', ['6 o más consultas en 10 minutos']],
+                ['10-20 09:04', 'Norte', 'Puede cambiar · Vías · 18–29', ['6 o más consultas en 10 minutos']],
+                ['10-20 09:05', 'Norte', 'Puede cambiar · Vías · 30–44', ['6 o más consultas en 10 minutos']],
             ])
             ->and(array_map(fn (array $r) => [$r['hora'], $r['motivos']], $alertas[1]['respuestas']))->toBe([
                 ['10-20 10:00', ['4 respuestas idénticas seguidas']],
@@ -62,6 +62,20 @@ describe('RF-CON-06 Trabajo de campo (escenario Q)', function () {
                 ['10-20 10:40', ['4 respuestas idénticas seguidas']],
                 ['10-20 11:00', ['4 respuestas idénticas seguidas']],
             ]);
+    });
+
+    it('no muestra la intención de voto ni la segunda opción de una respuesta suelta (RN-19)', function () {
+        $q = escenarioQ();
+
+        $campo = campoDe($q['consulta'], $q['admin']);
+        $sueltas = [...array_merge(...array_column($campo['alertas'], 'respuestas')), ...$campo['anuladas']];
+
+        expect($sueltas)->not->toBeEmpty();
+
+        foreach ($sueltas as $respuesta) {
+            // Candidatos y "Ninguna" del escenario Q: solo pueden venir de la intención o la segunda opción.
+            expect($respuesta['respuestas'])->not->toMatch('/\b(Ana|Beto|Carla|Ninguna)\b/u');
+        }
     });
 
     it('lista las anuladas con su motivo', function () {
@@ -77,7 +91,7 @@ describe('RF-CON-06 Trabajo de campo (escenario Q)', function () {
                 'hora' => '10-20 12:00',
                 'barrio' => 'Sur',
                 'encuestador' => 'E-002 · Mario Díaz',
-                'respuestas' => 'Carla · Ninguna · No ha decidido · Salud · 60 o más',
+                'respuestas' => 'No ha decidido · Salud · 60 o más',
                 'motivo' => 'Inventadas',
             ]);
     });

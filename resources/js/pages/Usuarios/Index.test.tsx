@@ -13,6 +13,7 @@ type Opciones = {
 const inertia = vi.hoisted(() => ({
     get: vi.fn(),
     post: vi.fn(),
+    put: vi.fn(),
     reload: vi.fn(),
 }));
 const formulario = vi.hoisted(() => ({
@@ -73,6 +74,7 @@ const ana: FilaUsuario = {
         editar: false,
         restablecer: true,
         cerrar_sesiones: false,
+        estado: false,
         ficha: false,
     },
 };
@@ -98,6 +100,7 @@ const carla: FilaUsuario = {
         editar: true,
         restablecer: true,
         cerrar_sesiones: true,
+        estado: false,
         ficha: true,
     },
 };
@@ -313,6 +316,54 @@ describe('RF-USU-06 y RF-USU-07 Acciones', () => {
         expect(inertia.post).toHaveBeenCalledWith(
             '/usuarios/5/restablecer-clave',
             {},
+            expect.objectContaining({ preserveScroll: true }),
+        );
+    });
+
+    it('desactivar a otro administrador pide confirmación y envía el estado nuevo (RF-USU-09)', async () => {
+        inertia.put.mockImplementation(
+            (_url: string, _datos: unknown, o: Opciones) => o.onFinish?.(),
+        );
+        const otroAdmin: FilaUsuario = {
+            ...carla,
+            id: 9,
+            codigo: 'A-002',
+            nombre: 'Marta Ruiz',
+            rol: 'admin',
+            rol_etiqueta: 'Administrador',
+            puede: {
+                editar: false,
+                restablecer: false,
+                cerrar_sesiones: true,
+                estado: true,
+                ficha: false,
+            },
+        };
+        render(<UsuariosIndex {...props} filas={[otroAdmin, ana]} />);
+
+        expect(
+            screen.queryByRole('button', { name: 'Editar A-002' }),
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: /Desactivar a L-001/ }),
+        ).not.toBeInTheDocument();
+
+        await userEvent.click(
+            screen.getByRole('button', { name: 'Desactivar a A-002' }),
+        );
+        const dialogo = await screen.findByRole('alertdialog');
+        expect(
+            within(dialogo).getByText(
+                'A-002 · Marta Ruiz ya no podrá ingresar y se cerrarán sus sesiones abiertas.',
+            ),
+        ).toBeInTheDocument();
+        await userEvent.click(
+            within(dialogo).getByRole('button', { name: 'Desactivar' }),
+        );
+
+        expect(inertia.put).toHaveBeenCalledWith(
+            '/usuarios/9/estado',
+            { activo: false },
             expect.objectContaining({ preserveScroll: true }),
         );
     });
