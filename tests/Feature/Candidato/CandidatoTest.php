@@ -83,7 +83,8 @@ describe('RF-CAN-02 Lo que ve', function () {
                 ->where('filas', fn (Collection $f) => $f->every(fn (array $fila) => $fila['puede']['editar'] === false && $fila['puede']['restablecer'] === false
                     && $fila['puede']['cerrar_sesiones'] === false && $fila['puede']['estado'] === false))
                 ->where('filas', fn (Collection $f) => $f->firstWhere('id', $lider->id)['puede']['ficha'] === true
-                    && $f->firstWhere('id', $almacenista->id)['puede']['ficha'] === false)
+                    && $f->firstWhere('id', $almacenista->id)['puede']['ficha'] === true
+                    && $f->firstWhere('id', $admin->id)['puede']['ficha'] === false)
                 ->where('siguiente', null)
                 ->where('coordinadores', fn (Collection $c) => $c->pluck('id')->all() === [$coordinador->id])
                 ->where('auth.can.solo-lectura', true)->where('auth.can.supervisar', false));

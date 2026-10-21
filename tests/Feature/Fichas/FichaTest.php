@@ -59,6 +59,29 @@ describe('RF-FIC-01 Alcance de fichas', function () {
         verFicha($e['c1'], $e['l1'])->assertOk()->assertJsonPath('props.ficha.codigo', 'L-001');
     });
 
+    it('el administrador ve y guarda la ficha del coordinador de agenda, el almacenista y el encuestador; el coordinador no (404)', function (string $rol) {
+        $e = escenarioFichas();
+        $persona = Usuario::factory()->{$rol}()->create();
+
+        verFicha($e['admin'], $persona)->assertOk()->assertJsonPath('props.ficha.id', $persona->id);
+        verFicha($e['c1'], $persona)->assertNotFound();
+        guardarFicha($e['admin'], $persona, datosFicha($e, ['cedula' => '9.988.776']))->assertSessionHasNoErrors();
+        expect($persona->fresh()?->cedula)->not->toBeNull()
+            ->and($persona->fresh()?->tieneFichaPendiente())->toBeFalse();
+    })->with(['coordinadorAgenda', 'almacenista', 'encuestador']);
+
+    it('el administrador y el candidato no tienen ficha (404) ni quedan con ficha pendiente', function (string $rol) {
+        $e = escenarioFichas();
+        $persona = Usuario::factory()->{$rol}()->create();
+
+        verFicha($e['admin'], $persona)->assertNotFound();
+        expect($persona->tieneFichaPendiente())->toBeFalse();
+    })->with(['admin', 'candidato']);
+
+    it('un almacenista sin ficha queda con la ficha pendiente', function () {
+        expect(Usuario::factory()->almacenista()->create()->tieneFichaPendiente())->toBeTrue();
+    });
+
     it('fuera del alcance la ficha no existe (404)', function (string $quien, Closure $de) {
         $e = escenarioFichas();
 
@@ -68,7 +91,7 @@ describe('RF-FIC-01 Alcance de fichas', function () {
         'coordinador y otro coordinador' => ['c1', fn (array $e) => $e['c2']],
         'coordinador y él mismo' => ['c1', fn (array $e) => $e['c1']],
         'admin y un administrador' => ['admin', fn () => Usuario::factory()->admin()->create()],
-        'admin y un encuestador' => ['admin', fn () => Usuario::factory()->encuestador()->create()],
+        'admin y un candidato' => ['admin', fn () => Usuario::factory()->candidato()->create()],
         'admin y un testigo' => ['admin', fn () => Usuario::factory()->testigo()->create()],
         'admin y el soporte' => ['admin', fn () => Usuario::factory()->soporte()->create()],
     ]);
@@ -167,7 +190,7 @@ describe('RF-FIC-03 Guardar ficha', function () {
         $e = escenarioFichas();
 
         guardarFicha($e['admin'], $e['l1'], datosFicha($e, ['autorizacion_datos' => false]))
-            ->assertSessionHasErrors(['autorizacion_datos' => 'Debe confirmar que el líder autorizó el tratamiento de sus datos y su foto.']);
+            ->assertSessionHasErrors(['autorizacion_datos' => 'Debe confirmar que la persona autorizó el tratamiento de sus datos y su foto.']);
     });
 
     it('una cédula de ficha repetida en otro usuario se rechaza en el campo cédula', function () {

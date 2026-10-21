@@ -256,3 +256,21 @@ describe('Ficha en solo lectura (candidato, RF-CAN-02)', () => {
         ).toBeGreaterThan(0);
     });
 });
+
+describe('Ficha de quien no registra personas (2026-10-21)', () => {
+    it('el almacenista solo muestra el último ingreso, sin cifras de registros', () => {
+        pintar({
+            rol: 'almacenista',
+            rol_etiqueta: 'Almacenista',
+            coordinador: null,
+        });
+
+        expect(
+            screen.getByRole('dialog', { name: 'Ficha de almacenista' }),
+        ).toBeInTheDocument();
+        expect(screen.getByText('Último ingreso')).toBeInTheDocument();
+        expect(screen.queryByText('Registros')).not.toBeInTheDocument();
+        expect(screen.queryByText('Duplicados')).not.toBeInTheDocument();
+        expect(screen.getByLabelText('Cédula')).toBeInTheDocument();
+    });
+});

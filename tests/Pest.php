@@ -653,3 +653,28 @@ function editarRolDe(Usuario $quien, Usuario $usuario, array $cambios): TestResp
         ...$cambios,
     ]);
 }
+
+/**
+ * Datos de la ficha de alguien nuevo del equipo, válidos (RF-USU-03): en San Martín, con
+ * puesto y barrio de la lista y una cédula distinta en cada llamada.
+ *
+ * @param  array<string, mixed>  $cambios
+ * @return array<string, mixed>
+ */
+function fichaNueva(array $cambios = []): array
+{
+    $puesto = Puesto::query()->where('nombre', 'I.E. Central')->first()
+        ?? Puesto::factory()->create(['nombre' => 'I.E. Central', 'municipio_id' => sanMartin()->id]);
+    $barrio = Barrio::query()->where('nombre', 'Centro')->first() ?? Barrio::factory()->create(['nombre' => 'Centro']);
+
+    return [
+        'telefono' => '3001234567',
+        'cedula' => (string) fake()->unique()->numberBetween(1_000_000, 99_999_999),
+        'municipio_id' => $puesto->municipio_id,
+        'puesto_id' => $puesto->id,
+        'mesa' => '4',
+        'barrio_id' => $barrio->id,
+        'autorizacion_datos' => true,
+        ...$cambios,
+    ];
+}

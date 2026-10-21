@@ -3,8 +3,6 @@
 declare(strict_types=1);
 
 use App\Enums\Rol;
-use App\Models\Barrio;
-use App\Models\Puesto;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -24,31 +22,6 @@ function crearUsuario(array $datos, ?Usuario $como = null): TestResponse
     return ingresarComo($como)
         ->from(route('usuarios.index'))
         ->post(route('usuarios.store'), $datos);
-}
-
-/**
- * Datos de la ficha de un líder o coordinador nuevo, válidos (RF-USU-03): en San Martín, con
- * puesto y barrio de la lista y una cédula distinta en cada llamada.
- *
- * @param  array<string, mixed>  $cambios
- * @return array<string, mixed>
- */
-function fichaNueva(array $cambios = []): array
-{
-    $puesto = Puesto::query()->where('nombre', 'I.E. Central')->first()
-        ?? Puesto::factory()->create(['nombre' => 'I.E. Central', 'municipio_id' => sanMartin()->id]);
-    $barrio = Barrio::query()->where('nombre', 'Centro')->first() ?? Barrio::factory()->create(['nombre' => 'Centro']);
-
-    return [
-        'telefono' => '3001234567',
-        'cedula' => (string) fake()->unique()->numberBetween(1_000_000, 99_999_999),
-        'municipio_id' => $puesto->municipio_id,
-        'puesto_id' => $puesto->id,
-        'mesa' => '4',
-        'barrio_id' => $barrio->id,
-        'autorizacion_datos' => true,
-        ...$cambios,
-    ];
 }
 
 describe('RF-USU-03 Crear usuario', function () {
@@ -169,7 +142,7 @@ describe('RF-USU-03 Crear usuario', function () {
         expect(Usuario::query()->where('nombre', 'Segunda Admin')->value('rol'))->toBe(Rol::Admin);
     });
 
-    it('el líder y el coordinador se crean con su ficha completa, sin foto', function (string $rol) {
+    it('el equipo se crea con su ficha completa, sin foto (2026-10-21: también agenda, almacén y encuestas)', function (string $rol) {
         travelTo(now());
         $datos = fichaNueva(['cedula' => '1.122.334', 'mesa' => ' 12A ']);
 
@@ -182,7 +155,7 @@ describe('RF-USU-03 Crear usuario', function () {
         ])->and($usuario->foto)->toBeNull()
             ->and($usuario->ficha_actualizada?->toIso8601String())->toBe(now()->toIso8601String())
             ->and(detallesDeAuditoria('ficha_actualizada'))->toBe([]);
-    })->with(['lider', 'coordinador']);
+    })->with(['lider', 'coordinador', 'coordinador_agenda', 'almacenista', 'encuestador']);
 
     it('sin un dato de la ficha no se crea el líder', function (array $cambio, string $campo) {
         crearUsuario(['rol' => 'lider', 'nombre' => 'Ana María Pérez', ...fichaNueva($cambio)])->assertSessionHasErrors($campo);
@@ -245,13 +218,19 @@ describe('RF-USU-03 Crear usuario', function () {
         crearUsuario(['rol' => 'lider', 'nombre' => 'Ana María Pérez', ...fichaNueva(['autorizacion_datos' => false])])->assertSessionHasNoErrors();
     });
 
-    it('al administrador y al encuestador no se les pide ficha y no se les guarda', function (string $rol) {
+    it('al administrador y al candidato no se les pide ficha y no se les guarda', function (string $rol) {
         crearUsuario(['rol' => $rol, 'nombre' => 'Otra Persona'])->assertSessionHasNoErrors();
         crearUsuario(['rol' => $rol, 'nombre' => 'Con Datos', ...fichaNueva(['cedula' => '5566778'])])->assertSessionHasNoErrors();
 
         expect(Usuario::query()->where('nombre', 'Con Datos')->sole()->only(['cedula', 'municipio_id', 'mesa', 'barrio_id']))
             ->toBe(['cedula' => null, 'municipio_id' => null, 'mesa' => null, 'barrio_id' => null]);
-    })->with(['admin', 'encuestador', 'almacenista']);
+    })->with(['admin', 'candidato']);
+
+    it('sin un dato de la ficha tampoco se crea un almacenista', function () {
+        crearUsuario(['rol' => 'almacenista', 'nombre' => 'Ana María Pérez', ...fichaNueva(['cedula' => ''])])->assertSessionHasErrors('cedula');
+
+        expect(Usuario::query()->where('nombre', 'Ana María Pérez')->exists())->toBeFalse();
+    });
 
     it('solo el administrador crea usuarios (403)', function (string $rol) {
         crearUsuario(['rol' => 'lider', 'nombre' => 'Ana Pérez'], Usuario::factory()->{$rol}()->create())->assertForbidden();

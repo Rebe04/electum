@@ -27,7 +27,7 @@ export default function AutorizacionLider({
                     aria-describedby={error ? `${id}-error` : undefined}
                 />
                 <Label htmlFor={id} className="leading-snug font-normal">
-                    El líder autorizó el tratamiento de sus datos personales y
+                    La persona autorizó el tratamiento de sus datos personales y
                     su foto para fines de la campaña (Ley 1581 de 2012).
                 </Label>
             </div>

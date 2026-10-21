@@ -14,9 +14,11 @@ import { Spinner } from '@/components/ui/spinner';
 import { mostrarAviso } from '@/lib/avisos';
 import { fechaAnio2, fechaCorta, num } from '@/lib/formato';
 import { iniciales, prepararFoto } from '@/lib/fotos';
+import { cn } from '@/lib/utils';
 import { update } from '@/routes/fichas';
 import { destroy, show, store } from '@/routes/fichas/foto';
 import type { MunicipioOpcion } from '@/types/listas';
+import { ROLES_QUE_REGISTRAN } from '@/types/usuarios';
 import type { CatalogosFicha, FichaLider } from '@/types/usuarios';
 
 /** Lo que pide la ficha al recargarse (RF-FIC-02). */
@@ -121,6 +123,8 @@ export default function FichaLiderModal({
             ? null
             : { id: ficha.barrio_id, nombre: ficha.barrio ?? '' };
     const { estadisticas: cifras } = ficha;
+    // Agenda, almacén y encuestas no registran personas: sin cifras de registros (RF-FIC-02).
+    const registra = ROLES_QUE_REGISTRAN.includes(ficha.rol);
 
     async function subirFoto(archivo: File | undefined) {
         if (!archivo) {
@@ -260,17 +264,28 @@ export default function FichaLiderModal({
                         </div>
                     </div>
 
-                    <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
+                    <dl
+                        className={cn(
+                            'grid grid-cols-2 gap-2 text-sm',
+                            registra && 'sm:grid-cols-5',
+                        )}
+                    >
                         {[
-                            ['Registros', num(cifras.registros)],
-                            ['Sin mesa', num(cifras.sin_mesa)],
-                            ['Duplicados', num(cifras.duplicados)],
-                            [
-                                'Último registro',
-                                cifras.ultimo_registro
-                                    ? fechaAnio2(cifras.ultimo_registro)
-                                    : '—',
-                            ],
+                            ...(registra
+                                ? [
+                                      ['Registros', num(cifras.registros)],
+                                      ['Sin mesa', num(cifras.sin_mesa)],
+                                      ['Duplicados', num(cifras.duplicados)],
+                                      [
+                                          'Último registro',
+                                          cifras.ultimo_registro
+                                              ? fechaAnio2(
+                                                    cifras.ultimo_registro,
+                                                )
+                                              : '—',
+                                      ],
+                                  ]
+                                : []),
                             [
                                 'Último ingreso',
                                 ficha.ultimo_acceso

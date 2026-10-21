@@ -181,12 +181,13 @@ class Usuario extends Authenticatable
     }
 
     /**
-     * RF-USU-02: un líder o coordinador sin alguno de los datos obligatorios de la ficha (los de
-     * carga masiva y los anteriores a 2026-10-19). El admin, el encuestador y el almacenista no tienen ficha.
+     * RF-USU-02: alguien del equipo (Rol::conFicha) sin alguno de los datos obligatorios de la
+     * ficha (los de carga masiva y los anteriores a que su rol llevara ficha). El admin y el
+     * candidato no tienen ficha.
      */
     public function tieneFichaPendiente(): bool
     {
-        return in_array($this->rol, [Rol::Lider, Rol::Coordinador], true)
+        return $this->rol->llevaFicha()
             && ($this->cedula === null || $this->telefono === null || $this->municipio_id === null || $this->mesa === null
                 || ($this->barrio_id === null && $this->barrio_texto === null));
     }
@@ -277,15 +278,15 @@ class Usuario extends Authenticatable
     }
 
     /**
-     * RF-USU-02: líderes y coordinadores a los que les falta algún dato obligatorio de la ficha
-     * (RF-FIC-03); ver tieneFichaPendiente().
+     * RF-USU-02: el equipo con ficha al que le falta algún dato obligatorio (RF-FIC-03); ver
+     * tieneFichaPendiente().
      *
      * @param  Builder<Usuario>  $query
      */
     #[Scope]
     protected function conFichaPendiente(Builder $query): void
     {
-        $query->whereIn($this->qualifyColumn('rol'), [Rol::Lider->value, Rol::Coordinador->value])
+        $query->whereIn($this->qualifyColumn('rol'), array_map(fn (Rol $rol): string => $rol->value, Rol::conFicha()))
             ->where(fn (Builder $falta) => $falta
                 ->whereNull($this->qualifyColumn('cedula'))
                 ->orWhereNull($this->qualifyColumn('telefono'))

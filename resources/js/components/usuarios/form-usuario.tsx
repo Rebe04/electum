@@ -13,6 +13,7 @@ import { NativeSelect } from '@/components/ui/native-select';
 import { Spinner } from '@/components/ui/spinner';
 import { store, update } from '@/routes/usuarios';
 import type { MunicipioOpcion } from '@/types/listas';
+import { ROLES_CON_FICHA } from '@/types/usuarios';
 import type {
     CatalogosFicha,
     CoordinadorOpcion,
@@ -89,9 +90,7 @@ export default function FormUsuario({
         barrio_texto: '',
         autorizacion_datos: false,
     });
-    const conFicha =
-        creando &&
-        (form.data.rol === 'lider' || form.data.rol === 'coordinador');
+    const conFicha = creando && ROLES_CON_FICHA.includes(form.data.rol);
     // El municipio empieza en el de la campaña cuando llegan las opciones de la ficha.
     const municipio =
         form.data.municipio_id ?? catalogos?.municipio_predeterminado ?? null;

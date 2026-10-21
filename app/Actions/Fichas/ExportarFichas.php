@@ -14,25 +14,26 @@ use Generator;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Fichas de líderes y coordinadores a Excel (RF-FIC-05): alcance RN-03 sin el coordinador que
- * exporta ni el soporte; líderes primero y por código. Se audita al terminar la descarga.
+ * Fichas del equipo a Excel (RF-FIC-05): los roles con ficha del alcance RN-03, sin el coordinador
+ * que exporta ni el soporte; por rol (líder, coordinador, agenda, almacén, encuestas) y código. Se
+ * audita al terminar la descarga.
  */
 final class ExportarFichas
 {
-    public const string ARCHIVO = 'lideres.xlsx';
+    public const string ARCHIVO = 'equipo.xlsx';
 
     public function __construct(private readonly LibroExcel $libro) {}
 
     public function handle(Usuario $quien): StreamedResponse
     {
         $usuarios = Usuario::query()->visiblePara($quien)
-            ->whereIn('rol', [Rol::Lider->value, Rol::Coordinador->value])
+            ->whereIn('rol', array_map(fn (Rol $rol): string => $rol->value, Rol::conFicha()))
             ->where('soporte', false)
             ->whereKeyNot($quien->id)
             ->with(['municipio', 'puesto:id,nombre', 'barrio:id,nombre', 'coordinador:id,codigo,nombre'])
             ->withCount(['referidos as registros' => fn ($q) => $q->activos()])
-            // "lider" > "coordinador": los líderes primero (rol desc), luego por código.
-            ->orderByDesc('rol')->orderByRaw('lower(codigo)');
+            ->orderByRaw("case rol when 'lider' then 0 when 'coordinador' then 1 when 'coordinador_agenda' then 2 when 'almacenista' then 3 else 4 end")
+            ->orderByRaw('lower(codigo)');
 
         $columna = fn (string $clave, float $ancho, bool $numero = false) => new Columna(__("usuarios.ficha.columnas.{$clave}"), $ancho, $numero);
         $filas = (function () use ($usuarios): Generator {

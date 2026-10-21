@@ -96,26 +96,54 @@ describe('RF-AGE-07 Recordatorios por correo', function () {
     it('el correo trae el evento, el responsable y el botón de WhatsApp', function () {
         $lider = Usuario::factory()->lider()->create(['codigo' => 'L-010', 'nombre' => 'Luis Rojas', 'telefono' => '3001234567']);
         $evento = AgendaEvento::factory()->create([
-            'titulo' => 'Reunión JAC', 'inicio' => horaBogota(22, 18), 'lugar' => 'Salón comunal', 'responsable_id' => $lider->id,
-            'solicitante_nombre' => 'Ana JAC',
+            'titulo' => 'Reunión JAC', 'inicio' => horaBogota(22, 18), 'fin' => horaBogota(22, 19, 30), 'lugar' => 'Salón comunal',
+            'responsable_id' => $lider->id, 'solicitante_nombre' => 'Ana JAC', 'objetivo' => 'Presentar la propuesta', 'recordatorio_minutos' => 30,
         ]);
         $correo = new RecordatorioEvento($evento->load('responsable'));
 
         $correo->assertHasSubject('Recordatorio: Reunión JAC a las 6:00 pm');
-        $correo->assertSeeInHtml('jueves 22 de octubre a las 6:00 pm');
+        $correo->assertSeeInOrderInHtml(['Recordatorio de la agenda', 'Reunión JAC', 'Reunión', 'Jueves 22 de octubre', '6:00 pm – 7:30 pm', 'Empieza en 30 minutos']);
+        $correo->assertSeeInHtml('Salón comunal');
+        $correo->assertSeeInHtml('Presentar la propuesta');
         $correo->assertSeeInHtml('L-010 · Luis Rojas · Tel. 3001234567');
         $correo->assertSeeInHtml('Ana JAC');
         $correo->assertSeeInHtml('Avise al responsable antes de que empiece.');
         $correo->assertSeeInHtml('https://wa.me/573001234567?text=', false);
         $correo->assertSeeInHtml('Avisar por WhatsApp');
+        // Versión en texto, sin etiquetas.
+        $correo->assertSeeInText('Reunión JAC');
+        $correo->assertSeeInText('jueves 22 de octubre a las 6:00 pm');
+        $correo->assertDontSeeInText('<table');
     });
 
-    it('lo que escriben las personas no se vuelve enlace ni formato en el correo', function () {
-        $evento = AgendaEvento::factory()->create(['titulo' => 'Clic [aquí](https://malo.example) *ya*', 'lugar' => 'Salón #3', 'inicio' => horaBogota(22, 18)]);
+    it('lleva la línea gráfica de Electum: logo, nombre de la campaña y pie de la marca', function () {
+        config(['app.name' => 'Campaña Prueba']);
+        $evento = AgendaEvento::factory()->create(['inicio' => horaBogota(22, 18), 'prioridad' => 'alta']);
+        $correo = new RecordatorioEvento($evento);
+
+        $correo->assertSeeInHtml(asset('correo/electum.png'), false);
+        $correo->assertSeeInHtml('alt="ELECTUM DATA"', false);
+        $correo->assertSeeInHtml('Campaña Prueba');
+        $correo->assertSeeInHtml('inteligencia electoral basada en datos');
+        $correo->assertSeeInHtml('Prioridad alta');
+        $correo->assertSeeInHtml('#0a0f2c', false);
+        expect(public_path('correo/electum.png'))->toBeFile();
+    });
+
+    it('sin responsable lo dice y no trae el botón de WhatsApp', function () {
+        $correo = new RecordatorioEvento(AgendaEvento::factory()->create(['inicio' => horaBogota(22, 18), 'responsable_id' => null]));
+
+        $correo->assertSeeInHtml('Sin responsable asignado.');
+        $correo->assertDontSeeInHtml('Avisar por WhatsApp');
+    });
+
+    it('lo que escriben las personas no se vuelve enlace, formato ni HTML en el correo', function () {
+        $evento = AgendaEvento::factory()->create(['titulo' => 'Clic [aquí](https://malo.example) *ya* <b>x</b>', 'lugar' => 'Salón #3', 'inicio' => horaBogota(22, 18)]);
         $correo = new RecordatorioEvento($evento);
 
         $correo->assertDontSeeInHtml('href="https://malo.example"', false);
-        $correo->assertSeeInHtml('Clic [aquí](https://malo.example) *ya*', false);
+        $correo->assertDontSeeInHtml('<b>x</b>', false);
+        $correo->assertSeeInHtml('Clic [aquí](https://malo.example) *ya* &lt;b&gt;x&lt;/b&gt;', false);
         $correo->assertSeeInHtml('Salón #3', false);
     });
 

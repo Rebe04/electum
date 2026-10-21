@@ -52,6 +52,9 @@ return [
         'lugar' => 'Lugar',
         'tipo' => 'Tipo',
         'sin_responsable' => 'Sin responsable asignado.',
+        'objetivo' => 'Objetivo',
+        'prioridad_alta' => 'Prioridad alta',
+        'empieza' => 'Empieza en :tiempo',
         'pie' => 'Le llega porque recibe los recordatorios de la agenda. Puede dejar de recibirlos en Mi cuenta.',
     ],
 

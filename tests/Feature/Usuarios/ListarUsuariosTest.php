@@ -163,13 +163,13 @@ describe('RF-USU-02 Filtros (admin)', function () {
             ->where('filtros', ['q' => 'ana', 'rol' => 'lider', 'coordinador' => null, 'activo' => false, 'pendientes' => false]));
     });
 
-    it('filtra los líderes y coordinadores con la ficha pendiente', function () {
+    it('filtra al equipo con la ficha pendiente (el encuestador también lleva ficha desde 2026-10-21)', function () {
         [$admin, $carla] = escenarioFiltros();
         $completa = ['cedula' => '1234567', 'telefono' => '3001234567', 'municipio_id' => sanMartin()->id, 'mesa' => '3', 'barrio_texto' => 'Centro'];
         Usuario::query()->where('codigo', 'L-001')->firstOrFail()->forceFill($completa)->save();
         $carla->forceFill([...$completa, 'cedula' => '7654321', 'barrio_texto' => null, 'barrio_id' => Barrio::factory()->create()->id])->save();
 
-        expect(codigosListados(listarComo($admin, ['pendientes' => '1'])))->toBe(['L-002']);
+        expect(codigosListados(listarComo($admin, ['pendientes' => '1'])))->toBe(['L-002', 'E-001']);
     });
 
     it('el coordinador no puede usar filtros', function () {
@@ -223,9 +223,9 @@ describe('RF-USU-02 Columnas', function () {
             ->and($filas['C-001']['ficha_pendiente'])->toBeTrue();
     });
 
-    it('la ficha está pendiente mientras le falte cédula, teléfono, municipio, mesa o barrio; el admin y el encuestador no tienen ficha', function (array $falta, bool $pendiente) {
+    it('la ficha está pendiente mientras le falte cédula, teléfono, municipio, mesa o barrio; el admin y el candidato no tienen ficha', function (array $falta, bool $pendiente) {
         $admin = Usuario::factory()->admin()->create(['codigo' => 'A-001']);
-        Usuario::factory()->encuestador()->create(['codigo' => 'E-001']);
+        Usuario::factory()->candidato()->create(['codigo' => 'E-001']);
         Usuario::factory()->lider()->create([
             'codigo' => 'L-001', 'cedula' => '1234567', 'telefono' => '3001234567', 'municipio_id' => sanMartin()->id, 'mesa' => '3',
             'barrio_id' => null, 'barrio_texto' => 'Vereda Alta', ...$falta,

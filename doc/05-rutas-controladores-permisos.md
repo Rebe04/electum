@@ -213,7 +213,7 @@ Mi cuenta: `PUT /cuenta/recordatorios` (`cuenta.recordatorios`, RF-CTA-02), solo
 | Restablecer clave | ✓ (la propia o la de otro admin ⇒ 403; un testigo ⇒ 404) | ✓ solo sus líderes (cualquier otra cuenta, también la propia ⇒ 404) | ✗ (403) | ✗ (403) | ✗ (403) |
 | Editar, degradar, desactivar, restablecer la clave o cerrar sesiones de **otro admin** | solo el soporte (RN-20); otro admin ⇒ 403 | ✗ | ✗ | ✗ | ✗ |
 | Cualquier acción sobre el **usuario de soporte** | ✗ (404, está oculto; también para el propio soporte, que se gestiona con `campana:soporte`) | ✗ | ✗ | ✗ | ✗ |
-| Fichas (ver/editar/foto) | líderes y coordinadores | sus líderes | ✗ (403) | ✗ | ✗ |
+| Fichas (ver/editar/foto) | todo el equipo con ficha: líder, coordinador, coordinador de agenda, almacenista y encuestador (2026-10-21) | sus líderes | ✗ (403) | ✗ | ✗ |
 | Exportar fichas | ✓ | ✓ (sus líderes) | ✗ | ✗ | ✗ |
 | Listas y candidatos (escribir) | ✓ | ✗ | ✗ | ✗ | ✗ |
 | Ver candidatos | todos (con usos) | activos | activos | activos | ✗ |
