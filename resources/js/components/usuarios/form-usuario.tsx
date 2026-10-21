@@ -24,6 +24,7 @@ export const ROLES: { valor: RolUsuario; etiqueta: string }[] = [
     { valor: 'lider', etiqueta: 'Líder' },
     { valor: 'coordinador', etiqueta: 'Coordinador' },
     { valor: 'encuestador', etiqueta: 'Encuestador' },
+    { valor: 'almacenista', etiqueta: 'Almacenista' },
     { valor: 'admin', etiqueta: 'Administrador' },
 ];
 
@@ -104,7 +105,7 @@ export default function FormUsuario({
         const opcionesVisita = { preserveScroll: true, onSuccess: onCerrar };
 
         if (creando) {
-            // Sin ficha (admin, encuestador) sus campos no se envían.
+            // Sin ficha (admin, encuestador, almacenista) sus campos no se envían.
             form.transform((datos) =>
                 conFicha
                     ? { ...datos, municipio_id: municipio }

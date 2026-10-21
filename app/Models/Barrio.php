@@ -75,13 +75,24 @@ class Barrio extends Model
         return $this->hasMany(ConsultaRespuesta::class);
     }
 
-    /** RF-LIS-04: lo usa algún registro, en cualquier estado (también asignaciones y respuestas de consultas). */
+    /**
+     * Movimientos del almacén que guardaron este barrio como lugar de la persona (RF-ALM-06).
+     *
+     * @return HasMany<MovimientoAlmacen, $this>
+     */
+    public function movimientosAlmacen(): HasMany
+    {
+        return $this->hasMany(MovimientoAlmacen::class);
+    }
+
+    /** RF-LIS-04: lo usa algún registro, en cualquier estado (también consultas y el almacén). */
     public function enUso(): bool
     {
         return $this->referidos()->exists()
             || $this->usuarios()->exists()
             || $this->asignaciones()->exists()
-            || $this->respuestas()->exists();
+            || $this->respuestas()->exists()
+            || $this->movimientosAlmacen()->exists();
     }
 
     /**

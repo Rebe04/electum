@@ -632,3 +632,24 @@ function adminConsultas(): Usuario
 /** Hashes del sistema anterior (`crypto.scrypt`, N = 16384, r = 8, p = 1, sal fija), RF-SIS-10. */
 const HEREDADA_CLAVE = 'scrypt$AAECAwQFBgcICQoLDA0ODw==$4qvw1JhLou0tN1PNWnJHYEtCnfMn3klFD4XH9lt6pMHyqaOaH9NFKgMTq2blhZnXMiduH4jP6GmUUukXVUJYNg==';
 const HEREDADA_UNICODE = 'scrypt$AAECAwQFBgcICQoLDA0ODw==$yrehCoByB2V4kuY7YI/lH85yh0prlrZj3r5YXinavBpAaIFoVKxO8MF9QOpsIMJ1zF7q5B0YuOr0vFpfZ0iVSg==';
+
+/** Administrador para las pruebas del almacén (RF-ALM). */
+function adminAlmacen(): Usuario
+{
+    return Usuario::query()->where('codigo', 'A-001')->first() ?? Usuario::factory()->admin()->create(['codigo' => 'A-001']);
+}
+
+/**
+ * Editar un usuario desde Usuarios con sus datos actuales y estos cambios (RF-USU-05).
+ *
+ * @param  array<string, mixed>  $cambios
+ * @return TestResponse<Response>
+ */
+function editarRolDe(Usuario $quien, Usuario $usuario, array $cambios): TestResponse
+{
+    return ingresarComo($quien)->from(route('usuarios.index'))->put(route('usuarios.update', $usuario), [
+        'rol' => $usuario->rol->value, 'nombre' => $usuario->nombre, 'codigo' => $usuario->codigo,
+        'telefono' => $usuario->telefono, 'coordinador_id' => $usuario->coordinador_id, 'activo' => $usuario->activo,
+        ...$cambios,
+    ]);
+}

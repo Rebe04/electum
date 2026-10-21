@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AccesoTestigoController;
+use App\Http\Controllers\AlmacenController;
 use App\Http\Controllers\AnulacionConsultaController;
 use App\Http\Controllers\AsignacionConsultaController;
 use App\Http\Controllers\AuditoriaController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\ImportacionController;
 use App\Http\Controllers\ImportacionPuestoController;
 use App\Http\Controllers\InformeController;
 use App\Http\Controllers\InicioController;
+use App\Http\Controllers\InsumoController;
 use App\Http\Controllers\ListaController;
 use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\MapaController;
@@ -138,6 +140,17 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::get('/mis-barrios', [MisBarriosController::class, 'index'])->name('barrios.mios');
             Route::get('/mis-barrios/datos', [MisBarriosController::class, 'datos'])->name('barrios.mios.datos');
             Route::post('/mis-barrios/respuestas', [RespuestaConsultaController::class, 'store'])->middleware('throttle:respuestas-consulta')->name('respuestas.store');
+        });
+
+        // RF-ALM: almacén (admin y almacenista, RN-21); los insumos y el mapa, solo el admin.
+        Route::middleware('can:operar-almacen')->prefix('almacen')->name('almacen.')->group(function () {
+            Route::get('/', [AlmacenController::class, 'index'])->name('index');
+
+            Route::middleware('can:administrar')->group(function () {
+                Route::get('/insumos', [InsumoController::class, 'index'])->name('insumos.index');
+                Route::post('/insumos', [InsumoController::class, 'store'])->name('insumos.store');
+                Route::put('/insumos/{insumo}', [InsumoController::class, 'update'])->name('insumos.update')->whereNumber('insumo');
+            });
         });
 
         // doc 05 §2.5 · Administrador.

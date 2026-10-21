@@ -16,6 +16,7 @@ return [
     'no_desactivarse' => 'No puede desactivar su propio usuario.',
     'ultimo_admin' => 'Debe quedar al menos un administrador activo.',
     'encuestador_con_registros' => 'Este usuario tiene registros a su nombre; no puede ser encuestador.',
+    'almacenista_con_registros' => 'Este usuario tiene registros a su nombre; no puede ser almacenista.',
     'encuestador_con_respuestas' => 'Este encuestador tiene respuestas de consultas; no puede cambiar de rol.',
     // RF-USU-04: carga masiva.
     'carga' => [

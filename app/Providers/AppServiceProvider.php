@@ -35,7 +35,7 @@ use Throwable;
 class AppServiceProvider extends ServiceProvider
 {
     /** Capacidades por rol (doc 05 §1); se comparten con Inertia en `auth.can`. */
-    public const array CAPACIDADES = ['registrar', 'supervisar', 'administrar', 'reportar-e14', 'encuestar'];
+    public const array CAPACIDADES = ['registrar', 'supervisar', 'administrar', 'reportar-e14', 'encuestar', 'operar-almacen'];
 
     /**
      * Register any application services.
@@ -110,6 +110,15 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('respuestas-consulta', fn (Request $request) => Limit::perMinute(40)
             ->by('respuestas-consulta:'.$request->user()?->getAuthIdentifier())
             ->response(fn (Request $request, array $cabeceras) => response()->json(['message' => __('consultas.demasiados_envios')], 429, $cabeceras)));
+
+        // RF-ALM-05: 30 búsquedas de cédula por minuto y usuario en entregas y devoluciones; abrir
+        // la página sin buscar no cuenta. Al pasarse, la misma página sin la búsqueda y el aviso
+        // en el campo (volver "atrás" repetiría la búsqueda).
+        RateLimiter::for('buscar-cedula-almacen', fn (Request $request) => $request->filled('cedula')
+            ? Limit::perMinute(30)
+                ->by('buscar-cedula-almacen:'.$request->user()?->getAuthIdentifier())
+                ->response(fn (Request $request) => redirect($request->url())->withErrors(['cedula' => __('almacen.demasiadas_busquedas')]))
+            : Limit::none());
     }
 
     /**
@@ -202,6 +211,8 @@ class AppServiceProvider extends ServiceProvider
             default => GateResponse::deny(__('dia.sin_testigo')),
         });
         Gate::define('encuestar', fn (Usuario $u): bool => $u->rol === Rol::Encuestador);
+        // RF-ALM-01: el almacén lo operan el administrador y el almacenista (RN-21).
+        Gate::define('operar-almacen', fn (Usuario $u): bool => in_array($u->rol, [Rol::Admin, Rol::Almacenista], true));
     }
 
     /**

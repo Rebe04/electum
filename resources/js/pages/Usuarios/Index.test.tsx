@@ -126,6 +126,7 @@ const props = {
         lider: 'L-002',
         coordinador: 'C-002',
         encuestador: 'E-001',
+        almacenista: 'ALM-001',
         admin: 'A-002',
     },
     coordinadores: [

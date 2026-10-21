@@ -104,6 +104,7 @@ describe('RF-USU-03 Crear usuario', function () {
         ['lider', 'L-005'],
         ['coordinador', 'C-001'],
         ['encuestador', 'E-001'],
+        ['almacenista', 'ALM-001'],
         ['admin', 'A-002'],
     ]);
 
@@ -248,11 +249,11 @@ describe('RF-USU-03 Crear usuario', function () {
 
         expect(Usuario::query()->where('nombre', 'Con Datos')->sole()->only(['cedula', 'municipio_id', 'mesa', 'barrio_id']))
             ->toBe(['cedula' => null, 'municipio_id' => null, 'mesa' => null, 'barrio_id' => null]);
-    })->with(['admin', 'encuestador']);
+    })->with(['admin', 'encuestador', 'almacenista']);
 
     it('solo el administrador crea usuarios (403)', function (string $rol) {
         crearUsuario(['rol' => 'lider', 'nombre' => 'Ana Pérez'], Usuario::factory()->{$rol}()->create())->assertForbidden();
 
         expect(Usuario::query()->where('nombre', 'Ana Pérez')->exists())->toBeFalse();
-    })->with(['coordinador', 'lider', 'encuestador']);
+    })->with(['coordinador', 'lider', 'encuestador', 'almacenista']);
 });

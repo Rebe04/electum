@@ -43,7 +43,7 @@ final readonly class FiltrosMapa
     public static function lideres(Usuario $quien, ?Usuario $coordinador): Builder
     {
         return Usuario::query()->visiblePara($quien)
-            ->whereNotIn('rol', [Rol::Testigo->value, Rol::Encuestador->value])
+            ->whereNotIn('rol', Rol::sinRegistros())
             ->where('soporte', false)
             ->when($coordinador, fn (Builder $q, Usuario $c) => $q->where(fn (Builder $q) => $q
                 ->where('id', $c->id)

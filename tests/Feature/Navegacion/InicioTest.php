@@ -17,6 +17,7 @@ describe('RF-SIS-07 Pantalla de inicio', function () {
         'lider' => ['lider', '/registrar'],
         'testigo' => ['testigo', '/mesas'],
         'encuestador' => ['encuestador', '/mis-barrios'],
+        'almacenista' => ['almacenista', '/almacen'],
     ]);
 
     it('un testigo sin testigo activo enlazado va a Mi cuenta (RF-DIA-01)', function () {

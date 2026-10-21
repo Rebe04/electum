@@ -35,7 +35,7 @@ final class CatalogosDeFiltros
             'puestos' => Puesto::query()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre', 'municipio_id', 'activo']),
             'lideres' => $quien->rol->esSupervisor()
                 ? Usuario::query()->visiblePara($quien)
-                    ->whereNotIn('rol', [Rol::Testigo->value, Rol::Encuestador->value])
+                    ->whereNotIn('rol', Rol::sinRegistros())
                     ->where('soporte', false)
                     ->orderByRaw('lower(codigo)')
                     ->get(['id', 'codigo', 'nombre', 'rol', 'activo'])

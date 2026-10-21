@@ -19,6 +19,7 @@ dataset('menú por rol', [
         ['diae', 'Día E', '/dia-e'],
         ['informes', 'Informes', '/informes'],
         ['mapa', 'Mapa', '/mapa'],
+        ['almacen', 'Almacén', '/almacen'],
         ['consultas', 'Consultas', '/consultas'],
         ['usuarios', 'Usuarios', '/usuarios'],
         ['listas', 'Listas', '/listas'],
@@ -57,6 +58,11 @@ dataset('menú por rol', [
         ['ayuda', 'Ayuda', '/ayuda'],
         ['cuenta', 'Mi cuenta', '/cuenta'],
     ]],
+    'almacenista' => ['almacenista', [
+        ['almacen', 'Almacén', '/almacen'],
+        ['ayuda', 'Ayuda', '/ayuda'],
+        ['cuenta', 'Mi cuenta', '/cuenta'],
+    ]],
 ]);
 
 describe('RF-SIS-07 Menú por rol', function () {
@@ -92,6 +98,14 @@ describe('RF-SIS-07 Menú por rol', function () {
         'coordinador en Consultas' => ['coordinador', '/consultas'],
         'líder en Consultas' => ['lider', '/consultas'],
         'encuestador en Consultas' => ['encuestador', '/consultas'],
+        'almacenista en Inicio' => ['almacenista', '/inicio'],
+        'almacenista en Registrar' => ['almacenista', '/registrar'],
+        'almacenista en Usuarios' => ['almacenista', '/usuarios'],
+        'almacenista en Mapa' => ['almacenista', '/mapa'],
+        'almacenista en Insumos' => ['almacenista', '/almacen/insumos'],
+        'coordinador en Almacén' => ['coordinador', '/almacen'],
+        'líder en Almacén' => ['lider', '/almacen'],
+        'encuestador en Almacén' => ['encuestador', '/almacen'],
     ]);
 
     it('el 403 de una pantalla ajena es la página de error, no una redirección', function () {

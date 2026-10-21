@@ -224,6 +224,50 @@ return [
         ],
     ],
 
+    'almacenista' => [
+        [
+            'titulo' => 'Su trabajo',
+            'texto' => 'Usted lleva la bodega de la campaña: lo que entra, lo que se entrega y lo que devuelven. Solo cantidades, nunca dinero. En Almacén ve cuánto queda de cada insumo; "Quedan pocas" y "Agotado" le avisan cuándo pedir más.',
+        ],
+        [
+            'titulo' => 'Registrar lo que llega',
+            'pasos' => [
+                'En Almacén toque "Registrar entrada".',
+                'Elija la fecha y, si tiene, escriba el número del acta o soporte.',
+                'Agregue una línea por cada insumo con su cantidad.',
+                'Toque "Guardar entrada". La existencia sube.',
+            ],
+            'texto' => 'Si falta un insumo en la lista, pídale al administrador que lo cree.',
+        ],
+        [
+            'titulo' => 'Entregar insumos',
+            'pasos' => [
+                'En Almacén toque "Entregar".',
+                'Escriba la cédula de quien recibe y toque "Buscar". La app la busca entre los usuarios y los referidos.',
+                'Si no aparece, escriba su nombre, su teléfono y, si lo sabe, su barrio o vereda.',
+                'Agregue las líneas con lo que entrega y toque "Guardar entrega".',
+            ],
+            'texto' => 'No puede entregar más de lo que hay en bodega. Cada búsqueda de cédula queda registrada: busque solo a quien viene por insumos.',
+        ],
+        [
+            'titulo' => 'Recibir una devolución',
+            'pasos' => [
+                'En Almacén toque "Recibir devolución".',
+                'Busque a la persona por su cédula: verá lo que tiene en su poder.',
+                'Escriba cuánto devuelve de cada insumo y toque "Guardar devolución".',
+            ],
+            'texto' => 'Nadie devuelve más de lo que recibió.',
+        ],
+        [
+            'titulo' => 'Corregir un error',
+            'texto' => 'Los movimientos no se borran. En Movimientos toque "Anular" en el que está mal, escriba el motivo y regístrelo de nuevo bien hecho. La existencia se corrige sola.',
+        ],
+        [
+            'titulo' => 'Informes para el equipo',
+            'texto' => 'En Movimientos filtre por fechas, tipo o insumo y toque "Descargar Excel". El archivo trae los movimientos y las existencias. Cada descarga queda registrada.',
+        ],
+    ],
+
     'comun' => [
         [
             'titulo' => 'Mi cuenta y su contraseña',
