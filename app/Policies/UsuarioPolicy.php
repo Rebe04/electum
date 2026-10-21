@@ -50,10 +50,32 @@ final class UsuarioPolicy
         return $this->otroAdmin($quien, $usuario) ? Response::deny() : Response::allow();
     }
 
-    /** RF-USU-07: cerrar las sesiones (solo admin; las propias de otros dispositivos también). */
+    /**
+     * RF-USU-07: cerrar las sesiones (solo admin; las propias de otros dispositivos también). Desde
+     * el 2026-10-20 también las de otro administrador (decisión del dueño).
+     */
     public function cerrarSesiones(Usuario $quien, Usuario $usuario): Response
     {
-        return $this->update($quien, $usuario);
+        if ($oculto = $this->oculto($usuario)) {
+            return $oculto;
+        }
+
+        return $quien->rol === Rol::Admin ? Response::allow() : Response::deny();
+    }
+
+    /**
+     * RF-USU-09: un admin activa o desactiva a otro administrador sin poder editarlo (RN-20). A los
+     * demás roles se los desactiva desde Editar, y nadie se desactiva a sí mismo.
+     */
+    public function cambiarEstado(Usuario $quien, Usuario $usuario): Response
+    {
+        if ($oculto = $this->oculto($usuario)) {
+            return $oculto;
+        }
+
+        return $quien->rol === Rol::Admin && $usuario->rol === Rol::Admin && ! $quien->is($usuario)
+            ? Response::allow()
+            : Response::deny();
     }
 
     /**

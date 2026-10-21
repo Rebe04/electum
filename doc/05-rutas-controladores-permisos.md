@@ -100,6 +100,7 @@ El nombre de la campaña y los datos del usuario no tienen ruta: llegan como las
 | POST | `/usuarios/importar` | `usuarios.importar` | `CargaMasivaUsuarioController` | A (flash `creados`; errores por línea como `errors`) | RF-USU-04 |
 | PUT | `/usuarios/{usuario}` | `usuarios.update` | `UsuarioController@update` | A | RF-USU-05 |
 | POST | `/usuarios/{usuario}/cerrar-sesiones` | `usuarios.cerrar-sesiones` | `UsuarioController@cerrarSesiones` | A | RF-USU-07 |
+| PUT | `/usuarios/{usuario}/estado` | `usuarios.estado` | `UsuarioController@estado` | A (`can:cambiarEstado`, solo sobre otro admin) | RF-USU-09 |
 | GET | `/listas` | `listas.index` | `ListaController@index` | P (puestos, barrios, responsabilidades y candidatos) | RF-LIS-01 |
 | POST | `/puestos`, `/barrios`, `/responsabilidades` | `puestos.store`, `barrios.store`, `responsabilidades.store` | `PuestoController@store`, `BarrioController@store`, `ResponsabilidadController@store` | A | RF-LIS-02 |
 | PUT | `/puestos/{puesto}`, `/barrios/{barrio}`, `/responsabilidades/{responsabilidad}` | `*.update` | ídem `@update` | A | RF-LIS-03 |

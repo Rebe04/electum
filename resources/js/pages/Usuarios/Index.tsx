@@ -16,6 +16,7 @@ import FormUsuario, { ROLES } from '@/components/usuarios/form-usuario';
 import { num } from '@/lib/formato';
 import {
     cerrarSesiones,
+    estado,
     exportar,
     index,
     restablecer,
@@ -52,7 +53,7 @@ type FichaAbierta = {
 type Accion =
     | { tipo: 'crear' }
     | { tipo: 'carga' }
-    | { tipo: 'editar' | 'restablecer'; fila: Fila };
+    | { tipo: 'editar' | 'restablecer' | 'estado'; fila: Fila };
 
 /** Espera de la búsqueda mientras se escribe (doc 06 §5). */
 const ESPERA_BUSQUEDA = 300;
@@ -135,6 +136,17 @@ export default function UsuariosIndex({
                 onFinish: () => setOcupado(false),
             },
         );
+    }
+
+    /** RF-USU-09: activa o desactiva a otro administrador; al desactivarlo pierde sus sesiones. */
+    function cambiarEstado(fila: Fila) {
+        return new Promise<boolean>((resolve) => {
+            router.put(
+                estado.url(fila.id),
+                { activo: !fila.activo },
+                { preserveScroll: true, onFinish: () => resolve(true) },
+            );
+        });
     }
 
     /** Las credenciales nuevas llegan en el flash y las muestra el layout (MostrarClave). */
@@ -357,6 +369,23 @@ export default function UsuariosIndex({
                                                 Restablecer contraseña
                                             </Button>
                                         )}
+                                        {fila.puede.estado && (
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                aria-label={`${fila.activo ? 'Desactivar' : 'Activar'} a ${fila.codigo}`}
+                                                onClick={() =>
+                                                    setAccion({
+                                                        tipo: 'estado',
+                                                        fila,
+                                                    })
+                                                }
+                                            >
+                                                {fila.activo
+                                                    ? 'Desactivar'
+                                                    : 'Activar'}
+                                            </Button>
+                                        )}
                                         {fila.puede.cerrar_sesiones && (
                                             <Button
                                                 variant="outline"
@@ -412,6 +441,32 @@ export default function UsuariosIndex({
                 onConfirmar={() =>
                     accion?.tipo === 'restablecer'
                         ? restablecerClave(accion.fila)
+                        : false
+                }
+            />
+            <Confirmar
+                abierto={accion?.tipo === 'estado'}
+                onCerrar={cerrar}
+                titulo={
+                    accion?.tipo === 'estado' && !accion.fila.activo
+                        ? 'Activar administrador'
+                        : 'Desactivar administrador'
+                }
+                mensaje={
+                    accion?.tipo === 'estado'
+                        ? accion.fila.activo
+                            ? `${accion.fila.codigo} · ${accion.fila.nombre} ya no podrá ingresar y se cerrarán sus sesiones abiertas.`
+                            : `${accion.fila.codigo} · ${accion.fila.nombre} podrá volver a ingresar con su contraseña.`
+                        : ''
+                }
+                textoConfirmar={
+                    accion?.tipo === 'estado' && !accion.fila.activo
+                        ? 'Activar'
+                        : 'Desactivar'
+                }
+                onConfirmar={() =>
+                    accion?.tipo === 'estado'
+                        ? cambiarEstado(accion.fila)
                         : false
                 }
             />

@@ -6,13 +6,11 @@ import ListaMesas from '@/components/dia-e/lista-mesas';
 import { mostrarAviso } from '@/lib/avisos';
 import {
     esperarSincronizacion,
-    fotoDe,
     fotoGuardada,
     guardarPendiente,
     guardarUltimaInfo,
     pendientesDe,
     quitarPendiente,
-    sincronizar,
     ultimaInfo,
 } from '@/lib/cola-offline';
 import {
@@ -20,15 +18,18 @@ import {
     pedirAlmacenamientoPersistente,
     prepararPaginaSinSenal,
 } from '@/lib/paginas-sin-senal';
-import type { Decision, PendienteE14 } from '@/lib/cola-offline';
+import type { PendienteE14 } from '@/lib/cola-offline';
 import { enviarE14 } from '@/lib/e14';
-import type { EnvioE14, ResultadoEnvio } from '@/lib/e14';
+import type { EnvioE14 } from '@/lib/e14';
+import {
+    avisarSesionTerminada,
+    enviarColaE14,
+    REINTENTO_E14_MS,
+} from '@/lib/envio-cola';
 import { login } from '@/routes';
 import { datos as rutaDatos } from '@/routes/mesas';
 import type { MisMesas, ReporteEnviado } from '@/types/dia-e';
 
-/** Cada cuánto se reintenta la cola con la app abierta (RF-DIA-05). */
-const REINTENTO_MS = 20_000;
 const ULTIMA_INFO = 'mesas';
 
 /** Por qué quedó en la cola un reporte que no se pudo enviar ahora (RF-DIA-05). */
@@ -40,19 +41,6 @@ const AVISO_COLA = {
     servidor:
         'El servidor no respondió: el reporte quedó guardado en este celular y se enviará solo.',
 } as const;
-
-function decisionDe(resultado: ResultadoEnvio): Decision {
-    switch (resultado.tipo) {
-        case 'ok':
-            return { tipo: 'enviado' };
-        case 'rechazado':
-            return { tipo: 'descartar', mensaje: resultado.mensaje };
-        case 'sesion':
-            return { tipo: 'detener', motivo: 'sesion' };
-        default:
-            return { tipo: 'detener' };
-    }
-}
 
 function avisoEnviada(mesa: number, respuesta: ReporteEnviado): void {
     const alertas = respuesta.alertas ?? [];
@@ -87,16 +75,6 @@ export default function MesasIndex(props: MisMesas) {
         setPendientes(await pendientesDe(usuario));
     }, [usuario]);
 
-    /** Sin sesión, nada se puede enviar: se avisa y se lleva a ingresar (lo guardado se conserva). */
-    const sesionTerminada = useCallback(() => {
-        mostrarAviso({
-            tipo: 'error',
-            mensaje:
-                'Su sesión terminó: ingrese de nuevo. Lo guardado en este celular se enviará después.',
-        });
-        router.visit(login.url());
-    }, []);
-
     const refrescar = useCallback(async () => {
         try {
             const respuesta = await http.getClient().request({
@@ -113,14 +91,14 @@ export default function MesasIndex(props: MisMesas) {
                 error instanceof HttpResponseError &&
                 [401, 419].includes(error.response.status)
             ) {
-                sesionTerminada();
+                avisarSesionTerminada();
 
                 return;
             }
 
             setSinSenal(!(error instanceof HttpResponseError));
         }
-    }, [usuario, sesionTerminada]);
+    }, [usuario]);
 
     const sincronizarCola = useCallback(async () => {
         if ((await pendientesDe(usuario)).length === 0) {
@@ -130,43 +108,23 @@ export default function MesasIndex(props: MisMesas) {
         setSincronizando(true);
 
         try {
-            const resultado = await sincronizar(usuario, async (item) =>
-                decisionDe(
-                    await enviarE14({
-                        cliente_id: item.cliente_id,
-                        mesa: item.mesa,
-                        campos: item.campos,
-                        foto: fotoDe(item.foto),
-                    }),
-                ),
-            );
+            const resultado = await enviarColaE14(usuario);
 
-            if (resultado.sesionTerminada) {
-                sesionTerminada();
+            if (resultado?.sesionTerminada) {
+                avisarSesionTerminada();
             }
 
-            for (const { item, mensaje } of resultado.descartados) {
-                mostrarAviso({
-                    tipo: 'error',
-                    mensaje: `No se pudo enviar la mesa ${item.mesa}: ${mensaje} Vuelva a llenar ese reporte.`,
-                });
-            }
-
-            if (resultado.enviados > 0) {
-                mostrarAviso({
-                    tipo: 'exito',
-                    mensaje: `${resultado.enviados} reporte(s) pendiente(s) enviado(s)`,
-                });
-            }
-
-            if (resultado.enviados > 0 || resultado.descartados.length > 0) {
+            if (
+                resultado &&
+                (resultado.enviados > 0 || resultado.descartados.length > 0)
+            ) {
                 void refrescar();
             }
         } finally {
             setSincronizando(false);
             await cargarPendientes();
         }
-    }, [usuario, cargarPendientes, refrescar, sesionTerminada]);
+    }, [usuario, cargarPendientes, refrescar]);
 
     // Al abrir: guarda lo descargado para sin señal (o, si se abrió sin señal, muestra lo último
     // descargado) y envía lo que haya quedado en la cola; luego cada 20 s y al volver la señal.
@@ -199,7 +157,7 @@ export default function MesasIndex(props: MisMesas) {
             }
 
             void sincronizarCola();
-        }, REINTENTO_MS);
+        }, REINTENTO_E14_MS);
         const alVolver = () => {
             void refrescar();
             void sincronizarCola();

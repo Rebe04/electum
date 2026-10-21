@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
-// Textos de Usuarios (RF-USU-02…08, RN-20).
+// Textos de Usuarios (RF-USU-02…09, RN-20).
 return [
     'creado' => 'Usuario :codigo creado',
     'actualizado' => 'Usuario actualizado',
     'clave_restablecida' => 'Nueva contraseña temporal de :codigo',
     'sesiones_cerradas' => 'Sesiones cerradas',
+    'activado' => 'Usuario activado',
+    'desactivado' => 'Usuario desactivado',
     'codigo_repetido' => 'El código :codigo ya existe.',
     'propio_coordinador' => 'Un usuario no puede ser su propio coordinador.',
     'no_quitarse_admin' => 'No puede quitarse el rol de administrador.',

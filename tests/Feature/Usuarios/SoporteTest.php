@@ -94,7 +94,7 @@ describe('RN-20 El soporte está oculto y por encima de los administradores', fu
         expect(array_column($filas, 'codigo'))->toBe(['A-001']);
     })->with(['admin', 'soporte']);
 
-    it('un admin no puede modificar a otro admin; solo a sí mismo y a los demás roles', function () {
+    it('un admin no edita a otro admin: solo lo activa, lo desactiva o le cierra las sesiones', function () {
         $admin = Usuario::factory()->admin()->create(['codigo' => 'A-001']);
         Usuario::factory()->admin()->create(['codigo' => 'A-002']);
         Usuario::factory()->lider()->create(['codigo' => 'L-001']);
@@ -102,9 +102,9 @@ describe('RN-20 El soporte está oculto y por encima de los administradores', fu
         $puede = array_column(ingresarComo($admin)->get(route('usuarios.index'))->inertiaProps('filas'), 'puede', 'codigo');
 
         expect($puede)->toBe([
-            'A-001' => ['editar' => true, 'restablecer' => false, 'cerrar_sesiones' => true, 'ficha' => false],
-            'A-002' => ['editar' => false, 'restablecer' => false, 'cerrar_sesiones' => false, 'ficha' => false],
-            'L-001' => ['editar' => true, 'restablecer' => true, 'cerrar_sesiones' => true, 'ficha' => true],
+            'A-001' => ['editar' => true, 'restablecer' => false, 'cerrar_sesiones' => true, 'estado' => false, 'ficha' => false],
+            'A-002' => ['editar' => false, 'restablecer' => false, 'cerrar_sesiones' => true, 'estado' => true, 'ficha' => false],
+            'L-001' => ['editar' => true, 'restablecer' => true, 'cerrar_sesiones' => true, 'estado' => false, 'ficha' => true],
         ]);
     });
 
@@ -114,7 +114,7 @@ describe('RN-20 El soporte está oculto y por encima de los administradores', fu
 
         $puede = array_column(ingresarComo($soporte)->get(route('usuarios.index'))->inertiaProps('filas'), 'puede', 'codigo');
 
-        expect($puede['A-001'])->toBe(['editar' => true, 'restablecer' => true, 'cerrar_sesiones' => true, 'ficha' => false]);
+        expect($puede['A-001'])->toBe(['editar' => true, 'restablecer' => true, 'cerrar_sesiones' => true, 'estado' => true, 'ficha' => false]);
     });
 
     it('el coordinador solo puede restablecer la contraseña de sus líderes', function () {
@@ -123,6 +123,6 @@ describe('RN-20 El soporte está oculto y por encima de los administradores', fu
 
         $puede = array_column(ingresarComo($coordinador)->get(route('usuarios.index'))->inertiaProps('filas'), 'puede', 'codigo');
 
-        expect($puede['L-001'])->toBe(['editar' => false, 'restablecer' => true, 'cerrar_sesiones' => false, 'ficha' => true]);
+        expect($puede['L-001'])->toBe(['editar' => false, 'restablecer' => true, 'cerrar_sesiones' => false, 'estado' => false, 'ficha' => true]);
     });
 });

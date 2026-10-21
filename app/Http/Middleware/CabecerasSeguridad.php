@@ -25,7 +25,7 @@ final class CabecerasSeguridad
             'X-Content-Type-Options' => 'nosniff',
             'X-Frame-Options' => 'DENY',
             'Referrer-Policy' => 'no-referrer',
-            'Permissions-Policy' => 'microphone=(), geolocation=(), payment=()',
+            'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=()',
             'Cross-Origin-Opener-Policy' => 'same-origin',
             'Cross-Origin-Resource-Policy' => 'same-origin',
             'X-Robots-Tag' => 'noindex, nofollow',
