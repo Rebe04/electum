@@ -135,6 +135,14 @@ test('el almacenista registra, entrega, recibe y anula desde el celular', async 
     ).toBeVisible();
     await capturar(page, 'almacen-movimientos');
 
+    // Fechas al revés: no filtra y lo dice en el campo Hasta (RF-ALM-07).
+    await page.getByLabel('Desde').fill('2026-10-21');
+    await page.getByLabel('Hasta').fill('2026-10-20');
+    await page.getByRole('button', { name: 'Filtrar' }).click();
+    await expect(
+        page.getByText('La fecha final no puede ser anterior a la inicial.'),
+    ).toBeVisible();
+
     // Existencias: 100 − 10 − 5 (la devolución quedó anulada).
     await page.goto('/almacen');
     await expect(page.getByText('85 unidades', { exact: true })).toBeVisible();

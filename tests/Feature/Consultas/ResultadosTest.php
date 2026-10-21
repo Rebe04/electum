@@ -167,6 +167,14 @@ describe('RF-CON-08 Resultados (escenario Q)', function () {
         'hasta antes de desde' => [['desde' => '2026-10-20', 'hasta' => '2026-10-19'], 'hasta'],
     ]);
 
+    it('"Hasta" antes de "Desde" lo dice en palabras', function () {
+        $q = escenarioQ();
+
+        ingresarComo($q['admin'])->from(route('consultas.show', $q['consulta']))
+            ->get(route('consultas.show', ['consulta' => $q['consulta'], 'pestana' => 'resultados', 'desde' => '2026-10-21', 'hasta' => '2026-10-20']))
+            ->assertSessionHasErrors(['hasta' => 'La fecha final no puede ser anterior a la inicial.']);
+    });
+
     it('ver resultados o el mapa audita la consulta con sus filtros (D-8)', function () {
         sanMartin();
         $q = escenarioQ();

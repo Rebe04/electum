@@ -48,6 +48,16 @@ function escenarioAgenda(): array
 }
 
 describe('RF-AGE-09 Informe de la agenda', function () {
+    it('"Hasta" antes de "Desde" es un error en Hasta, en el informe y en el Excel', function () {
+        $caso = ingresarComo(adminAlmacen());
+
+        $caso->from(route('agenda.informe'))->get(route('agenda.informe', ['desde' => '2026-10-21', 'hasta' => '2026-10-20']))
+            ->assertRedirect(route('agenda.informe'))
+            ->assertSessionHasErrors(['hasta' => 'La fecha final no puede ser anterior a la inicial.']);
+        $caso->from(route('agenda.informe'))->get(route('agenda.informe.excel', ['desde' => '2026-10-21', 'hasta' => '2026-10-20']))
+            ->assertSessionHasErrors('hasta');
+    });
+
     it('cuenta por responsable, suma reprogramaciones y asistentes, y lista a quien no ha programado', function () {
         escenarioAgenda();
 

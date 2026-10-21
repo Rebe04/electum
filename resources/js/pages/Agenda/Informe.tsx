@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import BotonDescarga from '@/components/boton-descarga';
@@ -53,6 +53,8 @@ export default function AgendaInforme({
 }: Props) {
     const [desde, setDesde] = useState(filtros.desde ?? '');
     const [hasta, setHasta] = useState(filtros.hasta ?? '');
+    // "Hasta" antes de "Desde" vuelve con el error en Hasta (RF-AGE-09).
+    const { errors } = usePage().props;
 
     function filtrar(e: FormEvent) {
         e.preventDefault();
@@ -98,7 +100,11 @@ export default function AgendaInforme({
                             />
                         )}
                     </Campo>
-                    <Campo id="informe-hasta" etiqueta="Hasta">
+                    <Campo
+                        id="informe-hasta"
+                        etiqueta="Hasta"
+                        error={errors.hasta}
+                    >
                         {(control) => (
                             <Input
                                 {...control}
