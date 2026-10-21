@@ -30,7 +30,7 @@ final class MenuPrincipal
         ['id' => 'misinsumos', 'ruta' => 'insumos.mios', 'gate' => 'recibir-insumos'],
         ['id' => 'agenda', 'ruta' => 'agenda.index', 'gate' => 'ver-agenda'],
         ['id' => 'consultas', 'ruta' => 'consultas.index', 'gate' => 'ver-consultas'],
-        ['id' => 'usuarios', 'ruta' => 'usuarios.index', 'gate' => 'supervisar'],
+        ['id' => 'usuarios', 'ruta' => 'usuarios.index', 'gate' => 'ver-usuarios'],
         ['id' => 'listas', 'ruta' => 'listas.index', 'gate' => 'administrar'],
         ['id' => 'auditoria', 'ruta' => 'auditoria.index', 'gate' => 'administrar'],
         ['id' => 'mesas', 'ruta' => 'mesas.index', 'gate' => 'reportar-e14'],

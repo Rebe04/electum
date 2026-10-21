@@ -80,6 +80,26 @@ test('el coordinador de agenda programa, reprograma y cancela un evento', async 
     await expect(page.getByText('Reprogramada ×1')).toBeVisible();
     await capturar(page, 'agenda-semana');
 
+    // RF-AGE-02: en el celular el mes se despliega con un punto por evento; tocar el día abre su semana.
+    const dia = fechaEn(3);
+    const [a, m, d] = dia.split('-').map(Number);
+    const etiqueta = new Intl.DateTimeFormat('es-CO', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+    }).format(new Date(Date.UTC(a, m - 1, d)));
+    await page.goto(`/agenda?semana=${dia}`);
+    const mes = page.getByRole('button', { name: /de \d{4}$/ });
+    await expect(mes).toHaveAttribute('aria-expanded', 'false');
+    await mes.click();
+    await page
+        .getByRole('button', { name: `${etiqueta}: 1 evento`, exact: true })
+        .click();
+    await expect(page).toHaveURL(new RegExp(`semana=${dia}`));
+    await expect(mes).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByText('Reprogramada ×1')).toBeVisible();
+
     await page.getByRole('button', { name: /Reunión JAC E2E/ }).click();
     await page.getByRole('button', { name: 'Cancelar evento' }).click();
     await page.getByLabel('Motivo').fill('El salón no estaba disponible');

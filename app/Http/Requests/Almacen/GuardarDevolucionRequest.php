@@ -6,6 +6,7 @@ namespace App\Http\Requests\Almacen;
 
 use App\Actions\Almacen\BuscarPersona;
 use App\Concerns\ReglasDePersona;
+use App\Support\Almacen\BusquedaPersona;
 use App\Support\Almacen\PersonaEnAlmacen;
 use App\Support\Normalizador;
 use Illuminate\Validation\Validator;
@@ -51,5 +52,11 @@ final class GuardarDevolucionRequest extends DatosMovimientoRequest
     public function persona(): PersonaEnAlmacen
     {
         return $this->persona ?? throw new \LogicException('La persona se busca al validar.');
+    }
+
+    /** Un error vuelve a la pantalla con la persona buscada (su marca), sin depender de la URL anterior. */
+    protected function getRedirectUrl(): string
+    {
+        return BusquedaPersona::url($this, BusquedaPersona::DEVOLUCION);
     }
 }

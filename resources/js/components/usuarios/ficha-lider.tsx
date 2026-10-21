@@ -30,6 +30,8 @@ type Props = {
     ficha: FichaLider;
     catalogos: CatalogosFicha;
     municipios: MunicipioOpcion[] | undefined;
+    /** El candidato la ve sin cambiar nada (RF-CAN-02): datos como texto, sin foto ni guardar. */
+    lectura?: boolean;
     onCerrar: () => void;
 };
 
@@ -51,6 +53,38 @@ export function recargarFicha(id: number) {
     router.reload({ only: PARCIAL_FICHA, data: { ficha: id } });
 }
 
+/** Los datos de la ficha como texto, para quien solo la consulta (RF-FIC-02). */
+function DatosFicha({ ficha }: { ficha: FichaLider }) {
+    const { app } = usePage().props;
+    const datos: [string, string][] = [
+        ['Cédula', ficha.cedula ?? '—'],
+        ['Teléfono', ficha.telefono ?? '—'],
+        ['Municipio de votación', ficha.municipio ?? '—'],
+        ['Puesto', ficha.puesto ?? ficha.puesto_texto ?? '—'],
+        ['Mesa', ficha.mesa ?? '—'],
+        ['Barrio / vereda', ficha.barrio ?? ficha.barrio_texto ?? '—'],
+        ['Estado', ficha.activo ? 'Activo' : 'Inactivo'],
+    ];
+
+    if (app.autorizacion_datos) {
+        datos.push([
+            'Autorización de datos',
+            ficha.autorizacion_datos ? 'Sí' : 'No',
+        ]);
+    }
+
+    return (
+        <dl className="grid gap-3 sm:grid-cols-2">
+            {datos.map(([etiqueta, valor]) => (
+                <div key={etiqueta} className="grid gap-0.5">
+                    <dt className="text-sm text-suave">{etiqueta}</dt>
+                    <dd className="font-semibold break-words">{valor}</dd>
+                </div>
+            ))}
+        </dl>
+    );
+}
+
 /**
  * Ficha del líder o coordinador (RF-FIC-02…04): foto (o iniciales), cifras de sus registros, aviso
  * si su cédula figura como referido y el formulario. La foto se reduce en el navegador y se pide
@@ -60,6 +94,7 @@ export default function FichaLiderModal({
     ficha,
     catalogos,
     municipios,
+    lectura = false,
     onCerrar,
 }: Props) {
     const { app } = usePage().props;
@@ -148,14 +183,16 @@ export default function FichaLiderModal({
                         <Button variant="outline" onClick={onCerrar}>
                             Cerrar
                         </Button>
-                        <Button
-                            type="submit"
-                            form={`${id}-form`}
-                            disabled={form.processing}
-                        >
-                            {form.processing && <Spinner />}
-                            Guardar ficha
-                        </Button>
+                        {!lectura && (
+                            <Button
+                                type="submit"
+                                form={`${id}-form`}
+                                disabled={form.processing}
+                            >
+                                {form.processing && <Spinner />}
+                                Guardar ficha
+                            </Button>
+                        )}
                     </>
                 }
             >
@@ -184,40 +221,42 @@ export default function FichaLiderModal({
                                 {ficha.coordinador &&
                                     ` · Coordinador: ${ficha.coordinador.codigo} · ${ficha.coordinador.nombre}`}
                             </p>
-                            <div className="flex flex-wrap gap-2">
-                                <input
-                                    ref={camara}
-                                    id={`${id}-foto`}
-                                    type="file"
-                                    accept="image/*"
-                                    capture="user"
-                                    className="sr-only"
-                                    onChange={(e) =>
-                                        void subirFoto(e.target.files?.[0])
-                                    }
-                                />
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={subiendo}
-                                    onClick={() => camara.current?.click()}
-                                >
-                                    {subiendo && <Spinner />}
-                                    {ficha.tiene_foto
-                                        ? 'Cambiar foto'
-                                        : 'Tomar o subir foto'}
-                                </Button>
-                                {ficha.tiene_foto && (
+                            {!lectura && (
+                                <div className="flex flex-wrap gap-2">
+                                    <input
+                                        ref={camara}
+                                        id={`${id}-foto`}
+                                        type="file"
+                                        accept="image/*"
+                                        capture="user"
+                                        className="sr-only"
+                                        onChange={(e) =>
+                                            void subirFoto(e.target.files?.[0])
+                                        }
+                                    />
                                     <Button
                                         variant="outline"
                                         size="sm"
-                                        className="text-peligro"
-                                        onClick={() => setQuitar(true)}
+                                        disabled={subiendo}
+                                        onClick={() => camara.current?.click()}
                                     >
-                                        Quitar foto
+                                        {subiendo && <Spinner />}
+                                        {ficha.tiene_foto
+                                            ? 'Cambiar foto'
+                                            : 'Tomar o subir foto'}
                                     </Button>
-                                )}
-                            </div>
+                                    {ficha.tiene_foto && (
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="text-peligro"
+                                            onClick={() => setQuitar(true)}
+                                        >
+                                            Quitar foto
+                                        </Button>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     </div>
 
@@ -257,139 +296,155 @@ export default function FichaLiderModal({
                         </Alert>
                     )}
 
-                    <form
-                        id={`${id}-form`}
-                        onSubmit={guardar}
-                        className="grid gap-4 sm:grid-cols-2"
-                    >
-                        <Campo
-                            id={`${id}-nombre`}
-                            etiqueta="Nombre completo"
-                            error={form.errors.nombre}
-                            className="sm:col-span-2"
+                    {lectura ? (
+                        <DatosFicha ficha={ficha} />
+                    ) : (
+                        <form
+                            id={`${id}-form`}
+                            onSubmit={guardar}
+                            className="grid gap-4 sm:grid-cols-2"
                         >
-                            {(control) => (
-                                <Input
-                                    {...control}
-                                    value={form.data.nombre}
-                                    onChange={(e) =>
-                                        form.setData('nombre', e.target.value)
+                            <Campo
+                                id={`${id}-nombre`}
+                                etiqueta="Nombre completo"
+                                error={form.errors.nombre}
+                                className="sm:col-span-2"
+                            >
+                                {(control) => (
+                                    <Input
+                                        {...control}
+                                        value={form.data.nombre}
+                                        onChange={(e) =>
+                                            form.setData(
+                                                'nombre',
+                                                e.target.value,
+                                            )
+                                        }
+                                        required
+                                        minLength={5}
+                                        maxLength={100}
+                                    />
+                                )}
+                            </Campo>
+                            <Campo
+                                id={`${id}-cedula`}
+                                etiqueta="Cédula"
+                                error={form.errors.cedula}
+                            >
+                                {(control) => (
+                                    <Input
+                                        {...control}
+                                        value={form.data.cedula}
+                                        onChange={(e) =>
+                                            form.setData(
+                                                'cedula',
+                                                e.target.value,
+                                            )
+                                        }
+                                        required
+                                        inputMode="numeric"
+                                        autoComplete="off"
+                                    />
+                                )}
+                            </Campo>
+                            <Campo
+                                id={`${id}-telefono`}
+                                etiqueta="Teléfono"
+                                error={form.errors.telefono}
+                            >
+                                {(control) => (
+                                    <Input
+                                        {...control}
+                                        value={form.data.telefono}
+                                        onChange={(e) =>
+                                            form.setData(
+                                                'telefono',
+                                                e.target.value,
+                                            )
+                                        }
+                                        required
+                                        inputMode="tel"
+                                        autoComplete="off"
+                                    />
+                                )}
+                            </Campo>
+                            <div className="grid gap-4 sm:col-span-2">
+                                <SelectorLugar
+                                    id={`${id}-lugar`}
+                                    municipios={municipios}
+                                    puestos={catalogos.puestos}
+                                    valor={{
+                                        municipio_id: form.data.municipio_id,
+                                        puesto_id: form.data.puesto_id,
+                                        puesto_texto: form.data.puesto_texto,
+                                    }}
+                                    // El barrio es del municipio de votación: al cambiar de municipio se borra.
+                                    onCambiar={(lugar) =>
+                                        form.setData((datos) => ({
+                                            ...datos,
+                                            ...lugar,
+                                            ...(lugar.municipio_id ===
+                                            datos.municipio_id
+                                                ? {}
+                                                : {
+                                                      barrio_id: null,
+                                                      barrio_texto: '',
+                                                  }),
+                                        }))
                                     }
-                                    required
-                                    minLength={5}
-                                    maxLength={100}
+                                    errores={form.errors}
+                                    puestoActual={ficha.puesto_id}
                                 />
-                            )}
-                        </Campo>
-                        <Campo
-                            id={`${id}-cedula`}
-                            etiqueta="Cédula"
-                            error={form.errors.cedula}
-                        >
-                            {(control) => (
-                                <Input
-                                    {...control}
-                                    value={form.data.cedula}
-                                    onChange={(e) =>
-                                        form.setData('cedula', e.target.value)
-                                    }
-                                    required
-                                    inputMode="numeric"
-                                    autoComplete="off"
-                                />
-                            )}
-                        </Campo>
-                        <Campo
-                            id={`${id}-telefono`}
-                            etiqueta="Teléfono"
-                            error={form.errors.telefono}
-                        >
-                            {(control) => (
-                                <Input
-                                    {...control}
-                                    value={form.data.telefono}
-                                    onChange={(e) =>
-                                        form.setData('telefono', e.target.value)
-                                    }
-                                    required
-                                    inputMode="tel"
-                                    autoComplete="off"
-                                />
-                            )}
-                        </Campo>
-                        <div className="grid gap-4 sm:col-span-2">
-                            <SelectorLugar
-                                id={`${id}-lugar`}
-                                municipios={municipios}
-                                puestos={catalogos.puestos}
+                            </div>
+                            <Campo
+                                id={`${id}-mesa`}
+                                etiqueta="Mesa"
+                                error={form.errors.mesa}
+                            >
+                                {(control) => (
+                                    <Input
+                                        {...control}
+                                        value={form.data.mesa}
+                                        onChange={(e) =>
+                                            form.setData('mesa', e.target.value)
+                                        }
+                                        required
+                                        maxLength={10}
+                                    />
+                                )}
+                            </Campo>
+                            <SelectorBarrio
+                                id={`${id}-barrio`}
+                                barrios={catalogos.barrios}
+                                municipioId={form.data.municipio_id}
                                 valor={{
-                                    municipio_id: form.data.municipio_id,
-                                    puesto_id: form.data.puesto_id,
-                                    puesto_texto: form.data.puesto_texto,
+                                    barrio_id: form.data.barrio_id,
+                                    barrio_texto: form.data.barrio_texto,
                                 }}
-                                // El barrio es del municipio de votación: al cambiar de municipio se borra.
-                                onCambiar={(lugar) =>
+                                onCambiar={(barrio) =>
                                     form.setData((datos) => ({
                                         ...datos,
-                                        ...lugar,
-                                        ...(lugar.municipio_id ===
-                                        datos.municipio_id
-                                            ? {}
-                                            : {
-                                                  barrio_id: null,
-                                                  barrio_texto: '',
-                                              }),
+                                        ...barrio,
                                     }))
                                 }
                                 errores={form.errors}
-                                puestoActual={ficha.puesto_id}
+                                actual={barrioActual}
                             />
-                        </div>
-                        <Campo
-                            id={`${id}-mesa`}
-                            etiqueta="Mesa"
-                            error={form.errors.mesa}
-                        >
-                            {(control) => (
-                                <Input
-                                    {...control}
-                                    value={form.data.mesa}
-                                    onChange={(e) =>
-                                        form.setData('mesa', e.target.value)
+                            {app.autorizacion_datos && (
+                                <AutorizacionLider
+                                    id={`${id}-autorizacion`}
+                                    marcada={form.data.autorizacion_datos}
+                                    onCambiar={(marcada) =>
+                                        form.setData(
+                                            'autorizacion_datos',
+                                            marcada,
+                                        )
                                     }
-                                    required
-                                    maxLength={10}
+                                    error={form.errors.autorizacion_datos}
                                 />
                             )}
-                        </Campo>
-                        <SelectorBarrio
-                            id={`${id}-barrio`}
-                            barrios={catalogos.barrios}
-                            municipioId={form.data.municipio_id}
-                            valor={{
-                                barrio_id: form.data.barrio_id,
-                                barrio_texto: form.data.barrio_texto,
-                            }}
-                            onCambiar={(barrio) =>
-                                form.setData((datos) => ({
-                                    ...datos,
-                                    ...barrio,
-                                }))
-                            }
-                            errores={form.errors}
-                            actual={barrioActual}
-                        />
-                        {app.autorizacion_datos && (
-                            <AutorizacionLider
-                                id={`${id}-autorizacion`}
-                                marcada={form.data.autorizacion_datos}
-                                onCambiar={(marcada) =>
-                                    form.setData('autorizacion_datos', marcada)
-                                }
-                                error={form.errors.autorizacion_datos}
-                            />
-                        )}
-                    </form>
+                        </form>
+                    )}
 
                     {ficha.ficha_actualizada && (
                         <p className="text-sm text-suave">{`Ficha actualizada el ${fechaCorta(ficha.ficha_actualizada)}.`}</p>

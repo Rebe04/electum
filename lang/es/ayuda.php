@@ -301,6 +301,10 @@ return [
             'texto' => 'Usted lleva la agenda del candidato: reuniones, recorridos y eventos. Solo usted y el administrador la ven.',
         ],
         [
+            'titulo' => 'Ver la semana o el mes',
+            'texto' => 'En el celular toque el nombre del mes, arriba, para desplegarlo: cada punto es un evento de ese día. Toque un día para ver su semana. En el computador use los botones "Semana" y "Mes".',
+        ],
+        [
             'titulo' => 'Programar un evento',
             'pasos' => [
                 'En Agenda toque "+ Nuevo evento".',
@@ -349,6 +353,10 @@ return [
         [
             'titulo' => 'Almacén y Agenda',
             'texto' => 'En Almacén ve las existencias, los movimientos y el mapa de entregas. En Agenda ve sus reuniones y eventos y el informe por responsable. Si escribe su correo en Mi cuenta, le llegan los recordatorios antes de cada evento.',
+        ],
+        [
+            'titulo' => 'Usuarios y fichas',
+            'texto' => 'En Usuarios ve el equipo de la campaña y filtra por rol o coordinador. Con "Ficha" abre los datos de un líder o coordinador: su foto, su cédula, dónde vota y cuántos registros tiene. Puede descargar las fichas en Excel, pero no cambia nada.',
         ],
         [
             'titulo' => 'Descargas',

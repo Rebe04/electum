@@ -118,10 +118,17 @@ Route::middleware(['auth', 'limite.sesion', 'solo.lectura'])->group(function () 
                 ->whereNumber('reporte');
         });
 
+        // Usuarios y fichas: también el candidato, en solo lectura (RF-CAN-02).
+        Route::middleware('can:ver-usuarios')->group(function () {
+            Route::get('/usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
+            Route::get('/usuarios/exportar', [UsuarioController::class, 'exportar'])->middleware(['throttle:exportaciones', 'descarga'])->name('usuarios.exportar');
+            Route::get('/usuarios/{usuario}/foto', [FotoLiderController::class, 'show'])->middleware('descarga')->name('fichas.foto.show')
+                ->whereNumber('usuario')->can('verFicha', 'usuario');
+        });
+
         Route::middleware('can:supervisar')->group(function () {
             Route::get('/duplicados', [DuplicadoController::class, 'index'])->name('duplicados.index');
             Route::post('/duplicados/resolver', [DuplicadoController::class, 'resolver'])->name('duplicados.resolver');
-            Route::get('/usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
             Route::get('/testigos', [TestigoController::class, 'index'])->name('testigos.index');
             Route::get('/testigos/exportar', [TestigoController::class, 'exportar'])->middleware(['throttle:exportaciones', 'descarga'])->name('testigos.exportar');
             Route::post('/testigos', [TestigoController::class, 'store'])->name('testigos.store');
@@ -131,14 +138,11 @@ Route::middleware(['auth', 'limite.sesion', 'solo.lectura'])->group(function () 
                 ->whereNumber('testigo')->can('gestionar', 'testigo');
             Route::post('/testigos/{testigo}/acceso', AccesoTestigoController::class)->name('testigos.acceso')
                 ->whereNumber('testigo')->can('gestionar', 'testigo');
-            Route::get('/usuarios/exportar', [UsuarioController::class, 'exportar'])->middleware(['throttle:exportaciones', 'descarga'])->name('usuarios.exportar');
             Route::put('/usuarios/{usuario}/ficha', [FichaController::class, 'update'])->middleware('throttle:fichas')->name('fichas.update')
                 ->whereNumber('usuario')->can('verFicha', 'usuario');
             Route::post('/usuarios/{usuario}/foto', [FotoLiderController::class, 'store'])->middleware('throttle:fichas')->name('fichas.foto.store')
                 ->whereNumber('usuario')->can('verFicha', 'usuario');
             Route::delete('/usuarios/{usuario}/foto', [FotoLiderController::class, 'destroy'])->middleware('throttle:fichas')->name('fichas.foto.destroy')
-                ->whereNumber('usuario')->can('verFicha', 'usuario');
-            Route::get('/usuarios/{usuario}/foto', [FotoLiderController::class, 'show'])->middleware('descarga')->name('fichas.foto.show')
                 ->whereNumber('usuario')->can('verFicha', 'usuario');
             Route::post('/usuarios/{usuario}/restablecer-clave', [UsuarioController::class, 'restablecerClave'])->name('usuarios.restablecer')
                 ->whereNumber('usuario')->can('restablecerClave', 'usuario');

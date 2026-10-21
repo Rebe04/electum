@@ -8,7 +8,7 @@
 | `auth.session` | `AuthenticateSession` | Una contraseña cambiada en otro dispositivo cierra esta sesión. Se aplica a todo el grupo `web` (`authenticateSessions()` en `bootstrap/app.php`). |
 | `limite.sesion` | `LimiteSesion` | `now - session('login_en') > SESION_DIAS_MAXIMO` ⇒ termina la sesión igual que `auth`. |
 | `clave.cambiada` | `CambioClavePendiente` | Con `cambiar_clave` ⇒ página: redirect a `clave.edit`; JSON: 403. Va **antes** que `can:`: un testigo con clave temporal que abre una ruta de administración va a cambiar la clave, no a un 403. |
-| `can:<gate>` | Laravel (Gates) | `registrar` (admin, coordinador, líder), `supervisar` (admin, coordinador), `administrar` (admin), `reportar-e14` (testigo), `encuestar` (encuestador), `operar-almacen` (admin, almacenista), `ver-agenda` (admin, coordinador de agenda, candidato), `gestionar-agenda` (admin, coordinador de agenda), `informe-agenda` (admin, candidato), y los de lectura del candidato (RF-CAN-03): `ver-campana`, `ver-supervision`, `ver-consultas`, `ver-almacen`, `ver-mapa-entregas` y `recibir-insumos` (coordinador o líder con al menos una entrega del almacén a su nombre, RF-ALM-09). No permitido ⇒ 403 (página de error Inertia). Las Policies afinan por registro (§4). |
+| `can:<gate>` | Laravel (Gates) | `registrar` (admin, coordinador, líder), `supervisar` (admin, coordinador), `administrar` (admin), `reportar-e14` (testigo), `encuestar` (encuestador), `operar-almacen` (admin, almacenista), `ver-agenda` (admin, coordinador de agenda, candidato), `gestionar-agenda` (admin, coordinador de agenda), `informe-agenda` (admin, candidato), y los de lectura del candidato (RF-CAN-03): `ver-campana`, `ver-supervision`, `ver-consultas`, `ver-almacen`, `ver-mapa-entregas`, `ver-usuarios` (admin, coordinador y candidato) y `recibir-insumos` (coordinador o líder con al menos una entrega del almacén a su nombre, RF-ALM-09). No permitido ⇒ 403 (página de error Inertia). Las Policies afinan por registro (§4). |
 | `throttle:login-ip` | RateLimiter | 30 / 15 min por IP en el ingreso (`RateLimiter::for('login-ip')`); su respuesta es `back()->withErrors(['usuario' => trans_choice('auth.throttle', 15, …)])`, sin página 429. El límite por cuenta (5 fallos / 900 s) vive en `LoginRequest::authenticate()` (doc 03 ADR-10). |
 | `throttle:verificar-cedula` | RateLimiter | 120 / min por usuario ⇒ 429 estándar. |
 | `throttle:verificar-telefono` | RateLimiter | 120 / min por usuario ⇒ 429 estándar (RF-REF-12). |
@@ -75,13 +75,13 @@ El nombre de la campaña y los datos del usuario no tienen ruta: llegan como las
 | GET | `/duplicados` | `duplicados.index` | `DuplicadoController@index` | P | a,c | RF-DUP-01 |
 | POST | `/duplicados/resolver` | `duplicados.resolver` | `DuplicadoController@resolver` | A | a,c | RF-DUP-02 |
 | GET | `/exportar/{tipo}` | `exportar` | `ExportacionController` | F | a,c | RF-INF-04 |
-| GET | `/usuarios` | `usuarios.index` | `UsuarioController@index` | P ("Mis líderes"; `?ficha={id}` carga la ficha por recarga parcial) | a,c | RF-USU-02, RF-FIC-02 |
-| GET | `/usuarios/exportar` | `usuarios.exportar` | `UsuarioController@exportar` | F | a,c | RF-FIC-05 |
+| GET | `/usuarios` | `usuarios.index` | `UsuarioController@index` | P ("Mis líderes"; `?ficha={id}` carga la ficha por recarga parcial) | a,c,can | RF-USU-02, RF-FIC-02 |
+| GET | `/usuarios/exportar` | `usuarios.exportar` | `UsuarioController@exportar` | F | a,c,can | RF-FIC-05 |
 | POST | `/usuarios/{usuario}/restablecer-clave` | `usuarios.restablecer` | `UsuarioController@restablecerClave` | A (flash credenciales) | a,c | RF-USU-06 |
 | PUT | `/usuarios/{usuario}/ficha` | `fichas.update` | `FichaController@update` | A | a,c | RF-FIC-03 |
 | POST | `/usuarios/{usuario}/foto` | `fichas.foto.store` | `FotoLiderController@store` | A (multipart ≤ 1,5 MB) | a,c | RF-FIC-04 |
 | DELETE | `/usuarios/{usuario}/foto` | `fichas.foto.destroy` | `FotoLiderController@destroy` | A | a,c | RF-FIC-04 |
-| GET | `/usuarios/{usuario}/foto` | `fichas.foto.show` | `FotoLiderController@show` | F | a,c | RF-FIC-04 |
+| GET | `/usuarios/{usuario}/foto` | `fichas.foto.show` | `FotoLiderController@show` | F | a,c,can | RF-FIC-04 |
 | GET | `/testigos` | `testigos.index` | `TestigoController@index` | P (`?vista=lista\|cobertura` + filtros; la cobertura llega como prop) | a,c | RF-TES-03, RF-TES-08 |
 | GET | `/testigos/exportar` | `testigos.exportar` | `TestigoController@exportar` | F | a,c | RF-TES-09 |
 | POST | `/testigos` | `testigos.store` | `TestigoController@store` | A (flash avisos) | a,c | RF-TES-04 |
@@ -157,7 +157,7 @@ El flujo de una consulta es un **estado dentro de la página `/mis-barrios`** (n
 | GET | `/almacen/entrada` | `almacen.entradas.create` | `EntradaAlmacenController@create` | P | a, alm | RF-ALM-04 |
 | POST | `/almacen/entradas` | `almacen.entradas.store` | `EntradaAlmacenController@store` | A | a, alm | RF-ALM-04 |
 | GET | `/almacen/entrega` | `almacen.entregas.create` | `EntregaAlmacenController@create` | P (`persona`: la última búsqueda, guardada en la sesión) | a, alm | RF-ALM-05, RF-ALM-06 |
-| POST | `/almacen/persona` | `almacen.persona.buscar` | `BuscarPersonaAlmacenController` | A (`cedula`, `pantalla` = entrega o devolucion; audita, `throttle:buscar-cedula-almacen`, guarda la cédula en la sesión y vuelve a esa pantalla) | a, alm | RF-ALM-05 |
+| POST | `/almacen/persona` | `almacen.persona.buscar` | `BuscarPersonaAlmacenController` | A (`cedula`, `pantalla` = entrega o devolucion; audita, `throttle:buscar-cedula-almacen`, guarda la cédula en la sesión con una marca al azar y vuelve a esa pantalla con `?busqueda={marca}`; sin la marca la pantalla sale vacía) | a, alm | RF-ALM-05 |
 | POST | `/almacen/entregas` | `almacen.entregas.store` | `EntregaAlmacenController@store` | A | a, alm | RF-ALM-06 |
 | GET | `/almacen/devolucion` | `almacen.devoluciones.create` | `DevolucionAlmacenController@create` | P (igual que la entrega) | a, alm | RF-ALM-05, RF-ALM-06 |
 | POST | `/almacen/devoluciones` | `almacen.devoluciones.store` | `DevolucionAlmacenController@store` | A | a, alm | RF-ALM-06 |
@@ -238,7 +238,7 @@ Mi cuenta: `PUT /cuenta/recordatorios` (`cuenta.recordatorios`, RF-CTA-02), solo
 
 **Coordinador de agenda** (RN-22): solo la Agenda (sin ajustes ni informe), Ayuda y Mi cuenta; todo lo demás ✗ (403).
 
-**Candidato** (RN-23, RF-CAN-02): lectura de Inicio, Registros, Informes (+ Excel), Día E (+ foto y Excel), Mapa, Consultas (Resultados, Mapa y Excel), Almacén (existencias, movimientos, Excel y mapa de entregas) y Agenda (+ informe y Excel), como el administrador y sin alcance; cualquier escritura ✗ (403).
+**Candidato** (RN-23, RF-CAN-02): lectura de Inicio, Registros, Informes (+ Excel), Día E (+ foto y Excel), Mapa, Consultas (Resultados, Mapa y Excel), Almacén (existencias, movimientos, Excel y mapa de entregas), Agenda (+ informe y Excel) y Usuarios (lista, ficha de solo lectura con foto y Excel de fichas; 2026-10-21), como el administrador y sin alcance; cualquier escritura ✗ (403).
 
 ## 4. Autorización y alcance
 

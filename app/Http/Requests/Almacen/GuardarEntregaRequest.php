@@ -8,6 +8,7 @@ use App\Actions\Almacen\BuscarPersona;
 use App\Concerns\ReglasDeLugar;
 use App\Concerns\ReglasDePersona;
 use App\Enums\PersonaAlmacen;
+use App\Support\Almacen\BusquedaPersona;
 use App\Support\Almacen\PersonaEnAlmacen;
 use App\Support\Normalizador;
 use Illuminate\Support\Str;
@@ -79,5 +80,11 @@ final class GuardarEntregaRequest extends DatosMovimientoRequest
         }
 
         return $this->encontrada;
+    }
+
+    /** Un error vuelve a la pantalla con la persona buscada (su marca), sin depender de la URL anterior. */
+    protected function getRedirectUrl(): string
+    {
+        return BusquedaPersona::url($this, BusquedaPersona::ENTREGA);
     }
 }

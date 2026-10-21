@@ -47,6 +47,16 @@ export type EventoAgenda = {
     whatsapp: string | null;
 };
 
+/** El mes con las semanas completas que lo cubren (RF-AGE-02). */
+export type CalendarioAgenda = {
+    /** AAAA-MM. */
+    mes: string;
+    /** Lunes de la primera semana y domingo de la última (AAAA-MM-DD local). */
+    desde: string;
+    hasta: string;
+    eventos: EventoAgenda[];
+};
+
 export type Responsable = { id: number; codigo: string; nombre: string };
 
 export const TIPOS: Record<TipoEvento, string> = {

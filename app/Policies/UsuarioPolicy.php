@@ -79,13 +79,14 @@ final class UsuarioPolicy
     }
 
     /**
-     * RF-FIC-01: el admin, fichas de líderes y coordinadores; el coordinador, solo de sus líderes.
-     * Fuera de ese alcance la ficha no existe. El rol (supervisor) lo filtra la ruta.
+     * RF-FIC-01: el admin y el candidato (solo lectura: sus escrituras las cierran la ruta y
+     * `solo.lectura`), fichas de líderes y coordinadores; el coordinador, solo de sus líderes. Fuera
+     * de ese alcance la ficha no existe. El rol lo filtra la ruta.
      */
     public function verFicha(Usuario $quien, Usuario $usuario): Response
     {
         $conFicha = ! $usuario->soporte && match ($quien->rol) {
-            Rol::Admin => in_array($usuario->rol, [Rol::Lider, Rol::Coordinador], true),
+            Rol::Admin, Rol::Candidato => in_array($usuario->rol, [Rol::Lider, Rol::Coordinador], true),
             Rol::Coordinador => $usuario->rol === Rol::Lider && $usuario->coordinador_id === $quien->id,
             default => false,
         };

@@ -71,6 +71,18 @@ test('el almacenista registra, entrega, recibe y anula desde el celular', async 
     await buscarCedula(page, '900.111');
     await expect(page.getByText('Líder E2E')).toBeVisible();
     await expect(page.getByText('Usuario · Líder')).toBeVisible();
+
+    // Recargar conserva la persona; salir sin guardar y volver deja la pantalla vacía (RF-ALM-05).
+    await page.reload();
+    await expect(page.getByText('Usuario · Líder')).toBeVisible();
+    await page.goto('/almacen');
+    await page.getByRole('link', { name: 'Entregar' }).click();
+    await expect(
+        page.getByLabel('Cédula de quien recibe o devuelve'),
+    ).toHaveValue('');
+    await expect(page.getByText('Usuario · Líder')).toHaveCount(0);
+    await buscarCedula(page, '900.111');
+    await expect(page.getByText('Líder E2E')).toBeVisible();
     await page
         .getByLabel('Insumo 1', { exact: true })
         .selectOption({ index: 1 });

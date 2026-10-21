@@ -13,6 +13,7 @@ use Illuminate\Routing\Route as Ruta;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 describe('RF-CAN-01 Rol candidato', function () {
@@ -31,7 +32,7 @@ describe('RF-CAN-01 Rol candidato', function () {
     it('su menú tiene solo las pantallas de consulta (RN-23)', function () {
         ingresarComo(Usuario::factory()->candidato()->create())->get(route('cuenta'))
             ->assertInertia(fn (Assert $p) => $p->where('menu', fn (Collection $m) => $m->pluck('id')->all() === [
-                'inicio', 'registros', 'diae', 'informes', 'mapa', 'almacen', 'agenda', 'consultas', 'ayuda', 'cuenta',
+                'inicio', 'registros', 'diae', 'informes', 'mapa', 'almacen', 'agenda', 'consultas', 'usuarios', 'ayuda', 'cuenta',
             ]));
     });
 });
@@ -58,12 +59,63 @@ describe('RF-CAN-02 Lo que ve', function () {
         'Agenda' => ['agenda.index'],
         'Informe de la agenda' => ['agenda.informe'],
         'Excel de la agenda' => ['agenda.informe.excel'],
+        'Usuarios' => ['usuarios.index'],
+        'Excel de fichas' => ['usuarios.exportar'],
         'Ayuda' => ['ayuda'],
     ]);
 
-    it('no entra a Registrar, Duplicados, Testigos, Usuarios, Listas, Auditoría ni a operar el almacén (403)', function (string $uri) {
+    it('no entra a Registrar, Duplicados, Testigos, Listas, Auditoría ni a operar el almacén (403)', function (string $uri) {
         ingresarComo(Usuario::factory()->candidato()->create())->get($uri)->assertForbidden();
-    })->with(['/registrar', '/duplicados', '/testigos', '/usuarios', '/listas', '/auditoria', '/almacen/entrada', '/almacen/insumos', '/mis-insumos', '/mesas', '/mis-barrios']);
+    })->with(['/registrar', '/duplicados', '/testigos', '/listas', '/auditoria', '/almacen/entrada', '/almacen/insumos', '/mis-insumos', '/mesas', '/mis-barrios']);
+
+    it('ve Usuarios como el administrador, sin acciones y sin el usuario de soporte (2026-10-21)', function () {
+        $coordinador = Usuario::factory()->coordinador()->create(['codigo' => 'C-001']);
+        $lider = Usuario::factory()->lider()->create(['codigo' => 'L-001', 'coordinador_id' => $coordinador->id, 'cedula' => '5555']);
+        $almacenista = Usuario::factory()->almacenista()->create();
+        $admin = Usuario::factory()->admin()->create();
+        $soporte = Usuario::factory()->admin()->create(['soporte' => true]);
+        $candidato = Usuario::factory()->candidato()->create();
+
+        ingresarComo($candidato)->get(route('usuarios.index'))
+            ->assertInertia(fn (Assert $p) => $p->component('Usuarios/Index')
+                ->where('filas', fn (Collection $f) => $f->pluck('id')->intersect([$coordinador->id, $lider->id, $almacenista->id, $admin->id, $candidato->id])->count() === 5
+                    && ! $f->pluck('id')->contains($soporte->id))
+                ->where('filas', fn (Collection $f) => $f->every(fn (array $fila) => $fila['puede']['editar'] === false && $fila['puede']['restablecer'] === false
+                    && $fila['puede']['cerrar_sesiones'] === false && $fila['puede']['estado'] === false))
+                ->where('filas', fn (Collection $f) => $f->firstWhere('id', $lider->id)['puede']['ficha'] === true
+                    && $f->firstWhere('id', $almacenista->id)['puede']['ficha'] === false)
+                ->where('siguiente', null)
+                ->where('coordinadores', fn (Collection $c) => $c->pluck('id')->all() === [$coordinador->id])
+                ->where('auth.can.solo-lectura', true)->where('auth.can.supervisar', false));
+
+        // Con los filtros del administrador.
+        ingresarComo($candidato)->get(route('usuarios.index', ['rol' => 'almacenista']))
+            ->assertInertia(fn (Assert $p) => $p->where('filas', fn (Collection $f) => $f->pluck('id')->all() === [$almacenista->id]));
+    });
+
+    it('abre la ficha de líderes y coordinadores y ve su foto, pero no la de otros roles ni la del soporte', function () {
+        Storage::fake('local');
+        $lider = Usuario::factory()->lider()->create(['cedula' => '5555']);
+        Storage::disk('local')->put('fotos/lideres/l.jpg', 'imagen');
+        $lider->forceFill(['foto' => 'fotos/lideres/l.jpg'])->save();
+        $caso = ingresarComo(Usuario::factory()->candidato()->create());
+
+        $caso->get(route('usuarios.index', ['ficha' => $lider->id]), [...cabecerasInertia(), 'X-Inertia-Partial-Component' => 'Usuarios/Index', 'X-Inertia-Partial-Data' => 'ficha'])
+            ->assertOk()->assertJsonPath('props.ficha.cedula', '5555');
+        $caso->get(route('fichas.foto.show', $lider))->assertOk();
+        $caso->get(route('fichas.foto.show', Usuario::factory()->almacenista()->create()))->assertNotFound();
+        $caso->get(route('fichas.foto.show', Usuario::factory()->admin()->create(['soporte' => true])))->assertNotFound();
+    });
+
+    it('no cambia fichas, fotos ni claves (403)', function () {
+        $lider = Usuario::factory()->lider()->create();
+        $caso = ingresarComo(Usuario::factory()->candidato()->create());
+
+        $caso->put(route('fichas.update', $lider), ['nombre' => 'Otro nombre'])->assertForbidden();
+        $caso->delete(route('fichas.foto.destroy', $lider))->assertForbidden();
+        $caso->post(route('usuarios.restablecer', $lider))->assertForbidden();
+        expect($lider->fresh()?->nombre)->not->toBe('Otro nombre');
+    });
 
     it('ve los registros de toda la campaña, con los filtros del administrador', function () {
         $referido = Referido::factory()->create();

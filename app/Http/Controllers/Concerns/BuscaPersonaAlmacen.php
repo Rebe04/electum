@@ -8,35 +8,36 @@ use App\Actions\Almacen\BuscarPersona;
 use App\Models\Barrio;
 use App\Models\Municipio;
 use App\Queries\Tenencias;
+use App\Support\Almacen\BusquedaPersona;
 use App\Support\Almacen\PersonaEnAlmacen;
 use Illuminate\Http\Request;
 
 /**
  * La persona buscada por cédula en entregas y devoluciones (RF-ALM-05). La búsqueda es un POST
- * (BuscarPersonaAlmacenController) que la audita y guarda la cédula en la sesión; las pantallas la
- * leen de ahí sin volver a auditar, así un error de validación o recargar no la pierden. Se olvida
- * al guardar el movimiento.
+ * (BuscarPersonaAlmacenController) que la audita y la guarda en la sesión con una marca que viaja
+ * en la dirección de la pantalla (BusquedaPersona); la pantalla la lee de ahí sin volver a auditar.
+ * Se olvida al guardar el movimiento.
  */
 trait BuscaPersonaAlmacen
 {
-    public const string SESION = 'almacen.cedula';
-
     /**
-     * La persona de la última búsqueda; null sin búsqueda.
+     * La persona de la búsqueda de esta pantalla; null sin búsqueda o al entrar sin su marca.
      *
-     * @return array{cedula: string, encontrada: bool, tipo: string|null, nombre: string|null, etiqueta: string|null, lugar: string|null, tenencias: list<array{insumo_id: int, nombre: string, unidad: string, cantidad: int, activo: bool}>}|null
+     * @return array{busqueda: string|null, cedula: string, encontrada: bool, tipo: string|null, nombre: string|null, etiqueta: string|null, lugar: string|null, tenencias: list<array{insumo_id: int, nombre: string, unidad: string, cantidad: int, activo: bool}>}|null
      */
-    private function personaBuscada(Request $request, BuscarPersona $buscar, Tenencias $tenencias): ?array
+    private function personaBuscada(Request $request, string $pantalla, BuscarPersona $buscar, Tenencias $tenencias): ?array
     {
-        $cedula = $request->session()->get(self::SESION);
+        $cedula = BusquedaPersona::cedula($request, $pantalla);
 
-        if (! is_string($cedula) || preg_match('/^\d{3,11}$/', $cedula) !== 1) {
+        if ($cedula === null) {
             return null;
         }
 
         $persona = $buscar->handle($cedula);
 
         return [
+            // La pantalla la devuelve al guardar: un error vuelve a esta misma búsqueda.
+            'busqueda' => BusquedaPersona::marca($request),
             'cedula' => $cedula,
             'encontrada' => $persona !== null,
             'tipo' => $persona?->tipo->value,

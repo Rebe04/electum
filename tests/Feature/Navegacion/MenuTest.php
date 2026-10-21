@@ -78,6 +78,7 @@ dataset('menú por rol', [
         ['almacen', 'Almacén', '/almacen'],
         ['agenda', 'Agenda', '/agenda'],
         ['consultas', 'Consultas', '/consultas'],
+        ['usuarios', 'Usuarios', '/usuarios'],
         ['ayuda', 'Ayuda', '/ayuda'],
         ['cuenta', 'Mi cuenta', '/cuenta'],
     ]],

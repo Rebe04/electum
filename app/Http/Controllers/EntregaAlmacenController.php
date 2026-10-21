@@ -14,11 +14,13 @@ use App\Models\Insumo;
 use App\Models\Municipio;
 use App\Models\Usuario;
 use App\Queries\Tenencias;
+use App\Support\Almacen\BusquedaPersona;
 use App\Support\Colacion;
 use App\Support\FechaLocal;
 use App\Support\MunicipioPredeterminado;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -29,7 +31,7 @@ final class EntregaAlmacenController extends Controller
     /** RF-ALM-05, RF-ALM-06: entregar a la persona buscada (BuscaPersonaAlmacen) o a una persona externa. */
     public function create(Request $request, BuscarPersona $buscar, Tenencias $tenencias): Response
     {
-        $persona = $this->personaBuscada($request, $buscar, $tenencias);
+        $persona = $this->personaBuscada($request, BusquedaPersona::ENTREGA, $buscar, $tenencias);
 
         return Inertia::render('Almacen/Entrega', [
             'insumos' => Insumo::query()->activos()->alfabetico()->get(['id', 'nombre', 'unidad', 'existencia']),
@@ -46,10 +48,16 @@ final class EntregaAlmacenController extends Controller
     {
         /** @var Usuario $quien */
         $quien = $request->user();
-        $registrar->handle($quien, TipoMovimiento::Entrega, $request->datos(), $request->persona());
-        Inertia::flash('toast', ['tipo' => 'exito', 'mensaje' => __('almacen.entrega_registrada')]);
 
-        $request->session()->forget(self::SESION);
+        try {
+            $registrar->handle($quien, TipoMovimiento::Entrega, $request->datos(), $request->persona());
+        } catch (ValidationException $e) {
+            // Sin existencias suficientes: vuelve a la pantalla con la persona buscada.
+            throw $e->redirectTo(BusquedaPersona::url($request, BusquedaPersona::ENTREGA));
+        }
+
+        Inertia::flash('toast', ['tipo' => 'exito', 'mensaje' => __('almacen.entrega_registrada')]);
+        BusquedaPersona::olvidar($request->session());
 
         return to_route('almacen.entregas.create');
     }

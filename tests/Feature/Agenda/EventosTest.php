@@ -117,6 +117,39 @@ describe('RF-AGE-02 Calendario', function () {
             ->assertInertia(fn (Assert $p) => $p->where('lunes', '2026-10-26')->has('eventos', 1));
         expect($evento->id)->toBeInt();
     });
+
+    it('el mes trae las semanas completas que lo cubren, en hora local (2026-10-21)', function () {
+        // Octubre de 2026 empieza en jueves y termina en sábado: de lunes 28-sep a domingo 1-nov.
+        AgendaEvento::factory()->create(['titulo' => 'Antes', 'inicio' => bogota(2026, 9, 27, 20, 0, 0)]);
+        AgendaEvento::factory()->create(['titulo' => 'Lunes de la primera semana', 'inicio' => bogota(2026, 9, 28, 8, 0, 0)]);
+        AgendaEvento::factory()->create(['titulo' => 'Mitad de mes', 'inicio' => bogota(2026, 10, 15, 9, 0, 0)]);
+        AgendaEvento::factory()->cancelado()->create(['titulo' => 'Cancelado', 'inicio' => bogota(2026, 10, 15, 11, 0, 0)]);
+        // Domingo 1-nov 23:30 en Colombia es lunes 2-nov en UTC: sigue en la cuadrícula.
+        AgendaEvento::factory()->create(['titulo' => 'Último domingo', 'inicio' => bogota(2026, 11, 1, 23, 30, 0)]);
+        AgendaEvento::factory()->create(['titulo' => 'Después', 'inicio' => bogota(2026, 11, 2, 8, 0, 0)]);
+        $caso = ingresarComo(Usuario::factory()->coordinadorAgenda()->create());
+
+        $caso->get(route('agenda.index', ['vista' => 'mes', 'mes' => '2026-10']))
+            ->assertInertia(fn (Assert $p) => $p->where('vista', 'mes')
+                ->where('calendario.mes', '2026-10')
+                ->where('calendario.desde', '2026-09-28')
+                ->where('calendario.hasta', '2026-11-01')
+                ->where('calendario.eventos', fn (Collection $e) => $e->pluck('titulo')->all() === ['Lunes de la primera semana', 'Mitad de mes', 'Cancelado', 'Último domingo'])
+                ->where('calendario.eventos.3.fecha', '2026-11-01'));
+    });
+
+    it('sin mes es el del día pedido o el de hoy; un mes o una vista inválidos no fallan', function () {
+        $caso = ingresarComo(Usuario::factory()->coordinadorAgenda()->create());
+
+        $caso->get(route('agenda.index'))
+            ->assertInertia(fn (Assert $p) => $p->where('vista', 'semana')->where('calendario.mes', '2026-10'));
+        $caso->get(route('agenda.index', ['semana' => '2026-12-03']))
+            ->assertInertia(fn (Assert $p) => $p->where('lunes', '2026-11-30')->where('calendario.mes', '2026-12')
+                ->where('calendario.desde', '2026-11-30')->where('calendario.hasta', '2027-01-03'));
+        $caso->get(route('agenda.index', ['vista' => 'año', 'mes' => '2026-13', 'semana' => '2026-11-04']))
+            ->assertInertia(fn (Assert $p) => $p->where('vista', 'semana')->where('calendario.mes', '2026-11'));
+        $caso->get(route('agenda.index', ['mes' => '0000-01']))->assertInertia(fn (Assert $p) => $p->where('calendario.mes', '2026-10'));
+    });
 });
 
 describe('RF-AGE-03 Crear y editar', function () {

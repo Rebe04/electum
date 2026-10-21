@@ -35,17 +35,21 @@ final class UsuarioController extends Controller
     /** Roles que se listan y se crean desde Usuarios (los testigos tienen su módulo). */
     private const array ROLES = [Rol::Lider, Rol::Coordinador, Rol::Encuestador, Rol::Almacenista, Rol::CoordinadorAgenda, Rol::Candidato, Rol::Admin];
 
-    /** RF-USU-02: usuarios del alcance (RN-03); "Mis líderes" para el coordinador, con filtros para el admin. */
+    /**
+     * RF-USU-02: usuarios del alcance (RN-03); "Mis líderes" para el coordinador, con filtros para el
+     * admin y el candidato (que no tiene acciones: las Policies le niegan todo menos la ficha).
+     */
     public function index(Request $request, GenerarCodigo $generarCodigo): Response
     {
         /** @var Usuario $quien */
         $quien = $request->user();
         $esAdmin = $quien->rol === Rol::Admin;
+        $veTodo = $quien->rol->veTodo();
         $filtros = $this->filtros($request);
 
         $usuarios = Usuario::query()
             ->paraListado($quien)
-            ->when($esAdmin, fn ($query) => $query->filtrar(...$filtros))
+            ->when($veTodo, fn ($query) => $query->filtrar(...$filtros))
             ->get();
 
         return Inertia::render('Usuarios/Index', [
@@ -80,7 +84,7 @@ final class UsuarioController extends Controller
             'siguiente' => $esAdmin
                 ? collect(self::ROLES)->mapWithKeys(fn (Rol $rol): array => [$rol->value => $generarCodigo->handle($rol)])
                 : null,
-            'coordinadores' => $esAdmin
+            'coordinadores' => $veTodo
                 ? Usuario::query()->deRol(Rol::Coordinador)->orderByRaw('lower(codigo)')->get(['id', 'codigo', 'nombre', 'activo'])
                 : [],
             // RF-FIC-02: la ficha llega con una recarga parcial (`?ficha={id}`); fuera del alcance, 404.
