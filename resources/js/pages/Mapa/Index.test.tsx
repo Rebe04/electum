@@ -115,7 +115,11 @@ function pagina(props: Partial<Parameters<typeof MapaIndex>[0]> = {}) {
 const fetchFalso = vi.fn();
 
 beforeEach(() => {
-    inertia.pagina = { auth: { can: { administrar: true, supervisar: true } } };
+    inertia.pagina = {
+        auth: {
+            can: { administrar: true, supervisar: true, 'ver-todo': true },
+        },
+    };
     inertia.get.mockReset();
     olvidarArchivosDeMapa();
     fetchFalso.mockReset();

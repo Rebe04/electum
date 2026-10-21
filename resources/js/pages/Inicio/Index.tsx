@@ -1,4 +1,4 @@
-import { Deferred, Head, Link, router, usePage } from '@inertiajs/react';
+import { Deferred, Head, Link, router } from '@inertiajs/react';
 import { RefreshCw, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
@@ -47,6 +47,7 @@ function Cargando({ alto }: { alto: string }) {
 export default function InicioIndex({
     supervisor,
     admin,
+    lectura = false,
     hoy,
     actualizado,
     resumen,
@@ -101,6 +102,7 @@ export default function InicioIndex({
 
                 {supervisor ? (
                     <CifrasEquipo
+                        lectura={lectura}
                         resumen={resumen}
                         cruces={cruces ?? 0}
                         mesas={mesas ?? { con_testigo: 0, definidas: 0 }}
@@ -263,10 +265,12 @@ function Cifra({
 }
 
 function CifrasEquipo({
+    lectura,
     resumen,
     cruces,
     mesas,
 }: {
+    lectura: boolean;
     resumen: PropsInicio['resumen'];
     cruces: number;
     mesas: { con_testigo: number; definidas: number };
@@ -277,7 +281,6 @@ function CifrasEquipo({
         activos_24h: 0,
     };
     // El candidato no entra a Duplicados ni a Testigos (RN-23): ve las cifras sin los enlaces.
-    const lectura = usePage().props.auth.can['solo-lectura'] === true;
 
     return (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

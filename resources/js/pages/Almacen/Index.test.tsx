@@ -11,7 +11,14 @@ vi.mock('@inertiajs/react', () => ({
         <a href={href}>{children}</a>
     ),
     usePage: () => ({
-        props: { auth: { can: { administrar: sesion.administrar } } },
+        props: {
+            auth: {
+                can: {
+                    administrar: sesion.administrar,
+                    'ver-todo': sesion.administrar,
+                },
+            },
+        },
     }),
 }));
 

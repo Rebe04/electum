@@ -27,6 +27,8 @@ export type LiderInicio = {
 export type PropsInicio = {
     supervisor: boolean;
     admin: boolean;
+    /** El candidato (RN-23): las cifras sin los enlaces a Duplicados y Testigos. */
+    lectura?: boolean;
     /** Fecha local de hoy, "AAAA-MM-DD". */
     hoy: string;
     /** Momento en que se armó la página (ISO, UTC). */

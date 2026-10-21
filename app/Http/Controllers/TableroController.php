@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\Rol;
 use App\Enums\TipoInforme;
 use App\Models\Usuario;
 use App\Queries\CoberturaMesas;
@@ -49,6 +50,7 @@ final class TableroController extends Controller
         return Inertia::render('Inicio/Index', [
             'supervisor' => $supervisor,
             'admin' => $admin,
+            'lectura' => $quien->rol === Rol::Candidato,
             'hoy' => FechaLocal::hoy(),
             'actualizado' => CarbonImmutable::now()->utc()->toIso8601String(),
             // En closures: una recarga parcial (las diferidas) no vuelve a calcular las cifras.
