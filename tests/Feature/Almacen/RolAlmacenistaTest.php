@@ -8,15 +8,15 @@ use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia as Assert;
 
 describe('RF-ALM-01 Rol almacenista', function () {
-    it('el admin lo crea con código ALM, sin coordinador ni ficha', function () {
+    it('el admin lo crea con código ALM, sin coordinador y con su ficha (2026-10-21)', function () {
         $coordinador = Usuario::factory()->coordinador()->create();
 
         ingresarComo(adminAlmacen())->from(route('usuarios.index'))
-            ->post(route('usuarios.store'), ['rol' => 'almacenista', 'nombre' => 'Bodega Central', 'coordinador_id' => $coordinador->id])
+            ->post(route('usuarios.store'), ['rol' => 'almacenista', 'nombre' => 'Bodega Central', 'coordinador_id' => $coordinador->id, ...fichaNueva(['cedula' => '7.654.321'])])
             ->assertSessionHasNoErrors();
 
         expect(Usuario::query()->where('nombre', 'Bodega Central')->sole()->only(['codigo', 'usuario', 'coordinador_id', 'cedula']))
-            ->toBe(['codigo' => 'ALM-001', 'usuario' => 'ALM-001', 'coordinador_id' => null, 'cedula' => null]);
+            ->toBe(['codigo' => 'ALM-001', 'usuario' => 'ALM-001', 'coordinador_id' => null, 'cedula' => '7654321']);
     });
 
     it('solo el admin lo ve en Usuarios, después de los encuestadores, y lo filtra por rol', function () {
