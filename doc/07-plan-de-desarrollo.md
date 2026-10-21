@@ -470,6 +470,12 @@ RF: RN-23, RF-CAN-01…03 (y los cambios en RN-19, RF-AGE-01/07/09, RF-CTA-02). 
 
 ---
 
+## F24 · Ajustes de los módulos tras la revisión del dueño (2026-10-21)
+
+RF: RF-ALM-05 (la cédula buscada vale solo para la pantalla que la buscó: marca al azar en la dirección, nunca la cédula; salir y volver deja la pantalla vacía), RN-23 y RF-CAN-02/03, RF-USU-02, RF-FIC-01/02/05 (el candidato ve Usuarios y las fichas en solo lectura, gate `ver-usuarios`), RF-AGE-02 (vista por mes: cuadrícula desde 1024 px y mes desplegable con puntos en el celular). Pruebas: `MovimientosTest` (marca, error con persona, volver a entrar), `CandidatoTest` (Usuarios, ficha, foto y 403 de escrituras), `EventosTest` (semanas completas del mes en hora local, mes por defecto), Vitest de la ficha de solo lectura, de Usuarios del candidato y de las dos vistas del mes, y pasos nuevos en los E2E de almacén, candidato y agenda.
+
+---
+
 ## Riesgos y mitigaciones
 
 | Riesgo | Impacto | Mitigación |

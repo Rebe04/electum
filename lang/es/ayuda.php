@@ -301,6 +301,10 @@ return [
             'texto' => 'Usted lleva la agenda del candidato: reuniones, recorridos y eventos. Solo usted y el administrador la ven.',
         ],
         [
+            'titulo' => 'Ver la semana o el mes',
+            'texto' => 'En el celular toque el nombre del mes, arriba, para desplegarlo: cada punto es un evento de ese día. Toque un día para ver su semana. En el computador use los botones "Semana" y "Mes".',
+        ],
+        [
             'titulo' => 'Programar un evento',
             'pasos' => [
                 'En Agenda toque "+ Nuevo evento".',

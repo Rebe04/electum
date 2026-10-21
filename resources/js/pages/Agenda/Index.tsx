@@ -1,4 +1,10 @@
 import { Head, Link, router } from '@inertiajs/react';
+import {
+    ChevronDown,
+    ChevronLeft,
+    ChevronRight,
+    ChevronUp,
+} from 'lucide-react';
 import { useState } from 'react';
 import {
     CancelarEvento,
@@ -9,18 +15,36 @@ import { ChipsEstado, ChipTipo } from '@/components/agenda/chips-evento';
 import DetalleEvento from '@/components/agenda/detalle-evento';
 import type { AccionEvento } from '@/components/agenda/detalle-evento';
 import FormEvento from '@/components/agenda/form-evento';
+import MesAgenda from '@/components/agenda/mes-agenda';
+import MiniMes from '@/components/agenda/mini-mes';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
+import { useEsPantallaAncha } from '@/hooks/use-es-escritorio';
+import {
+    mesDe,
+    nombreDia,
+    nombreMes,
+    rangoSemana,
+    sumarDias,
+    sumarMeses,
+} from '@/lib/fechas-agenda';
 import { cn } from '@/lib/utils';
 import { ajustes, index, informe } from '@/routes/agenda';
-import type { EventoAgenda, Responsable } from '@/types/agenda';
+import type {
+    CalendarioAgenda,
+    EventoAgenda,
+    Responsable,
+} from '@/types/agenda';
 
 type Props = {
+    /** `mes` = cuadrícula del mes (desde 1024 px); en el celular, el mes desplegado. */
+    vista: 'semana' | 'mes';
     /** Lunes de la semana (AAAA-MM-DD local). */
     lunes: string;
     hoy: string;
     eventos: EventoAgenda[];
+    calendario: CalendarioAgenda;
     responsables: Responsable[];
     puede: { gestionar: boolean; informe: boolean; ajustes: boolean };
     /** Interruptor de la campaña (solo admin, RF-AGE-08). */
@@ -29,57 +53,59 @@ type Props = {
 
 const tarjeta = 'rounded-tarjeta bg-superficie p-3 shadow-tarjeta sm:p-4';
 
-/** AAAA-MM-DD + n días, sin zonas horarias (las fechas ya son locales). */
-function sumarDias(fecha: string, dias: number): string {
-    const [a, m, d] = fecha.split('-').map(Number);
-    const resultado = new Date(Date.UTC(a, m - 1, d + dias));
-
-    return resultado.toISOString().slice(0, 10);
-}
-
-function nombreDia(fecha: string): string {
-    const [a, m, d] = fecha.split('-').map(Number);
-    const texto = new Intl.DateTimeFormat('es-CO', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'short',
-        timeZone: 'UTC',
-    }).format(new Date(Date.UTC(a, m - 1, d)));
-
-    return texto.charAt(0).toUpperCase() + texto.slice(1);
-}
-
-function rango(lunes: string): string {
-    const formato = (fecha: string, opciones: Intl.DateTimeFormatOptions) => {
-        const [a, m, d] = fecha.split('-').map(Number);
-
-        return new Intl.DateTimeFormat('es-CO', {
-            ...opciones,
-            timeZone: 'UTC',
-        }).format(new Date(Date.UTC(a, m - 1, d)));
-    };
-    const domingo = sumarDias(lunes, 6);
-
-    return `${formato(lunes, { day: 'numeric', month: 'long' })} al ${formato(domingo, { day: 'numeric', month: 'long', year: 'numeric' })}`;
-}
-
 type Abierto =
     | { tipo: 'nuevo' }
     | { tipo: 'detalle'; evento: EventoAgenda }
     | { tipo: AccionEvento; evento: EventoAgenda };
 
-// RF-AGE-02…08: la semana de la agenda del candidato, con sus eventos y acciones.
+/** La semana que empieza en `lunes`, con el mes de su jueves (el que más días tiene). */
+function semana(lunes: string) {
+    return index.url({
+        query: { semana: lunes, mes: mesDe(sumarDias(lunes, 3)) },
+    });
+}
+
+function mes(mes?: string) {
+    return index.url({ query: mes ? { vista: 'mes', mes } : { vista: 'mes' } });
+}
+
+// RF-AGE-02…08: la agenda del candidato por semana o por mes, con sus eventos y acciones.
 export default function AgendaIndex({
+    vista,
     lunes,
     hoy,
     eventos,
+    calendario,
     responsables,
     puede,
     recordatorios,
 }: Props) {
     const [abierto, setAbierto] = useState<Abierto | null>(null);
+    // En el celular el mes se despliega sobre la semana; abre desplegado si se pidió el mes.
+    const [mesAbierto, setMesAbierto] = useState(vista === 'mes');
+    const ancha = useEsPantallaAncha();
+    const verMes = ancha && vista === 'mes';
     const dias = Array.from({ length: 7 }, (_, i) => sumarDias(lunes, i));
     const cerrar = () => setAbierto(null);
+    const abrir = (evento: EventoAgenda) =>
+        setAbierto({ tipo: 'detalle', evento });
+
+    function cambiarMes(nuevo: string) {
+        router.get(
+            index.url({ query: { semana: lunes, mes: nuevo } }),
+            {},
+            { only: ['calendario'], preserveState: true, preserveScroll: true },
+        );
+    }
+
+    function elegirDia(dia: string) {
+        setMesAbierto(false);
+        router.get(
+            index.url({ query: { semana: dia } }),
+            {},
+            { preserveScroll: true },
+        );
+    }
 
     function cambiarRecordatorios(activos: boolean) {
         router.put(
@@ -143,110 +169,262 @@ export default function AgendaIndex({
                     </section>
                 )}
 
-                <nav
-                    aria-label="Semana"
-                    className="flex flex-wrap items-center justify-between gap-2"
-                >
-                    <div className="flex flex-wrap gap-2">
-                        <Button asChild variant="outline">
+                {ancha ? (
+                    <nav aria-label="Vista" className="flex gap-2">
+                        <Button
+                            asChild
+                            variant={verMes ? 'outline' : 'default'}
+                        >
                             <Link
-                                href={index.url({
-                                    query: { semana: sumarDias(lunes, -7) },
-                                })}
-                                aria-label="Semana anterior"
-                                preserveScroll
+                                href={
+                                    verMes
+                                        ? semana(
+                                              calendario.mes === mesDe(hoy)
+                                                  ? hoy
+                                                  : `${calendario.mes}-01`,
+                                          )
+                                        : semana(lunes)
+                                }
+                                aria-current={verMes ? undefined : 'page'}
                             >
-                                ‹ Anterior
+                                Semana
                             </Link>
                         </Button>
-                        <Button asChild variant="outline">
-                            <Link href={index.url()}>Esta semana</Link>
-                        </Button>
-                        <Button asChild variant="outline">
+                        <Button
+                            asChild
+                            variant={verMes ? 'default' : 'outline'}
+                        >
                             <Link
-                                href={index.url({
-                                    query: { semana: sumarDias(lunes, 7) },
-                                })}
-                                aria-label="Semana siguiente"
-                                preserveScroll
+                                href={mes(calendario.mes)}
+                                aria-current={verMes ? 'page' : undefined}
                             >
-                                Siguiente ›
+                                Mes
                             </Link>
                         </Button>
-                    </div>
-                    <p className="font-semibold">{rango(lunes)}</p>
-                </nav>
-
-                <ol className="grid gap-3 lg:grid-cols-7 lg:gap-2">
-                    {dias.map((dia) => {
-                        const delDia = eventos.filter((e) => e.fecha === dia);
-
-                        return (
-                            <li
-                                key={dia}
-                                aria-label={nombreDia(dia)}
-                                className={cn(
-                                    tarjeta,
-                                    'grid content-start gap-2 lg:min-h-48',
-                                    dia === hoy && 'ring-2 ring-primario',
-                                )}
+                    </nav>
+                ) : (
+                    <section
+                        aria-label="Mes"
+                        className={cn(tarjeta, 'grid gap-2')}
+                    >
+                        <div className="flex items-center justify-between gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setMesAbierto((v) => !v)}
+                                aria-expanded={mesAbierto}
+                                aria-controls="agenda-mini-mes"
+                                className="flex min-h-11 items-center gap-1 text-lg font-semibold"
                             >
-                                <h2 className="text-sm font-semibold">
-                                    {nombreDia(dia)}
-                                </h2>
-                                {delDia.length === 0 ? (
-                                    <p className="text-sm text-suave">
-                                        Sin eventos
-                                    </p>
+                                {nombreMes(calendario.mes)}
+                                {mesAbierto ? (
+                                    <ChevronUp
+                                        aria-hidden="true"
+                                        className="size-5"
+                                    />
                                 ) : (
-                                    delDia.map((evento) => (
-                                        <button
-                                            key={evento.id}
-                                            type="button"
-                                            onClick={() =>
-                                                setAbierto({
-                                                    tipo: 'detalle',
-                                                    evento,
-                                                })
-                                            }
-                                            className={cn(
-                                                'grid min-h-11 gap-1 rounded-control border border-borde p-2 text-left hover:bg-info-fondo',
-                                            )}
-                                        >
-                                            <span className="text-sm font-semibold tabular-nums">
-                                                {evento.hora_inicio}
-                                                {evento.hora_fin &&
-                                                    `–${evento.hora_fin}`}
-                                            </span>
-                                            <span
-                                                className={cn(
-                                                    'font-semibold',
-                                                    evento.estado ===
-                                                        'cancelada' &&
-                                                        'line-through',
-                                                )}
-                                            >
-                                                {evento.titulo}
-                                            </span>
-                                            <span className="text-sm text-suave">
-                                                {evento.lugar}
-                                            </span>
-                                            {evento.responsable && (
-                                                <span className="text-sm text-suave">
-                                                    {evento.responsable.nombre}
-                                                </span>
-                                            )}
-                                            <span className="flex flex-wrap gap-1">
-                                                <ChipTipo tipo={evento.tipo} />
-                                                <ChipsEstado evento={evento} />
-                                            </span>
-                                        </button>
-                                    ))
+                                    <ChevronDown
+                                        aria-hidden="true"
+                                        className="size-5"
+                                    />
                                 )}
-                            </li>
-                        );
-                    })}
-                </ol>
+                            </button>
+                            {mesAbierto && (
+                                <div className="flex gap-1">
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        aria-label="Mes anterior"
+                                        onClick={() =>
+                                            cambiarMes(
+                                                sumarMeses(calendario.mes, -1),
+                                            )
+                                        }
+                                    >
+                                        <ChevronLeft aria-hidden="true" />
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="icon"
+                                        aria-label="Mes siguiente"
+                                        onClick={() =>
+                                            cambiarMes(
+                                                sumarMeses(calendario.mes, 1),
+                                            )
+                                        }
+                                    >
+                                        <ChevronRight aria-hidden="true" />
+                                    </Button>
+                                </div>
+                            )}
+                        </div>
+                        {mesAbierto && (
+                            <div id="agenda-mini-mes">
+                                <MiniMes
+                                    calendario={calendario}
+                                    hoy={hoy}
+                                    lunes={lunes}
+                                    onElegir={elegirDia}
+                                />
+                            </div>
+                        )}
+                    </section>
+                )}
+
+                {verMes ? (
+                    <>
+                        <nav
+                            aria-label="Mes"
+                            className="flex flex-wrap items-center justify-between gap-2"
+                        >
+                            <div className="flex flex-wrap gap-2">
+                                <Button asChild variant="outline">
+                                    <Link
+                                        href={mes(
+                                            sumarMeses(calendario.mes, -1),
+                                        )}
+                                        aria-label="Mes anterior"
+                                    >
+                                        ‹ Anterior
+                                    </Link>
+                                </Button>
+                                <Button asChild variant="outline">
+                                    <Link href={mes()}>Este mes</Link>
+                                </Button>
+                                <Button asChild variant="outline">
+                                    <Link
+                                        href={mes(
+                                            sumarMeses(calendario.mes, 1),
+                                        )}
+                                        aria-label="Mes siguiente"
+                                    >
+                                        Siguiente ›
+                                    </Link>
+                                </Button>
+                            </div>
+                            <h2 className="font-semibold">
+                                {nombreMes(calendario.mes)}
+                            </h2>
+                        </nav>
+                        <MesAgenda
+                            calendario={calendario}
+                            hoy={hoy}
+                            onAbrir={abrir}
+                        />
+                    </>
+                ) : (
+                    <>
+                        <nav
+                            aria-label="Semana"
+                            className="flex flex-wrap items-center justify-between gap-2"
+                        >
+                            <div className="flex flex-wrap gap-2">
+                                <Button asChild variant="outline">
+                                    <Link
+                                        href={semana(sumarDias(lunes, -7))}
+                                        aria-label="Semana anterior"
+                                        preserveScroll
+                                    >
+                                        ‹ Anterior
+                                    </Link>
+                                </Button>
+                                <Button asChild variant="outline">
+                                    <Link href={index.url()}>Esta semana</Link>
+                                </Button>
+                                <Button asChild variant="outline">
+                                    <Link
+                                        href={semana(sumarDias(lunes, 7))}
+                                        aria-label="Semana siguiente"
+                                        preserveScroll
+                                    >
+                                        Siguiente ›
+                                    </Link>
+                                </Button>
+                            </div>
+                            <p className="font-semibold">
+                                {rangoSemana(lunes)}
+                            </p>
+                        </nav>
+
+                        <ol className="grid gap-3 lg:grid-cols-7 lg:gap-2">
+                            {dias.map((dia) => {
+                                const delDia = eventos.filter(
+                                    (e) => e.fecha === dia,
+                                );
+
+                                return (
+                                    <li
+                                        key={dia}
+                                        aria-label={nombreDia(dia)}
+                                        className={cn(
+                                            tarjeta,
+                                            'grid content-start gap-2 lg:min-h-48',
+                                            dia === hoy &&
+                                                'ring-2 ring-primario',
+                                        )}
+                                    >
+                                        <h2 className="text-sm font-semibold">
+                                            {nombreDia(dia)}
+                                        </h2>
+                                        {delDia.length === 0 ? (
+                                            <p className="text-sm text-suave">
+                                                Sin eventos
+                                            </p>
+                                        ) : (
+                                            delDia.map((evento) => (
+                                                <button
+                                                    key={evento.id}
+                                                    type="button"
+                                                    onClick={() =>
+                                                        abrir(evento)
+                                                    }
+                                                    className={cn(
+                                                        'grid min-h-11 gap-1 rounded-control border border-borde p-2 text-left hover:bg-info-fondo',
+                                                    )}
+                                                >
+                                                    <span className="text-sm font-semibold tabular-nums">
+                                                        {evento.hora_inicio}
+                                                        {evento.hora_fin &&
+                                                            `–${evento.hora_fin}`}
+                                                    </span>
+                                                    <span
+                                                        className={cn(
+                                                            'font-semibold',
+                                                            evento.estado ===
+                                                                'cancelada' &&
+                                                                'line-through',
+                                                        )}
+                                                    >
+                                                        {evento.titulo}
+                                                    </span>
+                                                    <span className="text-sm text-suave">
+                                                        {evento.lugar}
+                                                    </span>
+                                                    {evento.responsable && (
+                                                        <span className="text-sm text-suave">
+                                                            {
+                                                                evento
+                                                                    .responsable
+                                                                    .nombre
+                                                            }
+                                                        </span>
+                                                    )}
+                                                    <span className="flex flex-wrap gap-1">
+                                                        <ChipTipo
+                                                            tipo={evento.tipo}
+                                                        />
+                                                        <ChipsEstado
+                                                            evento={evento}
+                                                        />
+                                                    </span>
+                                                </button>
+                                            ))
+                                        )}
+                                    </li>
+                                );
+                            })}
+                        </ol>
+                    </>
+                )}
             </div>
 
             {abierto?.tipo === 'nuevo' && (

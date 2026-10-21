@@ -20,7 +20,11 @@ use Inertia\Response;
 
 final class AgendaController extends Controller
 {
-    /** RF-AGE-02: la semana pedida (`?semana=`), de lunes a domingo; ver no se audita. */
+    /**
+     * RF-AGE-02: la semana pedida (`?semana=`), de lunes a domingo, y el mes (`?mes=`, por defecto
+     * el de ese día) para la cuadrícula (`?vista=mes`, en el PC) y los puntos del celular. Ver no
+     * se audita.
+     */
     public function index(Request $request, SemanaAgenda $semana): Response
     {
         /** @var Usuario $quien */
@@ -29,9 +33,11 @@ final class AgendaController extends Controller
         $puede = fn (string $gate): bool => Gate::forUser($quien)->allows($gate);
 
         return Inertia::render('Agenda/Index', [
+            'vista' => $request->query('vista') === 'mes' ? 'mes' : 'semana',
             'lunes' => $lunes->toDateString(),
             'hoy' => FechaLocal::hoy(),
             'eventos' => $semana->eventos($lunes),
+            'calendario' => $semana->calendario(SemanaAgenda::mes($request->query('mes'), $request->query('semana'))),
             'responsables' => fn () => $puede('gestionar-agenda')
                 ? Usuario::query()->whereIn('rol', [Rol::Lider->value, Rol::Coordinador->value])->where('activo', true)->where('soporte', false)
                     ->orderByRaw('lower(codigo)')->get(['id', 'codigo', 'nombre'])

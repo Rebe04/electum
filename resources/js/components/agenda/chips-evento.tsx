@@ -4,7 +4,7 @@ import { TIPOS } from '@/types/agenda';
 import Chip from '@/components/chip';
 
 /** Color por tipo (RF-AGE-02): texto oscuro sobre fondo claro (contraste AA). */
-const COLOR: Record<TipoEvento, string> = {
+export const COLOR_TIPO: Record<TipoEvento, string> = {
     reunion: 'bg-info-fondo text-info',
     recorrido: 'bg-ok-fondo text-ok',
     evento_publico: 'bg-alerta-fondo text-alerta',
@@ -17,7 +17,7 @@ export function ChipTipo({ tipo }: { tipo: TipoEvento }) {
         <span
             className={cn(
                 'inline-flex items-center rounded-full px-2 py-0.5 text-[0.72rem] font-semibold uppercase',
-                COLOR[tipo],
+                COLOR_TIPO[tipo],
             )}
         >
             {TIPOS[tipo]}

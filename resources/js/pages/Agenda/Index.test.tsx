@@ -1,11 +1,22 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import AgendaIndex from '@/pages/Agenda/Index';
 import type { EventoAgenda } from '@/types/agenda';
 
-// El detalle se ve como Dialog de escritorio (jsdom no tiene matchMedia).
-vi.mock('@/hooks/use-es-escritorio', () => ({ useEsEscritorio: () => true }));
+// El detalle se ve como Dialog de escritorio (jsdom no tiene matchMedia); el ancho de la pantalla
+// (PC o celular) lo decide cada prueba.
+const pantalla = vi.hoisted(() => ({ ancha: true }));
+vi.mock('@/hooks/use-es-escritorio', () => ({
+    useEsEscritorio: () => true,
+    useEsPantallaAncha: () => pantalla.ancha,
+}));
+
+const router = vi.hoisted(() => ({
+    put: vi.fn(),
+    post: vi.fn(),
+    get: vi.fn(),
+}));
 
 vi.mock('@inertiajs/react', () => ({
     Head: () => null,
@@ -21,7 +32,7 @@ vi.mock('@inertiajs/react', () => ({
             {children}
         </a>
     ),
-    router: { put: vi.fn(), post: vi.fn() },
+    router,
     usePage: () => ({ props: { errors: {} } }),
     useForm: <T,>(datos: T) => ({
         data: datos,
@@ -67,12 +78,41 @@ const evento: EventoAgenda = {
 };
 
 const props = {
+    vista: 'semana' as const,
     lunes: '2026-10-19',
     hoy: '2026-10-20',
     eventos: [evento],
+    calendario: {
+        mes: '2026-10',
+        desde: '2026-09-28',
+        hasta: '2026-11-01',
+        eventos: [evento],
+    },
     responsables: [],
     recordatorios: null,
 };
+
+const sinPermisos = { gestionar: false, informe: false, ajustes: false };
+
+/** Cinco eventos el 22 de octubre (uno cancelado) y uno el 30. */
+const mesLleno = {
+    ...props.calendario,
+    eventos: [
+        ...[1, 2, 3, 4].map((n) => ({
+            ...evento,
+            id: n,
+            titulo: `Evento ${n}`,
+            hora_inicio: `0${n}:00`,
+        })),
+        { ...evento, id: 5, titulo: 'Cancelado', estado: 'cancelada' as const },
+        { ...evento, id: 6, titulo: 'Fin de mes', fecha: '2026-10-30' },
+    ],
+};
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    pantalla.ancha = true;
+});
 
 describe('RF-AGE-02 · Agenda', () => {
     it('muestra los siete días con sus eventos, el estado y la prioridad', () => {
@@ -92,7 +132,15 @@ describe('RF-AGE-02 · Agenda', () => {
         expect(screen.getAllByText('Sin eventos')).toHaveLength(6);
         expect(
             screen.getByRole('link', { name: 'Semana anterior' }),
-        ).toHaveAttribute('href', '/agenda?semana=2026-10-12');
+        ).toHaveAttribute('href', '/agenda?semana=2026-10-12&mes=2026-10');
+        expect(screen.getByRole('link', { name: 'Semana' })).toHaveAttribute(
+            'aria-current',
+            'page',
+        );
+        expect(screen.getByRole('link', { name: 'Mes' })).toHaveAttribute(
+            'href',
+            '/agenda?vista=mes&mes=2026-10',
+        );
     });
 
     it('el detalle trae "Avisar por WhatsApp" y las acciones de quien gestiona', async () => {
@@ -139,5 +187,119 @@ describe('RF-AGE-02 · Agenda', () => {
         expect(
             screen.queryByRole('button', { name: 'Reprogramar' }),
         ).not.toBeInTheDocument();
+    });
+});
+
+describe('RF-AGE-02 · Vista por mes en el PC', () => {
+    it('muestra hasta 3 eventos por día y "+n más" lleva a la semana', async () => {
+        render(
+            <AgendaIndex
+                {...props}
+                vista="mes"
+                calendario={mesLleno}
+                puede={sinPermisos}
+            />,
+        );
+
+        expect(
+            screen.getByRole('heading', { name: 'Octubre de 2026' }),
+        ).toBeInTheDocument();
+        expect(screen.getAllByRole('row')).toHaveLength(6);
+        expect(screen.getByText('Evento 3')).toBeInTheDocument();
+        expect(screen.queryByText('Evento 4')).not.toBeInTheDocument();
+        expect(screen.getByRole('link', { name: '+2 más' })).toHaveAttribute(
+            'href',
+            '/agenda?semana=2026-10-22',
+        );
+        expect(
+            screen.getByRole('link', {
+                name: 'Ver la semana del 30 de octubre de 2026',
+            }),
+        ).toHaveAttribute('href', '/agenda?semana=2026-10-30');
+        expect(
+            screen.getByRole('link', { name: 'Mes siguiente' }),
+        ).toHaveAttribute('href', '/agenda?vista=mes&mes=2026-11');
+
+        await userEvent.click(
+            screen.getByRole('button', { name: /Fin de mes/ }),
+        );
+        expect(
+            screen.getByRole('link', { name: 'Avisar por WhatsApp' }),
+        ).toBeInTheDocument();
+    });
+});
+
+describe('RF-AGE-02 · Mes desplegable en el celular', () => {
+    it('despliega el mes con un punto por evento (máximo 3, sin cancelados) y abre la semana del día', async () => {
+        pantalla.ancha = false;
+        const { container } = render(
+            <AgendaIndex
+                {...props}
+                calendario={mesLleno}
+                puede={sinPermisos}
+            />,
+        );
+        const boton = screen.getByRole('button', { name: 'Octubre de 2026' });
+
+        expect(boton).toHaveAttribute('aria-expanded', 'false');
+        expect(
+            screen.queryByRole('link', { name: 'Mes' }),
+        ).not.toBeInTheDocument();
+        await userEvent.click(boton);
+        expect(boton).toHaveAttribute('aria-expanded', 'true');
+
+        const dia22 = screen.getByRole('button', {
+            name: '22 de octubre de 2026: 4 eventos',
+        });
+        const dia30 = screen.getByRole('button', {
+            name: '30 de octubre de 2026: 1 evento',
+        });
+        expect(dia22.querySelectorAll('.bg-primario.size-1\\.5')).toHaveLength(
+            3,
+        );
+        expect(dia30.querySelectorAll('.bg-primario.size-1\\.5')).toHaveLength(
+            1,
+        );
+        expect(
+            screen.getByRole('button', {
+                name: '20 de octubre de 2026: sin eventos',
+            }),
+        ).toHaveAttribute('aria-current', 'date');
+        expect(
+            container.querySelectorAll('#agenda-mini-mes button'),
+        ).toHaveLength(35);
+
+        await userEvent.click(
+            screen.getByRole('button', { name: 'Mes siguiente' }),
+        );
+        expect(router.get).toHaveBeenCalledWith(
+            '/agenda?semana=2026-10-19&mes=2026-11',
+            {},
+            expect.objectContaining({
+                only: ['calendario'],
+                preserveState: true,
+            }),
+        );
+
+        await userEvent.click(dia30);
+        expect(router.get).toHaveBeenLastCalledWith(
+            '/agenda?semana=2026-10-30',
+            {},
+            expect.anything(),
+        );
+        expect(boton).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('abre desplegado si se pidió la vista por mes', () => {
+        pantalla.ancha = false;
+        render(<AgendaIndex {...props} vista="mes" puede={sinPermisos} />);
+
+        expect(
+            screen.getByRole('button', { name: 'Octubre de 2026' }),
+        ).toHaveAttribute('aria-expanded', 'true');
+        // En el celular la semana sigue debajo.
+        expect(
+            screen.getByRole('link', { name: 'Semana anterior' }),
+        ).toBeInTheDocument();
     });
 });
