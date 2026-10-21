@@ -28,6 +28,7 @@ use App\Support\Mapas\Ubicador;
 use App\Support\MunicipioPredeterminado;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -38,6 +39,8 @@ final class ConsultaController extends Controller
 {
     /** Pestañas de la consulta (RF-CON-02), la primera es la predeterminada. */
     public const array PESTANAS = ['campo', 'resultados', 'mapa', 'metas', 'configuracion'];
+
+    public const array PESTANAS_LECTURA = ['resultados', 'mapa'];
 
     /** RF-CON-02. */
     public function index(): Response
@@ -74,11 +77,14 @@ final class ConsultaController extends Controller
     /** RF-CON-02: la consulta con sus pestañas (`?pestana=`). */
     public function show(Request $request, Consulta $consulta, TrabajoDeCampo $campo, VerResultados $ver, ResultadosConsulta $resultados, Mapas $mapas): Response
     {
+        // El candidato solo ve los resultados y su mapa (RF-CAN-02).
+        $pestanas = Gate::allows('solo-lectura') ? self::PESTANAS_LECTURA : self::PESTANAS;
         $pestana = $request->query('pestana');
-        $pestana = is_string($pestana) && in_array($pestana, self::PESTANAS, true) ? $pestana : self::PESTANAS[0];
+        $pestana = is_string($pestana) && in_array($pestana, $pestanas, true) ? $pestana : $pestanas[0];
 
         return Inertia::render('Consultas/Show', [
             'pestana' => $pestana,
+            'pestanas' => $pestanas,
             'consulta' => [
                 'id' => $consulta->id,
                 'nombre' => $consulta->nombre,

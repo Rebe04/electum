@@ -33,14 +33,14 @@ final class CatalogosDeFiltros
             'municipios' => Municipio::query()->where($usados)->alfabetico()->get(['id', 'departamento', 'nombre']),
             'barrios' => Barrio::query()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre', 'activo', 'municipio_id']),
             'puestos' => Puesto::query()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre', 'municipio_id', 'activo']),
-            'lideres' => $quien->rol->esSupervisor()
+            'lideres' => $quien->rol->veComoSupervisor()
                 ? Usuario::query()->visiblePara($quien)
                     ->whereNotIn('rol', Rol::sinRegistros())
                     ->where('soporte', false)
                     ->orderByRaw('lower(codigo)')
                     ->get(['id', 'codigo', 'nombre', 'rol', 'activo'])
                 : [],
-            'coordinadores' => $quien->rol === Rol::Admin
+            'coordinadores' => $quien->rol->veTodo()
                 ? Usuario::query()->deRol(Rol::Coordinador)->orderByRaw('lower(codigo)')->get(['id', 'codigo', 'nombre', 'activo'])
                 : [],
         ];

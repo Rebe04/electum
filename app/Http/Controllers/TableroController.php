@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Enums\Rol;
 use App\Enums\TipoInforme;
 use App\Models\Usuario;
 use App\Queries\CoberturaMesas;
@@ -39,8 +38,9 @@ final class TableroController extends Controller
         /** @var Usuario $quien */
         $quien = $request->user();
         $sinFiltros = new FiltrosInforme;
-        $supervisor = $quien->rol->esSupervisor();
-        $admin = $quien->rol === Rol::Admin;
+        // El candidato ve el tablero de toda la campaña, como el administrador (RN-23).
+        $supervisor = $quien->rol->veComoSupervisor();
+        $admin = $quien->rol->veTodo();
         $cifras = null;
         $resumen = function () use (&$cifras, $informes, $quien, $sinFiltros): array {
             return $cifras ??= $informes->resumen($quien, $sinFiltros);

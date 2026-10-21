@@ -32,6 +32,7 @@ describe('RF-SIS-11 Ayuda por rol', function () {
         'encuestador' => ['encuestador', 'Su trabajo'],
         'almacenista' => ['almacenista', 'Su trabajo'],
         'coordinador de agenda' => ['coordinadorAgenda', 'Su trabajo'],
+        'candidato' => ['candidato', 'Su cuenta'],
     ]);
 
     it('nombra el rol de quien la abre y entrega texto y pasos de cada sección', function () {

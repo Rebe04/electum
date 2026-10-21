@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Enums\Rol;
 use App\Support\AlertasE14;
 use App\Support\FechaLocal;
 use Carbon\CarbonImmutable;
@@ -130,7 +129,7 @@ class ReporteMesa extends Model
     #[Scope]
     protected function visiblePara(Builder $query, Usuario $quien): void
     {
-        if ($quien->rol !== Rol::Admin) {
+        if (! $quien->rol->veTodo()) {
             $query->whereHas('testigo', fn (Builder $q) => $q->where('registrado_por', $quien->id));
         }
     }

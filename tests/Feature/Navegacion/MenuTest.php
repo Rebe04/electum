@@ -69,6 +69,18 @@ dataset('menú por rol', [
         ['ayuda', 'Ayuda', '/ayuda'],
         ['cuenta', 'Mi cuenta', '/cuenta'],
     ]],
+    'candidato' => ['candidato', [
+        ['inicio', 'Inicio', '/inicio'],
+        ['registros', 'Registros', '/registros'],
+        ['diae', 'Día E', '/dia-e'],
+        ['informes', 'Informes', '/informes'],
+        ['mapa', 'Mapa', '/mapa'],
+        ['almacen', 'Almacén', '/almacen'],
+        ['agenda', 'Agenda', '/agenda'],
+        ['consultas', 'Consultas', '/consultas'],
+        ['ayuda', 'Ayuda', '/ayuda'],
+        ['cuenta', 'Mi cuenta', '/cuenta'],
+    ]],
 ]);
 
 describe('RF-SIS-07 Menú por rol', function () {

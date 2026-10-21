@@ -26,6 +26,7 @@ export const ROLES: { valor: RolUsuario; etiqueta: string }[] = [
     { valor: 'encuestador', etiqueta: 'Encuestador' },
     { valor: 'almacenista', etiqueta: 'Almacenista' },
     { valor: 'coordinador_agenda', etiqueta: 'Coordinador de agenda' },
+    { valor: 'candidato', etiqueta: 'Candidato (solo consulta)' },
     { valor: 'admin', etiqueta: 'Administrador' },
 ];
 
@@ -107,7 +108,7 @@ export default function FormUsuario({
         const opcionesVisita = { preserveScroll: true, onSuccess: onCerrar };
 
         if (creando) {
-            // Sin ficha (admin, encuestador, almacenista, coordinador de agenda) sus campos no se envían.
+            // Sin ficha (admin, encuestador, almacenista, coordinador de agenda, candidato) sus campos no se envían.
             form.transform((datos) =>
                 conFicha
                     ? { ...datos, municipio_id: municipio }
@@ -248,7 +249,8 @@ export default function FormUsuario({
                         />
                     )}
                 </Campo>
-                {form.data.rol === 'coordinador_agenda' && (
+                {(form.data.rol === 'coordinador_agenda' ||
+                    form.data.rol === 'candidato') && (
                     <Campo
                         id={`${id}-correo`}
                         etiqueta="Correo"

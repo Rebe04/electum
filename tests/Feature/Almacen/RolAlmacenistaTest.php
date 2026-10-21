@@ -68,7 +68,7 @@ describe('RF-ALM-01 Rol almacenista', function () {
             ->assertOk()
             ->assertInertia(fn (Assert $p) => $p->where('auth.can', [
                 'registrar' => false, 'supervisar' => false, 'administrar' => false,
-                'reportar-e14' => false, 'encuestar' => false, 'operar-almacen' => true,
+                'reportar-e14' => false, 'encuestar' => false, 'operar-almacen' => true, 'ver-todo' => false, 'solo-lectura' => false,
             ]));
     });
 });

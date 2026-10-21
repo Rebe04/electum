@@ -37,7 +37,7 @@ use Throwable;
 class AppServiceProvider extends ServiceProvider
 {
     /** Capacidades por rol (doc 05 §1); se comparten con Inertia en `auth.can`. */
-    public const array CAPACIDADES = ['registrar', 'supervisar', 'administrar', 'reportar-e14', 'encuestar', 'operar-almacen'];
+    public const array CAPACIDADES = ['registrar', 'supervisar', 'administrar', 'reportar-e14', 'encuestar', 'operar-almacen', 'ver-todo', 'solo-lectura'];
 
     /**
      * Register any application services.
@@ -215,9 +215,17 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('operar-almacen', fn (Usuario $u): bool => in_array($u->rol, [Rol::Admin, Rol::Almacenista], true));
         // RF-AGE-01: la agenda la ven y la manejan el administrador y el coordinador de agenda; el
         // informe y los ajustes son del administrador (RN-22).
-        Gate::define('ver-agenda', fn (Usuario $u): bool => in_array($u->rol, [Rol::Admin, Rol::CoordinadorAgenda], true));
+        Gate::define('ver-agenda', fn (Usuario $u): bool => in_array($u->rol, [Rol::Admin, Rol::CoordinadorAgenda, Rol::Candidato], true));
         Gate::define('gestionar-agenda', fn (Usuario $u): bool => in_array($u->rol, [Rol::Admin, Rol::CoordinadorAgenda], true));
-        Gate::define('informe-agenda', fn (Usuario $u): bool => $u->rol === Rol::Admin);
+        Gate::define('informe-agenda', fn (Usuario $u): bool => $u->rol->veTodo());
+        // RN-23, RF-CAN-03: lectura del candidato (las acciones conservan sus gates de escritura).
+        Gate::define('ver-campana', fn (Usuario $u): bool => in_array($u->rol, [Rol::Admin, Rol::Coordinador, Rol::Lider, Rol::Candidato], true));
+        Gate::define('ver-supervision', fn (Usuario $u): bool => $u->rol->veComoSupervisor());
+        Gate::define('ver-consultas', fn (Usuario $u): bool => $u->rol->veTodo());
+        Gate::define('ver-almacen', fn (Usuario $u): bool => in_array($u->rol, [Rol::Admin, Rol::Almacenista, Rol::Candidato], true));
+        Gate::define('ver-mapa-entregas', fn (Usuario $u): bool => $u->rol->veTodo());
+        Gate::define('ver-todo', fn (Usuario $u): bool => $u->rol->veTodo());
+        Gate::define('solo-lectura', fn (Usuario $u): bool => $u->rol === Rol::Candidato);
         // RF-CTA-02: su correo y la casilla de los recordatorios, en Mi cuenta.
         Gate::define('recibir-recordatorios', fn (Usuario $u): bool => $u->rol->recibeRecordatorios());
         // RF-ALM-09: "Mis insumos" para el coordinador o líder con al menos una entrega a su nombre.

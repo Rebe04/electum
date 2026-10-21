@@ -63,8 +63,10 @@ export default function InformesIndex({
     tabla,
 }: Props) {
     const { auth } = usePage().props;
-    const supervisor = auth.can.supervisar === true;
-    const admin = auth.can.administrar === true;
+    // El candidato ve y descarga como el administrador (RN-23).
+    const supervisor =
+        auth.can.supervisar === true || auth.can['ver-todo'] === true;
+    const admin = auth.can['ver-todo'] === true;
     const titulo = supervisor ? 'Informes' : 'Mi resumen';
     // Cerrados al entrar (más espacio para el informe); lo aplicado se ve en las pills.
     const [abierto, setAbierto] = useState(false);

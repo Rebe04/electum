@@ -114,6 +114,7 @@ class DemoSeeder extends Seeder
 
         $almacenista = $this->cuenta(Rol::Almacenista, 'ALM-001', 'Bodega Central');
         $agenda = $this->cuenta(Rol::CoordinadorAgenda, 'AG-001', 'Agenda del candidato');
+        $this->cuenta(Rol::Candidato, 'CAN-001', 'Candidato (solo consulta)');
 
         if (! AgendaEvento::query()->exists()) {
             $this->agenda($agenda, $lideres, $coordinadores);
@@ -123,7 +124,7 @@ class DemoSeeder extends Seeder
             $this->almacen($almacenista);
         }
 
-        $this->command->info('Datos de prueba listos. Usuarios nuevos: C-001…C-003, L-001…L-007 (L-007 inactivo), ALM-001, AG-001'
+        $this->command->info('Datos de prueba listos. Usuarios nuevos: C-001…C-003, L-001…L-007 (L-007 inactivo), ALM-001, AG-001, CAN-001'
             .($admin->wasRecentlyCreated ? ' y admin' : '').'. Clave: '.self::CLAVE);
     }
 

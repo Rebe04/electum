@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import Chip from '@/components/chip';
 import FormConsulta from '@/components/consultas/form-consulta';
@@ -25,6 +25,8 @@ export default function ConsultasIndex({
     iniciales,
 }: Props) {
     const [nueva, setNueva] = useState(false);
+    // El candidato ve los resultados, sin crear ni configurar consultas (RN-23).
+    const lectura = usePage().props.auth.can['solo-lectura'] === true;
     // Abre otra consulta en la última pestaña usada (comodidad de este navegador).
     const [pestana] = useState(pestanaRecordada);
 
@@ -40,22 +42,24 @@ export default function ConsultasIndex({
                             Consultas de intención de voto
                         </h1>
                     </div>
-                    <Button
-                        className="bg-consulta text-white hover:bg-consulta/90"
-                        onClick={() => setNueva(true)}
-                    >
-                        + Nueva consulta
-                    </Button>
+                    {!lectura && (
+                        <Button
+                            className="bg-consulta text-white hover:bg-consulta/90"
+                            onClick={() => setNueva(true)}
+                        >
+                            + Nueva consulta
+                        </Button>
+                    )}
                 </div>
 
                 <p className="rounded-lg bg-consulta-fondo p-3 text-sm text-texto">
                     Consultas internas de la campaña: anónimas (sin nombre,
                     cédula, teléfono ni GPS), con rango de edad. Solo el
-                    administrador ve los resultados. Uso interno: no se
-                    publican.
+                    administrador y el candidato ven los resultados. Uso
+                    interno: no se publican.
                 </p>
 
-                {!hay_encuestadores && (
+                {!hay_encuestadores && !lectura && (
                     <p
                         role="note"
                         className="rounded-lg bg-alerta-fondo p-3 text-sm text-alerta"

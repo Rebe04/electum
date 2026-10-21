@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\DiaE\ExportarDiaE;
-use App\Enums\Rol;
 use App\Models\ReporteMesa;
 use App\Models\Usuario;
 use App\Queries\TableroDiaE;
@@ -32,7 +31,7 @@ final class DiaEController extends Controller
         $reporte = filter_var($request->query('reporte'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
         return Inertia::render('DiaE/Index', [
-            'admin' => $quien->rol === Rol::Admin,
+            'admin' => $quien->rol->veTodo(),
             'tablero' => fn (): array => $tablero->calcular($quien),
             'reporte' => fn (): ?array => $reporte === false ? null : $tablero->detalle($quien, $reporte),
         ]);

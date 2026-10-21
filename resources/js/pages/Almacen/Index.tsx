@@ -20,6 +20,9 @@ type Props = {
 export default function AlmacenIndex({ insumos: filas, cifras }: Props) {
     const { auth } = usePage().props;
     const admin = auth.can.administrar === true;
+    // El candidato ve existencias, movimientos y el mapa, sin registrar nada (RN-23).
+    const lectura = auth.can['solo-lectura'] === true;
+    const verMapa = auth.can['ver-todo'] === true;
 
     return (
         <>
@@ -38,27 +41,35 @@ export default function AlmacenIndex({ insumos: filas, cifras }: Props) {
                     aria-label="Acciones del almacén"
                     className="flex flex-wrap gap-2"
                 >
-                    <Button asChild>
-                        <Link href={entrada.url()}>Registrar entrada</Link>
-                    </Button>
-                    <Button asChild>
-                        <Link href={entrega.url()}>Entregar</Link>
-                    </Button>
-                    <Button asChild variant="outline">
-                        <Link href={devolucion.url()}>Recibir devolución</Link>
-                    </Button>
+                    {!lectura && (
+                        <>
+                            <Button asChild>
+                                <Link href={entrada.url()}>
+                                    Registrar entrada
+                                </Link>
+                            </Button>
+                            <Button asChild>
+                                <Link href={entrega.url()}>Entregar</Link>
+                            </Button>
+                            <Button asChild variant="outline">
+                                <Link href={devolucion.url()}>
+                                    Recibir devolución
+                                </Link>
+                            </Button>
+                        </>
+                    )}
                     <Button asChild variant="outline">
                         <Link href={movimientos.url()}>Movimientos</Link>
                     </Button>
                     {admin && (
-                        <>
-                            <Button asChild variant="outline">
-                                <Link href={insumos.url()}>Insumos</Link>
-                            </Button>
-                            <Button asChild variant="outline">
-                                <Link href={mapa.url()}>Mapa de entregas</Link>
-                            </Button>
-                        </>
+                        <Button asChild variant="outline">
+                            <Link href={insumos.url()}>Insumos</Link>
+                        </Button>
+                    )}
+                    {verMapa && (
+                        <Button asChild variant="outline">
+                            <Link href={mapa.url()}>Mapa de entregas</Link>
+                        </Button>
                     )}
                 </nav>
 

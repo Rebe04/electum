@@ -75,7 +75,7 @@ final class Informes
 
         // El administrador sin filtros cuenta toda la campaña: una cédula está duplicada si su propio
         // grupo tiene más de un registro, sin volver a agrupar toda la tabla (Inicio con 100.000).
-        $todaLaCampana = $quien->rol === Rol::Admin && array_filter($filtros->toArray(), is_int(...)) === [];
+        $todaLaCampana = $quien->rol->veTodo() && array_filter($filtros->toArray(), is_int(...)) === [];
         $duplicado = $todaLaCampana ? 'c.registros > 1' : self::DUPLICADO;
 
         $cifras = DB::query()->fromSub($porCedula, 'c')
@@ -104,7 +104,7 @@ final class Informes
 
                 return ['fecha' => $fecha, 'registros' => $porDia[$fecha] ?? 0];
             }, range(self::DIAS_GRAFICA - 1, 0)),
-            'equipo' => $quien->rol->esSupervisor() ? $this->equipo($quien, $ahora) : null,
+            'equipo' => $quien->rol->veComoSupervisor() ? $this->equipo($quien, $ahora) : null,
         ];
     }
 

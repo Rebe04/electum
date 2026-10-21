@@ -221,7 +221,7 @@ class Usuario extends Authenticatable
     protected function visiblePara(Builder $query, Usuario $quien): void
     {
         match ($quien->rol) {
-            Rol::Admin => null,
+            Rol::Admin, Rol::Candidato => null,
             Rol::Coordinador => $query->where(fn (Builder $q) => $q
                 ->where($this->qualifyColumn('id'), $quien->id)
                 ->orWhere($this->qualifyColumn('coordinador_id'), $quien->id)),
@@ -248,7 +248,7 @@ class Usuario extends Authenticatable
                 'referidos as registros' => fn ($referidos) => $referidos->activos(),
                 'lideres as lideres_asignados',
             ])
-            ->orderByRaw("case usuarios.rol when 'admin' then 0 when 'coordinador' then 1 when 'lider' then 2 when 'encuestador' then 3 when 'almacenista' then 4 else 5 end")
+            ->orderByRaw("case usuarios.rol when 'admin' then 0 when 'coordinador' then 1 when 'lider' then 2 when 'encuestador' then 3 when 'almacenista' then 4 when 'coordinador_agenda' then 5 else 6 end")
             ->orderByRaw('lower(usuarios.codigo)');
     }
 

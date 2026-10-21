@@ -6,7 +6,8 @@ export type Rol =
     | 'testigo'
     | 'encuestador'
     | 'almacenista'
-    | 'coordinador_agenda';
+    | 'coordinador_agenda'
+    | 'candidato';
 
 /** Usuario actual (`auth.user`): sin contraseña, cédula ni teléfono. */
 export type Usuario = {
@@ -30,7 +31,12 @@ export type Capacidad =
     | 'supervisar'
     | 'administrar'
     | 'reportar-e14'
-    | 'encuestar';
+    | 'encuestar'
+    | 'operar-almacen'
+    /** Toda la campaña, sin alcance: admin y candidato (RN-23). */
+    | 'ver-todo'
+    /** El candidato: ve pero no cambia nada (RN-23). */
+    | 'solo-lectura';
 
 /**
  * Una entrada por Gate para el usuario con sesión. `Partial` porque el invitado recibe

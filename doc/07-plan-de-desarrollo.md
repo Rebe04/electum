@@ -41,6 +41,7 @@ Método **SDD**: cada fase toma requisitos de la spec (doc 02), escribe primero 
 | F17 | (Condicional) Migración de datos del sistema anterior | F16 | 2 | M5 |
 | F21 | Almacén (rol almacenista, insumos, entregas, Mis insumos, mapa de entregas) | F5, F18, F8 | 4 | después de M5 |
 | F22 | Agenda del candidato (rol coordinador de agenda, calendario, recordatorios por correo, informe) | F21 | 4 | después de M5 |
+| F23 | Rol candidato de solo consulta (RN-23, RF-CAN) | F22 | 1,5 | después de M5 |
 | | **Total** | | **≈ 53 días + 15 % de contingencia ≈ 12 semanas** | |
 
 Hitos:
@@ -460,6 +461,12 @@ Tareas (una rama por grupo, PR apilados):
 RF: RF-AGE-01…10, RN-22, RF-CTA-02. El rol **candidato** (solo lectura de toda la campaña) va en su propia fase después de esta.
 
 Tareas: (1) rol `coordinador_agenda`, correo y recordatorios en usuarios, tabla `ajustes`; (2) eventos: crear, editar, cruce de horario, reprogramar, cerrar y cancelar; (3) calendario semanal y WhatsApp; (4) recordatorios por correo (tarea cada minuto, interruptor y Mi cuenta); (5) informe y Excel; (6) Ayuda, datos de prueba, E2E y documentación.
+
+---
+
+## F23 · Rol candidato (solo consulta, 2026-10-20)
+
+RF: RN-23, RF-CAN-01…03 (y los cambios en RN-19, RF-AGE-01/07/09, RF-CTA-02). Tareas: (1) rol, gates de lectura (`ver-campana`, `ver-supervision`, `ver-consultas`, `ver-almacen`, `ver-mapa-entregas`) y rutas de lectura separadas de las de escritura; (2) middleware `solo.lectura`; (3) alcance como el administrador (`Rol::veTodo()`, `Rol::veComoSupervisor()`); (4) páginas sin acciones de cambio; (5) Ayuda, datos de prueba, E2E. Prueba clave: toda ruta autenticada que no es GET responde 403 al candidato.
 
 ---
 

@@ -1,4 +1,4 @@
-import { Deferred, Head, Link, router } from '@inertiajs/react';
+import { Deferred, Head, Link, router, usePage } from '@inertiajs/react';
 import { RefreshCw, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
@@ -276,6 +276,8 @@ function CifrasEquipo({
         con_registros: 0,
         activos_24h: 0,
     };
+    // El candidato no entra a Duplicados ni a Testigos (RN-23): ve las cifras sin los enlaces.
+    const lectura = usePage().props.auth.can['solo-lectura'] === true;
 
     return (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -301,7 +303,7 @@ function CifrasEquipo({
                 valor={num(cruces)}
                 alerta={cruces > 0}
             >
-                {cruces > 0 ? (
+                {cruces > 0 && lectura ? null : cruces > 0 ? (
                     <Link
                         href={duplicados.url()}
                         className="w-fit rounded-full bg-alerta-fondo px-3 py-1 text-sm font-semibold text-alerta"
@@ -329,9 +331,11 @@ function CifrasEquipo({
                 ) : (
                     <p className="text-sm text-suave">Sin mesas definidas</p>
                 )}
-                <Link href={testigos.url()} className={enlace}>
-                    Ver testigos
-                </Link>
+                {!lectura && (
+                    <Link href={testigos.url()} className={enlace}>
+                        Ver testigos
+                    </Link>
+                )}
             </Cifra>
         </div>
     );

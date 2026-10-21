@@ -99,8 +99,10 @@ export default function RegistrosIndex({
     municipios,
 }: Props) {
     const { auth, app } = usePage().props;
-    const supervisor = auth.can.supervisar === true;
-    const admin = auth.can.administrar === true;
+    // El candidato ve como el administrador, sin ninguna acción (RN-23).
+    const lectura = auth.can['solo-lectura'] === true;
+    const supervisor = auth.can.supervisar === true || lectura;
+    const admin = auth.can['ver-todo'] === true;
     // El soporte edita un descartado sin restaurarlo (RF-REF-06, RN-20).
     const soporte = auth.user?.soporte === true;
     const titulo = supervisor ? 'Registros' : 'Mis registros';
@@ -153,17 +155,19 @@ export default function RegistrosIndex({
                         <h1 className="font-semibold">{titulo}</h1>
                         <p className="text-suave">{`${num(filas.total)} registro(s)`}</p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Button
-                            variant="outline"
-                            onClick={() => setImportar(true)}
-                        >
-                            Importar desde Excel
-                        </Button>
-                        <Button asChild>
-                            <Link href={create.url()}>+ Registrar</Link>
-                        </Button>
-                    </div>
+                    {!lectura && (
+                        <div className="flex flex-wrap gap-2">
+                            <Button
+                                variant="outline"
+                                onClick={() => setImportar(true)}
+                            >
+                                Importar desde Excel
+                            </Button>
+                            <Button asChild>
+                                <Link href={create.url()}>+ Registrar</Link>
+                            </Button>
+                        </div>
+                    )}
                 </div>
 
                 <section
@@ -312,64 +316,69 @@ export default function RegistrosIndex({
                                     fila={fila}
                                     supervisor={supervisor}
                                     acciones={
-                                        <>
-                                            {(activo || soporte) && (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    aria-label={`Editar ${fila.nombre_completo}`}
-                                                    onClick={() => editar(fila)}
-                                                >
-                                                    Editar
-                                                </Button>
-                                            )}
-                                            {supervisor && activo && (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    aria-label={`Descartar ${fila.nombre_completo}`}
-                                                    onClick={() =>
-                                                        setAccion({
-                                                            tipo: 'descartar',
-                                                            fila,
-                                                        })
-                                                    }
-                                                >
-                                                    Descartar
-                                                </Button>
-                                            )}
-                                            {supervisor && !activo && (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    aria-label={`Restaurar ${fila.nombre_completo}`}
-                                                    onClick={() =>
-                                                        setAccion({
-                                                            tipo: 'restaurar',
-                                                            fila,
-                                                        })
-                                                    }
-                                                >
-                                                    Restaurar
-                                                </Button>
-                                            )}
-                                            {admin && (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    className="text-peligro"
-                                                    aria-label={`Eliminar ${fila.nombre_completo}`}
-                                                    onClick={() =>
-                                                        setAccion({
-                                                            tipo: 'eliminar',
-                                                            fila,
-                                                        })
-                                                    }
-                                                >
-                                                    Eliminar
-                                                </Button>
-                                            )}
-                                        </>
+                                        lectura ? null : (
+                                            <>
+                                                {(activo || soporte) && (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        aria-label={`Editar ${fila.nombre_completo}`}
+                                                        onClick={() =>
+                                                            editar(fila)
+                                                        }
+                                                    >
+                                                        Editar
+                                                    </Button>
+                                                )}
+                                                {supervisor && activo && (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        aria-label={`Descartar ${fila.nombre_completo}`}
+                                                        onClick={() =>
+                                                            setAccion({
+                                                                tipo: 'descartar',
+                                                                fila,
+                                                            })
+                                                        }
+                                                    >
+                                                        Descartar
+                                                    </Button>
+                                                )}
+                                                {supervisor && !activo && (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        aria-label={`Restaurar ${fila.nombre_completo}`}
+                                                        onClick={() =>
+                                                            setAccion({
+                                                                tipo: 'restaurar',
+                                                                fila,
+                                                            })
+                                                        }
+                                                    >
+                                                        Restaurar
+                                                    </Button>
+                                                )}
+                                                {auth.can.administrar ===
+                                                    true && (
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        className="text-peligro"
+                                                        aria-label={`Eliminar ${fila.nombre_completo}`}
+                                                        onClick={() =>
+                                                            setAccion({
+                                                                tipo: 'eliminar',
+                                                                fila,
+                                                            })
+                                                        }
+                                                    >
+                                                        Eliminar
+                                                    </Button>
+                                                )}
+                                            </>
+                                        )
                                     }
                                 />
                             );

@@ -772,7 +772,7 @@ Reglas generales: RN-18 y RN-19. Una consulta es un sondeo interno con **5 pregu
 5. "Rango de edad" — 18–29 · 30–44 · 45–59 · 60 o más.
 
 ### RF-CON-02 · Listar (admin)
-- Título "Consultas de intención de voto", botón "+ Nueva consulta". Aviso: "Consultas internas de la campaña: anónimas (sin nombre, cédula, teléfono ni GPS), con rango de edad. Solo el administrador ve los resultados. Uso interno: no se publican.". Sin encuestadores: "Aún no hay encuestadores. Créelos en Usuarios con el rol \"Encuestador\".".
+- Título "Consultas de intención de voto", botón "+ Nueva consulta". Aviso: "Consultas internas de la campaña: anónimas (sin nombre, cédula, teléfono ni GPS), con rango de edad. Solo el administrador y el candidato ven los resultados. Uso interno: no se publican.". Sin encuestadores: "Aún no hay encuestadores. Créelos en Usuarios con el rol \"Encuestador\".".
 - Fila: nombre, chip "Abierta"/"Cerrada", "{recibidas} de {meta} consultas", "{n} encuestador(es)", "Creada AAAA-MM-DD", botón "Abrir". Orden: la más nueva primero. Vacío: "Todavía no hay consultas.".
 - Detalle: enlace "‹ Todas las consultas", sello, pestañas **Trabajo de campo · Resultados · Mapa · Barrios y metas · Configuración** (la pestaña se recuerda al cambiar de consulta; los filtros se reinician).
 
@@ -956,7 +956,7 @@ Propuesta del socio y decisiones del dueño (2026-10-20). La agenda lleva las re
 - Requisito de instalación: el dominio de la campaña verificado en Resend (doc 09); sin correo configurado no sale nada (y la tarea no falla).
 
 ### RF-AGE-08 · Ajustes de la agenda (admin)
-- En la Agenda, el administrador ve el interruptor "Enviar recordatorios por correo" con la nota "Llegan a los coordinadores de agenda con correo que no se hayan salido en Mi cuenta.". Audita `agenda_ajustes` "recordatorios: activados|desactivados".
+- En la Agenda, el administrador ve el interruptor "Enviar recordatorios por correo" con la nota "Llegan a los coordinadores de agenda y al candidato, si tienen correo y no se salieron en Mi cuenta.". Audita `agenda_ajustes` "recordatorios: activados|desactivados".
 
 ### RF-AGE-09 · Informe de la agenda (admin y candidato)
 - Filtros: fechas "Desde"/"Hasta" (sobre la fecha local del inicio). Un valor inválido se ignora.

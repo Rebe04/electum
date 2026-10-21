@@ -329,6 +329,33 @@ return [
         ],
     ],
 
+    'candidato' => [
+        [
+            'titulo' => 'Su cuenta',
+            'texto' => 'Es una cuenta de consulta: ve toda la información de la campaña, pero no puede cambiar nada. Así nadie modifica datos por error desde su celular.',
+        ],
+        [
+            'titulo' => 'Inicio, Registros e Informes',
+            'texto' => 'Inicio le muestra la campaña de un vistazo. En Registros busca personas y filtra por coordinador o líder. En Informes ve los resúmenes por barrio, puesto, mesa, líder y coordinador, y los descarga en Excel.',
+        ],
+        [
+            'titulo' => 'Día E y Mapa',
+            'texto' => 'El día de la elección, Día E muestra los reportes de las mesas y las fotos de los E-14. El Mapa pinta los municipios, veredas y barrios según cuántos referidos tiene cada uno.',
+        ],
+        [
+            'titulo' => 'Consultas de intención de voto',
+            'texto' => 'En Consultas ve los Resultados y el Mapa de cada consulta. Son de uso interno: no se publican ni se comparten fuera del equipo. Cada vez que los ve o los descarga queda registrado.',
+        ],
+        [
+            'titulo' => 'Almacén y Agenda',
+            'texto' => 'En Almacén ve las existencias, los movimientos y el mapa de entregas. En Agenda ve sus reuniones y eventos y el informe por responsable. Si escribe su correo en Mi cuenta, le llegan los recordatorios antes de cada evento.',
+        ],
+        [
+            'titulo' => 'Descargas',
+            'texto' => 'Cada Excel que descarga queda en la auditoría de la campaña. Guárdelo en un lugar seguro: trae datos personales.',
+        ],
+    ],
+
     'comun' => [
         [
             'titulo' => 'Mi cuenta y su contraseña',
