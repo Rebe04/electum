@@ -14,6 +14,8 @@ return [
     'informes' => 'Informes',
     'informes_lider' => 'Mi resumen',
     'mapa' => 'Mapa',
+    'almacen' => 'Almacén',
+    'misinsumos' => 'Mis insumos',
     'consultas' => 'Consultas',
     'misbarrios' => 'Mis barrios',
     'usuarios' => 'Usuarios',

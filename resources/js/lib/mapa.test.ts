@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { SIN_DATO } from '@/lib/escala-color';
 import {
     CASCO,
+    TEXTOS_UNIDADES,
     primeras,
     vistaBarrios,
     vistaDepartamento,
@@ -145,6 +146,28 @@ describe('RF-MAP-03 · vistas de los niveles', () => {
             lineas: ['4 referidos', '2 líderes'],
         });
         expect(vista.leyenda).toBe('Referidos por barrio');
+    });
+});
+
+describe('RF-ALM-10 · mapa de entregas en unidades', () => {
+    it('las fichas, la leyenda y la descripción hablan de unidades y personas', () => {
+        const vista = vistaVeredas(
+            veredas,
+            datos,
+            'San Martín',
+            TEXTOS_UNIDADES,
+        );
+
+        expect(vista.fichas['Altamira'].lineas).toEqual([
+            '1 unidad',
+            '1 persona',
+        ]);
+        expect(vista.fichas['La Castañeda'].lineas).toEqual(['Sin entregas']);
+        expect(vista.fichas[CASCO].lineas[0]).toBe('4 unidades en barrios');
+        expect(vista.leyenda).toBe('Unidades por vereda');
+        expect(vista.descripcion).toBe(
+            'Mapa de San Martín por veredas: 1 de 2 veredas con unidades y 4 unidades en el casco urbano.',
+        );
     });
 });
 

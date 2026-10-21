@@ -1,5 +1,11 @@
 // Props compartidas por HandleInertiaRequests y flash de Inertia (doc 03 §7).
-export type Rol = 'admin' | 'coordinador' | 'lider' | 'testigo' | 'encuestador';
+export type Rol =
+    | 'admin'
+    | 'coordinador'
+    | 'lider'
+    | 'testigo'
+    | 'encuestador'
+    | 'almacenista';
 
 /** Usuario actual (`auth.user`): sin contraseña, cédula ni teléfono. */
 export type Usuario = {

@@ -39,6 +39,7 @@ Método **SDD**: cada fase toma requisitos de la spec (doc 02), escribe primero 
 | F20 | Comparación detallada con el sistema base (antes de desplegar) (completada) | F14, F19 | 1,5 | M5 |
 | F16 | Despliegue en Forge + DigitalOcean y simulacro | F14, F15, F20 | 2 | M5 |
 | F17 | (Condicional) Migración de datos del sistema anterior | F16 | 2 | M5 |
+| F21 | Almacén (rol almacenista, insumos, entregas, Mis insumos, mapa de entregas) | F5, F18, F8 | 4 | después de M5 |
 | | **Total** | | **≈ 53 días + 15 % de contingencia ≈ 12 semanas** | |
 
 Hitos:
@@ -436,6 +437,20 @@ Tareas:
 6. Páginas `Consultas/Index`, `Consultas/Show` (5 pestañas, mapa de resultados con `MapaZonas`) y `MisBarrios/Index` (flujo de 5 preguntas, cola sin señal con `cola-offline.ts`).
 
 DoD extra: E2E (Playwright, viewport móvil) del encuestador: consulta con red, cortar red, dos consultas ⇒ "{n} sin enviar", restaurar red ⇒ enviadas sin duplicados. Hecho en `tests/e2e/encuestador-sin-senal.spec.ts`, más el recorrido del administrador por las 5 pestañas a 360 px y en escritorio (sin errores en la consola ni desbordes).
+
+---
+
+## F21 · Almacén (propuesta del socio, 2026-10-20)
+
+RF: RF-ALM-01…11, RN-21. Pruebas: *feature* por RF en `tests/Feature/Almacen/` (existencias que nunca bajan de 0, también con dos entregas a la vez; devolución ≤ lo que tiene la persona; anulación que revierte y sus dos bloqueos; búsqueda exacta, auditada y con límite; acceso del almacenista solo a su módulo; Mis insumos solo con entregas; Excel auditado).
+
+Tareas (una rama por grupo, PR apilados):
+1. Rol `almacenista` (enum, migración del CHECK, crear/editar/listar usuarios, menú, entrada, gate `operar-almacen`), tablas `insumos`, `movimientos_almacen` y `movimiento_lineas`, insumos (admin) y existencias.
+2. Entradas, entregas y devoluciones con la búsqueda por cédula (recarga parcial, limitador `buscar-cedula-almacen`).
+3. Movimientos, anulación y Excel.
+4. Mis insumos (gate `recibir-insumos`, confirmación).
+5. Mapa de entregas (reutiliza `MapaNivel` con los textos en "unidades").
+6. Ayuda del almacenista y del almacén; datos de demostración y E2E móvil del almacenista.
 
 ---
 

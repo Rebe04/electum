@@ -79,6 +79,16 @@ return [
             'texto' => 'El mapa pinta los municipios, las veredas y los barrios según cuántos referidos tiene cada uno. Sirve para ver dónde falta trabajo.',
         ],
         [
+            'titulo' => 'Almacén',
+            'texto' => 'Lleva los insumos de la campaña (afiches, gorras…): solo cantidades, nunca dinero. Puede hacer todo lo del almacenista y, además:',
+            'pasos' => [
+                'En "Insumos" cree cada insumo con su unidad y el mínimo que dispara el aviso "Quedan pocas". Un insumo no se borra: se desactiva.',
+                'Cree el usuario almacenista en Usuarios con el rol "Almacenista". Él solo ve el almacén.',
+                'En "Mapa de entregas" vea en qué barrios y veredas quedaron los insumos.',
+                'Un error se corrige anulando el movimiento en "Movimientos", con su motivo.',
+            ],
+        ],
+        [
             'titulo' => 'Consultas de intención de voto',
             'texto' => 'Son encuestas internas y anónimas que hacen los encuestadores en la calle. Solo usted ve los resultados. Son de uso interno: no se publican ni se comparten fuera del equipo.',
             'pasos' => [
@@ -144,6 +154,10 @@ return [
             'titulo' => 'Testigos, Día E, Informes y Mapa',
             'texto' => 'Puede crear testigos y ver la cobertura de mesas, seguir los reportes del Día E, descargar los informes de su equipo en Excel y ver el mapa.',
         ],
+        [
+            'titulo' => 'Mis insumos',
+            'texto' => 'Si el almacén le entrega insumos a su nombre, en el menú aparece "Mis insumos". Allí ve lo que tiene en su poder y toca "Confirmar que recibí" en cada entrega cuando la tenga en sus manos.',
+        ],
     ],
 
     'lider' => [
@@ -165,6 +179,10 @@ return [
         [
             'titulo' => 'Inicio y Mi resumen',
             'texto' => 'Inicio le muestra cuántas personas lleva, cuántas registró hoy y en la semana, y cuántas están sin mesa. Mi resumen las cuenta por barrio, puesto y mesa.',
+        ],
+        [
+            'titulo' => 'Mis insumos',
+            'texto' => 'Si el almacén le entrega insumos a su nombre, en el menú aparece "Mis insumos". Allí ve lo que tiene en su poder y toca "Confirmar que recibí" en cada entrega cuando la tenga en sus manos.',
         ],
     ],
 
@@ -221,6 +239,50 @@ return [
         [
             'titulo' => 'Buenas prácticas',
             'texto' => 'Haga cada consulta con calma y a personas distintas. Las consultas muy seguidas o con respuestas idénticas generan alertas que el administrador revisa y puede anular.',
+        ],
+    ],
+
+    'almacenista' => [
+        [
+            'titulo' => 'Su trabajo',
+            'texto' => 'Usted lleva la bodega de la campaña: lo que entra, lo que se entrega y lo que devuelven. Solo cantidades, nunca dinero. En Almacén ve cuánto queda de cada insumo; "Quedan pocas" y "Agotado" le avisan cuándo pedir más.',
+        ],
+        [
+            'titulo' => 'Registrar lo que llega',
+            'pasos' => [
+                'En Almacén toque "Registrar entrada".',
+                'Elija la fecha y, si tiene, escriba el número del acta o soporte.',
+                'Agregue una línea por cada insumo con su cantidad.',
+                'Toque "Guardar entrada". La existencia sube.',
+            ],
+            'texto' => 'Si falta un insumo en la lista, pídale al administrador que lo cree.',
+        ],
+        [
+            'titulo' => 'Entregar insumos',
+            'pasos' => [
+                'En Almacén toque "Entregar".',
+                'Escriba la cédula de quien recibe y toque "Buscar". La app la busca entre los usuarios y los referidos.',
+                'Si no aparece, escriba su nombre, su teléfono y, si lo sabe, su barrio o vereda.',
+                'Agregue las líneas con lo que entrega y toque "Guardar entrega".',
+            ],
+            'texto' => 'No puede entregar más de lo que hay en bodega. Cada búsqueda de cédula queda registrada: busque solo a quien viene por insumos.',
+        ],
+        [
+            'titulo' => 'Recibir una devolución',
+            'pasos' => [
+                'En Almacén toque "Recibir devolución".',
+                'Busque a la persona por su cédula: verá lo que tiene en su poder.',
+                'Escriba cuánto devuelve de cada insumo y toque "Guardar devolución".',
+            ],
+            'texto' => 'Nadie devuelve más de lo que recibió.',
+        ],
+        [
+            'titulo' => 'Corregir un error',
+            'texto' => 'Los movimientos no se borran. En Movimientos toque "Anular" en el que está mal, escriba el motivo y regístrelo de nuevo bien hecho. La existencia se corrige sola.',
+        ],
+        [
+            'titulo' => 'Informes para el equipo',
+            'texto' => 'En Movimientos filtre por fechas, tipo o insumo y toque "Descargar Excel". El archivo trae los movimientos y las existencias. Cada descarga queda registrada.',
         ],
     ],
 

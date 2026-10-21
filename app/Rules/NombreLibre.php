@@ -16,12 +16,12 @@ use Illuminate\Database\Eloquent\Model;
 final class NombreLibre implements ValidationRule
 {
     /** @param  Builder<covariant Model>  $otros  elementos con los que no puede coincidir (sin el propio) */
-    public function __construct(private readonly Builder $otros) {}
+    public function __construct(private readonly Builder $otros, private readonly string $mensaje = 'listas.nombre_repetido') {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (is_string($value) && $this->otros->clone()->whereRaw('lower(nombre) = lower(?)', [$value])->exists()) {
-            $fail('listas.nombre_repetido')->translate();
+            $fail($this->mensaje)->translate();
         }
     }
 }

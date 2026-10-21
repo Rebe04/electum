@@ -224,6 +224,7 @@ Cada línea es un comportamiento que debe tener al menos una prueba de *feature*
 | Día E | Sin candidatos no se reporta; sufragantes opcional; mesa libre cuando el puesto no tiene mesas definidas (límite 500); testigo inactivo no reporta; el consolidado incluye candidatos inactivos con votos; porcentaje con 1 decimal. |
 | Seguridad | Cabeceras presentes en todas las respuestas; fotos con `Cache-Control: private, no-store`; foto de más de 1,5 MB en ficha se rechaza; archivo `.jpg` con contenido de texto se rechaza. |
 | Auditoría | Cada acción de RF-AUD-02 (+ MEJORA-01) se registra con su detalle. |
+| Almacén | Existencia nunca negativa (bloqueo de los insumos y CHECK en la base); devolución ≤ lo que tiene la persona, contando anulados; anular que dejaría la bodega en negativo o con más devuelto que recibido; búsqueda exacta, auditada y con límite de 30/min que no cuenta abrir la página; la persona externa que ya recibió se reutiliza; Mis insumos solo con entregas. |
 | Excel | Reabrir cada archivo exportado y verificar nombres de hoja, título en la fila 1, encabezado en la fila 3, tipos numéricos, autofiltro y panel congelado. |
 
 ## 5. Cobertura de la lista
@@ -240,6 +241,7 @@ Cómo se corren: `npm run build && npm run e2e`. `playwright.config.ts` levanta 
 4. **Testigo offline**: ingreso del testigo → Mis mesas → mesa 1 con foto (archivo de prueba) y votos → enviada; `setOffline(true)` → mesa 2 → "Pendiente de envío"; recargar la página sin red (service worker) → sigue visible; `setOffline(false)` → "Enviada" y el tablero muestra 2 mesas.
 5. **Tablero**: el admin abre Día E, espera el *polling* y abre "Ver E-14".
 6. **Sesión terminada con la app abierta**: se desactiva al usuario desde otro contexto y se navega → ingreso con el aviso "Su sesión terminó…".
+7. **Almacén** (RF-ALM, `tests/e2e/almacen.spec.ts`): el almacenista ALM-900 entra a Almacén, registra una entrada, entrega al líder L-900 buscado por su cédula y a una persona externa, recibe una devolución y la anula; el líder confirma en "Mis insumos". `calidad.spec.ts` recorre además las pantallas del almacén (CSP, consola y accesibilidad de Almacén y Entregar).
 
 ## 7. Escenarios de datos con cifras esperadas
 

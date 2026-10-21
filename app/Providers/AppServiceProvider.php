@@ -6,6 +6,8 @@ namespace App\Providers;
 
 use App\Auth\UsuariosActivosProvider;
 use App\Enums\Rol;
+use App\Enums\TipoMovimiento;
+use App\Models\MovimientoAlmacen;
 use App\Models\Usuario;
 use App\Support\Mapas;
 use App\Support\ProxiesConfiables;
@@ -35,7 +37,7 @@ use Throwable;
 class AppServiceProvider extends ServiceProvider
 {
     /** Capacidades por rol (doc 05 §1); se comparten con Inertia en `auth.can`. */
-    public const array CAPACIDADES = ['registrar', 'supervisar', 'administrar', 'reportar-e14', 'encuestar'];
+    public const array CAPACIDADES = ['registrar', 'supervisar', 'administrar', 'reportar-e14', 'encuestar', 'operar-almacen'];
 
     /**
      * Register any application services.
@@ -110,6 +112,13 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('respuestas-consulta', fn (Request $request) => Limit::perMinute(40)
             ->by('respuestas-consulta:'.$request->user()?->getAuthIdentifier())
             ->response(fn (Request $request, array $cabeceras) => response()->json(['message' => __('consultas.demasiados_envios')], 429, $cabeceras)));
+
+        // RF-ALM-05: 30 búsquedas de cédula por minuto y usuario (POST de la búsqueda); al pasarse,
+        // vuelve a la pantalla con el aviso en el campo.
+        RateLimiter::for('buscar-cedula-almacen', fn (Request $request) => Limit::perMinute(30)
+            ->by('buscar-cedula-almacen:'.$request->user()?->getAuthIdentifier())
+            ->response(fn (Request $request) => to_route($request->input('pantalla') === 'devolucion' ? 'almacen.devoluciones.create' : 'almacen.entregas.create')
+                ->withErrors(['cedula' => __('almacen.demasiadas_busquedas')])));
     }
 
     /**
@@ -202,6 +211,11 @@ class AppServiceProvider extends ServiceProvider
             default => GateResponse::deny(__('dia.sin_testigo')),
         });
         Gate::define('encuestar', fn (Usuario $u): bool => $u->rol === Rol::Encuestador);
+        // RF-ALM-01: el almacén lo operan el administrador y el almacenista (RN-21).
+        Gate::define('operar-almacen', fn (Usuario $u): bool => in_array($u->rol, [Rol::Admin, Rol::Almacenista], true));
+        // RF-ALM-09: "Mis insumos" para el coordinador o líder con al menos una entrega a su nombre.
+        Gate::define('recibir-insumos', fn (Usuario $u): bool => in_array($u->rol, [Rol::Coordinador, Rol::Lider], true)
+            && MovimientoAlmacen::query()->where('usuario_id', $u->id)->where('tipo', TipoMovimiento::Entrega->value)->exists());
     }
 
     /**

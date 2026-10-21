@@ -33,7 +33,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 final class UsuarioController extends Controller
 {
     /** Roles que se listan y se crean desde Usuarios (los testigos tienen su módulo). */
-    private const array ROLES = [Rol::Lider, Rol::Coordinador, Rol::Encuestador, Rol::Admin];
+    private const array ROLES = [Rol::Lider, Rol::Coordinador, Rol::Encuestador, Rol::Almacenista, Rol::Admin];
 
     /** RF-USU-02: usuarios del alcance (RN-03); "Mis líderes" para el coordinador, con filtros para el admin. */
     public function index(Request $request, GenerarCodigo $generarCodigo): Response

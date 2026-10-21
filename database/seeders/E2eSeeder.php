@@ -9,6 +9,7 @@ use App\Models\Barrio;
 use App\Models\Candidato;
 use App\Models\Consulta;
 use App\Models\ConsultaAsignacion;
+use App\Models\Insumo;
 use App\Models\Puesto;
 use App\Models\Responsabilidad;
 use App\Models\Testigo;
@@ -20,7 +21,8 @@ use Illuminate\Support\Facades\Hash;
 /**
  * Solo para las pruebas E2E (tests/e2e, Playwright): un testigo listo para reportar (T-900, clave
  * E2e12345), su puesto de 3 mesas y dos candidatos; un encuestador (E-900) con una consulta abierta
- * y un barrio asignado; un líder (L-900) del coordinador C-900 y un administrador (A-900). Corre sobre una
+ * y un barrio asignado; un líder (L-900) del coordinador C-900, con cédula 900111 para recibir insumos;
+ * un administrador (A-900) y un almacenista (ALM-900) con dos insumos en bodega. Corre sobre una
  * base recién migrada.
  */
 class E2eSeeder extends Seeder
@@ -41,7 +43,7 @@ class E2eSeeder extends Seeder
             'password' => Hash::make(self::CLAVE), 'activo' => true, 'cambiar_clave' => false,
         ]);
         Usuario::query()->create([
-            'codigo' => 'L-900', 'usuario' => 'L-900', 'nombre' => 'Líder E2E', 'rol' => Rol::Lider, 'coordinador_id' => $coordinador->id,
+            'codigo' => 'L-900', 'usuario' => 'L-900', 'nombre' => 'Líder E2E', 'rol' => Rol::Lider, 'coordinador_id' => $coordinador->id, 'cedula' => '900111',
             'password' => Hash::make(self::CLAVE), 'activo' => true, 'cambiar_clave' => false,
         ]);
         $testigo = Usuario::query()->create([
@@ -72,6 +74,12 @@ class E2eSeeder extends Seeder
             'candidato_propio' => 'Lista A',
             'creada_por' => $admin->id,
         ]);
+        Usuario::query()->create([
+            'codigo' => 'ALM-900', 'usuario' => 'ALM-900', 'nombre' => 'Almacén E2E', 'rol' => Rol::Almacenista,
+            'password' => Hash::make(self::CLAVE), 'activo' => true, 'cambiar_clave' => false,
+        ]);
+        Insumo::query()->create(['nombre' => 'Afiches E2E', 'minimo_alerta' => 10])->forceFill(['existencia' => 100])->save();
+        Insumo::query()->create(['nombre' => 'Gorras E2E', 'minimo_alerta' => 10])->forceFill(['existencia' => 5])->save();
         ConsultaAsignacion::query()->create([
             'consulta_id' => $consulta->id,
             'encuestador_id' => $encuestador->id,

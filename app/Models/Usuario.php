@@ -176,7 +176,7 @@ class Usuario extends Authenticatable
 
     /**
      * RF-USU-02: un líder o coordinador sin alguno de los datos obligatorios de la ficha (los de
-     * carga masiva y los anteriores a 2026-10-19). El admin y el encuestador no tienen ficha.
+     * carga masiva y los anteriores a 2026-10-19). El admin, el encuestador y el almacenista no tienen ficha.
      */
     public function tieneFichaPendiente(): bool
     {
@@ -242,7 +242,7 @@ class Usuario extends Authenticatable
                 'referidos as registros' => fn ($referidos) => $referidos->activos(),
                 'lideres as lideres_asignados',
             ])
-            ->orderByRaw("case usuarios.rol when 'admin' then 0 when 'coordinador' then 1 when 'lider' then 2 else 3 end")
+            ->orderByRaw("case usuarios.rol when 'admin' then 0 when 'coordinador' then 1 when 'lider' then 2 when 'encuestador' then 3 else 4 end")
             ->orderByRaw('lower(usuarios.codigo)');
     }
 

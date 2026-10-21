@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AccesoTestigoController;
+use App\Http\Controllers\AlmacenController;
 use App\Http\Controllers\AnulacionConsultaController;
 use App\Http\Controllers\AsignacionConsultaController;
 use App\Http\Controllers\AuditoriaController;
@@ -11,12 +12,16 @@ use App\Http\Controllers\Auth\SesionController;
 use App\Http\Controllers\AyudaController;
 use App\Http\Controllers\BarrioController;
 use App\Http\Controllers\BarrioOficialController;
+use App\Http\Controllers\BuscarPersonaAlmacenController;
 use App\Http\Controllers\CandidatoController;
 use App\Http\Controllers\CargaMasivaUsuarioController;
 use App\Http\Controllers\ConsultaController;
 use App\Http\Controllers\CuentaController;
+use App\Http\Controllers\DevolucionAlmacenController;
 use App\Http\Controllers\DiaEController;
 use App\Http\Controllers\DuplicadoController;
+use App\Http\Controllers\EntradaAlmacenController;
+use App\Http\Controllers\EntregaAlmacenController;
 use App\Http\Controllers\ExportacionController;
 use App\Http\Controllers\FichaController;
 use App\Http\Controllers\FotoLiderController;
@@ -24,11 +29,15 @@ use App\Http\Controllers\ImportacionController;
 use App\Http\Controllers\ImportacionPuestoController;
 use App\Http\Controllers\InformeController;
 use App\Http\Controllers\InicioController;
+use App\Http\Controllers\InsumoController;
 use App\Http\Controllers\ListaController;
 use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\MapaController;
+use App\Http\Controllers\MapaEntregasController;
 use App\Http\Controllers\MisBarriosController;
+use App\Http\Controllers\MisInsumosController;
 use App\Http\Controllers\MisMesasController;
+use App\Http\Controllers\MovimientoAlmacenController;
 use App\Http\Controllers\PuestoController;
 use App\Http\Controllers\ReferidoController;
 use App\Http\Controllers\ReporteMesaController;
@@ -138,6 +147,34 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::get('/mis-barrios', [MisBarriosController::class, 'index'])->name('barrios.mios');
             Route::get('/mis-barrios/datos', [MisBarriosController::class, 'datos'])->name('barrios.mios.datos');
             Route::post('/mis-barrios/respuestas', [RespuestaConsultaController::class, 'store'])->middleware('throttle:respuestas-consulta')->name('respuestas.store');
+        });
+
+        // RF-ALM-09: Mis insumos (coordinador y líder con entregas a su nombre).
+        Route::middleware('can:recibir-insumos')->group(function () {
+            Route::get('/mis-insumos', [MisInsumosController::class, 'index'])->name('insumos.mios');
+            Route::post('/mis-insumos/{movimiento}/confirmar', [MisInsumosController::class, 'confirmar'])->name('insumos.confirmar')->whereNumber('movimiento');
+        });
+
+        // RF-ALM: almacén (admin y almacenista, RN-21); los insumos y el mapa, solo el admin.
+        Route::middleware('can:operar-almacen')->prefix('almacen')->name('almacen.')->group(function () {
+            Route::get('/', [AlmacenController::class, 'index'])->name('index');
+            Route::get('/entrada', [EntradaAlmacenController::class, 'create'])->name('entradas.create');
+            Route::post('/entradas', [EntradaAlmacenController::class, 'store'])->name('entradas.store');
+            Route::get('/entrega', [EntregaAlmacenController::class, 'create'])->name('entregas.create');
+            Route::post('/entregas', [EntregaAlmacenController::class, 'store'])->name('entregas.store');
+            Route::get('/devolucion', [DevolucionAlmacenController::class, 'create'])->name('devoluciones.create');
+            Route::post('/persona', BuscarPersonaAlmacenController::class)->middleware('throttle:buscar-cedula-almacen')->name('persona.buscar');
+            Route::post('/devoluciones', [DevolucionAlmacenController::class, 'store'])->name('devoluciones.store');
+            Route::get('/movimientos', [MovimientoAlmacenController::class, 'index'])->name('movimientos.index');
+            Route::get('/movimientos/excel', [MovimientoAlmacenController::class, 'excel'])->middleware(['throttle:exportaciones', 'descarga'])->name('movimientos.excel');
+            Route::post('/movimientos/{movimiento}/anular', [MovimientoAlmacenController::class, 'anular'])->name('movimientos.anular')->whereNumber('movimiento');
+
+            Route::middleware('can:administrar')->group(function () {
+                Route::get('/insumos', [InsumoController::class, 'index'])->name('insumos.index');
+                Route::post('/insumos', [InsumoController::class, 'store'])->name('insumos.store');
+                Route::put('/insumos/{insumo}', [InsumoController::class, 'update'])->name('insumos.update')->whereNumber('insumo');
+                Route::get('/mapa', MapaEntregasController::class)->name('mapa');
+            });
         });
 
         // doc 05 §2.5 · Administrador.

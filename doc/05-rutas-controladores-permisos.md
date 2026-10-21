@@ -8,11 +8,12 @@
 | `auth.session` | `AuthenticateSession` | Una contraseña cambiada en otro dispositivo cierra esta sesión. Se aplica a todo el grupo `web` (`authenticateSessions()` en `bootstrap/app.php`). |
 | `limite.sesion` | `LimiteSesion` | `now - session('login_en') > SESION_DIAS_MAXIMO` ⇒ termina la sesión igual que `auth`. |
 | `clave.cambiada` | `CambioClavePendiente` | Con `cambiar_clave` ⇒ página: redirect a `clave.edit`; JSON: 403. Va **antes** que `can:`: un testigo con clave temporal que abre una ruta de administración va a cambiar la clave, no a un 403. |
-| `can:<gate>` | Laravel (Gates) | `registrar` (admin, coordinador, líder), `supervisar` (admin, coordinador), `administrar` (admin), `reportar-e14` (testigo) y `encuestar` (encuestador). No permitido ⇒ 403 (página de error Inertia). Las Policies afinan por registro (§4). |
+| `can:<gate>` | Laravel (Gates) | `registrar` (admin, coordinador, líder), `supervisar` (admin, coordinador), `administrar` (admin), `reportar-e14` (testigo), `encuestar` (encuestador), `operar-almacen` (admin, almacenista) y `recibir-insumos` (coordinador o líder con al menos una entrega del almacén a su nombre, RF-ALM-09). No permitido ⇒ 403 (página de error Inertia). Las Policies afinan por registro (§4). |
 | `throttle:login-ip` | RateLimiter | 30 / 15 min por IP en el ingreso (`RateLimiter::for('login-ip')`); su respuesta es `back()->withErrors(['usuario' => trans_choice('auth.throttle', 15, …)])`, sin página 429. El límite por cuenta (5 fallos / 900 s) vive en `LoginRequest::authenticate()` (doc 03 ADR-10). |
 | `throttle:verificar-cedula` | RateLimiter | 120 / min por usuario ⇒ 429 estándar. |
 | `throttle:verificar-telefono` | RateLimiter | 120 / min por usuario ⇒ 429 estándar (RF-REF-12). |
 | `throttle:respuestas-consulta` | RateLimiter | 40 / min por usuario al registrar respuestas de consultas (RF-CON-12) ⇒ 429 JSON. |
+| `throttle:buscar-cedula-almacen` | RateLimiter | 30 / min por usuario en la búsqueda de la persona (`almacen.persona.buscar`, RF-ALM-05) ⇒ vuelve a la pantalla con el aviso en el campo cédula. |
 | `throttle:6,1` | RateLimiter | 6 / min por usuario en el cambio de la propia contraseña (`clave.update`) ⇒ página `error` 429. |
 | (global) | `CabecerasSeguridad` + CSP | Cabeceras RNF-04 y `X-Robots-Tag: noindex, nofollow` en todas las respuestas. |
 
@@ -145,6 +146,33 @@ El formulario E-14 es un **estado dentro de la página `/mesas`** (no navegació
 
 El flujo de una consulta es un **estado dentro de la página `/mis-barrios`** (no navegación), para que funcione sin señal.
 
+### 2.6-ter Almacén (`can:operar-almacen`: admin y almacenista; RF-ALM)
+
+| Método | URI | Nombre | Controlador | Tipo | Roles | RF |
+|---|---|---|---|---|---|---|
+| GET | `/almacen` | `almacen.index` | `AlmacenController@index` | P | a, alm | RF-ALM-02 |
+| GET | `/almacen/insumos` | `almacen.insumos.index` | `InsumoController@index` | P | a (`can:administrar`) | RF-ALM-03 |
+| POST | `/almacen/insumos` | `almacen.insumos.store` | `InsumoController@store` | A | a | RF-ALM-03 |
+| PUT | `/almacen/insumos/{insumo}` | `almacen.insumos.update` | `InsumoController@update` | A | a | RF-ALM-03 |
+| GET | `/almacen/entrada` | `almacen.entradas.create` | `EntradaAlmacenController@create` | P | a, alm | RF-ALM-04 |
+| POST | `/almacen/entradas` | `almacen.entradas.store` | `EntradaAlmacenController@store` | A | a, alm | RF-ALM-04 |
+| GET | `/almacen/entrega` | `almacen.entregas.create` | `EntregaAlmacenController@create` | P (`persona`: la última búsqueda, guardada en la sesión) | a, alm | RF-ALM-05, RF-ALM-06 |
+| POST | `/almacen/persona` | `almacen.persona.buscar` | `BuscarPersonaAlmacenController` | A (`cedula`, `pantalla` = entrega o devolucion; audita, `throttle:buscar-cedula-almacen`, guarda la cédula en la sesión y vuelve a esa pantalla) | a, alm | RF-ALM-05 |
+| POST | `/almacen/entregas` | `almacen.entregas.store` | `EntregaAlmacenController@store` | A | a, alm | RF-ALM-06 |
+| GET | `/almacen/devolucion` | `almacen.devoluciones.create` | `DevolucionAlmacenController@create` | P (igual que la entrega) | a, alm | RF-ALM-05, RF-ALM-06 |
+| POST | `/almacen/devoluciones` | `almacen.devoluciones.store` | `DevolucionAlmacenController@store` | A | a, alm | RF-ALM-06 |
+| GET | `/almacen/movimientos` | `almacen.movimientos.index` | `MovimientoAlmacenController@index` | P | a, alm | RF-ALM-07 |
+| GET | `/almacen/movimientos/excel` | `almacen.movimientos.excel` | `MovimientoAlmacenController@excel` | F | a, alm | RF-ALM-08 |
+| POST | `/almacen/movimientos/{movimiento}/anular` | `almacen.movimientos.anular` | `MovimientoAlmacenController@anular` | A | a, alm | RF-ALM-07 |
+| GET | `/almacen/mapa` | `almacen.mapa` | `MapaEntregasController` | P | a (`can:administrar`) | RF-ALM-10 |
+
+### 2.6-quater Mis insumos (`can:recibir-insumos`: coordinador y líder con entregas)
+
+| Método | URI | Nombre | Controlador | Tipo | RF |
+|---|---|---|---|---|---|
+| GET | `/mis-insumos` | `insumos.mios` | `MisInsumosController@index` | P | RF-ALM-09 |
+| POST | `/mis-insumos/{movimiento}/confirmar` | `insumos.confirmar` | `MisInsumosController@confirmar` | A (policy: entrega suya, vigente y sin confirmar; otra ⇒ 404) | RF-ALM-09 |
+
 ### 2.7 Archivos estáticos
 `public/robots.txt` (`User-agent: *` / `Disallow: /`), `public/icono.svg`, `manifest.webmanifest` y `sw.js` (generados por Vite PWA), y los datos geográficos del mapa (`public/geo/*.json` y el plano de fondo; RF-MAP-04).
 
@@ -182,8 +210,13 @@ El flujo de una consulta es un **estado dentro de la página `/mis-barrios`** (n
 | Consultas: crear, asignar, campo, resultados, mapa, anular, Excel | ✓ | ✗ (403) | ✗ (403) | ✗ | ✗ |
 | Mis barrios / registrar respuestas de consulta | ✗ | ✗ | ✗ | ✗ | ✓ (sus barrios asignados) |
 | Cargar barrios y veredas oficiales | ✓ | ✗ | ✗ | ✗ | ✗ |
+| Almacén: existencias, entradas, entregas, devoluciones, movimientos, anular, Excel | ✓ | ✗ (403) | ✗ (403) | ✗ | ✗ |
+| Almacén: insumos y mapa de entregas | ✓ | ✗ | ✗ | ✗ | ✗ |
+| Mis insumos (ver y confirmar las propias) | ✗ | ✓ si tiene entregas | ✓ si tiene entregas | ✗ | ✗ |
 | Auditoría | ✓ | ✗ | ✗ | ✗ | ✗ |
 | Mi cuenta / cambiar clave / salir | ✓ | ✓ | ✓ | ✓ | ✓ |
+
+**Almacenista** (RN-21): solo las filas del almacén (sin insumos ni mapa), Ayuda y Mi cuenta; todo lo demás ✗ (403).
 
 ## 4. Autorización y alcance
 

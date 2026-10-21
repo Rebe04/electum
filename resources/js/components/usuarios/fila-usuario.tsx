@@ -22,7 +22,7 @@ function datos(fila: Fila, conCoordinador: boolean): string[] {
         fila.rol === 'coordinador'
             ? `${num(fila.lideres)} líder(es) asignados`
             : null,
-        fila.rol === 'encuestador'
+        fila.rol === 'encuestador' || fila.rol === 'almacenista'
             ? null
             : `${num(fila.registros)} registro(s)`,
         `Último acceso: ${fila.ultimo_acceso ? fechaHora(fila.ultimo_acceso) : 'nunca'}`,
