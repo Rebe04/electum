@@ -27,6 +27,10 @@ const CAMBIOS = [
     'Editar',
     'Descartar',
     'Eliminar',
+    '+ Nuevo usuario',
+    'Carga masiva',
+    'Restablecer contraseña',
+    'Cerrar sesiones',
 ];
 
 test('el candidato ve la campaña sin botones para cambiarla', async ({
@@ -55,6 +59,7 @@ test('el candidato ve la campaña sin botones para cambiarla', async ({
         '/agenda',
         '/agenda/informe',
         '/consultas',
+        '/usuarios',
     ]) {
         await page.goto(ruta);
         await page.waitForLoadState('networkidle');
@@ -74,6 +79,17 @@ test('el candidato ve la campaña sin botones para cambiarla', async ({
             ).toHaveCount(0);
         }
     }
+
+    // La ficha de un líder, en solo lectura (2026-10-21).
+    await page.goto('/usuarios');
+    await page.getByRole('button', { name: 'Ficha de L-900' }).click();
+    const ficha = page.getByRole('dialog', { name: 'Ficha de líder' });
+    await expect(ficha.getByText('900111')).toBeVisible();
+    await expect(
+        ficha.getByRole('button', { name: 'Guardar ficha' }),
+    ).toHaveCount(0);
+    await expect(ficha.getByRole('textbox')).toHaveCount(0);
+    await ficha.getByRole('button', { name: 'Cerrar' }).first().click();
 
     // Lo que sí puede: descargar el Excel de los informes.
     await page.goto('/informes');

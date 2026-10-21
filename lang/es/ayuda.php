@@ -351,6 +351,10 @@ return [
             'texto' => 'En Almacén ve las existencias, los movimientos y el mapa de entregas. En Agenda ve sus reuniones y eventos y el informe por responsable. Si escribe su correo en Mi cuenta, le llegan los recordatorios antes de cada evento.',
         ],
         [
+            'titulo' => 'Usuarios y fichas',
+            'texto' => 'En Usuarios ve el equipo de la campaña y filtra por rol o coordinador. Con "Ficha" abre los datos de un líder o coordinador: su foto, su cédula, dónde vota y cuántos registros tiene. Puede descargar las fichas en Excel, pero no cambia nada.',
+        ],
+        [
             'titulo' => 'Descargas',
             'texto' => 'Cada Excel que descarga queda en la auditoría de la campaña. Guárdelo en un lugar seguro: trae datos personales.',
         ],

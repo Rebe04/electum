@@ -224,6 +224,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('ver-consultas', fn (Usuario $u): bool => $u->rol->veTodo());
         Gate::define('ver-almacen', fn (Usuario $u): bool => in_array($u->rol, [Rol::Admin, Rol::Almacenista, Rol::Candidato], true));
         Gate::define('ver-mapa-entregas', fn (Usuario $u): bool => $u->rol->veTodo());
+        // 2026-10-21: Usuarios y las fichas en solo lectura para el candidato (RF-CAN-02).
+        Gate::define('ver-usuarios', fn (Usuario $u): bool => $u->rol->veComoSupervisor());
         Gate::define('ver-todo', fn (Usuario $u): bool => $u->rol->veTodo());
         Gate::define('solo-lectura', fn (Usuario $u): bool => $u->rol === Rol::Candidato);
         // RF-CTA-02: su correo y la casilla de los recordatorios, en Mi cuenta.

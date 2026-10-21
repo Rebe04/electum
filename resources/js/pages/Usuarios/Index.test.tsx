@@ -21,7 +21,7 @@ const formulario = vi.hoisted(() => ({
     post: vi.fn(),
     put: vi.fn(),
 }));
-const sesion = vi.hoisted(() => ({ administrar: true }));
+const sesion = vi.hoisted(() => ({ administrar: true, lectura: false }));
 const descarga = vi.hoisted(() => ({ descargarCredenciales: vi.fn() }));
 
 vi.mock('@inertiajs/react', () => ({
@@ -32,8 +32,10 @@ vi.mock('@inertiajs/react', () => ({
             app: { autorizacion_datos: true },
             auth: {
                 can: {
-                    supervisar: true,
+                    supervisar: !sesion.lectura,
                     administrar: sesion.administrar,
+                    'ver-todo': sesion.administrar || sesion.lectura,
+                    'solo-lectura': sesion.lectura,
                 },
             },
         },
@@ -161,6 +163,7 @@ function fila(nombre: string) {
 beforeEach(() => {
     vi.clearAllMocks();
     sesion.administrar = true;
+    sesion.lectura = false;
     formulario.errors = {};
     window.matchMedia = vi.fn().mockImplementation((q: string) => ({
         matches: true,
@@ -187,6 +190,23 @@ describe('RF-USU-02 Listado', () => {
         expect(screen.getByLabelText('Rol')).toBeInTheDocument();
         expect(screen.getByLabelText('Coordinador')).toBeInTheDocument();
         expect(screen.getByLabelText('Solo activos')).toBeInTheDocument();
+    });
+
+    it('el candidato ve Usuarios con filtros, sin altas (RF-CAN-02)', () => {
+        sesion.administrar = false;
+        sesion.lectura = true;
+        render(<UsuariosIndex {...props} siguiente={null} />);
+
+        expect(
+            screen.getByRole('heading', { name: 'Usuarios' }),
+        ).toBeInTheDocument();
+        expect(screen.getByLabelText('Buscar')).toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: '+ Nuevo usuario' }),
+        ).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: 'Carga masiva' }),
+        ).not.toBeInTheDocument();
     });
 
     it('el coordinador ve "Mis líderes" sin filtros ni altas', () => {

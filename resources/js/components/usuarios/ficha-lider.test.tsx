@@ -85,12 +85,13 @@ const catalogos: CatalogosFicha = {
 
 const municipios = [{ id: 10, departamento: 'Meta', nombre: 'San Martín' }];
 
-function pintar(cambios: Partial<FichaLider> = {}) {
+function pintar(cambios: Partial<FichaLider> = {}, lectura = false) {
     return render(
         <FichaLiderModal
             ficha={{ ...ficha, ...cambios }}
             catalogos={catalogos}
             municipios={municipios}
+            lectura={lectura}
             onCerrar={vi.fn()}
         />,
     );
@@ -216,5 +217,42 @@ describe('Ficha del líder (RF-FIC-02…04)', () => {
         );
 
         expect(inertia.router.post).not.toHaveBeenCalled();
+    });
+});
+
+describe('Ficha en solo lectura (candidato, RF-CAN-02)', () => {
+    it('muestra los datos como texto, sin botones de foto ni guardar', () => {
+        pintar({ tiene_foto: true }, true);
+
+        const dialogo = screen.getByRole('dialog', { name: 'Ficha de líder' });
+
+        expect(screen.getByText('Cédula').nextSibling).toHaveTextContent(
+            '1122334',
+        );
+        expect(screen.getByText('Puesto').nextSibling).toHaveTextContent(
+            'Colegio Central',
+        );
+        expect(
+            screen.getByText('Barrio / vereda').nextSibling,
+        ).toHaveTextContent('Centro');
+        expect(
+            screen.getByText('Autorización de datos').nextSibling,
+        ).toHaveTextContent('Sí');
+        expect(screen.getByAltText('Foto de Ana María Pérez')).toBeVisible();
+        expect(within(dialogo).queryByRole('textbox')).not.toBeInTheDocument();
+        expect(
+            within(dialogo)
+                .getAllByRole('button')
+                .map((b) => b.textContent),
+        ).toEqual(
+            expect.not.arrayContaining([
+                'Guardar ficha',
+                'Cambiar foto',
+                'Quitar foto',
+            ]),
+        );
+        expect(
+            screen.getAllByRole('button', { name: 'Cerrar' }).length,
+        ).toBeGreaterThan(0);
     });
 });

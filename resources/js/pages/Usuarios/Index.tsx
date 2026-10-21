@@ -76,7 +76,8 @@ function filtrar(filtros: FiltrosUsuarios): void {
 }
 
 // RF-USU-02…07 · doc 06 §5.7. El admin gestiona a todos; el coordinador ve "Mis líderes" y solo
-// restablece sus claves. Los botones de cada fila son los que permite el servidor (`puede`).
+// restablece sus claves; el candidato ve como el admin, sin cambiar nada (RF-CAN-02). Los botones
+// de cada fila son los que permite el servidor (`puede`).
 export default function UsuariosIndex({
     filas,
     filtros,
@@ -86,7 +87,11 @@ export default function UsuariosIndex({
     catalogosFicha,
     municipios,
 }: Props) {
-    const esAdmin = usePage().props.auth.can.administrar === true;
+    const { can } = usePage().props.auth;
+    const esAdmin = can.administrar === true;
+    // Admin y candidato: toda la campaña, con filtros (el candidato sin acciones).
+    const veTodo = can['ver-todo'] === true;
+    const lectura = can['solo-lectura'] === true;
     const [abierta, setAbierta] = useState<FichaAbierta | null>(null);
 
     // Se guarda lo que llega de la ficha abierta (ajuste de estado durante el render).
@@ -162,13 +167,13 @@ export default function UsuariosIndex({
 
     return (
         <>
-            <Head title={esAdmin ? 'Usuarios' : 'Mis líderes'} />
+            <Head title={veTodo ? 'Usuarios' : 'Mis líderes'} />
 
             <div className="grid gap-4">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
                         <h1 className="font-semibold">
-                            {esAdmin ? 'Usuarios' : 'Mis líderes'}
+                            {veTodo ? 'Usuarios' : 'Mis líderes'}
                         </h1>
                         <p className="text-suave">{`${num(filas.length)} en la lista`}</p>
                     </div>
@@ -203,7 +208,7 @@ export default function UsuariosIndex({
                     </div>
                 </div>
 
-                {esAdmin && (
+                {veTodo && (
                     <div className="grid gap-3 rounded-tarjeta bg-superficie p-4 shadow-tarjeta sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_auto_auto] lg:items-end">
                         <div className="grid gap-1.5">
                             <Label htmlFor="filtro-q">Buscar</Label>
@@ -314,7 +319,7 @@ export default function UsuariosIndex({
 
                 {filas.length === 0 ? (
                     <p className="rounded-tarjeta bg-superficie p-6 text-center text-suave shadow-tarjeta">
-                        {esAdmin
+                        {veTodo
                             ? 'No hay usuarios con estos filtros.'
                             : 'Aún no tiene líderes asignados.'}
                     </p>
@@ -324,7 +329,7 @@ export default function UsuariosIndex({
                             <FilaUsuario
                                 key={fila.id}
                                 fila={fila}
-                                conCoordinador={esAdmin}
+                                conCoordinador={veTodo}
                                 acciones={
                                     <>
                                         {fila.puede.ficha && (
@@ -334,7 +339,8 @@ export default function UsuariosIndex({
                                                 aria-label={`Ficha de ${fila.codigo}`}
                                                 onClick={() => abrirFicha(fila)}
                                             >
-                                                {fila.ficha_pendiente
+                                                {fila.ficha_pendiente &&
+                                                !lectura
                                                     ? 'Completar ficha'
                                                     : 'Ficha'}
                                             </Button>
@@ -425,6 +431,7 @@ export default function UsuariosIndex({
                     ficha={abierta.ficha}
                     catalogos={abierta.catalogos}
                     municipios={municipios}
+                    lectura={lectura}
                     onCerrar={() => setAbierta(null)}
                 />
             )}
