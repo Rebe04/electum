@@ -56,3 +56,34 @@ export type InsumoActivo = {
     unidad: string;
     existencia: number;
 };
+
+export type TipoMovimiento = 'entrada' | 'entrega' | 'devolucion';
+
+/** Fila de Movimientos (RF-ALM-07). */
+export type FilaMovimiento = {
+    id: number;
+    tipo: TipoMovimiento;
+    fecha: string;
+    lineas: { insumo: string; unidad: string; cantidad: number }[];
+    persona: {
+        nombre: string;
+        cedula: string;
+        tipo: string | null;
+        telefono: string | null;
+    } | null;
+    lugar: string | null;
+    acta: string | null;
+    nota: string | null;
+    registro: string | null;
+    anulado: boolean;
+    motivo_anulacion: string | null;
+    confirmado_en: string | null;
+};
+
+export type FiltrosMovimientos = {
+    tipo: TipoMovimiento | null;
+    insumo: number | null;
+    desde: string | null;
+    hasta: string | null;
+    cedula: string | null;
+};

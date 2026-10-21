@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\PersonaAlmacen;
 use App\Enums\TipoMovimiento;
+use App\Support\FiltrosMovimientos;
 use Carbon\CarbonImmutable;
 use Database\Factories\MovimientoAlmacenFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -120,6 +121,29 @@ class MovimientoAlmacen extends Model
     public function barrioNombre(): ?string
     {
         return $this->barrio_id === null ? $this->barrio_texto : $this->barrio->nombre;
+    }
+
+    /**
+     * RF-ALM-07: filtros de la lista y del Excel; el insumo, si alguna de sus líneas lo tiene.
+     *
+     * @param  Builder<MovimientoAlmacen>  $query
+     */
+    #[Scope]
+    protected function filtrar(Builder $query, FiltrosMovimientos $filtros): void
+    {
+        $query
+            ->when($filtros->tipo, fn (Builder $q, $tipo) => $q->where($this->qualifyColumn('tipo'), $tipo->value))
+            ->when($filtros->insumo, fn (Builder $q, int $insumo) => $q->whereHas('lineas', fn (Builder $l) => $l->where('insumo_id', $insumo)))
+            ->when($filtros->desde, fn (Builder $q, string $desde) => $q->where($this->qualifyColumn('fecha'), '>=', $desde))
+            ->when($filtros->hasta, fn (Builder $q, string $hasta) => $q->where($this->qualifyColumn('fecha'), '<=', $hasta))
+            ->when($filtros->cedula, fn (Builder $q, string $cedula) => $q->where($this->qualifyColumn('cedula'), $cedula));
+    }
+
+    /** @param  Builder<MovimientoAlmacen>  $query */
+    #[Scope]
+    protected function recientes(Builder $query): void
+    {
+        $query->orderByDesc($this->qualifyColumn('fecha'))->orderByDesc($this->qualifyColumn('id'));
     }
 
     /**

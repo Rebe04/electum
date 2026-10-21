@@ -34,6 +34,7 @@ use App\Http\Controllers\ManifestController;
 use App\Http\Controllers\MapaController;
 use App\Http\Controllers\MisBarriosController;
 use App\Http\Controllers\MisMesasController;
+use App\Http\Controllers\MovimientoAlmacenController;
 use App\Http\Controllers\PuestoController;
 use App\Http\Controllers\ReferidoController;
 use App\Http\Controllers\ReporteMesaController;
@@ -154,6 +155,9 @@ Route::middleware(['auth', 'limite.sesion'])->group(function () {
             Route::post('/entregas', [EntregaAlmacenController::class, 'store'])->name('entregas.store');
             Route::get('/devolucion', [DevolucionAlmacenController::class, 'create'])->middleware('throttle:buscar-cedula-almacen')->name('devoluciones.create');
             Route::post('/devoluciones', [DevolucionAlmacenController::class, 'store'])->name('devoluciones.store');
+            Route::get('/movimientos', [MovimientoAlmacenController::class, 'index'])->name('movimientos.index');
+            Route::get('/movimientos/excel', [MovimientoAlmacenController::class, 'excel'])->middleware(['throttle:exportaciones', 'descarga'])->name('movimientos.excel');
+            Route::post('/movimientos/{movimiento}/anular', [MovimientoAlmacenController::class, 'anular'])->name('movimientos.anular')->whereNumber('movimiento');
 
             Route::middleware('can:administrar')->group(function () {
                 Route::get('/insumos', [InsumoController::class, 'index'])->name('insumos.index');

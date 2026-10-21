@@ -7,6 +7,7 @@ import { create as devolucion } from '@/routes/almacen/devoluciones';
 import { create as entrada } from '@/routes/almacen/entradas';
 import { create as entrega } from '@/routes/almacen/entregas';
 import { index as insumos } from '@/routes/almacen/insumos';
+import { index as movimientos } from '@/routes/almacen/movimientos';
 import type { CifrasAlmacen, FilaExistencia } from '@/types/almacen';
 
 type Props = {
@@ -44,6 +45,9 @@ export default function AlmacenIndex({ insumos: filas, cifras }: Props) {
                     </Button>
                     <Button asChild variant="outline">
                         <Link href={devolucion.url()}>Recibir devolución</Link>
+                    </Button>
+                    <Button asChild variant="outline">
+                        <Link href={movimientos.url()}>Movimientos</Link>
                     </Button>
                     {admin && (
                         <Button asChild variant="outline">

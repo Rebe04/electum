@@ -93,7 +93,7 @@ final class RegistrarMovimiento
      * Los insumos de las líneas, bloqueados en orden de id (dos transacciones nunca se esperan en
      * cruz).
      *
-     * @param  list<int>  $ids
+     * @param  array<int, int>  $ids
      * @return Collection<int, Insumo>
      */
     public static function bloquearInsumos(array $ids): Collection
