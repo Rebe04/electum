@@ -98,12 +98,15 @@ return [
             ],
         ],
         [
-            'titulo' => 'Consultas de intención de voto',
-            'texto' => 'Son encuestas internas y anónimas que hacen los encuestadores en la calle. Solo usted ve los resultados. Son de uso interno: no se publican ni se comparten fuera del equipo.',
+            'titulo' => 'Consultas internas',
+            'texto' => 'Son encuestas internas y anónimas que hacen los encuestadores en la calle, con las preguntas que usted defina. Solo usted y el candidato ven los resultados. Son de uso interno: no se publican ni se comparten fuera del equipo.',
             'pasos' => [
-                'Cree la consulta con "+ Nueva consulta": su nombre, los candidatos, el candidato de la campaña y los problemas del municipio.',
+                'Cree la consulta con "+ Nueva consulta": su nombre y sus preguntas, con las opciones de cada una. El formulario trae unas preguntas de ejemplo que puede cambiar o quitar.',
+                'Marque una pregunta como principal (por ejemplo, por quién votaría) para ver quién va adelante, el cruce con las demás preguntas y el mapa. Si la marca, puede elegir la opción de la campaña para ver dónde reforzar.',
+                'No pregunte datos que identifiquen a la persona. Cuando la consulta ya tiene respuestas solo se pueden agregar opciones y reordenar: para otra pregunta, cree otra consulta.',
                 'En "Barrios y metas" asigne a cada encuestador sus barrios y cuántas consultas debe hacer.',
                 'En "Trabajo de campo" siga el avance y revise las alertas. Anule las respuestas que no sean reales.',
+                'Las respuestas que llegan cuando la consulta ya está cerrada, o que no se pudieron contar, quedan en "Respuestas por revisar": acéptelas o descártelas. Antes de desactivar a un encuestador, pídale que sincronice: una cuenta desactivada ya no puede enviar lo que tenga guardado.',
                 'En "Resultados" y "Mapa" vea los resultados. Cada vista y cada descarga quedan en la auditoría.',
             ],
         ],
@@ -229,7 +232,7 @@ return [
     'encuestador' => [
         [
             'titulo' => 'Su trabajo',
-            'texto' => 'Usted hace consultas de intención de voto en los barrios que le asignaron. Son anónimas: nunca se pide nombre, cédula ni teléfono.',
+            'texto' => 'Usted hace consultas en los barrios que le asignaron. Son anónimas: nunca se pide nombre, cédula ni teléfono.',
         ],
         [
             'titulo' => 'Hacer una consulta',
@@ -237,13 +240,18 @@ return [
                 'En Mis barrios toque "+ Nueva consulta".',
                 'Lea a la persona el aviso de "Antes de preguntar".',
                 'Elija el barrio donde está y toque "Iniciar consulta".',
-                'Toque la respuesta de cada una de las 5 preguntas.',
+                'Toque la respuesta de cada pregunta. Si la app se cierra a mitad de camino, al volver a Mis barrios puede continuar donde iba.',
                 'Revise y toque "Guardar consulta". Su avance aumenta en ese barrio.',
             ],
         ],
         [
             'titulo' => 'Si no hay señal',
-            'texto' => 'La consulta queda guardada en el celular y se envía sola cuando vuelva la señal, aunque esté en otra pantalla de la app. Su avance cuenta las que están sin enviar.',
+            'texto' => 'La consulta queda guardada en el celular, aunque lo apague, y se envía sola cuando haya señal y la app esté abierta, en cualquier pantalla. Su avance cuenta las que están sin enviar.',
+            'pasos' => [
+                'Antes de salir, abra la app con internet para ingresar y descargar la consulta.',
+                'Al terminar el día, conéctese a internet con la app abierta hasta que no queden consultas sin enviar. Lo que no se ha enviado solo está en ese equipo: si se daña o se pierde, se pierde.',
+                'No borre los datos del navegador ni use el modo privado. En iPhone y iPad, instale la app en la pantalla de inicio.',
+            ],
         ],
         [
             'titulo' => 'Buenas prácticas',
@@ -347,7 +355,7 @@ return [
             'texto' => 'El día de la elección, Día E muestra los reportes de las mesas y las fotos de los E-14. El Mapa pinta los municipios, veredas y barrios según cuántos referidos tiene cada uno.',
         ],
         [
-            'titulo' => 'Consultas de intención de voto',
+            'titulo' => 'Consultas internas',
             'texto' => 'En Consultas ve los Resultados y el Mapa de cada consulta. Son de uso interno: no se publican ni se comparten fuera del equipo. Cada vez que los ve o los descarga queda registrado.',
         ],
         [

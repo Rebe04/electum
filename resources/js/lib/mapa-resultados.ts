@@ -5,7 +5,7 @@ import type { FichaZona } from '@/lib/mapa';
 import type { ResumenZona } from '@/types/consultas';
 import type { NivelGeo, Punto } from '@/types/mapa';
 
-/** Paleta por posición en la lista de candidatos (doc 06 §1); vuelve a empezar. */
+/** Paleta por posición en las opciones de la pregunta principal (doc 06 §1); vuelve a empezar. */
 export const PALETA = [
     '#1E5BFF',
     '#E0582B',
@@ -97,7 +97,7 @@ export function lineasFicha(zona: ResumenZona | undefined): string[] {
     return [
         `Adelante: ${zona.lider} (${dec1(zona.pct_lider)} %)`,
         `Ventaja: ${dec1(zona.ventaja)} pts · margen ± ${dec1(zona.margen ?? 0)}`,
-        `${num(zona.n)} consultas · voto blando ${dec1(zona.blando_pct)} %`,
+        `${num(zona.n)} consultas`,
     ];
 }
 

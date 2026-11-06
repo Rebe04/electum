@@ -2,6 +2,8 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { openDB } from 'idb';
 import {
+    almacenamientoDisponible,
+    conEnvioDirecto,
     consultasPendientesDe,
     esperarSincronizacion,
     guardarConsultaPendiente,
@@ -141,6 +143,82 @@ describe('cola sin señal (RF-DIA-05)', () => {
         await espera;
 
         expect(await primera).toBe(await segunda);
+        expect(enviar).toHaveBeenCalledTimes(1);
+    });
+
+    it('dice si quedó guardado de verdad o solo en memoria, y si el celular puede guardar (RF-CON-12)', async () => {
+        const item = {
+            cliente_id: 'x-1',
+            usuario: 7,
+            consulta_id: 1,
+            barrio_id: 1,
+            barrio: 'Centro',
+            respuestas: {},
+            capturada_en: '2026-10-20T10:00:00Z',
+            guardado_en: '2026-10-20T10:00:00Z',
+        };
+
+        expect(await almacenamientoDisponible()).toBe(true);
+        expect(await guardarConsultaPendiente(item)).toBe(true);
+
+        vi.stubGlobal('indexedDB', undefined);
+        await reiniciarCola();
+
+        expect(await almacenamientoDisponible()).toBe(false);
+        expect(await guardarConsultaPendiente(item)).toBe(false);
+        vi.unstubAllGlobals();
+    });
+
+    it('conserva lo que el servidor no aceptó y sigue con los demás; por revisar sale del celular', async () => {
+        const item = (cliente: string, hora: string) => ({
+            cliente_id: cliente,
+            usuario: 7,
+            consulta_id: 1,
+            barrio_id: 1,
+            barrio: 'Centro',
+            respuestas: {},
+            capturada_en: hora,
+            guardado_en: hora,
+        });
+        await guardarConsultaPendiente(item('uno', '2026-10-20T10:00:00Z'));
+        await guardarConsultaPendiente(item('dos', '2026-10-20T10:01:00Z'));
+        await guardarConsultaPendiente(item('tres', '2026-10-20T10:02:00Z'));
+
+        const resultado = await sincronizarConsultas(7, async (p) =>
+            p.cliente_id === 'uno'
+                ? { tipo: 'conservar', mensaje: 'No válido.' }
+                : p.cliente_id === 'dos'
+                  ? { tipo: 'por_revisar', mensaje: 'Cerrada.' }
+                  : { tipo: 'enviado' },
+        );
+
+        expect(resultado.conservados).toBe(1);
+        expect(resultado.enviados).toBe(1);
+        expect(resultado.porRevisar.map((d) => d.mensaje)).toEqual([
+            'Cerrada.',
+        ]);
+        expect(
+            (await consultasPendientesDe(7)).map((p) => p.cliente_id),
+        ).toEqual(['uno']);
+    });
+
+    it('la cola no envía lo que la pantalla está enviando', async () => {
+        await guardarConsultaPendiente({
+            cliente_id: 'directa',
+            usuario: 7,
+            consulta_id: 1,
+            barrio_id: 1,
+            barrio: 'Centro',
+            respuestas: {},
+            capturada_en: '2026-10-20T10:00:00Z',
+            guardado_en: '2026-10-20T10:00:00Z',
+        });
+        const enviar = vi.fn(async () => ({ tipo: 'enviado' }) as const);
+
+        await conEnvioDirecto('directa', () => sincronizarConsultas(7, enviar));
+
+        expect(enviar).not.toHaveBeenCalled();
+        await sincronizarConsultas(7, enviar);
         expect(enviar).toHaveBeenCalledTimes(1);
     });
 

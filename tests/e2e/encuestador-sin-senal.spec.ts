@@ -80,7 +80,10 @@ test('el encuestador consulta con y sin señal, y lo guardado se envía solo al 
     await expect(
         page.getByText('✓ Consulta guardada · Barrio E2E'),
     ).toBeVisible();
-    await expect(page.getByText('Mi avance: 1 de 30')).toBeVisible();
+    // Exacto: mientras se envía dice "(1 sin enviar)"; primero queda guardada en el celular.
+    await expect(
+        page.getByText('Mi avance: 1 de 30', { exact: true }),
+    ).toBeVisible();
 
     // Sin señal: dos consultas quedan en el celular.
     await context.setOffline(true);
@@ -112,6 +115,45 @@ test('el encuestador consulta con y sin señal, y lo guardado se envía solo al 
         })
     ).json()) as { consultas: { barrios: { hechas: number }[] }[] };
     expect(datos.consultas[0]?.barrios[0]?.hechas).toBe(3);
+
+    // RF-CON-12: con señal débil el envío se queda colgado; se cierra la app y nada se pierde.
+    await page.route('**/mis-barrios/respuestas', () => undefined);
+    await consultar(page);
+    await expect(
+        page.getByText('✓ Consulta guardada · Barrio E2E').last(),
+    ).toBeVisible();
+    await page.unroute('**/mis-barrios/respuestas');
+    await page.reload();
+    await expect(
+        page.getByText('Mi avance: 4 de 30', { exact: true }),
+    ).toBeVisible({
+        timeout: 30_000,
+    });
+
+    // RF-CON-11: se cierra la app a mitad de la consulta y se continúa donde iba.
+    await page.getByRole('button', { name: '+ Nueva consulta' }).click();
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await page.getByRole('button', { name: 'Iniciar consulta' }).click();
+    await page.getByRole('radio', { name: 'Lista A', exact: true }).click();
+    await page.getByRole('radio', { name: 'Ninguna', exact: true }).click();
+    await expect(page.getByText('Pregunta 3 de 5')).toBeVisible();
+    await page.reload();
+    await expect(
+        page.getByText('Tiene una consulta sin terminar en Barrio E2E.'),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await expect(page.getByText('Pregunta 3 de 5')).toBeVisible();
+
+    for (const opcion of ['Puede cambiar', 'Vías', '30–44']) {
+        await page.getByRole('radio', { name: opcion, exact: true }).click();
+    }
+
+    await page.getByRole('button', { name: 'Guardar consulta' }).click();
+    await expect(
+        page.getByText('Mi avance: 5 de 30', { exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText(/consulta sin terminar/)).toHaveCount(0);
+
     expect(errores).toEqual([]);
 });
 
@@ -139,12 +181,12 @@ for (const [dispositivo, ancho] of [
 
         await page.goto('/consultas');
         await expect(
-            page.getByRole('heading', {
-                name: 'Consultas de intención de voto',
-            }),
+            page.getByRole('heading', { name: 'Consultas internas' }),
         ).toBeVisible();
         await expect(
-            page.getByText('3 de 30 consultas · 1 encuestador(es)'),
+            page.getByText(
+                '5 de 30 consultas · 1 encuestador(es) · 5 pregunta(s)',
+            ),
         ).toBeVisible();
         await capturar(page, `consultas-${dispositivo}`);
         await page.getByRole('link', { name: 'Abrir' }).click();

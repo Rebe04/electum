@@ -2,10 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Enums\EstadoRevision;
 use App\Models\Barrio;
 use App\Models\Consulta;
 use App\Models\ConsultaAsignacion;
+use App\Models\ConsultaOpcion;
+use App\Models\ConsultaPregunta;
 use App\Models\ConsultaRespuesta;
+use App\Models\ConsultaRevision;
 use App\Models\Usuario;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Schema;
@@ -19,13 +23,32 @@ use function Pest\Laravel\postJson;
 /** @return array{consulta: Consulta, encuestador: Usuario, barrio: Barrio} */
 function campoAsignado(): array
 {
-    $consulta = Consulta::factory()->create([
-        'candidatos' => ['Ana', 'Beto', 'En blanco', 'No sabe / No responde'],
-        'problemas' => ['Empleo', 'Vías'],
+    $consulta = consultaConPreguntas([
+        'Intención' => ['Ana', 'Beto', 'En blanco'],
+        'Problema' => ['Empleo', 'Vías'],
     ]);
     $asignacion = ConsultaAsignacion::factory()->create(['consulta_id' => $consulta->id]);
 
     return ['consulta' => $consulta, 'encuestador' => $asignacion->encuestador, 'barrio' => $asignacion->barrio];
+}
+
+/**
+ * Los ids que envía el celular: `{id de pregunta: id de opción}`.
+ *
+ * @param  array<string, string>  $elegidas  texto de la pregunta ⇒ texto de la opción
+ * @return array<int, string>
+ */
+function idsDeOpciones(Consulta $consulta, array $elegidas): array
+{
+    $ids = [];
+
+    foreach ($consulta->preguntas()->with('opciones')->get() as $pregunta) {
+        if (isset($elegidas[$pregunta->texto])) {
+            $ids[$pregunta->id] = (string) $pregunta->opciones->firstWhere('texto', $elegidas[$pregunta->texto])?->id;
+        }
+    }
+
+    return $ids;
 }
 
 /**
@@ -39,11 +62,7 @@ function respuestaDe(array $c, array $cambios = []): array
         'cliente_id' => (string) Str::uuid(),
         'consulta_id' => $c['consulta']->id,
         'barrio_id' => $c['barrio']->id,
-        'intencion' => 'Ana',
-        'segunda' => 'Beto',
-        'decision' => 'Puede cambiar',
-        'problema' => 'Vías',
-        'edad' => '18–29',
+        'respuestas' => idsDeOpciones($c['consulta'], ['Intención' => 'Ana', 'Problema' => 'Vías']),
         'capturada_en' => now()->toIso8601String(),
         ...$cambios,
     ];
@@ -69,17 +88,13 @@ describe('RF-CON-12 Registrar respuesta', function () {
             ->assertExactJson(['hechas' => 1]);
 
         $r = ConsultaRespuesta::query()->sole();
-        expect($r->only(['consulta_id', 'encuestador_id', 'barrio_id', 'intencion', 'segunda', 'problema', 'cliente_id', 'anulada']))->toBe([
+        expect($r->only(['consulta_id', 'encuestador_id', 'barrio_id', 'cliente_id', 'anulada']))->toBe([
             'consulta_id' => $c['consulta']->id,
             'encuestador_id' => $c['encuestador']->id,
             'barrio_id' => $c['barrio']->id,
-            'intencion' => 'Ana',
-            'segunda' => 'Beto',
-            'problema' => 'Vías',
             'cliente_id' => 'abc-12345-xyz',
             'anulada' => false,
-        ])->and($r->decision->value)->toBe('Puede cambiar')
-            ->and($r->edad->value)->toBe('18–29')
+        ])->and($r->valores()->with('opcion')->get()->map(fn ($v) => $v->opcion->texto)->sort()->values()->all())->toBe(['Ana', 'Vías'])
             ->and($r->capturada_en->equalTo($captura))->toBeTrue()
             ->and($r->recibida_en->equalTo(now()->startOfSecond()))->toBeTrue();
     });
@@ -97,6 +112,23 @@ describe('RF-CON-12 Registrar respuesta', function () {
             ->and(array_keys($guardada))->toEqualCanonicalizing(Schema::getColumnListing('consulta_respuestas'));
     });
 
+    it('rechaza texto en las claves: las respuestas solo son opciones (RN-19)', function () {
+        $c = campoAsignado();
+
+        $pregunta = $c['consulta']->preguntas()->value('id');
+
+        foreach ([
+            ['nombre' => 'Pedro Pérez'],
+            [(string) $pregunta => 'Pedro Pérez, cédula 123456'],
+            ['intencion' => str_repeat('x', 61)],
+        ] as $respuestas) {
+            enviarRespuesta($c['encuestador'], respuestaDe($c, ['respuestas' => $respuestas]))
+                ->assertUnprocessable()->assertJsonValidationErrors('respuestas');
+        }
+
+        expect(ConsultaRevision::query()->count())->toBe(0);
+    });
+
     it('reenviar el mismo cliente_id no duplica y responde repetida, aunque la consulta ya esté cerrada', function () {
         $c = campoAsignado();
         $datos = respuestaDe($c);
@@ -105,7 +137,8 @@ describe('RF-CON-12 Registrar respuesta', function () {
 
         enviarRespuesta($c['encuestador'], $datos)->assertOk()->assertExactJson(['repetida' => true, 'hechas' => 1]);
 
-        expect(ConsultaRespuesta::query()->count())->toBe(1);
+        expect(ConsultaRespuesta::query()->count())->toBe(1)
+            ->and(ConsultaRevision::query()->count())->toBe(0);
     });
 
     it('el cliente_id de otro encuestador no se acepta como suyo', function () {
@@ -126,56 +159,19 @@ describe('RF-CON-12 Registrar respuesta', function () {
             ->assertUnprocessable()->assertJsonValidationErrors('cliente_id');
     })->with([null, 'corto', 'con espacios 123', str_repeat('a', 65)]);
 
-    it('rechaza una consulta cerrada o que no existe', function (Closure $cambiar) {
+    it('una consulta que no existe o un envío sin forma son errores de validación: el celular los conserva', function (Closure $cambios, string $campo) {
         $c = campoAsignado();
 
-        enviarRespuesta($c['encuestador'], respuestaDe($c, $cambiar($c)))
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['consulta_id' => 'Esta consulta ya fue cerrada por el administrador.']);
+        enviarRespuesta($c['encuestador'], respuestaDe($c, $cambios()))
+            ->assertUnprocessable()->assertJsonValidationErrors($campo);
 
-        expect(ConsultaRespuesta::query()->count())->toBe(0);
+        expect(ConsultaRespuesta::query()->count())->toBe(0)
+            ->and(ConsultaRevision::query()->count())->toBe(0);
     })->with([
-        'cerrada' => [function (array $c): array {
-            $c['consulta']->update(['estado' => 'cerrada']);
-
-            return [];
-        }],
-        'no existe' => [fn (array $c): array => ['consulta_id' => 999999]],
+        'no existe' => [fn () => ['consulta_id' => 999999], 'consulta_id'],
+        'sin respuestas' => [fn () => ['respuestas' => null], 'respuestas'],
+        'más de 50' => [fn () => ['respuestas' => array_fill(1, 51, '1')], 'respuestas'],
     ]);
-
-    it('rechaza un barrio que no le está asignado en esa consulta', function (Closure $barrio) {
-        $c = campoAsignado();
-
-        enviarRespuesta($c['encuestador'], respuestaDe($c, ['barrio_id' => $barrio($c)]))
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['barrio_id' => 'Ese barrio no está asignado a usted en esta consulta.']);
-    })->with([
-        'otro barrio' => [fn (array $c): int => Barrio::factory()->create()->id],
-        'asignado a otro encuestador' => [fn (array $c): int => ConsultaAsignacion::factory()->create(['consulta_id' => $c['consulta']->id])->barrio_id],
-        'asignado en otra consulta' => [fn (array $c): int => ConsultaAsignacion::factory()->create(['encuestador_id' => $c['encuestador']->id])->barrio_id],
-    ]);
-
-    it('respeta el orden de RF-CON-12: consulta cerrada antes que una respuesta que falta', function () {
-        $c = campoAsignado();
-        $c['consulta']->update(['estado' => 'cerrada']);
-        $datos = respuestaDe($c);
-        unset($datos['edad']);
-
-        enviarRespuesta($c['encuestador'], $datos)
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['consulta_id' => 'Esta consulta ya fue cerrada por el administrador.'])
-            ->assertJsonMissingValidationErrors('edad');
-    });
-
-    it('una respuesta que falta es "Respuesta no válida" en su pregunta', function () {
-        $c = campoAsignado();
-        $datos = respuestaDe($c);
-        unset($datos['problema']);
-
-        enviarRespuesta($c['encuestador'], $datos)
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['problema' => 'Respuesta no válida en "Problema principal".']);
-    });
 
     it('acepta un barrio asignado aunque esté inactivo', function () {
         $c = campoAsignado();
@@ -183,28 +179,6 @@ describe('RF-CON-12 Registrar respuesta', function () {
 
         enviarRespuesta($c['encuestador'], respuestaDe($c))->assertCreated();
     });
-
-    it('cada respuesta debe estar entre las opciones de su pregunta', function (string $campo, string $valor, string $pregunta) {
-        $c = campoAsignado();
-
-        enviarRespuesta($c['encuestador'], respuestaDe($c, [$campo => $valor]))
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors([$campo => "Respuesta no válida en \"{$pregunta}\"."]);
-    })->with([
-        ['intencion', 'Carlos', 'Intención de voto'],
-        ['intencion', 'Ninguna', 'Intención de voto'],
-        ['segunda', 'No sabe / No responde', 'Segunda opción'],
-        ['segunda', 'ana', 'Segunda opción'],
-        ['decision', 'Indeciso', 'Qué tan decidido está'],
-        ['problema', 'Salud', 'Problema principal'],
-        ['edad', '18-29', 'Rango de edad'],
-    ]);
-
-    it('la segunda opción puede ser Ninguna o igual a la primera', function (string $segunda) {
-        $c = campoAsignado();
-
-        enviarRespuesta($c['encuestador'], respuestaDe($c, ['segunda' => $segunda]))->assertCreated();
-    })->with(['Ninguna', 'Ana', 'En blanco']);
 
     it('una hora de captura inválida, de más de 10 minutos en el futuro o de hace más de 15 días usa la del servidor', function (mixed $captura) {
         freezeTime();
@@ -280,5 +254,150 @@ describe('RF-CON-12 Registrar respuesta', function () {
         postJson(route('respuestas.store'), respuestaDe($c))->assertUnauthorized();
 
         expect(ConsultaRespuesta::query()->count())->toBe(0);
+    });
+});
+
+describe('RF-CON-12 Lo que no se puede contar no se bota: queda por revisar (RF-CON-13)', function () {
+    it('guarda la respuesta por revisar con su motivo y responde que el celular ya la puede borrar', function (Closure $preparar, string $motivo) {
+        freezeTime();
+        $c = campoAsignado();
+        $cambios = $preparar($c);
+        $datos = respuestaDe($c, ['cliente_id' => 'cliente-por-revisar', ...$cambios]);
+
+        enviarRespuesta($c['encuestador'], $datos)
+            ->assertOk()
+            ->assertJson(['por_revisar' => true, 'motivo' => $motivo]);
+
+        $revision = ConsultaRevision::query()->sole();
+        expect(ConsultaRespuesta::query()->count())->toBe(0)
+            ->and($revision->estado)->toBe(EstadoRevision::PorRevisar)
+            ->and($revision->motivo)->toBe($motivo)
+            ->and($revision->cliente_id)->toBe('cliente-por-revisar')
+            ->and($revision->encuestador_id)->toBe($c['encuestador']->id)
+            ->and($revision->respuestas)->toEqual($datos['respuestas']);
+    })->with([
+        'consulta cerrada' => [function (array $c): array {
+            $c['consulta']->update(['estado' => 'cerrada']);
+
+            return [];
+        }, 'Esta consulta ya fue cerrada por el administrador.'],
+        'consulta eliminada' => [function (array $c): array {
+            $c['consulta']->delete();
+
+            return [];
+        }, 'Esta consulta ya fue cerrada por el administrador.'],
+        'otro barrio' => [fn (array $c): array => ['barrio_id' => Barrio::factory()->create()->id], 'Ese barrio no está asignado a usted en esta consulta.'],
+        'barrio asignado a otro encuestador' => [fn (array $c): array => ['barrio_id' => ConsultaAsignacion::factory()->create(['consulta_id' => $c['consulta']->id])->barrio_id], 'Ese barrio no está asignado a usted en esta consulta.'],
+        'barrio asignado en otra consulta' => [fn (array $c): array => ['barrio_id' => ConsultaAsignacion::factory()->create(['encuestador_id' => $c['encuestador']->id])->barrio_id], 'Ese barrio no está asignado a usted en esta consulta.'],
+        'opción de otra pregunta' => [fn (array $c): array => ['respuestas' => array_replace(
+            idsDeOpciones($c['consulta'], ['Intención' => 'Ana', 'Problema' => 'Vías']),
+            [$c['consulta']->preguntas()->where('texto', 'Intención')->value('id') => (string) ConsultaOpcion::query()->where('texto', 'Vías')->value('id')],
+        )], 'Respuesta no válida en "Intención".'],
+        'una pregunta sin responder' => [fn (array $c): array => ['respuestas' => idsDeOpciones($c['consulta'], ['Intención' => 'Ana'])], 'Respuesta no válida en "Problema".'],
+        'una pregunta que ya no existe' => [fn (array $c): array => ['respuestas' => idsDeOpciones($c['consulta'], ['Intención' => 'Ana', 'Problema' => 'Vías']) + [999999 => '1']], 'Las respuestas no coinciden con las preguntas actuales.'],
+    ]);
+
+    it('el orden de RF-CON-12: la consulta cerrada es el motivo, aunque falte una respuesta', function () {
+        $c = campoAsignado();
+        $c['consulta']->update(['estado' => 'cerrada']);
+
+        enviarRespuesta($c['encuestador'], respuestaDe($c, ['respuestas' => []]))
+            ->assertOk()->assertJson(['motivo' => 'Esta consulta ya fue cerrada por el administrador.']);
+    });
+
+    it('un barrio que ya no existe queda vacío, sin perder la respuesta', function () {
+        $c = campoAsignado();
+
+        enviarRespuesta($c['encuestador'], respuestaDe($c, ['barrio_id' => 999999]))->assertOk()->assertJson(['por_revisar' => true]);
+
+        expect(ConsultaRevision::query()->sole()->barrio_id)->toBeNull();
+    });
+
+    it('el reintento de una respuesta por revisar no la duplica y repite el motivo', function () {
+        $c = campoAsignado();
+        $c['consulta']->update(['estado' => 'cerrada']);
+        $datos = respuestaDe($c);
+        enviarRespuesta($c['encuestador'], $datos)->assertOk();
+
+        enviarRespuesta($c['encuestador'], $datos)->assertOk()
+            ->assertJson(['repetida' => true, 'por_revisar' => true, 'motivo' => 'Esta consulta ya fue cerrada por el administrador.']);
+
+        expect(ConsultaRevision::query()->count())->toBe(1);
+    });
+
+    it('el cliente_id de una por revisar de otro encuestador no se acepta como suyo', function () {
+        $c = campoAsignado();
+        $c['consulta']->update(['estado' => 'cerrada']);
+        $datos = respuestaDe($c);
+        enviarRespuesta($c['encuestador'], $datos)->assertOk();
+
+        enviarRespuesta(Usuario::factory()->encuestador()->create(), $datos)
+            ->assertUnprocessable()->assertJsonValidationErrors('cliente_id');
+    });
+});
+
+describe('RF-CON-12 Celulares con la versión anterior', function () {
+    /**
+     * Una consulta que venía de la versión anterior: sus 5 preguntas tienen clave.
+     *
+     * @return array{consulta: Consulta, encuestador: Usuario, barrio: Barrio}
+     */
+    function consultaDeLaVersionAnterior(): array
+    {
+        $consulta = consultaConPreguntas([
+            'Intención' => ['Ana', 'Beto'],
+            'Segunda' => ['Ana', 'Ninguna'],
+            'Decisión' => ['Puede cambiar', 'No ha decidido'],
+            'Problema' => ['Empleo', 'Vías'],
+            'Edad' => ['18–29', '30–44'],
+        ]);
+
+        foreach (['Intención' => 'intencion', 'Segunda' => 'segunda', 'Decisión' => 'decision', 'Problema' => 'problema', 'Edad' => 'edad'] as $texto => $clave) {
+            ConsultaPregunta::query()->where('consulta_id', $consulta->id)->where('texto', $texto)->update(['clave' => $clave]);
+        }
+
+        $asignacion = ConsultaAsignacion::factory()->create(['consulta_id' => $consulta->id]);
+
+        return ['consulta' => $consulta, 'encuestador' => $asignacion->encuestador, 'barrio' => $asignacion->barrio];
+    }
+
+    it('acepta las 5 respuestas sueltas, con el texto de la opción', function () {
+        $c = consultaDeLaVersionAnterior();
+
+        enviarRespuesta($c['encuestador'], [
+            'cliente_id' => (string) Str::uuid(), 'consulta_id' => $c['consulta']->id, 'barrio_id' => $c['barrio']->id,
+            'intencion' => 'Beto', 'segunda' => 'Ninguna', 'decision' => 'Puede cambiar', 'problema' => 'Vías', 'edad' => '30–44',
+        ])->assertCreated();
+
+        expect(ConsultaRespuesta::query()->sole()->valores()->with('opcion')->get()->map(fn ($v) => $v->opcion->texto)->sort()->values()->all())
+            ->toBe(['30–44', 'Beto', 'Ninguna', 'Puede cambiar', 'Vías']);
+    });
+
+    it('acepta lo guardado en el celular antes de actualizar, que llega dentro de respuestas', function () {
+        $c = consultaDeLaVersionAnterior();
+
+        enviarRespuesta($c['encuestador'], respuestaDe($c, ['respuestas' => [
+            'intencion' => 'Ana', 'segunda' => 'Ana', 'decision' => 'No ha decidido', 'problema' => 'Empleo', 'edad' => '18–29',
+        ]]))->assertCreated();
+    });
+
+    it('lo que no coincide con las opciones queda por revisar', function () {
+        $c = consultaDeLaVersionAnterior();
+
+        enviarRespuesta($c['encuestador'], [
+            'cliente_id' => (string) Str::uuid(), 'consulta_id' => $c['consulta']->id, 'barrio_id' => $c['barrio']->id,
+            'intencion' => 'Carlos', 'segunda' => 'Ninguna', 'decision' => 'Puede cambiar', 'problema' => 'Vías', 'edad' => '30–44',
+        ])->assertOk()->assertJson(['por_revisar' => true, 'motivo' => 'Respuesta no válida en "Intención".']);
+
+        expect(ConsultaRevision::query()->sole()->respuestas['intencion'])->toBe('Carlos');
+    });
+
+    it('en una consulta nueva, sin claves, el formato anterior queda por revisar', function () {
+        $c = campoAsignado();
+
+        enviarRespuesta($c['encuestador'], [
+            'cliente_id' => (string) Str::uuid(), 'consulta_id' => $c['consulta']->id, 'barrio_id' => $c['barrio']->id,
+            'intencion' => 'Ana', 'segunda' => 'Ana', 'decision' => 'Puede cambiar', 'problema' => 'Vías', 'edad' => '30–44',
+        ])->assertOk()->assertJson(['por_revisar' => true]);
     });
 });

@@ -116,10 +116,13 @@ El nombre de la campaña y los datos del usuario no tienen ruta: llegan como las
 | GET | `/auditoria` | `auditoria.index` | `AuditoriaController@index` | P | RF-AUD-01 |
 | GET | `/consultas` | `consultas.index` | `ConsultaController@index` | P | RF-CON-02 |
 | POST | `/consultas` | `consultas.store` | `ConsultaController@store` | A | RF-CON-03 |
-| GET | `/consultas/{consulta}` | `consultas.show` | `ConsultaController@show` | P (`?pestana=campo\|resultados\|mapa\|metas\|configuracion&barrio=&desde=&hasta=`; cada pestaña es una prop diferida o de recarga parcial) | RF-CON-02, RF-CON-06, RF-CON-08, RF-CON-09 |
-| PUT | `/consultas/{consulta}` | `consultas.update` | `ConsultaController@update` | A (nombre, opciones, candidato de la campaña) | RF-CON-03 |
+| GET | `/consultas/{consulta}` | `consultas.show` | `ConsultaController@show` | P (`?pestana=campo\|resultados\|mapa\|metas\|configuracion&barrio=&desde=&hasta=&cruce=`; cada pestaña es una prop diferida o de recarga parcial) | RF-CON-02, RF-CON-06, RF-CON-08, RF-CON-09 |
+| PUT | `/consultas/{consulta}` | `consultas.update` | `ConsultaController@update` | A (nombre, preguntas con sus opciones, opción de la campaña) | RF-CON-03 |
 | POST | `/consultas/{consulta}/estado` | `consultas.estado` | `ConsultaController@estado` | A (`estado=cerrada\|abierta`) | RF-CON-04 |
-| DELETE | `/consultas/{consulta}` | `consultas.destroy` | `ConsultaController@destroy` | A | RF-CON-04 |
+| DELETE | `/consultas/{consulta}` | `consultas.destroy` | `ConsultaController@destroy` | A (la marca como eliminada) | RF-CON-04 |
+| POST | `/consultas/{consulta}/restaurar` | `consultas.recuperar` | `ConsultaController@restaurar` | A (también eliminada) | RF-CON-04 |
+| POST | `/consultas/{consulta}/revisiones/{revision}/aceptar` | `consultas.revisiones.aceptar` | `RevisionConsultaController@aceptar` | A | RF-CON-13 |
+| DELETE | `/consultas/{consulta}/revisiones/{revision}` | `consultas.revisiones.descartar` | `RevisionConsultaController@destroy` | A (`motivo`) | RF-CON-13 |
 | PUT | `/consultas/{consulta}/asignaciones` | `consultas.asignaciones` | `AsignacionConsultaController` | A (reemplaza todas) | RF-CON-05 |
 | POST | `/consultas/{consulta}/anulaciones` | `consultas.anular` | `AnulacionConsultaController@store` | A (`respuestas[]`, `motivo`) | RF-CON-07 |
 | DELETE | `/consultas/{consulta}/anulaciones/{respuesta}` | `consultas.restaurar` | `AnulacionConsultaController@destroy` | A | RF-CON-07 |
@@ -142,7 +145,7 @@ El formulario E-14 es un **estado dentro de la página `/mesas`** (no navegació
 |---|---|---|---|---|---|
 | GET | `/mis-barrios` | `barrios.mios` | `MisBarriosController@index` | P | RF-CON-11 |
 | GET | `/mis-barrios/datos` | `barrios.mios.datos` | `MisBarriosController@datos` | J (refresco y modo sin señal) | RF-CON-11 |
-| POST | `/mis-barrios/respuestas` | `respuestas.store` | `RespuestaConsultaController@store` | J (`throttle:respuestas-consulta`; 201 al crear, 200 `repetida`) | RF-CON-12 |
+| POST | `/mis-barrios/respuestas` | `respuestas.store` | `RespuestaConsultaController@store` | J (`throttle:respuestas-consulta`; 201 al crear, 200 `repetida` o `por_revisar`) | RF-CON-12 |
 
 El flujo de una consulta es un **estado dentro de la página `/mis-barrios`** (no navegación), para que funcione sin señal.
 

@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Models\Consulta;
+use App\Models\ConsultaRespuesta;
 use App\Models\Usuario;
+use Database\Factories\ConsultaFactory;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -42,7 +44,7 @@ describe('RF-CON-10 Exportar a Excel (escenario Q)', function () {
         $datos = array_slice($hoja, 3);
         $porHora = fn (string $hora) => array_values(array_filter($datos, fn (array $f) => $f[1] === $hora))[0];
 
-        expect($hoja[2])->toBe(['N.º', 'Fecha y hora', 'Barrio / vereda', 'Encuestador', '1. Intención de voto', '2. Segunda opción', '3. Decisión', '4. Problema principal', '5. Rango de edad', 'Anulada', 'Motivo de anulación', 'Alerta de calidad'])
+        expect($hoja[2])->toBe(['N.º', 'Fecha y hora', 'Barrio / vereda', 'Encuestador', '1. Intención', '2. Segunda', '3. Decisión', '4. Problema', '5. Edad', 'Anulada', 'Motivo de anulación', 'Alerta de calidad'])
             ->and($datos)->toHaveCount(52)
             ->and(array_slice($porHora('2026-10-15 08:00'), 1))->toBe(['2026-10-15 08:00', 'Centro', 'E-001 · Elena Ruiz', 'Beto', 'Ana', 'Totalmente decidido', 'Empleo', '18–29', 'No'])
             ->and(array_slice($porHora('2026-10-20 09:00'), 9))->toBe(['No', '', '6 o más consultas en 10 minutos'])
@@ -50,7 +52,7 @@ describe('RF-CON-10 Exportar a Excel (escenario Q)', function () {
             ->and(array_slice($porHora('2026-10-20 12:00'), 9))->toBe(['Sí', 'Inventadas']);
     });
 
-    it('la hoja Resumen trae las válidas, el margen, las 5 preguntas, el voto blando y quién va adelante por barrio', function () {
+    it('la hoja Resumen trae las válidas, el margen, cada pregunta y quién va adelante por barrio', function () {
         $q = escenarioQ();
         $hoja = array_slice(descargarConsulta($q['consulta'], $q['admin'])['libro']['Resumen'], 2);
 
@@ -59,12 +61,12 @@ describe('RF-CON-10 Exportar a Excel (escenario Q)', function () {
             ->and($hoja[2])->toBe(['Margen de error (95 % de confianza)', '± 15,1 puntos'])
             ->and($hoja[3])->toBe([])
             ->and(array_slice($hoja, 4, 4))->toEqual([
-                ['1. Intención de voto', 'Ana', 20, 47.6],
-                ['1. Intención de voto', 'Beto', 16, 38.1],
-                ['1. Intención de voto', 'Carla', 6, 14.3],
+                ['1. Intención', 'Ana', 20, 47.6],
+                ['1. Intención', 'Beto', 16, 38.1],
+                ['1. Intención', 'Carla', 6, 14.3],
                 [],
             ])
-            ->and(in_array(['Voto blando (puede cambiar o no ha decidido)', 'Beto', 8, 50], $hoja))->toBeTrue()
+            ->and(in_array(['5. Edad', '18–29', 14, 33.3], $hoja))->toBeTrue()
             ->and(array_slice($hoja, -3))->toEqual([
                 ['Por barrio', 'Centro', 32, 43.8, 'Beto (ventaja 6,3 pts, margen ± 17,3)'],
                 ['Por barrio', 'Norte', 6, 66.7, 'Pocas consultas (mínimo 30)'],
@@ -95,6 +97,16 @@ describe('RF-CON-10 Exportar a Excel (escenario Q)', function () {
             ->and(array_slice($libro['Respuestas'], 3))->toHaveCount(14)
             ->and($libro['Resumen'][3])->toBe(['Consultas válidas', '', 4])
             ->and(detallesDeAuditoria('consulta_exportada'))->toBe(['Sondeo Q (barrio: Sur, desde 2026-10-20): 14 filas']);
+    });
+
+    it('sin pregunta principal, el Resumen no trae Por barrio', function () {
+        $consulta = Consulta::factory()->create();
+        ConsultaFactory::preguntasDe($consulta, ['A' => ['Sí', 'No']], 'ninguna');
+        ConsultaRespuesta::factory()->create(['consulta_id' => $consulta->id]);
+
+        $hoja = descargarConsulta($consulta, adminConsultas())['libro']['Resumen'];
+
+        expect(array_filter($hoja, fn (array $f) => ($f[0] ?? null) === 'Por barrio'))->toBe([]);
     });
 
     it('un filtro inválido no descarga', function () {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import type { BorradorConsulta } from '@/lib/consultas';
 import { cn } from '@/lib/utils';
 import type { BarrioAsignado, ConsultaEnCampo } from '@/types/consultas';
 
@@ -8,6 +9,10 @@ type Paso = 'aviso' | 'barrio' | number | 'revision';
 
 type Props = {
     consulta: ConsultaEnCampo;
+    /** Una consulta sin terminar que se retoma (RF-CON-11). */
+    borrador?: BorradorConsulta | null;
+    /** Cada respuesta tocada: para guardar el avance en el celular. */
+    onAvance?: (borrador: BorradorConsulta) => void;
     onCancelar: () => void;
     /** Guarda la consulta (con o sin señal); al terminar vuelve a Mis barrios. */
     onGuardar: (
@@ -25,20 +30,27 @@ const opcion = (elegida: boolean) =>
     );
 
 /**
- * Flujo de una consulta (RF-CON-11): aviso de anonimato, barrio, 5 preguntas de un toque y
+ * Flujo de una consulta (RF-CON-11): aviso de anonimato, barrio, sus preguntas de un toque y
  * revisión. Es un estado de la página (no navega): funciona sin señal. No pide ni guarda nada de
  * la persona consultada (RN-19).
  */
 export default function FlujoConsulta({
     consulta,
+    borrador,
+    onAvance,
     onCancelar,
     onGuardar,
 }: Props) {
-    const [paso, setPaso] = useState<Paso>('aviso');
+    const [paso, setPaso] = useState<Paso>(borrador?.paso ?? 'aviso');
     const [barrio, setBarrio] = useState<BarrioAsignado | null>(
-        consulta.barrios.length === 1 ? (consulta.barrios[0] ?? null) : null,
+        consulta.barrios.find((b) => b.id === borrador?.barrio_id) ??
+            (consulta.barrios.length === 1
+                ? (consulta.barrios[0] ?? null)
+                : null),
     );
-    const [respuestas, setRespuestas] = useState<Record<string, string>>({});
+    const [respuestas, setRespuestas] = useState<Record<string, string>>(
+        borrador?.respuestas ?? {},
+    );
     const [guardando, setGuardando] = useState(false);
     const total = consulta.preguntas.length;
 
@@ -158,12 +170,18 @@ export default function FlujoConsulta({
                         <dd className="font-semibold">{barrio?.nombre}</dd>
                     </div>
                     {consulta.preguntas.map((p, i) => (
-                        <div key={p.campo}>
+                        <div key={p.id}>
                             <dt className="text-sm text-suave">
-                                {i + 1}. {p.titulo}
+                                {i + 1}. {p.texto}
                             </dt>
                             <dd className="font-semibold">
-                                {respuestas[p.campo]}
+                                {
+                                    p.opciones.find(
+                                        (o) =>
+                                            String(o.id) ===
+                                            respuestas[String(p.id)],
+                                    )?.texto
+                                }
                             </dd>
                         </div>
                     ))}
@@ -195,6 +213,8 @@ export default function FlujoConsulta({
         return null;
     }
 
+    const clave = String(pregunta.id);
+
     return (
         <section className="grid gap-4" aria-labelledby="flujo-titulo">
             <div className="grid gap-2">
@@ -216,31 +236,49 @@ export default function FlujoConsulta({
                 </div>
             </div>
             <h1 id="flujo-titulo" className="text-[1.3rem] font-semibold">
-                {pregunta.titulo}
+                {pregunta.texto}
             </h1>
             <div
                 className="grid gap-2"
                 role="radiogroup"
                 aria-labelledby="flujo-titulo"
             >
-                {pregunta.opciones.map((o) => (
-                    <button
-                        key={o}
-                        type="button"
-                        role="radio"
-                        aria-checked={respuestas[pregunta.campo] === o}
-                        className={opcion(respuestas[pregunta.campo] === o)}
-                        onClick={() => {
-                            setRespuestas((previas) => ({
-                                ...previas,
-                                [pregunta.campo]: o,
-                            }));
-                            setPaso(paso + 1 < total ? paso + 1 : 'revision');
-                        }}
-                    >
-                        {o}
-                    </button>
-                ))}
+                {pregunta.opciones.map((o) => {
+                    const valor = String(o.id);
+
+                    return (
+                        <button
+                            key={valor}
+                            type="button"
+                            role="radio"
+                            aria-checked={respuestas[clave] === valor}
+                            className={opcion(respuestas[clave] === valor)}
+                            onClick={() => {
+                                const nuevas = {
+                                    ...respuestas,
+                                    [clave]: valor,
+                                };
+                                const siguiente =
+                                    paso + 1 < total ? paso + 1 : 'revision';
+
+                                setRespuestas(nuevas);
+                                setPaso(siguiente);
+
+                                if (barrio !== null) {
+                                    onAvance?.({
+                                        consulta_id: consulta.id,
+                                        barrio_id: barrio.id,
+                                        barrio: barrio.nombre,
+                                        paso: siguiente,
+                                        respuestas: nuevas,
+                                    });
+                                }
+                            }}
+                        >
+                            {o.texto}
+                        </button>
+                    );
+                })}
             </div>
             <Button
                 variant="outline"

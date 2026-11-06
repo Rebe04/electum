@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { decisionDe, enviarColaE14 } from '@/lib/envio-cola';
+import {
+    decisionDe,
+    decisionDeConsulta,
+    enviarColaE14,
+} from '@/lib/envio-cola';
 
 const cola = vi.hoisted(() => ({
     pendientesDe: vi.fn(),
@@ -37,8 +41,33 @@ describe('Envío de la cola sin señal (RF-DIA-05, RF-CON-12)', () => {
             tipo: 'detener',
             motivo: 'sesion',
         });
-        expect(decisionDe({ tipo: 'sin_red' })).toEqual({ tipo: 'detener' });
-        expect(decisionDe({ tipo: 'servidor' })).toEqual({ tipo: 'detener' });
+        expect(decisionDe({ tipo: 'sin_red' })).toEqual({
+            tipo: 'detener',
+            motivo: 'sin_red',
+        });
+        expect(decisionDe({ tipo: 'servidor' })).toEqual({
+            tipo: 'detener',
+            motivo: 'servidor',
+        });
+    });
+
+    it('una respuesta de consulta solo sale del celular si el servidor la tiene (RF-CON-12)', () => {
+        expect(
+            decisionDeConsulta({ tipo: 'ok', respuesta: { hechas: 1 } }),
+        ).toEqual({ tipo: 'enviado' });
+        expect(
+            decisionDeConsulta({
+                tipo: 'ok',
+                respuesta: { hechas: 1, por_revisar: true, motivo: 'Cerrada.' },
+            }),
+        ).toEqual({ tipo: 'por_revisar', mensaje: 'Cerrada.' });
+        expect(
+            decisionDeConsulta({ tipo: 'rechazado', mensaje: 'No válido.' }),
+        ).toEqual({ tipo: 'conservar', mensaje: 'No válido.' });
+        expect(decisionDeConsulta({ tipo: 'limite' })).toEqual({
+            tipo: 'detener',
+            motivo: 'limite',
+        });
     });
 
     it('con la cola vacía no envía ni avisa', async () => {

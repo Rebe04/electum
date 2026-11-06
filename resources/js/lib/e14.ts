@@ -270,10 +270,12 @@ export async function enviarE14(envio: EnvioE14): Promise<ResultadoEnvio> {
             signal: control.signal,
         });
 
-        return {
-            tipo: 'ok',
-            respuesta: leerJson(respuesta.data) as ReporteEnviado,
-        };
+        const cuerpo = leerJson(respuesta.data);
+
+        // Un 200 que no es nuestro (portal cautivo de un wifi, un proxy) no confirma nada: se conserva.
+        return typeof cuerpo.id === 'number'
+            ? { tipo: 'ok', respuesta: cuerpo as ReporteEnviado }
+            : { tipo: 'servidor' };
     } catch (error) {
         if (!(error instanceof HttpResponseError)) {
             // Sin respuesta: red caída, espera agotada (cancelada) u otra falla de transporte.

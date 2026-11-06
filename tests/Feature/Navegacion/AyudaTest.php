@@ -48,7 +48,7 @@ describe('RF-SIS-11 Ayuda por rol', function () {
     it('un testigo no ve la guía de otro rol', function () {
         $titulos = titulosDeAyuda(testigoQueReporta());
 
-        expect(array_intersect($titulos, ['Registrar personas', 'Consultas de intención de voto']))->toBe([]);
+        expect(array_intersect($titulos, ['Registrar personas', 'Consultas internas']))->toBe([]);
     });
 
     it('el soporte ve la guía del administrador', function () {

@@ -153,14 +153,26 @@ export default function ConsultasShow({
                     )}
                 {pestana === 'resultados' && resultados && (
                     <ResultadosConsulta
+                        consultaId={consulta.id}
                         resultados={resultados}
-                        candidatos={consulta.candidatos}
+                        filtros={
+                            filtros ?? {
+                                barrio: null,
+                                desde: null,
+                                hasta: null,
+                            }
+                        }
+                        candidatos={
+                            consulta.preguntas.find((p) => p.principal)
+                                ?.opciones ?? []
+                        }
                     />
                 )}
                 {pestana === 'mapa' && resultados && (
                     <MapaResultados
                         mapa={mapa ?? null}
                         reforzar={resultados.reforzar}
+                        conPrincipal={resultados.pregunta_principal !== null}
                     />
                 )}
                 {pestana === 'campo' && campo && (

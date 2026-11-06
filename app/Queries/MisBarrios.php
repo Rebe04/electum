@@ -13,13 +13,13 @@ use App\Support\PreguntasConsulta;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Mis barrios del encuestador (RF-CON-11): sus consultas abiertas con asignaciones suyas, las 5
+ * Mis barrios del encuestador (RF-CON-11): sus consultas abiertas con asignaciones suyas, las
  * preguntas con sus opciones y, por barrio asignado, su meta y sus respuestas no anuladas. Solo su
- * propio avance: nunca resultados ni el avance de otros (RN-18). Tres consultas a la base.
+ * propio avance: nunca resultados ni el avance de otros (RN-18).
  */
 final class MisBarrios
 {
-    /** @return array{consultas: array<int, array{id: int, nombre: string, preguntas: list<array{campo: string, titulo: string, opciones: list<string>}>, barrios: array<int, array{id: int, nombre: string, meta: int, hechas: int}>}>} */
+    /** @return array{consultas: array<int, array{id: int, nombre: string, preguntas: list<array{id: int, texto: string, opciones: list<array{id: int, texto: string}>}>, barrios: array<int, array{id: int, nombre: string, meta: int, hechas: int}>}>} */
     public function de(Usuario $encuestador): array
     {
         $asignaciones = ConsultaAsignacion::query()
@@ -34,7 +34,7 @@ final class MisBarrios
             return ['consultas' => []];
         }
 
-        $consultas = Consulta::query()->whereKey($asignaciones->pluck('consulta_id')->unique()->all())
+        $consultas = Consulta::query()->with('preguntas.opciones')->whereKey($asignaciones->pluck('consulta_id')->unique()->all())
             ->orderByDesc('creada_en')->orderByDesc('id')->get();
         $hechas = ConsultaRespuesta::query()->validas()
             ->where('encuestador_id', $encuestador->id)
@@ -47,7 +47,7 @@ final class MisBarrios
         return ['consultas' => $consultas->map(fn (Consulta $c): array => [
             'id' => $c->id,
             'nombre' => $c->nombre,
-            'preguntas' => PreguntasConsulta::de($c),
+            'preguntas' => PreguntasConsulta::enCampo($c),
             'barrios' => $asignaciones->where('consulta_id', $c->id)
                 ->map(fn (ConsultaAsignacion $a): array => [
                     'id' => $a->barrio_id,

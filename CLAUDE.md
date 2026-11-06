@@ -12,7 +12,7 @@ Guía para Claude Code y para cualquier desarrollador que trabaje en este reposi
 - Gestionar **testigos electorales** (puesto, mesas, responsabilidad) y su **cobertura de mesas**.
 - El **día de la elección (Día E)**: los testigos reportan el **formulario E-14** (foto + votos) desde el celular, **incluso sin señal** (cola offline), y la campaña ve un **tablero consolidado** con alertas.
 - Ver el **mapa de la campaña**: el departamento por municipios, el municipio por veredas y el casco urbano por barrios, coloreados por referidos.
-- Hacer **consultas internas de intención de voto**: los encuestadores las capturan en la calle, anónimas y sin señal; solo el administrador ve los resultados (uso interno, Ley 2494 de 2025).
+- Hacer **consultas internas** con las preguntas y opciones que define el administrador: los encuestadores las capturan en la calle, anónimas y sin señal; solo el administrador y el candidato ven los resultados (uso interno, Ley 2494 de 2025).
 - Llevar la **agenda del candidato** (reuniones y eventos, recordatorios por correo y botón de WhatsApp, informe por responsable).
 - Llevar el **almacén** de la campaña (insumos, entregas por cédula, devoluciones; solo cantidades) con su mapa de entregas.
 - **Auditoría** completa de acciones y **respaldos** automáticos.
@@ -119,7 +119,7 @@ Opcional, solo si se tiene la copia local del sistema de referencia: `cd legacy/
 - El **candidato** es de **solo consulta** (RN-23): ve la campaña como el administrador (Inicio, Registros, Informes, Día E, Mapa, Consultas —Resultados y Mapa—, Almacén, Agenda y Usuarios con las fichas en solo lectura, con sus Excel auditados), sin Registrar, Duplicados, Testigos, Listas ni Auditoría. **Nunca modifica nada**: el middleware `solo.lectura` rechaza toda escritura salvo salir, su clave y sus recordatorios.
 - El **coordinador de agenda** solo accede a: Agenda (ver, programar, reprogramar, cerrar y cancelar eventos), Ayuda, Mi cuenta (clave, correo y recordatorios), salir. La agenda no la ven coordinadores ni líderes.
 - El **almacenista** solo accede a: Almacén (existencias, entradas, entregas, devoluciones, movimientos y su Excel), Ayuda, Mi cuenta, salir. Busca personas solo por cédula exacta, una a la vez y auditada; nunca lista el padrón.
-- Las **consultas de intención de voto** son anónimas (sin nombre, cédula, teléfono ni ubicación de quien responde) y de **uso interno**: resultados solo para el administrador y el candidato, marca "USO INTERNO — NO PUBLICAR" y cada descarga auditada.
+- Las **consultas internas** son anónimas (sin nombre, cédula, teléfono ni ubicación de quien responde; las preguntas solo admiten opciones, nunca texto libre) y de **uso interno**: resultados solo para el administrador y el candidato, marca "USO INTERNO — NO PUBLICAR" y cada descarga auditada.
 - El **usuario de soporte** (RN-20) es único, está oculto, se crea solo por consola (`campana:soporte`) y es el único que modifica administradores; un admin crea admins pero no los modifica.
 - Contraseña temporal obligatoria de cambiar; mientras `cambiar_clave = true` toda ruta, salvo cambiar la contraseña y salir, **lleva a la pantalla de cambio de contraseña**.
 - Desactivar un usuario o retirar un testigo **cierra sus sesiones al instante**.

@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Queries;
 
 use App\Models\Consulta;
+use App\Models\ConsultaRevision;
 use App\Support\AlertasConsulta;
 use App\Support\Colacion;
 use App\Support\FechaLocal;
-use App\Support\PreguntasConsulta;
 use Carbon\CarbonImmutable;
 use Generator;
 use Illuminate\Database\Query\Builder;
@@ -17,10 +17,11 @@ use Illuminate\Support\Facades\DB;
 use stdClass;
 
 /**
- * Trabajo de campo de una consulta (RF-CON-06, RF-CON-07): KPIs, avance por barrio y por
- * encuestador frente a la meta, alertas de calidad y respuestas anuladas. Las hechas de un barrio
+ * Trabajo de campo de una consulta (RF-CON-06, RF-CON-07, RF-CON-13): KPIs, avance por barrio y por
+ * encuestador frente a la meta, alertas de calidad, respuestas anuladas y por revisar. Las hechas de un barrio
  * o de un encuestador son las respuestas no anuladas de los pares encuestador–barrio asignados;
- * "recibidas" son todas las no anuladas. No usa los filtros de Resultados ni se audita.
+ * "recibidas" son todas las no anuladas. No usa los filtros de Resultados ni se audita: por eso no
+ * muestra ninguna respuesta suelta (RN-19, decisiones del 2026-10-20 y del 2026-11-06).
  *
  * Rendimiento: las alertas recorren las respuestas en streaming con solo las columnas que usan; los
  * detalles se piden solo de las marcadas, hasta 200 por encuestador, y las anuladas, las 200 más
@@ -31,17 +32,10 @@ use stdClass;
  */
 final class TrabajoDeCampo
 {
-    /**
-     * RN-19 (decidido por el dueño el 2026-10-20): esta pestaña no se audita, así que de una
-     * respuesta suelta no muestra por quién votaría (intención ni segunda opción). Para revisar una
-     * alerta bastan la hora, el barrio y el resto; el voto solo se ve agregado en Resultados.
-     */
-    private const array CAMPOS_VISIBLES = ['decision', 'problema', 'edad'];
-
     /** Filas de alertas por encuestador y de anuladas que llegan a la pantalla. */
     public const int LIMITE_FILAS = 200;
 
-    /** @return array{kpis: array{recibidas: int, meta: int, avance: int|null, encuestadores_con_alertas: int, anuladas: int}, barrios: list<array{barrio_id: int, nombre: string, meta: int, hechas: int, pct: float}>, encuestadores: list<array{id: int, encuestador: string, barrios: string, hoy: int, total: int, meta: int, alertas: list<string>}>, alertas: list<array<string, mixed>>, anuladas: list<array<string, mixed>>} */
+    /** @return array{kpis: array{recibidas: int, meta: int, avance: int|null, encuestadores_con_alertas: int, anuladas: int, por_revisar: int}, barrios: list<array{barrio_id: int, nombre: string, meta: int, hechas: int, pct: float}>, encuestadores: list<array{id: int, encuestador: string, barrios: string, hoy: int, total: int, meta: int, alertas: list<string>}>, alertas: list<array<string, mixed>>, anuladas: list<array<string, mixed>>, por_revisar: list<array{id: int, hora: string, barrio: string, encuestador: string, motivo: string}>} */
     public function calcular(Consulta $consulta): array
     {
         $conteo = DB::table('consulta_respuestas')->where('consulta_id', $consulta->id)
@@ -59,11 +53,13 @@ final class TrabajoDeCampo
                 'avance' => $meta > 0 ? (int) round($recibidas / $meta * 100) : null,
                 'encuestadores_con_alertas' => count($alertas['por_encuestador']),
                 'anuladas' => (int) ($conteo->anuladas ?? 0),
+                'por_revisar' => ConsultaRevision::query()->where('consulta_id', $consulta->id)->porRevisar()->count(),
             ],
             'barrios' => $barrios,
             'encuestadores' => $encuestadores,
             'alertas' => $this->filasDeAlertas($alertas),
             'anuladas' => $this->anuladas($consulta),
+            'por_revisar' => $this->porRevisar($consulta),
         ];
     }
 
@@ -174,7 +170,7 @@ final class TrabajoDeCampo
             ->where('consulta_id', $consulta->id)
             ->where('anulada', false)
             ->orderBy('encuestador_id')->orderBy('capturada_en')->orderBy('id')
-            ->selectRaw('id, encuestador_id, barrio_id, extract(epoch from capturada_en)::bigint as segundos, intencion, segunda, decision, problema, edad')
+            ->selectRaw('id, encuestador_id, barrio_id, extract(epoch from capturada_en)::bigint as segundos, firma')
             ->cursor();
 
         /** @var stdClass $r */
@@ -184,7 +180,7 @@ final class TrabajoDeCampo
                 'encuestador_id' => (int) $r->encuestador_id,
                 'barrio_id' => (int) $r->barrio_id,
                 'segundos' => (int) $r->segundos,
-                'firma' => implode('|', array_map(fn (string $c): string => (string) $r->{$c}, PreguntasConsulta::CAMPOS)),
+                'firma' => (string) $r->firma,
             ];
         }
     }
@@ -193,7 +189,7 @@ final class TrabajoDeCampo
      * Las marcadas agrupadas por encuestador (por código), hasta 200 por encuestador en orden de hora.
      *
      * @param  Alertas  $alertas
-     * @return list<array{encuestador_id: int, encuestador: string, total: int, respuestas: list<array{id: int, hora: string, barrio: string, respuestas: string, motivos: list<string>}>}>
+     * @return list<array{encuestador_id: int, encuestador: string, total: int, respuestas: list<array{id: int, hora: string, barrio: string, motivos: list<string>}>}>
      */
     private function filasDeAlertas(array $alertas): array
     {
@@ -215,7 +211,7 @@ final class TrabajoDeCampo
                 'total' => count($alertas['por_encuestador'][$r['encuestador_id']]['ids'] ?? []), 'respuestas' => [],
             ];
             $grupos[$r['encuestador_id']]['respuestas'][] = [
-                'id' => $r['id'], 'hora' => $r['hora'], 'barrio' => $r['barrio'], 'respuestas' => $r['respuestas'],
+                'id' => $r['id'], 'hora' => $r['hora'], 'barrio' => $r['barrio'],
                 'motivos' => $alertas['marcas'][$r['id']] ?? [],
             ];
         }
@@ -232,22 +228,43 @@ final class TrabajoDeCampo
     /**
      * Las 200 anuladas más recientes (el total va en los KPIs).
      *
-     * @return list<array{id: int, hora: string, barrio: string, encuestador: string, respuestas: string, motivo: string|null}>
+     * @return list<array{id: int, hora: string, barrio: string, encuestador: string, motivo: string|null}>
      */
     private function anuladas(Consulta $consulta): array
     {
         return array_map(fn (array $r): array => [
             'id' => $r['id'], 'hora' => $r['hora'], 'barrio' => $r['barrio'], 'encuestador' => $r['encuestador'],
-            'respuestas' => $r['respuestas'], 'motivo' => $r['motivo_anulacion'],
+            'motivo' => $r['motivo_anulacion'],
         ], $this->detalles(fn ($q) => $q->where('r.consulta_id', $consulta->id)->where('r.anulada', true)
             ->orderByDesc('r.capturada_en')->orderByDesc('r.id')->limit(self::LIMITE_FILAS)));
     }
 
     /**
-     * Respuestas con barrio, encuestador, hora local y, en texto, las respuestas sin voto.
+     * Las 200 por revisar más antiguas (RF-CON-13), sin las respuestas (RN-19; el total va en los KPIs).
+     *
+     * @return list<array{id: int, hora: string, barrio: string, encuestador: string, motivo: string}>
+     */
+    private function porRevisar(Consulta $consulta): array
+    {
+        $zona = FechaLocal::zona();
+
+        return array_values(ConsultaRevision::query()->where('consulta_id', $consulta->id)->porRevisar()
+            ->with(['barrio:id,nombre', 'encuestador:id,codigo,nombre'])
+            ->orderBy('capturada_en')->orderBy('id')->limit(self::LIMITE_FILAS)->get()
+            ->map(fn (ConsultaRevision $r): array => [
+                'id' => $r->id,
+                'hora' => $r->capturada_en->setTimezone($zona)->format('m-d H:i'),
+                'barrio' => $r->barrio->nombre ?? '—',
+                'encuestador' => "{$r->encuestador->codigo} · {$r->encuestador->nombre}",
+                'motivo' => $r->motivo,
+            ])->all());
+    }
+
+    /**
+     * Respuestas con barrio, encuestador y hora local.
      *
      * @param  callable(Builder): mixed  $acotar
-     * @return list<array{id: int, encuestador_id: int, hora: string, barrio: string, encuestador: string, codigo: string, respuestas: string, motivo_anulacion: string|null}>
+     * @return list<array{id: int, encuestador_id: int, hora: string, barrio: string, encuestador: string, codigo: string, motivo_anulacion: string|null}>
      */
     private function detalles(callable $acotar): array
     {
@@ -255,7 +272,7 @@ final class TrabajoDeCampo
         $consulta = DB::table('consulta_respuestas as r')
             ->join('barrios as b', 'b.id', '=', 'r.barrio_id')
             ->join('usuarios as u', 'u.id', '=', 'r.encuestador_id')
-            ->selectRaw('r.id, r.encuestador_id, r.motivo_anulacion, r.decision, r.problema, r.edad, r.capturada_en, b.nombre as barrio, u.codigo, u.nombre');
+            ->selectRaw('r.id, r.encuestador_id, r.motivo_anulacion, r.capturada_en, b.nombre as barrio, u.codigo, u.nombre');
         $acotar($consulta);
 
         return array_values($consulta->get()->map(fn (stdClass $r): array => [
@@ -265,7 +282,6 @@ final class TrabajoDeCampo
             'barrio' => (string) $r->barrio,
             'encuestador' => "{$r->codigo} · {$r->nombre}",
             'codigo' => (string) $r->codigo,
-            'respuestas' => implode(' · ', array_map(fn (string $c): string => (string) $r->{$c}, self::CAMPOS_VISIBLES)),
             'motivo_anulacion' => $r->motivo_anulacion === null ? null : (string) $r->motivo_anulacion,
         ])->all());
     }

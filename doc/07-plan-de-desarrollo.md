@@ -42,6 +42,7 @@ Método **SDD**: cada fase toma requisitos de la spec (doc 02), escribe primero 
 | F21 | Almacén (rol almacenista, insumos, entregas, Mis insumos, mapa de entregas) | F5, F18, F8 | 4 | después de M5 |
 | F22 | Agenda del candidato (rol coordinador de agenda, calendario, recordatorios por correo, informe) | F21 | 4 | después de M5 |
 | F23 | Rol candidato de solo consulta (RN-23, RF-CAN) | F22 | 1,5 | después de M5 |
+| F25 | Consultas con preguntas del administrador y cero pérdidas sin señal (2026-11-06) | F19, F14 | 3 | después de M5 |
 | | **Total** | | **≈ 53 días + 15 % de contingencia ≈ 12 semanas** | |
 
 Hitos:
@@ -474,6 +475,14 @@ RF: RN-23, RF-CAN-01…03 (y los cambios en RN-19, RF-AGE-01/07/09, RF-CTA-02). 
 
 RF: RF-ALM-05 (la cédula buscada vale solo para la pantalla que la buscó: marca al azar en la dirección, nunca la cédula; salir y volver deja la pantalla vacía), RN-23 y RF-CAN-02/03, RF-USU-02, RF-FIC-01/02/05 (el candidato ve Usuarios y las fichas en solo lectura, gate `ver-usuarios`), RF-AGE-02 (vista por mes: cuadrícula desde 1024 px y mes desplegable con puntos en el celular). Pruebas: `MovimientosTest` (marca, error con persona, volver a entrar), `CandidatoTest` (Usuarios, ficha, foto y 403 de escrituras), `EventosTest` (semanas completas del mes en hora local, mes por defecto), Vitest de la ficha de solo lectura, de Usuarios del candidato y de las dos vistas del mes, y pasos nuevos en los E2E de almacén, candidato y agenda.
 
+
+---
+
+## F25 · Consultas con preguntas del administrador (decisión del dueño y su socio, 2026-11-06)
+
+RF: RF-CON-01, 03, 04, 06, 07, 08, 09, 10, 11, 12 y 13, RF-DIA-05, RN-19. Decisiones: el administrador escribe las preguntas y sus opciones (una opción por respuesta, sin texto libre); una pregunta principal opcional da "va adelante", "para reforzar", el cruce y el mapa; el cruce reemplaza al voto blando y a la segunda opción; con respuestas solo se agregan opciones y se reordena. El modo sin señal se conserva (opción A del dueño) con estas protecciones: guardar antes de enviar (también el E-14), lo que el servidor no puede contar queda por revisar en vez de borrarse, aviso real si el celular no puede guardar, borrador paso a paso y aviso a las 24 horas sin enviar.
+
+Tareas: (1) spec; (2) esquema, conversión de lo existente sin perder respuestas y formulario de preguntas; (3) encuestador, validación y cola; (4) resultados, cruce, mapa, alertas y Excel; (5) por revisar; (6) importador, Ayuda y E2E. Pendiente del dueño: la prueba real con un celular y una tablet (encuestar sin señal, apagar el equipo y volver a conectarlo).
 ---
 
 ## Riesgos y mitigaciones

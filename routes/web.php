@@ -47,6 +47,7 @@ use App\Http\Controllers\ReferidoController;
 use App\Http\Controllers\ReporteMesaController;
 use App\Http\Controllers\ResponsabilidadController;
 use App\Http\Controllers\RespuestaConsultaController;
+use App\Http\Controllers\RevisionConsultaController;
 use App\Http\Controllers\TableroController;
 use App\Http\Controllers\TestigoController;
 use App\Http\Controllers\UsuarioController;
@@ -255,7 +256,7 @@ Route::middleware(['auth', 'limite.sesion', 'solo.lectura'])->group(function () 
                 ->parameters(['responsabilidades' => 'responsabilidad']);
             Route::resource('candidatos', CandidatoController::class)->only(['store', 'update', 'destroy']);
 
-            // doc 05 §2.5 · Consultas de intención de voto (RF-CON, RN-19: solo el administrador).
+            // doc 05 §2.5 · Consultas internas (RF-CON, RN-19: solo el administrador).
             Route::resource('consultas', ConsultaController::class)->only(['store', 'update', 'destroy'])
                 ->whereNumber('consulta');
             Route::post('/consultas/{consulta}/estado', [ConsultaController::class, 'estado'])->name('consultas.estado')
@@ -264,6 +265,12 @@ Route::middleware(['auth', 'limite.sesion', 'solo.lectura'])->group(function () 
                 ->whereNumber('consulta');
             Route::post('/consultas/{consulta}/anulaciones', [AnulacionConsultaController::class, 'store'])->name('consultas.anular')
                 ->whereNumber('consulta');
+            Route::post('/consultas/{consulta}/restaurar', [ConsultaController::class, 'restaurar'])->name('consultas.recuperar')
+                ->whereNumber('consulta')->withTrashed();
+            Route::post('/consultas/{consulta}/revisiones/{revision}/aceptar', [RevisionConsultaController::class, 'aceptar'])->name('consultas.revisiones.aceptar')
+                ->whereNumber(['consulta', 'revision']);
+            Route::delete('/consultas/{consulta}/revisiones/{revision}', [RevisionConsultaController::class, 'destroy'])->name('consultas.revisiones.descartar')
+                ->whereNumber(['consulta', 'revision']);
             Route::delete('/consultas/{consulta}/anulaciones/{respuesta}', [AnulacionConsultaController::class, 'destroy'])->name('consultas.restaurar')
                 ->whereNumber(['consulta', 'respuesta'])->scopeBindings();
         });

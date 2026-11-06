@@ -38,9 +38,9 @@ Orden y conversión:
 | 7 | `candidatos` | `candidatos` | Booleanos. |
 | 8 | `reportes_mesa` | `reportes_mesa` | Fechas con milisegundos (`'2026-…:22.123'`). |
 | 9 | `reporte_votos` | `reporte_votos` | Directo. |
-| 10 | `consultas` (2.0.0) | `consultas` | `candidatos` y `problemas` de texto JSON a `jsonb`; fechas. |
+| 10 | `consultas` (2.0.0) | `consultas`, `consulta_preguntas`, `consulta_opciones` | Cada consulta queda con las 5 preguntas que tenía (con `clave`): `candidatos` y `problemas` de texto JSON pasan a opciones, `candidato_propio` a la opción de la campaña y la intención a la pregunta principal; fechas. |
 | 11 | `consulta_asignaciones` (2.0.0) | `consulta_asignaciones` | `barrio_id` por la equivalencia del paso 2. |
-| 12 | `consulta_respuestas` (2.0.0) | `consulta_respuestas` | `barrio_id` por la equivalencia del paso 2; `anulada` 0/1 → boolean; `capturada_en` y `recibida_en` a `timestamptz`. |
+| 12 | `consulta_respuestas` (2.0.0) | `consulta_respuestas`, `consulta_respuesta_valores` | `barrio_id` por la equivalencia del paso 2; `anulada` 0/1 → boolean; `capturada_en` y `recibida_en` a `timestamptz`. Las 5 respuestas pasan a valores (una opción que no esté en su lista se agrega para no perderla) y se calcula la `firma`. |
 | — | `sesiones` | — | **No se migran**: todos vuelven a ingresar. |
 
 ### Equivalencias SQLite ⇄ PostgreSQL

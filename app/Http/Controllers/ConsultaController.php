@@ -9,14 +9,16 @@ use App\Actions\Consultas\CambiarEstadoConsulta;
 use App\Actions\Consultas\CrearConsulta;
 use App\Actions\Consultas\EliminarConsulta;
 use App\Actions\Consultas\ExportarConsulta;
+use App\Actions\Consultas\RestaurarConsulta;
 use App\Actions\Consultas\VerResultados;
 use App\Enums\EstadoConsulta;
 use App\Enums\Rol;
 use App\Http\Requests\Consultas\GuardarConsultaRequest;
 use App\Models\Barrio;
-use App\Models\Candidato;
 use App\Models\Consulta;
 use App\Models\ConsultaAsignacion;
+use App\Models\ConsultaOpcion;
+use App\Models\ConsultaPregunta;
 use App\Models\Usuario;
 use App\Queries\ResultadosConsulta;
 use App\Queries\TrabajoDeCampo;
@@ -26,6 +28,7 @@ use App\Support\FiltrosConsulta;
 use App\Support\Mapas;
 use App\Support\Mapas\Ubicador;
 use App\Support\MunicipioPredeterminado;
+use App\Support\PreguntasConsulta;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -34,7 +37,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** Consultas de intención de voto (RF-CON-02…04), solo el administrador (RN-19). */
+/** Consultas internas (RF-CON-02…04), solo el administrador (RN-19). */
 final class ConsultaController extends Controller
 {
     /** Pestañas de la consulta (RF-CON-02), la primera es la predeterminada. */
@@ -53,13 +56,16 @@ final class ConsultaController extends Controller
                 'recibidas' => $c->recibidas,
                 'meta' => (int) $c->meta,
                 'encuestadores' => $c->encuestadores,
+                'preguntas' => $c->preguntas_count,
+                'por_revisar' => $c->por_revisar,
                 'creada' => $this->fecha($c),
             ])->all(),
+            // RF-CON-04: consultas eliminadas a las que les llegaron respuestas guardadas.
+            'eliminadas' => Consulta::query()->onlyTrashed()->whereHas('revisiones', fn ($q) => $q->porRevisar())
+                ->withCount(['revisiones as por_revisar' => fn ($q) => $q->porRevisar()])->get()
+                ->map(fn (Consulta $c): array => ['id' => $c->id, 'nombre' => $c->nombre, 'por_revisar' => $c->por_revisar])->all(),
             'hay_encuestadores' => Usuario::query()->deRol(Rol::Encuestador)->activos()->exists(),
-            'iniciales' => [
-                'candidatos' => $this->candidatosIniciales(),
-                'problemas' => __('consultas.problemas_iniciales'),
-            ],
+            'plantilla' => PreguntasConsulta::plantilla(),
         ]);
     }
 
@@ -89,9 +95,13 @@ final class ConsultaController extends Controller
                 'id' => $consulta->id,
                 'nombre' => $consulta->nombre,
                 'estado' => $consulta->estado->value,
-                'candidatos' => $consulta->candidatos,
-                'problemas' => $consulta->problemas,
-                'candidato_propio' => $consulta->candidato_propio,
+                'preguntas' => array_values($consulta->preguntas()->with('opciones')->get()->map(fn (ConsultaPregunta $p): array => [
+                    'id' => $p->id,
+                    'texto' => $p->texto,
+                    'opciones' => array_values($p->opciones->map(fn (ConsultaOpcion $o): string => $o->texto)->all()),
+                    'principal' => $p->principal,
+                ])->all()),
+                'opcion_campana' => $consulta->loadMissing('preguntas.opciones')->opcionCampana()?->texto,
                 'creada' => $this->fecha($consulta),
                 'tiene_respuestas' => $consulta->tieneRespuestas(),
             ],
@@ -133,6 +143,17 @@ final class ConsultaController extends Controller
         return to_route('consultas.index');
     }
 
+    /** RF-CON-04: vuelve cerrada, para revisar lo que llegó después de eliminarla. */
+    public function restaurar(Request $request, Consulta $consulta, RestaurarConsulta $restaurar): RedirectResponse
+    {
+        /** @var Usuario $quien */
+        $quien = $request->user();
+        $restaurar->handle($quien, $consulta);
+        Inertia::flash('toast', ['tipo' => 'exito', 'mensaje' => __('consultas.restaurada')]);
+
+        return to_route('consultas.show', ['consulta' => $consulta, 'pestana' => 'campo']);
+    }
+
     /**
      * Pestañas Resultados y Mapa (RF-CON-08, RF-CON-09): mismos filtros (validados) y la misma
      * auditoría; el mapa además trae los totales por zona del plano del municipio predeterminado.
@@ -149,27 +170,35 @@ final class ConsultaController extends Controller
         $quien = $request->user();
         $filtros = FiltrosConsulta::desde($request);
 
-        // Resultados y Mapa leen las mismas respuestas agrupadas: una sola consulta a la base.
-        $tuplas = $resultados->tuplas($consulta, $filtros);
+        // Resultados y Mapa leen las mismas respuestas agrupadas: una sola lectura.
+        $lectura = $resultados->leer($consulta, $filtros);
+        $cruce = $request->integer('cruce') ?: null;
 
         return [
-            'filtros' => $filtros->toArray(),
+            'filtros' => [...$filtros->toArray(), 'cruce' => $cruce],
             'barrios_filtro' => array_values(Barrio::query()->orderByRaw(Colacion::es('nombre'))->get(['id', 'nombre', 'activo'])
                 ->map(fn (Barrio $b): array => ['id' => $b->id, 'nombre' => $b->nombre, 'activo' => $b->activo])->all()),
-            'resultados' => $ver->handle($quien, $consulta, $filtros, $tuplas),
-            'mapa' => $pestana === 'mapa' ? $this->mapa($consulta, $filtros, $resultados, $mapas, $tuplas) : null,
+            'resultados' => $ver->handle($quien, $consulta, $filtros, $lectura, $cruce),
+            'mapa' => $pestana === 'mapa' ? $this->mapa($consulta, $filtros, $resultados, $mapas, $lectura) : null,
         ];
     }
 
     /**
      * RF-CON-09: el plano del municipio predeterminado (RF-MAP-04) con quién va adelante por zona.
-     * Barrios siempre; veredas solo si alguna tiene consultas. Null si el municipio no tiene mapa.
+     * Barrios siempre; veredas solo si alguna tiene consultas. Null si el municipio no tiene mapa o la
+     * consulta no tiene pregunta principal.
      *
-     * @param  list<array{barrio_id: int, barrio: string, intencion: string, segunda: string, decision: string, problema: string, edad: string, n: int}>  $tuplas
+     * @param  array{barrios: array<int, array{barrio: string, n: int}>, valores: list<array{barrio_id: int, pregunta_id: int, opcion_id: int, n: int}>}  $lectura
      * @return array<string, mixed>|null
      */
-    private function mapa(Consulta $consulta, FiltrosConsulta $filtros, ResultadosConsulta $resultados, Mapas $mapas, array $tuplas): ?array
+    private function mapa(Consulta $consulta, FiltrosConsulta $filtros, ResultadosConsulta $resultados, Mapas $mapas, array $lectura): ?array
     {
+        $principal = $consulta->preguntaPrincipal();
+
+        if ($principal === null) {
+            return null;
+        }
+
         $municipio = MunicipioPredeterminado::municipio();
         $ubicador = Ubicador::de($mapas, $municipio->departamento, $municipio->nombre);
 
@@ -177,7 +206,7 @@ final class ConsultaController extends Controller
             return null;
         }
 
-        $zonas = $resultados->porZona($consulta, $filtros, $ubicador, $tuplas);
+        $zonas = $resultados->porZona($consulta, $filtros, $ubicador, $lectura);
         $niveles = [];
 
         foreach (['barrios', 'veredas'] as $clave) {
@@ -191,7 +220,7 @@ final class ConsultaController extends Controller
         return [
             'niveles' => $niveles,
             'municipio' => $municipio->nombre,
-            'candidatos' => $consulta->candidatos,
+            'candidatos' => array_values($principal->opciones->map(fn (ConsultaOpcion $o): string => $o->texto)->all()),
             ...$zonas,
         ];
     }
@@ -234,24 +263,5 @@ final class ConsultaController extends Controller
     private function fecha(Consulta $consulta): string
     {
         return $consulta->creada_en->setTimezone(FechaLocal::zona())->toDateString();
-    }
-
-    /**
-     * RF-CON-03: los candidatos activos del E-14, en su orden, más "En blanco" y "No sabe / No
-     * responde" si no están ya.
-     *
-     * @return list<string>
-     */
-    private function candidatosIniciales(): array
-    {
-        $candidatos = Candidato::query()->activos()->pluck('nombre')->all();
-
-        foreach ([__('consultas.en_blanco'), __('consultas.no_sabe')] as $fija) {
-            if (! in_array(mb_strtolower($fija), array_map(mb_strtolower(...), $candidatos), true)) {
-                $candidatos[] = $fija;
-            }
-        }
-
-        return array_values($candidatos);
     }
 }

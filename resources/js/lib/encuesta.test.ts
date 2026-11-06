@@ -14,7 +14,7 @@ const envio: EnvioRespuesta = {
     cliente_id: 'abc-12345',
     consulta_id: 3,
     barrio_id: 10,
-    respuestas: { intencion: 'Ana' },
+    respuestas: { '1': '11' },
     capturada_en: '2026-10-20T15:00:00.000Z',
 };
 
@@ -41,8 +41,19 @@ describe('enviarRespuesta (RF-CON-12)', () => {
             consulta_id: 3,
             barrio_id: 10,
             capturada_en: '2026-10-20T15:00:00.000Z',
-            intencion: 'Ana',
+            respuestas: { '1': '11' },
         });
+    });
+
+    it('un 200 que no es del servidor (portal cautivo de un wifi) no confirma nada', async () => {
+        for (const data of [
+            '<html>Inicie sesión en el wifi</html>',
+            '{}',
+            '',
+        ]) {
+            red.request.mockResolvedValueOnce({ data });
+            expect(await enviarRespuesta(envio)).toEqual({ tipo: 'servidor' });
+        }
     });
 
     it('lo que se reintenta: sin red, sesión (401, 403, 419), límite y servidor', async () => {

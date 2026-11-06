@@ -33,7 +33,6 @@ function zona(cambios: Partial<ResumenZona> = {}): ResumenZona {
         segundo: 'Beto',
         pct_segundo: 25,
         ventaja: 25,
-        blando_pct: 30,
         propio_pct: 50,
         ...cambios,
     };
@@ -68,7 +67,7 @@ describe('colores del mapa de resultados (RF-CON-09)', () => {
         );
     });
 
-    it('la ficha dice quién va adelante, la ventaja con el margen y el voto blando', () => {
+    it('la ficha dice quién va adelante, la ventaja con el margen y cuántas consultas', () => {
         expect(
             lineasFicha(
                 zona({
@@ -76,13 +75,12 @@ describe('colores del mapa de resultados (RF-CON-09)', () => {
                     ventaja: 6.3,
                     margen: 17.3,
                     n: 32,
-                    blando_pct: 40.6,
                 }),
             ),
         ).toEqual([
             'Adelante: Ana (43,8 %)',
             'Ventaja: 6,3 pts · margen ± 17,3',
-            '32 consultas · voto blando 40,6 %',
+            '32 consultas',
         ]);
         expect(lineasFicha(zona({ n: 12 }))).toEqual([
             '12 consultas (mínimo 30)',

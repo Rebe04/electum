@@ -6,6 +6,9 @@ namespace App\Actions\Consultas;
 
 use App\Events\ConsultaAuditada;
 use App\Models\Consulta;
+use App\Models\ConsultaOpcion;
+use App\Models\ConsultaPregunta;
+use App\Models\ConsultaRevision;
 use App\Models\Usuario;
 use App\Queries\ResultadosConsulta;
 use App\Queries\TrabajoDeCampo;
@@ -14,7 +17,6 @@ use App\Support\Excel\Hoja;
 use App\Support\Excel\LibroExcel;
 use App\Support\FechaLocal;
 use App\Support\FiltrosConsulta;
-use App\Support\PreguntasConsulta;
 use Carbon\CarbonImmutable;
 use Generator;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +25,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Consulta a Excel (RF-CON-10, RN-19): hojas Respuestas (con filtros, incluidas las anuladas, con
- * su alerta de calidad), Resumen (sin anuladas) y Avance (sin filtros). Cada hoja y el nombre del
+ * su alerta de calidad y una columna por pregunta), Resumen (sin anuladas), Avance (sin filtros) y, si
+ * hay, Por revisar (RF-CON-13). Cada hoja y el nombre del
  * archivo llevan la marca "USO INTERNO — NO PUBLICAR". Las respuestas se escriben en streaming;
  * la descarga se audita al terminar con los filtros y las filas de la hoja Respuestas.
  */
@@ -48,6 +51,7 @@ final class ExportarConsulta
         ]);
         $col = fn (string $clave, float $ancho, bool $numero = false): Columna => new Columna((string) __("consultas.excel.columnas.{$clave}"), $ancho, $numero);
         $filas = 0;
+        $consulta->loadMissing('preguntas.opciones');
         // Una sola vez para las dos hojas que las usan.
         $alertas = $this->campo->alertas($consulta);
 
@@ -56,7 +60,7 @@ final class ExportarConsulta
             [
                 new Hoja((string) __('consultas.excel.hojas.respuestas'), [
                     $col('numero', 8, true), $col('hora', 17), $col('barrio', 24), $col('encuestador', 26),
-                    $col('intencion', 24), $col('segunda', 22), $col('decision', 18), $col('problema', 20), $col('edad', 12),
+                    ...array_values($consulta->preguntas->map(fn (ConsultaPregunta $p, int $i): Columna => new Columna(($i + 1).'. '.$p->texto, 24))->all()),
                     $col('anulada', 9), $col('motivo', 28), $col('alerta', 34),
                 ], $this->respuestas($consulta, $filtros, $alertas['marcas'], $filas), $titulo('respuestas')),
                 new Hoja((string) __('consultas.excel.hojas.resumen'), [
@@ -65,6 +69,9 @@ final class ExportarConsulta
                 new Hoja((string) __('consultas.excel.hojas.avance'), [
                     $col('tipo', 12), $col('nombre', 28), $col('barrios', 36), $col('meta', 8, true), $col('hechas', 8, true), $col('avance', 9, true), $col('alertas', 40),
                 ], $this->avance($consulta, $alertas), $titulo('avance')),
+                ...($consulta->revisiones()->exists() ? [new Hoja((string) __('consultas.excel.hojas.revisiones'), [
+                    $col('numero', 8, true), $col('hora', 17), $col('barrio', 24), $col('encuestador', 26), $col('motivo_revision', 40), $col('estado', 12), $col('respuestas', 70),
+                ], $this->revisiones($consulta), $titulo('revisiones'))] : []),
             ],
             function () use ($quien, $consulta, $filtros, &$filas): void {
                 ConsultaAuditada::dispatch($quien, 'consulta_exportada', __('consultas.excel.detalle', [
@@ -85,6 +92,7 @@ final class ExportarConsulta
         $zona = FechaLocal::zona();
         $si = (string) __('consultas.excel.filas.si');
         $no = (string) __('consultas.excel.filas.no');
+        $textos = $consulta->preguntas->flatMap(fn (ConsultaPregunta $p) => $p->opciones)->pluck('texto', 'id')->all();
 
         $cursor = DB::table('consulta_respuestas as r')
             ->join('barrios as b', 'b.id', '=', 'r.barrio_id')
@@ -95,19 +103,22 @@ final class ExportarConsulta
             ->when($filtros->hasta, fn ($q, string $hasta) => $q->where('r.capturada_en', '<', CarbonImmutable::parse($hasta, $zona)->addDay()->startOfDay()->utc()))
             ->orderBy('r.capturada_en')
             ->orderBy('r.id')
-            ->selectRaw('r.id, r.capturada_en, r.intencion, r.segunda, r.decision, r.problema, r.edad, r.anulada, r.motivo_anulacion, b.nombre as barrio, u.codigo, u.nombre')
+            ->selectRaw('r.id, r.capturada_en, r.anulada, r.motivo_anulacion, b.nombre as barrio, u.codigo, u.nombre')
+            ->selectRaw('(select json_object_agg(v.pregunta_id, v.opcion_id) from consulta_respuesta_valores v where v.respuesta_id = r.id) as valores')
             ->cursor();
 
         /** @var stdClass $r */
         foreach ($cursor as $r) {
             $filas++;
+            /** @var array<int, int> $valores */
+            $valores = json_decode((string) $r->valores, true) ?? [];
 
             yield [
                 (int) $r->id,
                 CarbonImmutable::parse((string) $r->capturada_en)->setTimezone($zona)->format('Y-m-d H:i'),
                 (string) $r->barrio,
                 "{$r->codigo} · {$r->nombre}",
-                ...array_map(fn (string $c): string => (string) $r->{$c}, PreguntasConsulta::CAMPOS),
+                ...array_values($consulta->preguntas->map(fn (ConsultaPregunta $p): ?string => $textos[$valores[$p->id] ?? 0] ?? null)->all()),
                 $r->anulada ? $si : $no,
                 $r->motivo_anulacion === null ? null : (string) $r->motivo_anulacion,
                 isset($marcas[(int) $r->id]) ? implode('; ', $marcas[(int) $r->id]) : null,
@@ -134,20 +145,47 @@ final class ExportarConsulta
             $filas[] = [];
         };
 
-        foreach (['intencion', 'segunda', 'decision', 'problema'] as $campo) {
-            $bloque($f("preguntas.{$campo}"), $r[$campo]);
+        foreach ($r['preguntas'] as $i => $pregunta) {
+            $bloque(($i + 1).'. '.$pregunta['texto'], $pregunta['opciones']);
         }
 
-        $bloque($f('preguntas.edad'), array_map(fn (array $e): array => ['opcion' => $e['edad'], 'n' => $e['n'], 'pct' => $e['pct']], $r['edad']));
-        $bloque($f('blando'), array_map(fn (array $b): array => ['opcion' => $b['opcion'], 'n' => $b['blandos'], 'pct' => $b['pct']], $r['blando']));
-
-        foreach ($r['barrios'] as $b) {
+        foreach ($r['pregunta_principal'] === null ? [] : $r['barrios'] as $b) {
             $filas[] = [$f('por_barrio'), $b['barrio'], $b['n'], $b['pct_lider'], $b['suficiente']
                 ? $f('adelante', ['lider' => $b['lider'], 'ventaja' => $coma($b['ventaja']), 'margen' => $coma($b['margen'])])
                 : $f('pocas', ['minimo' => ResultadosConsulta::MINIMO_BARRIO])];
         }
 
         return $filas;
+    }
+
+    /**
+     * Las respuestas por revisar, en cualquier estado, con cada pregunta y opción que se pudo reconocer.
+     *
+     * @return list<array<int, string|int|null>>
+     */
+    private function revisiones(Consulta $consulta): array
+    {
+        $zona = FechaLocal::zona();
+        $preguntas = $consulta->preguntas;
+
+        return array_values($consulta->revisiones()->with(['barrio:id,nombre', 'encuestador:id,codigo,nombre'])
+            ->orderBy('capturada_en')->orderBy('id')->get()
+            ->map(fn (ConsultaRevision $r): array => [
+                $r->id,
+                $r->capturada_en->setTimezone($zona)->format('Y-m-d H:i'),
+                $r->barrio->nombre ?? null,
+                "{$r->encuestador->codigo} · {$r->encuestador->nombre}",
+                $r->motivo,
+                $r->estado->etiqueta(),
+                implode('; ', array_map(function (string|int $clave) use ($r, $preguntas): string {
+                    /** @var ConsultaPregunta|null $pregunta */
+                    $pregunta = $preguntas->first(fn (ConsultaPregunta $p): bool => (string) $p->id === (string) $clave || $p->clave === $clave);
+                    $valor = (string) $r->respuestas[$clave];
+                    $opcion = $pregunta?->opciones->first(fn (ConsultaOpcion $o): bool => (string) $o->id === $valor);
+
+                    return ($pregunta->texto ?? (string) $clave).': '.($opcion->texto ?? $valor);
+                }, array_keys($r->respuestas))),
+            ])->all());
     }
 
     /**

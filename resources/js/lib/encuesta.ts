@@ -49,8 +49,7 @@ function mensajeDe(cuerpo: Record<string, unknown>): string {
 
 /**
  * Envía una respuesta. Distingue lo que se reintenta solo (sin red, sesión terminada, límite,
- * servidor caído) de lo que el servidor rechazó (consulta cerrada, barrio ya no asignado, opción
- * que ya no existe), que no se reintenta.
+ * servidor caído) de lo que el servidor no aceptó, que la cola conserva sin detenerse (RF-CON-12).
  */
 export async function enviarRespuesta(
     envio: EnvioRespuesta,
@@ -67,16 +66,18 @@ export async function enviarRespuesta(
                 consulta_id: envio.consulta_id,
                 barrio_id: envio.barrio_id,
                 capturada_en: envio.capturada_en,
-                ...envio.respuestas,
+                respuestas: envio.respuestas,
             },
             headers: { Accept: 'application/json' },
             signal: control.signal,
         });
 
-        return {
-            tipo: 'ok',
-            respuesta: leerJson(respuesta.data) as RespuestaRegistrada,
-        };
+        const cuerpo = leerJson(respuesta.data);
+
+        // Un 200 que no es nuestro (portal cautivo de un wifi, un proxy) no confirma nada: se conserva.
+        return typeof cuerpo.hechas === 'number'
+            ? { tipo: 'ok', respuesta: cuerpo as RespuestaRegistrada }
+            : { tipo: 'servidor' };
     } catch (error) {
         if (!(error instanceof HttpResponseError)) {
             return { tipo: 'sin_red' };

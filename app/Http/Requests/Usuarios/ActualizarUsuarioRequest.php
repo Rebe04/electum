@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Usuarios;
 
 use App\Enums\Rol;
+use App\Models\ConsultaRevision;
 use App\Models\Usuario;
 use Illuminate\Validation\Validator;
 use LogicException;
@@ -75,7 +76,7 @@ final class ActualizarUsuarioRequest extends DatosUsuarioRequest
             }
 
             // Ni el soporte: las respuestas de las consultas quedan siempre a nombre de un encuestador.
-            if ($usuario->rol === Rol::Encuestador && $rol !== null && $rol !== Rol::Encuestador && $usuario->respuestasConsulta()->exists()) {
+            if ($usuario->rol === Rol::Encuestador && $rol !== null && $rol !== Rol::Encuestador && ($usuario->respuestasConsulta()->exists() || ConsultaRevision::query()->where('encuestador_id', $usuario->id)->exists())) {
                 $validator->errors()->add('rol', __('usuarios.encuestador_con_respuestas'));
             }
         }];

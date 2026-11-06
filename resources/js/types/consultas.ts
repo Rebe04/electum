@@ -17,24 +17,36 @@ export type FilaConsulta = {
     recibidas: number;
     meta: number;
     encuestadores: number;
+    preguntas: number;
+    /** Respuestas que el servidor no pudo contar (RF-CON-13). */
+    por_revisar: number;
     /** Fecha local, AAAA-MM-DD. */
     creada: string;
 };
 
-export type OpcionesIniciales = {
-    candidatos: string[];
-    problemas: string[];
+/** Una consulta eliminada a la que le llegaron respuestas guardadas (RF-CON-04). */
+export type ConsultaEliminada = {
+    id: number;
+    nombre: string;
+    por_revisar: number;
+};
+
+/** Una pregunta como la edita el formulario (RF-CON-03); también la plantilla al crear. */
+export type PreguntaFormulario = {
+    id: number | null;
+    texto: string;
+    opciones: string[];
+    principal: boolean;
 };
 
 export type ConsultaDetalle = {
     id: number;
     nombre: string;
     estado: EstadoConsulta;
-    candidatos: string[];
-    problemas: string[];
-    candidato_propio: string | null;
+    preguntas: PreguntaFormulario[];
+    opcion_campana: string | null;
     creada: string;
-    /** Incluidas las anuladas: no se quitan ni renombran opciones, ni se elimina. */
+    /** Incluidas las anuladas y las por revisar: no se cambia lo existente, ni se elimina. */
     tiene_respuestas: boolean;
 };
 
@@ -60,11 +72,11 @@ export type MetasConsulta = {
     barrios: OpcionBarrio[];
 };
 
-/** Una pregunta fija con sus opciones (RF-CON-01), tal como la arma el servidor. */
+/** Una pregunta con sus opciones (RF-CON-01), tal como le llega al encuestador. */
 export type PreguntaConsulta = {
-    campo: 'intencion' | 'segunda' | 'decision' | 'problema' | 'edad';
-    titulo: string;
-    opciones: string[];
+    id: number | string;
+    texto: string;
+    opciones: { id: number | string; texto: string }[];
 };
 
 export type BarrioAsignado = {
@@ -86,7 +98,13 @@ export type ConsultaEnCampo = {
 export type MisBarrios = { consultas: ConsultaEnCampo[] };
 
 /** Respuesta de `POST /mis-barrios/respuestas`. */
-export type RespuestaRegistrada = { hechas: number; repetida?: true };
+export type RespuestaRegistrada = {
+    hechas: number;
+    repetida?: true;
+    /** No se pudo contar: el servidor la guardó para que el administrador decida (RF-CON-13). */
+    por_revisar?: true;
+    motivo?: string;
+};
 
 /** Una respuesta en las tablas de alertas y anuladas (RF-CON-07). */
 export type FilaRespuesta = {
@@ -94,8 +112,6 @@ export type FilaRespuesta = {
     /** Hora local MM-DD HH:MM. */
     hora: string;
     barrio: string;
-    /** Las 5 respuestas separadas por " · ". */
-    respuestas: string;
 };
 
 /** Pestaña "Trabajo de campo" (RF-CON-06, RF-CON-07); solo llega en esa pestaña. */
@@ -106,6 +122,7 @@ export type CampoConsulta = {
         avance: number | null;
         encuestadores_con_alertas: number;
         anuladas: number;
+        por_revisar: number;
     };
     barrios: {
         barrio_id: number;
@@ -131,12 +148,16 @@ export type CampoConsulta = {
         respuestas: (FilaRespuesta & { motivos: string[] })[];
     }[];
     anuladas: (FilaRespuesta & { encuestador: string; motivo: string })[];
+    /** Las más antiguas, hasta 200 (RF-CON-13). */
+    por_revisar: (FilaRespuesta & { encuestador: string; motivo: string })[];
 };
 
 export type FiltrosConsulta = {
     barrio: number | null;
     desde: string | null;
     hasta: string | null;
+    /** La pregunta que se cruza con la principal, si se eligió (RF-CON-08). */
+    cruce?: number | null;
 };
 
 export type Conteo = { opcion: string; n: number; pct: number };
@@ -151,7 +172,6 @@ export type ResumenZona = {
     segundo: string | null;
     pct_segundo: number;
     ventaja: number;
-    blando_pct: number;
     propio_pct: number | null;
 };
 
@@ -160,24 +180,29 @@ export type ResultadosConsulta = {
     n: number;
     margen: number | null;
     confianza: number;
-    intencion: Conteo[];
-    segunda: Conteo[];
-    decision: Conteo[];
-    problema: Conteo[];
-    edad: { edad: string; n: number; pct: number; intencion: Conteo[] }[];
-    blando: {
-        opcion: string;
-        votantes: number;
-        blandos: number;
-        pct: number;
+    preguntas: {
+        id: number;
+        texto: string;
+        principal: boolean;
+        opciones: Conteo[];
     }[];
-    segunda_blandos: { rivales: boolean; n: number; opciones: Conteo[] };
+    /** null sin pregunta principal. */
+    pregunta_principal: string | null;
+    opcion_campana: string | null;
+    /** Las que se pueden cruzar con la principal. */
+    preguntas_cruce: { id: number; texto: string }[];
+    /** null sin pregunta principal o con una sola pregunta. */
+    cruce: {
+        pregunta_id: number;
+        pregunta: string;
+        filas: { opcion: string; n: number; reparto: Conteo[] }[];
+    } | null;
     barrios: (ResumenZona & { barrio_id: number; barrio: string })[];
-    /** null sin candidato de la campaña. */
+    /** null sin opción de la campaña. */
     reforzar: { barrio: string; detalle: string }[] | null;
 };
 
-/** Pestaña "Mapa" (RF-CON-09); null si el municipio no tiene mapa. */
+/** Pestaña "Mapa" (RF-CON-09); null si el municipio no tiene mapa o no hay pregunta principal. */
 export type MapaResultados = {
     niveles: {
         clave: 'barrios' | 'veredas';

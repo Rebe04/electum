@@ -2,9 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Enums\DecisionVoto;
 use App\Enums\EstadoConsulta;
-use App\Enums\RangoEdad;
 use App\Models\Auditoria;
 use App\Models\Barrio;
 use App\Models\Candidato;
@@ -205,24 +203,28 @@ it('guarda la hora del reporte E-14 con milisegundos', function () {
 });
 
 describe('Consultas (doc 04 §4)', function () {
-    it('lee las opciones como listas y el estado como enum', function () {
-        $consulta = Consulta::factory()->create(['candidatos' => ['Ana', 'Beto'], 'problemas' => ['Empleo', 'Vías']])->refresh();
+    it('lee sus preguntas y opciones en orden, la principal, la opción de la campaña y el estado como enum', function () {
+        $consulta = consultaConPreguntas(['A' => ['Sí', 'No'], 'B' => ['Uno', 'Dos']], 'B', 'Dos')->refresh();
 
-        expect($consulta->candidatos)->toBe(['Ana', 'Beto'])
-            ->and($consulta->problemas)->toBe(['Empleo', 'Vías'])
+        expect($consulta->preguntas->pluck('texto')->all())->toBe(['A', 'B'])
+            ->and($consulta->preguntas[0]->opciones->pluck('texto')->all())->toBe(['Sí', 'No'])
+            ->and($consulta->preguntaPrincipal()?->texto)->toBe('B')
+            ->and($consulta->opcionCampana()?->texto)->toBe('Dos')
             ->and($consulta->estado)->toBe(EstadoConsulta::Abierta)
             ->and($consulta->creada_en)->not->toBeNull()
             ->and($consulta->creadaPor->rol->value)->toBe('admin');
     });
 
-    it('lee la decisión y el rango de edad de la respuesta como enums', function () {
-        $respuesta = ConsultaRespuesta::factory()->create(['decision' => 'No ha decidido', 'edad' => '60 o más'])->refresh();
+    it('la respuesta guarda una opción por pregunta y su firma', function () {
+        $consulta = consultaConPreguntas(['A' => ['Sí', 'No'], 'B' => ['Uno', 'Dos']]);
+        $respuesta = ConsultaRespuesta::factory()->responde(['B' => 'Dos'])->create(['consulta_id' => $consulta->id]);
+        $igual = ConsultaRespuesta::factory()->responde(['B' => 'Dos'])->create(['consulta_id' => $consulta->id]);
+        $otra = ConsultaRespuesta::factory()->create(['consulta_id' => $consulta->id]);
 
-        expect($respuesta->decision)->toBe(DecisionVoto::NoHaDecidido)
-            ->and($respuesta->decision->esBlando())->toBeTrue()
-            ->and(DecisionVoto::TotalmenteDecidido->esBlando())->toBeFalse()
-            ->and($respuesta->edad)->toBe(RangoEdad::De60OMas)
-            ->and($respuesta->anulada)->toBeFalse();
+        expect($respuesta->valores()->with('opcion')->get()->map(fn ($v) => $v->opcion->texto)->sort()->values()->all())->toBe(['Dos', 'Sí'])
+            ->and($respuesta->anulada)->toBeFalse()
+            ->and($respuesta->refresh()->firma)->toBe($igual->refresh()->firma)
+            ->and($respuesta->firma)->not->toBe($otra->refresh()->firma);
     });
 
     it('separa las abiertas y sabe si tiene respuestas, incluidas las anuladas', function () {

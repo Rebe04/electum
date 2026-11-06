@@ -17,7 +17,10 @@ barrios ──┬─< referidos.barrio_id                       ├─< auditori
 responsabilidades ─< testigos.responsabilidad_id
 testigos ─< reportes_mesa ─< reporte_votos >─ candidatos
 consultas ─┬─< consulta_asignaciones >─ usuarios (encuestador), barrios
-          └─< consulta_respuestas  >─ usuarios (encuestador), barrios   (sin datos personales)
+          ├─< consulta_preguntas ─< consulta_opciones
+          ├─< consulta_respuestas  >─ usuarios (encuestador), barrios   (sin datos personales)
+          │     └─< consulta_respuesta_valores >─ consulta_preguntas, consulta_opciones
+          └─< consulta_revisiones  >─ usuarios (encuestador), barrios   (por revisar, sin datos personales)
 ```
 
 ## 2. Tablas
@@ -210,13 +213,11 @@ Solo inserción (sin `updated_at`). Modelo `Auditoria` con `public $timestamps =
 |---|---|---|
 | id | `bigint` PK | |
 | nombre | `varchar(80)` not null | |
-| candidatos | `jsonb` not null | lista de textos (2–15, ≤ 60 c/u), cast `array`; opciones de las preguntas 1 y 2 |
-| problemas | `jsonb` not null | lista de textos (2–15, ≤ 60 c/u), cast `array`; opciones de la pregunta 4 |
-| candidato_propio | `varchar(60)` null | debe estar en `candidatos` |
 | estado | `varchar(10)` not null default `abierta` | check in (`abierta`,`cerrada`) — enum PHP `EstadoConsulta` |
 | creada_por | `bigint` not null FK `usuarios` | |
 | creada_en | `timestamptz` not null | |
 | cerrada_en | `timestamptz` null | |
+| eliminada_en | `timestamptz` null | `SoftDeletes`: conserva las preguntas por si un celular trae respuestas guardadas (RF-CON-04) |
 
 ### 2.13 `consulta_asignaciones`
 | Columna | Tipo | Notas |
@@ -234,9 +235,7 @@ Solo inserción (sin `updated_at`). Modelo `Auditoria` con `public $timestamps =
 | consulta_id | `bigint` not null FK `consultas` | la consulta con respuestas no se borra (RF-CON-04) |
 | encuestador_id | `bigint` not null FK `usuarios` | |
 | barrio_id | `bigint` not null FK `barrios` | |
-| intencion, segunda, problema | `varchar(60)` not null | opciones de la consulta (`segunda` admite "Ninguna") |
-| decision | `varchar(20)` not null | check in (`Totalmente decidido`,`Puede cambiar`,`No ha decidido`) |
-| edad | `varchar(10)` not null | check in (`18–29`,`30–44`,`45–59`,`60 o más`) |
+| firma | `varchar(32)` not null | md5 de las opciones en orden de pregunta: compara respuestas "idénticas" (RF-CON-07) sin leer los valores |
 | cliente_id | `varchar(64)` not null unique | idempotencia de la cola sin señal |
 | capturada_en | `timestamptz` not null | hora del celular (RF-CON-12) |
 | recibida_en | `timestamptz` not null | hora del servidor |
@@ -244,6 +243,51 @@ Solo inserción (sin `updated_at`). Modelo `Auditoria` con `public $timestamps =
 | motivo_anulacion | `varchar(200)` null | check: obligatorio si `anulada` |
 | anulada_por | `bigint` null FK `usuarios` | |
 | | index `(consulta_id, anulada)`, `(encuestador_id, capturada_en)`, `(barrio_id)`; parcial `ix_consulta_respuestas_validas (consulta_id, encuestador_id, barrio_id) WHERE NOT anulada` (conteos de cada envío, Mis barrios y Trabajo de campo) | |
+
+### 2.14a `consulta_preguntas` (RF-CON-01)
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | `bigint` PK | |
+| consulta_id | `bigint` not null FK `consultas` cascade on delete | |
+| orden | `integer` not null | index `(consulta_id, orden)` |
+| texto | `varchar(200)` not null | |
+| principal | `boolean` not null default false | índice único parcial: una por consulta |
+| clave | `varchar(10)` null | solo las que vienen de las 5 preguntas fijas (`intencion`, `segunda`, `decision`, `problema`, `edad`): reconoce a los celulares con la versión anterior (RF-CON-12) |
+
+### 2.14b `consulta_opciones` (RF-CON-01)
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | `bigint` PK | |
+| pregunta_id | `bigint` not null FK `consulta_preguntas` cascade on delete | |
+| orden | `integer` not null | index `(pregunta_id, orden)` |
+| texto | `varchar(120)` not null | |
+| de_la_campana | `boolean` not null default false | índice único parcial: una por pregunta; solo en la principal |
+
+### 2.14c `consulta_respuesta_valores`
+| Columna | Tipo | Notas |
+|---|---|---|
+| respuesta_id | `bigint` FK `consulta_respuestas` cascade on delete | PK compuesta |
+| pregunta_id | `bigint` FK `consulta_preguntas` | PK compuesta; una opción respondida no se puede borrar |
+| opcion_id | `bigint` FK `consulta_opciones` | |
+| | index `(opcion_id)`, `(pregunta_id)` | |
+
+### 2.14d `consulta_revisiones` (RF-CON-13; anónimas, como las respuestas)
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | `bigint` PK | |
+| consulta_id | `bigint` not null FK `consultas` | |
+| encuestador_id | `bigint` not null FK `usuarios` | |
+| barrio_id | `bigint` null FK `barrios` | vacío si el barrio enviado no existe |
+| respuestas | `jsonb` not null | el envío tal como llegó: `{id de pregunta: id de opción}` o, de la versión anterior, `{clave: texto}` |
+| motivo | `varchar(300)` not null | por qué no se pudo contar |
+| cliente_id | `varchar(64)` not null unique | idempotencia |
+| capturada_en, recibida_en | `timestamptz` not null | |
+| estado | `varchar(12)` not null default `por_revisar` | check in (`por_revisar`,`aceptada`,`descartada`) — enum PHP `EstadoRevision` |
+| motivo_descarte | `varchar(200)` null | |
+| revisada_por | `bigint` null FK `usuarios` | |
+| revisada_en | `timestamptz` null | |
+| respuesta_id | `bigint` null FK `consulta_respuestas` | la que se creó al aceptarla |
+| | index `(consulta_id, estado)`, `(encuestador_id)`, `(barrio_id)` | |
 
 ### 2.15 `insumos` (RF-ALM-03)
 | Columna | Tipo | Notas |
@@ -336,9 +380,7 @@ enum PersonaAlmacen: string { case Usuario = 'usuario'; case Referido = 'referid
 enum TipoEvento: string { case Reunion = 'reunion'; case Recorrido = 'recorrido'; case EventoPublico = 'evento_publico'; case Medios = 'medios'; case Institucional = 'institucional'; } // RF-AGE
 enum EstadoEvento: string { case Programada = 'programada'; case Reprogramada = 'reprogramada'; case Realizada = 'realizada'; case Cancelada = 'cancelada'; }
 enum EstadoConsulta: string { case Abierta = 'abierta'; case Cerrada = 'cerrada'; }
-enum DecisionVoto: string { case TotalmenteDecidido = 'Totalmente decidido'; case PuedeCambiar = 'Puede cambiar'; case NoHaDecidido = 'No ha decidido';
-  public function esBlando(): bool { return $this !== self::TotalmenteDecidido; } } // RF-CON-08: voto blando
-enum RangoEdad: string { case De18A29 = '18–29'; case De30A44 = '30–44'; case De45A59 = '45–59'; case De60OMas = '60 o más'; }
+enum EstadoRevision: string { case PorRevisar = 'por_revisar'; case Aceptada = 'aceptada'; case Descartada = 'descartada'; } // RF-CON-13
 ```
 
 ## 4. Modelos y relaciones (resumen)
@@ -361,7 +403,10 @@ enum RangoEdad: string { case De18A29 = '18–29'; case De30A44 = '30–44'; cas
 | `Auditoria` | `usuario()` | `registrar(?Usuario, string, ?string, ?string)` |
 | `Consulta` | `creadaPor()`, `asignaciones()`, `respuestas()` | casts `candidatos`/`problemas` → `array`, `estado` → `EstadoConsulta`; `abiertas()`, `tieneRespuestas()` |
 | `ConsultaAsignacion` | `consulta()`, `encuestador()`, `barrio()` | PK compuesta (sin `id`): guardar o borrar una fila la identifica por las tres columnas |
-| `ConsultaRespuesta` | `consulta()`, `encuestador()`, `barrio()`, `anuladaPor()` | casts `decision` → `DecisionVoto`, `edad` → `RangoEdad`; `validas()` (no anuladas), `entreFechas(desde, hasta)` (fecha local de `capturada_en`, comparada con los límites del día local en UTC) |
+| `Consulta` | `preguntas()` (en orden), `respuestas()`, `revisiones()`, `asignaciones()`, `creadaPor()` | `SoftDeletes` (`eliminada_en`); `abiertas()`, `paraListado()`; `tieneRespuestas()` (incluidas anuladas y por revisar), `preguntaPrincipal()`, `opcionCampana()` |
+| `ConsultaPregunta` / `ConsultaOpcion` | `consulta()`, `opciones()` / `pregunta()` | casts `principal`, `de_la_campana` |
+| `ConsultaRespuesta` | `consulta()`, `encuestador()`, `barrio()`, `anuladaPor()`, `valores()` | `conValores()` (crea la respuesta con su firma), `validas()` (no anuladas), `entreFechas()` |
+| `ConsultaRevision` | `consulta()` (también eliminada), `encuestador()`, `barrio()` | cast `estado` → `EstadoRevision`; `porRevisar()` |
 
 ## 5. SQL de referencia para scopes
 
@@ -396,6 +441,7 @@ STRING_AGG(l.codigo || ' ' || l.nombre || COALESCE(' (coord. ' || c.codigo || ')
 12. `agregar_rol_encuestador` (amplía el check de `usuarios.rol` con `encuestador`; valores literales, no leídos del enum)
 12-bis. `agregar_soporte_a_usuarios` (columna `soporte`, índice único parcial y check de RN-20)
 13. `create_consultas_tables` (`consultas`, `consulta_asignaciones`, `consulta_respuestas`, con sus checks)
+13-ter. `consultas_con_preguntas_libres` (2026-11-06; después de los módulos de 2026-10-21): crea `consulta_preguntas`, `consulta_opciones`, `consulta_respuesta_valores` y `consulta_revisiones`; agrega `consultas.eliminada_en` y `consulta_respuestas.firma`; convierte cada consulta anterior en sus 5 preguntas (con toda opción ya respondida aunque no esté en su lista) y cada respuesta en sus valores, y verifica que no falte ninguno antes de quitar las columnas viejas. Revertirla solo funciona si todo cabe en las 5 preguntas fijas; si no, se restaura el respaldo.
 13-bis. `barrios_por_municipio` (2026-10-19): `barrios.municipio_id` (los existentes pasan al municipio predeterminado; si hay barrios y `MUNICIPIO_PREDETERMINADO` no existe, la migración falla con el mensaje de RN-13), `ux_barrios` sobre `(municipio_id, lower(nombre))`, `referidos.barrio_id` opcional con `barrio_texto` y su check, y `usuarios.barrio_texto`.
 14. Seeders: `MunicipioSeeder`, `ResponsabilidadSeeder` (idempotentes, `insertOrIgnore`)
 

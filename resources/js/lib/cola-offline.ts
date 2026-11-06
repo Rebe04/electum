@@ -54,6 +54,9 @@ const BASE = 'referenciados';
 /** 1: E-14 y última información. 2: respuestas de consultas (F19). */
 const VERSION = 2;
 
+/** Clave de la escritura de prueba de `almacenamientoDisponible`. */
+const PRUEBA = '__prueba';
+
 let conexion: Promise<IDBPDatabase<Esquema> | null> | null = null;
 const memoria: {
     [A in Almacen]: Map<string, Pendientes[A]>;
@@ -135,8 +138,9 @@ export async function reiniciarCola(): Promise<void> {
     memoria.ultima_info.clear();
 }
 
-export async function guardarPendiente(item: PendienteE14): Promise<void> {
-    await guardarEn('pendientes', item);
+/** Guarda un reporte E-14. Devuelve false si solo quedó en memoria (se pierde al cerrar la app). */
+export async function guardarPendiente(item: PendienteE14): Promise<boolean> {
+    return guardarEn('pendientes', item);
 }
 
 export async function quitarPendiente(clienteId: string): Promise<void> {
@@ -148,10 +152,11 @@ export async function pendientesDe(usuario: number): Promise<PendienteE14[]> {
     return leerDe('pendientes', usuario);
 }
 
+/** Guarda una respuesta. Devuelve false si solo quedó en memoria (se pierde al cerrar la app). */
 export async function guardarConsultaPendiente(
     item: PendienteConsulta,
-): Promise<void> {
-    await guardarEn('consultas', item);
+): Promise<boolean> {
+    return guardarEn('consultas', item);
 }
 
 export async function quitarConsultaPendiente(
@@ -170,7 +175,7 @@ export async function consultasPendientesDe(
 async function guardarEn<A extends Almacen>(
     almacen: A,
     item: Pendientes[A],
-): Promise<void> {
+): Promise<boolean> {
     const db = await base();
 
     try {
@@ -178,13 +183,40 @@ async function guardarEn<A extends Almacen>(
             // Cada almacén guarda su propio tipo; idb no relaciona el nombre genérico con su valor.
             await db.put(almacen, item as never);
 
-            return;
+            return true;
         }
     } catch {
         // Sin espacio o base dañada: al menos queda en memoria mientras la app siga abierta.
     }
 
     enMemoria(almacen).set(item.cliente_id, item);
+
+    return false;
+}
+
+/**
+ * ¿Este celular puede guardar de verdad (RF-CON-12)? Hace una escritura de prueba: en modo privado o
+ * sin espacio lo guardado solo viviría en memoria y se perdería al cerrar la app.
+ */
+export async function almacenamientoDisponible(): Promise<boolean> {
+    const db = await base();
+
+    if (!db) {
+        return false;
+    }
+
+    try {
+        await db.put('ultima_info', {
+            clave: PRUEBA,
+            datos: null,
+            guardado_en: new Date().toISOString(),
+        });
+        await db.delete('ultima_info', PRUEBA);
+
+        return true;
+    } catch {
+        return false;
+    }
 }
 
 /** La copia en memoria de un almacén, con su tipo (TypeScript no lo deduce del nombre genérico). */
@@ -266,21 +298,63 @@ export async function ultimaInfo<T>(
     return item ? (item.datos as T) : null;
 }
 
+export async function borrarUltimaInfo(
+    tipo: string,
+    usuario: number,
+): Promise<void> {
+    const clave = `${tipo}:${usuario}`;
+    memoria.ultima_info.delete(clave);
+    const db = await base();
+
+    try {
+        await db?.delete('ultima_info', clave);
+    } catch {
+        // Si no se pudo borrar, queda hasta la próxima vez.
+    }
+}
+
 /** Qué hacer con un pendiente después de intentar enviarlo. */
 export type Decision =
     | { tipo: 'enviado' }
     /** No se pudo ahora (sin red, sesión terminada, límite, servidor): se para y se conserva todo. */
-    | { tipo: 'detener'; motivo?: 'sesion' }
+    | { tipo: 'detener'; motivo?: MotivoDetencion }
     /** El servidor lo rechazó: se quita y se avisa. */
-    | { tipo: 'descartar'; mensaje: string };
+    | { tipo: 'descartar'; mensaje: string }
+    /** El servidor lo guardó, pero no lo contó (RF-CON-13): se quita y se avisa. */
+    | { tipo: 'por_revisar'; mensaje: string }
+    /** El servidor no lo aceptó y no se sabe por qué: sigue en el celular, se pasa al siguiente. */
+    | { tipo: 'conservar'; mensaje: string };
+
+export type MotivoDetencion = 'sesion' | 'sin_red' | 'limite' | 'servidor';
 
 export type ResultadoSincronizacion<T = PendienteE14> = {
     enviados: number;
     descartados: { item: T; mensaje: string }[];
+    porRevisar: { item: T; mensaje: string }[];
+    /** Siguen en el celular porque el servidor no los aceptó (RF-CON-12). */
+    conservados: number;
     detenido: boolean;
+    motivo?: MotivoDetencion;
     /** Se detuvo porque la sesión terminó: hay que ingresar de nuevo para enviar lo guardado. */
     sesionTerminada?: boolean;
 };
+
+/** Lo que una pantalla está enviando: la cola no lo envía dos veces al mismo tiempo. */
+const enEnvioDirecto = new Set<string>();
+
+/** Mientras dura `envio`, la cola deja quieto ese pendiente (ya está guardado por si algo falla). */
+export async function conEnvioDirecto<T>(
+    clienteId: string,
+    envio: () => Promise<T>,
+): Promise<T> {
+    enEnvioDirecto.add(clienteId);
+
+    try {
+        return await envio();
+    } finally {
+        enEnvioDirecto.delete(clienteId);
+    }
+}
 
 /** Sincronización en curso de cada almacén (nunca dos a la vez del mismo). */
 const enCurso: {
@@ -323,23 +397,41 @@ function sincronizarAlmacen<A extends Almacen>(
         const resultado: ResultadoSincronizacion<Pendientes[A]> = {
             enviados: 0,
             descartados: [],
+            porRevisar: [],
+            conservados: 0,
             detenido: false,
         };
 
         try {
             for (const item of await leerDe(almacen, usuario)) {
+                // Lo está enviando la pantalla en este momento (RF-DIA-05).
+                if (enEnvioDirecto.has(item.cliente_id)) {
+                    continue;
+                }
+
                 const decision = await enviar(item);
 
                 if (decision.tipo === 'detener') {
                     resultado.detenido = true;
+                    resultado.motivo = decision.motivo;
                     resultado.sesionTerminada = decision.motivo === 'sesion';
                     break;
+                }
+
+                if (decision.tipo === 'conservar') {
+                    resultado.conservados++;
+                    continue;
                 }
 
                 await quitarDe(almacen, item.cliente_id);
 
                 if (decision.tipo === 'enviado') {
                     resultado.enviados++;
+                } else if (decision.tipo === 'por_revisar') {
+                    resultado.porRevisar.push({
+                        item,
+                        mensaje: decision.mensaje,
+                    });
                 } else {
                     resultado.descartados.push({
                         item,

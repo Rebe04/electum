@@ -15,6 +15,7 @@ const campo: CampoConsulta = {
         avance: 42,
         encuestadores_con_alertas: 1,
         anuladas: 10,
+        por_revisar: 1,
     },
     barrios: [
         { barrio_id: 1, nombre: 'Centro', meta: 50, hechas: 32, pct: 64 },
@@ -50,14 +51,12 @@ const campo: CampoConsulta = {
                     id: 11,
                     hora: '10-20 09:00',
                     barrio: 'Norte',
-                    respuestas: 'Ana · Beto',
                     motivos: ['6 o más consultas en 10 minutos'],
                 },
                 {
                     id: 12,
                     hora: '10-20 09:01',
                     barrio: 'Norte',
-                    respuestas: 'Ana · Beto',
                     motivos: ['6 o más consultas en 10 minutos'],
                 },
             ],
@@ -69,8 +68,16 @@ const campo: CampoConsulta = {
             hora: '10-20 12:00',
             barrio: 'Sur',
             encuestador: 'E-002 · Mario Díaz',
-            respuestas: 'Carla',
             motivo: 'Inventadas',
+        },
+    ],
+    por_revisar: [
+        {
+            id: 30,
+            hora: '10-20 13:00',
+            barrio: 'Sur',
+            encuestador: 'E-002 · Mario Díaz',
+            motivo: 'Esta consulta ya fue cerrada por el administrador.',
         },
     ],
 };
@@ -139,6 +146,40 @@ describe('Trabajo de campo (RF-CON-06, RF-CON-07)', () => {
         );
     });
 
+    it('lista las respuestas por revisar con su motivo, sin las respuestas, y permite aceptarlas o descartarlas (RF-CON-13)', async () => {
+        const usuario = userEvent.setup();
+        render(<TrabajoCampo consultaId={3} campo={campo} />);
+
+        expect(
+            screen.getByRole('heading', { name: 'Respuestas por revisar (1)' }),
+        ).toBeVisible();
+        expect(
+            screen.getByText(
+                'Esta consulta ya fue cerrada por el administrador.',
+            ),
+        ).toBeVisible();
+
+        await usuario.click(screen.getByRole('button', { name: 'Aceptar' }));
+        expect(router.post).toHaveBeenCalledWith(
+            '/consultas/3/revisiones/30/aceptar',
+            {},
+            expect.anything(),
+        );
+
+        await usuario.click(screen.getByRole('button', { name: 'Descartar' }));
+        const dialogo = screen.getByRole('dialog');
+        const confirmar = within(dialogo).getByRole('button', {
+            name: 'Descartar',
+        });
+        expect(confirmar).toBeDisabled();
+        await usuario.type(screen.getByLabelText('Motivo'), 'Era una prueba');
+        await usuario.click(confirmar);
+        expect(router.delete).toHaveBeenCalledWith(
+            '/consultas/3/revisiones/30',
+            expect.objectContaining({ data: { motivo: 'Era una prueba' } }),
+        );
+    });
+
     it('sin datos: avance "—", sin alertas y la guía para asignar barrios', () => {
         render(
             <TrabajoCampo
@@ -150,11 +191,13 @@ describe('Trabajo de campo (RF-CON-06, RF-CON-07)', () => {
                         avance: null,
                         encuestadores_con_alertas: 0,
                         anuladas: 0,
+                        por_revisar: 0,
                     },
                     barrios: [],
                     encuestadores: [],
                     alertas: [],
                     anuladas: [],
+                    por_revisar: [],
                 }}
             />,
         );

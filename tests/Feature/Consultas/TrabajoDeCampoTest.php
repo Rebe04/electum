@@ -29,7 +29,7 @@ describe('RF-CON-06 Trabajo de campo (escenario Q)', function () {
 
         $campo = campoDe($q['consulta'], $q['admin']);
 
-        expect($campo['kpis'])->toBe(['recibidas' => 42, 'meta' => 100, 'avance' => 42, 'encuestadores_con_alertas' => 2, 'anuladas' => 10])
+        expect($campo['kpis'])->toBe(['recibidas' => 42, 'meta' => 100, 'avance' => 42, 'encuestadores_con_alertas' => 2, 'anuladas' => 10, 'por_revisar' => 0])
             ->and($campo['barrios'])->toBe([
                 ['barrio_id' => $q['centro']->id, 'nombre' => 'Centro', 'meta' => 50, 'hechas' => 32, 'pct' => 64],
                 ['barrio_id' => $q['norte']->id, 'nombre' => 'Norte', 'meta' => 20, 'hechas' => 6, 'pct' => 30],
@@ -48,13 +48,13 @@ describe('RF-CON-06 Trabajo de campo (escenario Q)', function () {
 
         expect(array_column($alertas, 'encuestador'))->toBe(['E-001 · Elena Ruiz', 'E-002 · Mario Díaz'])
             ->and(array_column($alertas, 'total'))->toBe([6, 4])
-            ->and(array_map(fn (array $r) => [$r['hora'], $r['barrio'], $r['respuestas'], $r['motivos']], $alertas[0]['respuestas']))->toBe([
-                ['10-20 09:00', 'Norte', 'Totalmente decidido · Empleo · 18–29', ['6 o más consultas en 10 minutos']],
-                ['10-20 09:01', 'Norte', 'Totalmente decidido · Empleo · 30–44', ['6 o más consultas en 10 minutos']],
-                ['10-20 09:02', 'Norte', 'Totalmente decidido · Empleo · 45–59', ['6 o más consultas en 10 minutos']],
-                ['10-20 09:03', 'Norte', 'Totalmente decidido · Empleo · 60 o más', ['6 o más consultas en 10 minutos']],
-                ['10-20 09:04', 'Norte', 'Puede cambiar · Vías · 18–29', ['6 o más consultas en 10 minutos']],
-                ['10-20 09:05', 'Norte', 'Puede cambiar · Vías · 30–44', ['6 o más consultas en 10 minutos']],
+            ->and(array_map(fn (array $r) => [$r['hora'], $r['barrio'], $r['motivos']], $alertas[0]['respuestas']))->toBe([
+                ['10-20 09:00', 'Norte', ['6 o más consultas en 10 minutos']],
+                ['10-20 09:01', 'Norte', ['6 o más consultas en 10 minutos']],
+                ['10-20 09:02', 'Norte', ['6 o más consultas en 10 minutos']],
+                ['10-20 09:03', 'Norte', ['6 o más consultas en 10 minutos']],
+                ['10-20 09:04', 'Norte', ['6 o más consultas en 10 minutos']],
+                ['10-20 09:05', 'Norte', ['6 o más consultas en 10 minutos']],
             ])
             ->and(array_map(fn (array $r) => [$r['hora'], $r['motivos']], $alertas[1]['respuestas']))->toBe([
                 ['10-20 10:00', ['4 respuestas idénticas seguidas']],
@@ -64,7 +64,7 @@ describe('RF-CON-06 Trabajo de campo (escenario Q)', function () {
             ]);
     });
 
-    it('no muestra la intención de voto ni la segunda opción de una respuesta suelta (RN-19)', function () {
+    it('no muestra ninguna respuesta suelta: esta pestaña no se audita (RN-19)', function () {
         $q = escenarioQ();
 
         $campo = campoDe($q['consulta'], $q['admin']);
@@ -73,9 +73,10 @@ describe('RF-CON-06 Trabajo de campo (escenario Q)', function () {
         expect($sueltas)->not->toBeEmpty();
 
         foreach ($sueltas as $respuesta) {
-            // Candidatos y "Ninguna" del escenario Q: solo pueden venir de la intención o la segunda opción.
-            expect($respuesta['respuestas'])->not->toMatch('/\b(Ana|Beto|Carla|Ninguna)\b/u');
+            expect($respuesta)->not->toHaveKey('respuestas');
         }
+
+        expect(json_encode($campo, JSON_UNESCAPED_UNICODE))->not->toMatch('/Totalmente decidido|Ninguna|Empleo|18–29/u');
     });
 
     it('lista las anuladas con su motivo', function () {
@@ -91,7 +92,6 @@ describe('RF-CON-06 Trabajo de campo (escenario Q)', function () {
                 'hora' => '10-20 12:00',
                 'barrio' => 'Sur',
                 'encuestador' => 'E-002 · Mario Díaz',
-                'respuestas' => 'No ha decidido · Salud · 60 o más',
                 'motivo' => 'Inventadas',
             ]);
     });
@@ -100,11 +100,12 @@ describe('RF-CON-06 Trabajo de campo (escenario Q)', function () {
         $consulta = Consulta::factory()->create();
 
         expect(campoDe($consulta, adminConsultas()))->toBe([
-            'kpis' => ['recibidas' => 0, 'meta' => 0, 'avance' => null, 'encuestadores_con_alertas' => 0, 'anuladas' => 0],
+            'kpis' => ['recibidas' => 0, 'meta' => 0, 'avance' => null, 'encuestadores_con_alertas' => 0, 'anuladas' => 0, 'por_revisar' => 0],
             'barrios' => [],
             'encuestadores' => [],
             'alertas' => [],
             'anuladas' => [],
+            'por_revisar' => [],
         ]);
     });
 
@@ -128,8 +129,7 @@ describe('RF-CON-06 Trabajo de campo (escenario Q)', function () {
         $inicio = CarbonImmutable::parse('2026-10-20 08:00', 'America/Bogota');
         $filas = fn (int $n, bool $anulada) => array_map(fn (int $i) => [
             'consulta_id' => $consulta->id, 'encuestador_id' => $e->id, 'barrio_id' => $barrio->id,
-            'intencion' => 'Ana', 'segunda' => 'Ninguna', 'decision' => 'Puede cambiar', 'problema' => 'Empleo',
-            'edad' => ['18–29', '30–44'][$i % 2], 'cliente_id' => ($anulada ? 'a' : 'v').str_pad((string) $i, 10, '0', STR_PAD_LEFT),
+            'firma' => ['a', 'b'][$i % 2], 'cliente_id' => ($anulada ? 'a' : 'v').str_pad((string) $i, 10, '0', STR_PAD_LEFT),
             'capturada_en' => $inicio->addSeconds($i)->utc(), 'recibida_en' => $inicio->utc(),
             'anulada' => $anulada, 'motivo_anulacion' => $anulada ? 'x' : null,
         ], range(0, $n - 1));
@@ -162,17 +162,18 @@ describe('RF-CON-06 Trabajo de campo (escenario Q)', function () {
  */
 function conHoras(array $horas, array $respuestas = []): array
 {
-    $consulta = Consulta::factory()->create(['candidatos' => ['Ana', 'Beto'], 'problemas' => ['Empleo', 'Vías']]);
+    $consulta = consultaConPreguntas(['Voto' => ['Ana', 'Beto'], 'Edad' => ['18–29', '30–44']]);
     $e = Usuario::factory()->encuestador()->create();
     $centro = Barrio::query()->firstOrCreate(['nombre' => 'Centro', 'municipio_id' => sanMartin()->id]);
     $norte = Barrio::query()->firstOrCreate(['nombre' => 'Norte', 'municipio_id' => sanMartin()->id]);
 
     foreach ($horas as $i => $hora) {
-        ConsultaRespuesta::factory()->create([
+        ConsultaRespuesta::factory()->responde([
+            'Voto' => $respuestas[$i]['intencion'] ?? 'Ana',
+            'Edad' => $respuestas[$i]['edad'] ?? ['18–29', '30–44'][$i % 2],
+        ])->create([
             'consulta_id' => $consulta->id, 'encuestador_id' => $e->id,
             'barrio_id' => ($respuestas[$i]['barrio'] ?? 'Centro') === 'Norte' ? $norte->id : $centro->id,
-            'intencion' => $respuestas[$i]['intencion'] ?? 'Ana',
-            'edad' => $respuestas[$i]['edad'] ?? ['18–29', '30–44'][$i % 2],
             'capturada_en' => CarbonImmutable::parse("2026-10-20 {$hora}", 'America/Bogota')->utc(),
         ]);
     }
