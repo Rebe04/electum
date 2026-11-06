@@ -298,8 +298,6 @@ function insertarConsulta(array $datos = []): int
 {
     return (int) DB::table('consultas')->insertGetId([
         'nombre' => 'Sondeo octubre',
-        'candidatos' => json_encode(['Ana', 'Beto']),
-        'problemas' => json_encode(['Empleo', 'Vías']),
         'creada_por' => DB::table('usuarios')->value('id') ?? insertarUsuario('A-001', ['rol' => 'admin']),
         ...$datos,
     ]);
@@ -312,11 +310,7 @@ function insertarRespuesta(int $consulta, array $datos = []): int
         'consulta_id' => $consulta,
         'encuestador_id' => DB::table('usuarios')->where('rol', 'encuestador')->value('id') ?? insertarUsuario('E-001', ['rol' => 'encuestador']),
         'barrio_id' => DB::table('barrios')->value('id') ?? insertarBarrio('Centro'),
-        'intencion' => 'Ana',
-        'segunda' => 'Ninguna',
-        'decision' => 'Puede cambiar',
-        'problema' => 'Empleo',
-        'edad' => '30–44',
+        'firma' => md5('1|2'),
         'cliente_id' => fake()->uuid(),
         'capturada_en' => now(),
         'recibida_en' => now(),
@@ -325,14 +319,12 @@ function insertarRespuesta(int $consulta, array $datos = []): int
 }
 
 describe('doc 04 §2.12–2.14 Consultas', function () {
-    it('crea la consulta abierta, con creada_en y opciones jsonb', function () {
+    it('crea la consulta abierta, con creada_en', function () {
         $consulta = DB::table('consultas')->where('id', insertarConsulta());
 
         expect($consulta->value('estado'))->toBe('abierta')
             ->and($consulta->value('creada_en'))->not->toBeNull()
-            ->and($consulta->value('cerrada_en'))->toBeNull()
-            ->and(Schema::getColumnType('consultas', 'candidatos'))->toBe('jsonb')
-            ->and(Schema::getColumnType('consultas', 'problemas'))->toBe('jsonb');
+            ->and($consulta->value('cerrada_en'))->toBeNull();
     });
 
     it('solo acepta los estados abierta o cerrada', function () {
@@ -382,13 +374,37 @@ describe('doc 04 §2.12–2.14 Consultas', function () {
         expect(sqlstate(fn () => DB::table('consultas')->where('id', $consulta)->delete()))->toBe('23503');
     });
 
-    it('solo acepta las decisiones y los rangos de edad de las preguntas 3 y 5', function (string $campo, string $valor) {
-        expect(sqlstate(fn () => insertarRespuesta(insertarConsulta(), [$campo => $valor])))->toBe('23514');
-    })->with([
-        ['decision', 'Indeciso'],
-        ['edad', '18-29'],
-        ['edad', '70 o más'],
-    ]);
+    it('una consulta tiene una sola pregunta principal', function () {
+        $consulta = insertarConsulta();
+        DB::table('consulta_preguntas')->insert(['consulta_id' => $consulta, 'orden' => 0, 'texto' => 'A', 'principal' => true]);
+
+        expect(fn () => DB::table('consulta_preguntas')->insert(['consulta_id' => $consulta, 'orden' => 1, 'texto' => 'B', 'principal' => true]))
+            ->toThrow(UniqueConstraintViolationException::class);
+    });
+
+    it('una pregunta tiene una sola opción de la campaña', function () {
+        $pregunta = DB::table('consulta_preguntas')->insertGetId(['consulta_id' => insertarConsulta(), 'orden' => 0, 'texto' => 'A']);
+        DB::table('consulta_opciones')->insert(['pregunta_id' => $pregunta, 'orden' => 0, 'texto' => 'Sí', 'de_la_campana' => true]);
+
+        expect(fn () => DB::table('consulta_opciones')->insert(['pregunta_id' => $pregunta, 'orden' => 1, 'texto' => 'No', 'de_la_campana' => true]))
+            ->toThrow(UniqueConstraintViolationException::class);
+    });
+
+    it('no borra una opción con respuestas (clave foránea)', function () {
+        $consulta = insertarConsulta();
+        $pregunta = DB::table('consulta_preguntas')->insertGetId(['consulta_id' => $consulta, 'orden' => 0, 'texto' => 'A']);
+        $opcion = DB::table('consulta_opciones')->insertGetId(['pregunta_id' => $pregunta, 'orden' => 0, 'texto' => 'Sí']);
+        DB::table('consulta_respuesta_valores')->insert(['respuesta_id' => insertarRespuesta($consulta), 'pregunta_id' => $pregunta, 'opcion_id' => $opcion]);
+
+        expect(sqlstate(fn () => DB::table('consulta_opciones')->where('id', $opcion)->delete()))->toBe('23503');
+    });
+
+    it('una respuesta por revisar solo tiene los estados conocidos', function () {
+        expect(sqlstate(fn () => DB::table('consulta_revisiones')->insert([
+            'consulta_id' => insertarConsulta(), 'encuestador_id' => insertarUsuario('E-002', ['rol' => 'encuestador']), 'respuestas' => '{}', 'motivo' => 'x',
+            'cliente_id' => fake()->uuid(), 'capturada_en' => now(), 'recibida_en' => now(), 'estado' => 'otro',
+        ])))->toBe('23514');
+    });
 
     it('no repite el cliente_id de una respuesta (idempotencia)', function () {
         $consulta = insertarConsulta();
@@ -410,8 +426,11 @@ describe('doc 04 §2.12–2.14 Consultas', function () {
 
     it('la respuesta no tiene ningún campo de datos personales (RN-19)', function () {
         expect(Schema::getColumnListing('consulta_respuestas'))->toEqualCanonicalizing([
-            'id', 'consulta_id', 'encuestador_id', 'barrio_id', 'intencion', 'segunda', 'decision', 'problema', 'edad',
-            'cliente_id', 'capturada_en', 'recibida_en', 'anulada', 'motivo_anulacion', 'anulada_por',
-        ]);
+            'id', 'consulta_id', 'encuestador_id', 'barrio_id', 'firma', 'cliente_id', 'capturada_en', 'recibida_en', 'anulada', 'motivo_anulacion', 'anulada_por',
+        ])
+            ->and(Schema::getColumnListing('consulta_revisiones'))->toEqualCanonicalizing([
+                'id', 'consulta_id', 'encuestador_id', 'barrio_id', 'respuestas', 'motivo', 'cliente_id', 'capturada_en', 'recibida_en',
+                'estado', 'motivo_descarte', 'revisada_por', 'revisada_en', 'respuesta_id',
+            ]);
     });
 });

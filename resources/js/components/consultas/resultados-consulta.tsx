@@ -1,9 +1,23 @@
+import { router } from '@inertiajs/react';
 import Barrita from '@/components/barrita';
+import Campo from '@/components/campo';
+import { NativeSelect } from '@/components/ui/native-select';
 import { dec1, num } from '@/lib/formato';
 import { colorCandidato } from '@/lib/mapa-resultados';
-import type { Conteo, ResultadosConsulta as Datos } from '@/types/consultas';
+import { show } from '@/routes/consultas';
+import type {
+    Conteo,
+    FiltrosConsulta,
+    ResultadosConsulta as Datos,
+} from '@/types/consultas';
 
-type Props = { resultados: Datos; candidatos: string[] };
+type Props = {
+    consultaId: number;
+    resultados: Datos;
+    filtros: FiltrosConsulta;
+    /** Las opciones de la pregunta principal, para su color fijo. */
+    candidatos: string[];
+};
 
 const tarjeta =
     'grid gap-3 rounded-tarjeta bg-superficie p-3 shadow-tarjeta sm:p-4';
@@ -11,45 +25,30 @@ const tarjeta =
 /** "n · p %" (RF-CON-08). */
 const cifra = (n: number, pct: number) => `${num(n)} · ${dec1(pct)} %`;
 
-function Distribucion({
-    titulo,
-    filas,
-    colores,
-}: {
-    titulo: string;
-    filas: Conteo[];
-    colores?: string[];
-}) {
+function Filas({ filas, colores }: { filas: Conteo[]; colores?: string[] }) {
     return (
-        <section className={tarjeta} aria-label={titulo}>
-            <h3 className="font-semibold">{titulo}</h3>
-            {filas.length === 0 ? (
-                <p className="text-sm text-suave">Sin respuestas.</p>
-            ) : (
-                <ul className="grid gap-2">
-                    {filas.map((f) => (
-                        <li key={f.opcion} className="grid gap-1">
-                            <div className="flex justify-between gap-2 text-sm">
-                                <span>{f.opcion}</span>
-                                <span className="tabular-nums">
-                                    {cifra(f.n, f.pct)}
-                                </span>
-                            </div>
-                            <Barrita
-                                valor={f.pct}
-                                maximo={100}
-                                etiqueta={`${f.opcion}: ${dec1(f.pct)} %`}
-                                color={
-                                    colores
-                                        ? colorCandidato(colores, f.opcion)
-                                        : undefined
-                                }
-                            />
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </section>
+        <ul className="grid gap-2">
+            {filas.map((f) => (
+                <li key={f.opcion} className="grid gap-1">
+                    <div className="flex justify-between gap-2 text-sm">
+                        <span>{f.opcion}</span>
+                        <span className="tabular-nums">
+                            {cifra(f.n, f.pct)}
+                        </span>
+                    </div>
+                    <Barrita
+                        valor={f.pct}
+                        maximo={100}
+                        etiqueta={`${f.opcion}: ${dec1(f.pct)} %`}
+                        color={
+                            colores
+                                ? colorCandidato(colores, f.opcion)
+                                : undefined
+                        }
+                    />
+                </li>
+            ))}
+        </ul>
     );
 }
 
@@ -62,7 +61,7 @@ export function ParaReforzar({ reforzar }: { reforzar: Datos['reforzar'] }) {
             </h3>
             {reforzar === null ? (
                 <p className="text-sm text-suave">
-                    Defina el candidato de la campaña en Configuración para ver
+                    Defina la opción de la campaña en Configuración para ver
                     dónde reforzar.
                 </p>
             ) : reforzar.length === 0 ? (
@@ -97,11 +96,91 @@ export function AvisoUsoInterno() {
     );
 }
 
+/** Cruce (RF-CON-08): otra pregunta repartida dentro de cada opción de la principal. */
+function Cruce({ consultaId, resultados: r, filtros }: Props) {
+    if (r.preguntas_cruce.length === 0) {
+        return null;
+    }
+
+    function elegir(pregunta: string) {
+        router.get(
+            show.url(consultaId, {
+                query: {
+                    pestana: 'resultados',
+                    ...(filtros.barrio && { barrio: filtros.barrio }),
+                    ...(filtros.desde && { desde: filtros.desde }),
+                    ...(filtros.hasta && { hasta: filtros.hasta }),
+                    cruce: pregunta,
+                },
+            }),
+            {},
+            { preserveScroll: true, preserveState: true },
+        );
+    }
+
+    return (
+        <section className={tarjeta} aria-labelledby="cruce">
+            <h3 id="cruce" className="font-semibold">
+                Cruce con la pregunta principal
+            </h3>
+            {r.cruce === null ? (
+                <p className="text-sm text-suave">
+                    Marque una pregunta principal en Configuración para ver el
+                    cruce.
+                </p>
+            ) : (
+                <>
+                    <p className="text-sm text-suave">
+                        De quienes eligieron cada opción de "
+                        {r.pregunta_principal}", cómo respondieron la otra
+                        pregunta.
+                    </p>
+                    <Campo id="pregunta-cruce" etiqueta="Pregunta a cruzar">
+                        {(control) => (
+                            <NativeSelect
+                                {...control}
+                                value={r.cruce?.pregunta_id ?? ''}
+                                onChange={(e) => elegir(e.target.value)}
+                            >
+                                {r.preguntas_cruce.map((p) => (
+                                    <option key={p.id} value={p.id}>
+                                        {p.texto}
+                                    </option>
+                                ))}
+                            </NativeSelect>
+                        )}
+                    </Campo>
+                    {r.cruce.filas.length === 0 ? (
+                        <p className="text-sm text-suave">Sin respuestas.</p>
+                    ) : (
+                        <ul className="grid gap-3 lg:grid-cols-2">
+                            {r.cruce.filas.map((f) => (
+                                <li
+                                    key={f.opcion}
+                                    className="grid gap-2 rounded-lg border border-borde p-3"
+                                >
+                                    <p className="flex justify-between gap-2 font-semibold">
+                                        <span>{f.opcion}</span>
+                                        <span className="tabular-nums">
+                                            {num(f.n)}
+                                        </span>
+                                    </p>
+                                    <Filas filas={f.reparto} />
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </>
+            )}
+        </section>
+    );
+}
+
 /** Pestaña "Resultados" (RF-CON-08): siempre sin las anuladas. */
-export default function ResultadosConsulta({
-    resultados: r,
-    candidatos,
-}: Props) {
+export default function ResultadosConsulta(props: Props) {
+    const { resultados: r, candidatos } = props;
+    const conPrincipal = r.pregunta_principal !== null;
+
     return (
         <div className="grid gap-4">
             <AvisoUsoInterno />
@@ -141,103 +220,40 @@ export default function ResultadosConsulta({
             )}
 
             <div className="grid gap-4 lg:grid-cols-2">
-                <Distribucion
-                    titulo="1. Intención de voto"
-                    filas={r.intencion}
-                    colores={candidatos}
-                />
-                <Distribucion
-                    titulo="2. Segunda opción"
-                    filas={r.segunda}
-                    colores={candidatos}
-                />
-                <Distribucion
-                    titulo="3. Qué tan decidido está"
-                    filas={r.decision}
-                />
-                <Distribucion
-                    titulo="4. Problema principal"
-                    filas={r.problema}
-                />
+                {r.preguntas.map((p, i) => (
+                    <section
+                        key={p.id}
+                        className={tarjeta}
+                        aria-label={p.texto}
+                    >
+                        <h3 className="flex flex-wrap items-center gap-2 font-semibold">
+                            {i + 1}. {p.texto}
+                            {p.principal && (
+                                <span className="rounded-full bg-consulta-fondo px-2 py-0.5 text-xs">
+                                    Principal
+                                </span>
+                            )}
+                        </h3>
+                        <Filas
+                            filas={p.opciones}
+                            colores={p.principal ? candidatos : undefined}
+                        />
+                    </section>
+                ))}
             </div>
 
-            <section className={tarjeta} aria-labelledby="edad">
-                <h3 id="edad" className="font-semibold">
-                    5. Rango de edad
-                </h3>
-                <ul className="grid gap-2 sm:grid-cols-2">
-                    {r.edad.map((e) => (
-                        <li
-                            key={e.edad}
-                            className="grid gap-1 rounded-lg border border-borde p-2 text-sm"
-                        >
-                            <p className="flex justify-between gap-2 font-semibold">
-                                <span>{e.edad}</span>
-                                <span className="tabular-nums">
-                                    {cifra(e.n, e.pct)}
-                                </span>
-                            </p>
-                            <p className="text-suave">
-                                {e.n === 0
-                                    ? 'Sin respuestas'
-                                    : e.intencion
-                                          .map(
-                                              (i) =>
-                                                  `${i.opcion} ${dec1(i.pct)} %`,
-                                          )
-                                          .join(' · ')}
-                            </p>
-                        </li>
-                    ))}
-                </ul>
-            </section>
-
-            <section className={tarjeta} aria-labelledby="blando">
-                <h3 id="blando" className="font-semibold">
-                    Voto blando
-                </h3>
-                <p className="text-sm text-suave">
-                    De quienes votarían por cada opción, cuántos "pueden
-                    cambiar" o "no han decidido".
-                </p>
-                <ul className="grid gap-2">
-                    {r.blando.map((b) => (
-                        <li key={b.opcion} className="grid gap-1">
-                            <div className="flex justify-between gap-2 text-sm">
-                                <span>{b.opcion}</span>
-                                <span className="tabular-nums">
-                                    {num(b.blandos)} de {num(b.votantes)} ·{' '}
-                                    {dec1(b.pct)} %
-                                </span>
-                            </div>
-                            <Barrita
-                                valor={b.pct}
-                                maximo={100}
-                                etiqueta={`${b.opcion}: ${dec1(b.pct)} %`}
-                            />
-                        </li>
-                    ))}
-                </ul>
-            </section>
-
-            <Distribucion
-                titulo={
-                    r.segunda_blandos.rivales
-                        ? 'Segunda opción del voto blando de los rivales'
-                        : 'Segunda opción del voto blando'
-                }
-                filas={r.segunda_blandos.opciones}
-                colores={candidatos}
-            />
+            <Cruce {...props} />
 
             <section className={tarjeta} aria-labelledby="por-barrio">
                 <h3 id="por-barrio" className="font-semibold">
                     Por barrio
                 </h3>
-                <p className="text-sm text-suave">
-                    Quién va adelante solo se muestra en barrios con 30
-                    consultas o más.
-                </p>
+                {conPrincipal && (
+                    <p className="text-sm text-suave">
+                        Quién va adelante solo se muestra en barrios con 30
+                        consultas o más.
+                    </p>
+                )}
                 {r.barrios.length === 0 ? (
                     <p className="text-sm text-suave">Sin respuestas.</p>
                 ) : (
@@ -252,16 +268,18 @@ export default function ResultadosConsulta({
                                     {num(b.n)} consultas · margen ±{' '}
                                     {dec1(b.margen ?? 0)}
                                 </p>
-                                <p>
-                                    {b.suficiente
-                                        ? `Va adelante: ${b.lider} · ${dec1(b.ventaja)} pts`
-                                        : 'Pocas consultas'}
-                                </p>
-                                <p className="text-suave">
-                                    Voto blando {dec1(b.blando_pct)} %
-                                    {b.propio_pct !== null &&
-                                        ` · Campaña ${dec1(b.propio_pct)} %`}
-                                </p>
+                                {conPrincipal && (
+                                    <p>
+                                        {b.suficiente
+                                            ? `Va adelante: ${b.lider} · ${dec1(b.ventaja)} pts`
+                                            : 'Pocas consultas'}
+                                    </p>
+                                )}
+                                {b.propio_pct !== null && (
+                                    <p className="text-suave">
+                                        Campaña {dec1(b.propio_pct)} %
+                                    </p>
+                                )}
                             </li>
                         ))}
                     </ul>

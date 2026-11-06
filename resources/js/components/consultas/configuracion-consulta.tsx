@@ -2,6 +2,7 @@ import { router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import CamposConsulta, {
+    paraEditar,
     paraEnviar,
 } from '@/components/consultas/campos-consulta';
 import type { DatosConsulta } from '@/components/consultas/campos-consulta';
@@ -43,9 +44,8 @@ export default function ConfiguracionConsulta({ consulta }: Props) {
     const [accion, setAccion] = useState<Accion | null>(null);
     const form = useForm<DatosConsulta>({
         nombre: consulta.nombre,
-        candidatos: consulta.candidatos.join('\n'),
-        problemas: consulta.problemas.join('\n'),
-        candidato_propio: consulta.candidato_propio ?? '',
+        preguntas: paraEditar(consulta.preguntas),
+        opcion_campana: consulta.opcion_campana ?? '',
     });
     const abierta = consulta.estado === 'abierta';
 
@@ -67,15 +67,19 @@ export default function ConfiguracionConsulta({ consulta }: Props) {
                         role="note"
                         className="rounded-lg bg-alerta-fondo p-3 text-sm text-alerta"
                     >
-                        La consulta ya tiene respuestas: puede agregar opciones,
-                        pero no quitar ni renombrar las existentes.
+                        La consulta ya tiene respuestas: puede agregar opciones
+                        y reordenar, pero no cambiar ni quitar lo existente, ni
+                        agregar preguntas.
                     </p>
                 )}
                 <CamposConsulta
                     id={`consulta-${consulta.id}`}
                     datos={form.data}
                     errores={form.errors}
-                    onCambiar={(campo, valor) => form.setData(campo, valor)}
+                    conRespuestas={consulta.tiene_respuestas}
+                    onCambiar={(cambios) =>
+                        form.setData({ ...form.data, ...cambios })
+                    }
                 />
                 <div className="flex justify-end">
                     <Button
@@ -112,7 +116,7 @@ export default function ConfiguracionConsulta({ consulta }: Props) {
                 titulo={abierta ? 'Cerrar consulta' : 'Reabrir consulta'}
                 mensaje={
                     abierta
-                        ? 'Los encuestadores ya no podrán enviar respuestas. Los resultados se conservan.'
+                        ? 'Los encuestadores ya no podrán enviar respuestas. Las que tengan guardadas sin enviar llegarán como "por revisar". Los resultados se conservan.'
                         : 'Los encuestadores podrán volver a enviar respuestas.'
                 }
                 textoConfirmar={
@@ -128,7 +132,7 @@ export default function ConfiguracionConsulta({ consulta }: Props) {
                 abierto={accion === 'eliminar'}
                 onCerrar={() => setAccion(null)}
                 titulo={`¿Eliminar "${consulta.nombre}"?`}
-                mensaje="Se eliminan también sus barrios asignados. No se puede deshacer."
+                mensaje="Se eliminan también sus barrios asignados. Si después llegan respuestas guardadas en un celular, se avisará en la lista de consultas."
                 textoConfirmar="Eliminar"
                 peligro
                 onConfirmar={() => visitar('delete', destroy.url(consulta.id))}

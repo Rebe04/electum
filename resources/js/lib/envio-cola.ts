@@ -23,7 +23,7 @@ import { login } from '@/routes';
 export const REINTENTO_E14_MS = 20_000;
 export const REINTENTO_CONSULTAS_MS = 60_000;
 
-/** Qué hacer con un pendiente según cómo le fue al enviarlo. */
+/** Qué hacer con un reporte E-14 según cómo le fue al enviarlo (RF-DIA-05). */
 export function decisionDe(
     resultado: ResultadoEnvio | ResultadoRespuesta,
 ): Decision {
@@ -32,10 +32,28 @@ export function decisionDe(
             return { tipo: 'enviado' };
         case 'rechazado':
             return { tipo: 'descartar', mensaje: resultado.mensaje };
-        case 'sesion':
-            return { tipo: 'detener', motivo: 'sesion' };
         default:
-            return { tipo: 'detener' };
+            return { tipo: 'detener', motivo: resultado.tipo };
+    }
+}
+
+/**
+ * Qué hacer con una respuesta de consulta (RF-CON-12): solo sale del celular cuando el servidor
+ * confirma que la tiene, aunque sea por revisar. Si no la acepta, sigue guardada aquí.
+ */
+export function decisionDeConsulta(resultado: ResultadoRespuesta): Decision {
+    switch (resultado.tipo) {
+        case 'ok':
+            return resultado.respuesta.por_revisar
+                ? {
+                      tipo: 'por_revisar',
+                      mensaje: resultado.respuesta.motivo ?? '',
+                  }
+                : { tipo: 'enviado' };
+        case 'rechazado':
+            return { tipo: 'conservar', mensaje: resultado.mensaje };
+        default:
+            return { tipo: 'detener', motivo: resultado.tipo };
     }
 }
 
@@ -72,11 +90,18 @@ export function enviarColaE14(
     return enCurso.e14;
 }
 
-/** Lo mismo con las respuestas de consultas guardadas (RF-CON-12). */
+/**
+ * Lo mismo con las respuestas de consultas guardadas (RF-CON-12). `callarEnviadas`: quien acaba de
+ * guardar ya avisó "Consulta guardada"; no se repite que se envió.
+ */
 export function enviarColaConsultas(
     usuario: number,
+    callarEnviadas = false,
 ): Promise<ResultadoSincronizacion<PendienteConsulta> | null> {
-    enCurso.consultas ??= enviarConsultasGuardadas(usuario).finally(() => {
+    enCurso.consultas ??= enviarConsultasGuardadas(
+        usuario,
+        callarEnviadas,
+    ).finally(() => {
         delete enCurso.consultas;
     });
 
@@ -120,13 +145,14 @@ async function enviarE14Guardados(
 
 async function enviarConsultasGuardadas(
     usuario: number,
+    callarEnviadas: boolean,
 ): Promise<ResultadoSincronizacion<PendienteConsulta> | null> {
     if ((await consultasPendientesDe(usuario)).length === 0) {
         return null;
     }
 
     const resultado = await sincronizarConsultas(usuario, async (item) =>
-        decisionDe(
+        decisionDeConsulta(
             await enviarRespuesta({
                 cliente_id: item.cliente_id,
                 consulta_id: item.consulta_id,
@@ -137,14 +163,14 @@ async function enviarConsultasGuardadas(
         ),
     );
 
-    for (const { mensaje } of resultado.descartados) {
+    for (const { mensaje } of resultado.porRevisar) {
         mostrarAviso({
-            tipo: 'error',
-            mensaje: `Una consulta guardada no se pudo enviar: ${mensaje}`,
+            tipo: 'aviso',
+            mensaje: `Una consulta no se contó todavía: ${mensaje} Quedó guardada para que el administrador la revise.`,
         });
     }
 
-    if (resultado.enviados > 0) {
+    if (resultado.enviados > 0 && !callarEnviadas) {
         mostrarAviso({
             tipo: 'exito',
             mensaje: `✓ ${resultado.enviados} consulta(s) guardada(s) enviada(s)`,

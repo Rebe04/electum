@@ -19,10 +19,18 @@ import type {
 } from '@/types/consultas';
 import type { ArchivoMunicipio } from '@/types/mapa';
 
-type Props = { mapa: Datos | null; reforzar: ResultadosConsulta['reforzar'] };
+type Props = {
+    mapa: Datos | null;
+    reforzar: ResultadosConsulta['reforzar'];
+    conPrincipal: boolean;
+};
 
 /** Pestaña "Mapa" de una consulta (RF-CON-09): quién va adelante por zona, con los mismos filtros. */
-export default function MapaResultados({ mapa, reforzar }: Props) {
+export default function MapaResultados({
+    mapa,
+    reforzar,
+    conPrincipal,
+}: Props) {
     const [clave, setClave] = useState<'barrios' | 'veredas'>('barrios');
 
     if (mapa === null) {
@@ -30,8 +38,9 @@ export default function MapaResultados({ mapa, reforzar }: Props) {
             <div className="grid gap-4">
                 <AvisoUsoInterno />
                 <p className="rounded-tarjeta bg-superficie p-4 text-suave shadow-tarjeta">
-                    El municipio de la campaña aún no tiene mapa de barrios y
-                    veredas.
+                    {conPrincipal
+                        ? 'El municipio de la campaña aún no tiene mapa de barrios y veredas.'
+                        : 'Marque una pregunta principal en Configuración para ver el mapa.'}
                 </p>
                 <ParaReforzar reforzar={reforzar} />
             </div>

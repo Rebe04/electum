@@ -6,6 +6,7 @@ import ListaMesas from '@/components/dia-e/lista-mesas';
 import { mostrarAviso } from '@/lib/avisos';
 import {
     esperarSincronizacion,
+    conEnvioDirecto,
     fotoGuardada,
     guardarPendiente,
     guardarUltimaInfo,
@@ -198,10 +199,16 @@ export default function MesasIndex(props: MisMesas) {
     ): Promise<Record<string, string> | null> {
         // Un reporte de esta mesa que esperaba en la cola no debe llegar después y pisar este.
         await esperarSincronizacion();
-        await quitarDeLaMesa(envio.mesa);
-        const resultado = await enviarE14(envio);
+        // RF-DIA-05: primero queda guardado; si la app se cierra durante el envío, la cola lo manda.
+        const resultado = await conEnvioDirecto(envio.cliente_id, async () => {
+            await dejarEnCola(envio);
+
+            return enviarE14(envio);
+        });
 
         if (resultado.tipo === 'rechazado') {
+            await quitarDeLaMesa(envio.mesa);
+            await cargarPendientes();
             mostrarAviso({ tipo: 'error', mensaje: resultado.mensaje });
             // Puede ser un candidato nuevo o una mesa que cambió: trae lo actual.
             void refrescar();
@@ -219,7 +226,6 @@ export default function MesasIndex(props: MisMesas) {
             return null;
         }
 
-        await dejarEnCola(envio);
         mostrarAviso({
             tipo: resultado.tipo === 'sin_red' ? 'aviso' : 'error',
             mensaje: AVISO_COLA[resultado.tipo],

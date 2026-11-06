@@ -17,7 +17,13 @@ use Illuminate\Support\Str;
  */
 function consultaConVolumen(): array
 {
-    $consulta = Consulta::factory()->create(['candidatos' => ['Ana', 'Beto', 'Carla', 'En blanco'], 'problemas' => ['Empleo', 'Vías', 'Salud'], 'candidato_propio' => 'Ana']);
+    $consulta = consultaConPreguntas([
+        'Intención' => ['Ana', 'Beto', 'Carla', 'En blanco'],
+        'Segunda' => ['Ana', 'Beto', 'Ninguna'],
+        'Decisión' => ['Totalmente decidido', 'Puede cambiar', 'No ha decidido'],
+        'Problema' => ['Empleo', 'Vías', 'Salud'],
+        'Edad' => ['18–29', '30–44', '45–59', '60 o más'],
+    ], 'Intención', 'Ana');
     $encuestadores = Usuario::factory()->count(20)->encuestador()->create();
     $barrios = Barrio::factory()->count(50)->create();
 
@@ -29,14 +35,22 @@ function consultaConVolumen(): array
 
     $e = $encuestadores->modelKeys();
     $b = $barrios->modelKeys();
-    DB::statement("insert into consulta_respuestas (consulta_id, encuestador_id, barrio_id, intencion, segunda, decision, problema, edad, cliente_id, capturada_en, recibida_en, anulada, motivo_anulacion)
+    DB::statement("insert into consulta_respuestas (consulta_id, encuestador_id, barrio_id, firma, cliente_id, capturada_en, recibida_en, anulada, motivo_anulacion)
         select ?, (?::bigint[])[1 + g % 20], (?::bigint[])[1 + (g * 7) % 50],
-            (array['Ana','Beto','Carla','En blanco'])[1 + g % 4], (array['Ana','Beto','Ninguna'])[1 + g % 3],
-            (array['Totalmente decidido','Puede cambiar','No ha decidido'])[1 + g % 3], (array['Empleo','Vías','Salud'])[1 + g % 3],
-            (array['18–29','30–44','45–59','60 o más'])[1 + g % 4], 'v' || g, now() - (g * 37 || ' seconds')::interval, now(),
+            md5((g % 12)::text), 'v' || g, now() - (g * 37 || ' seconds')::interval, now(),
             g % 50 = 0, case when g % 50 = 0 then 'x' end
         from generate_series(1, 50000) g", [$consulta->id, '{'.implode(',', $e).'}', '{'.implode(',', $b).'}']);
+
+    // Cada respuesta toca una opción de cada pregunta, como en campo.
+    foreach ($consulta->preguntas()->with('opciones')->get() as $pregunta) {
+        DB::statement('insert into consulta_respuesta_valores (respuesta_id, pregunta_id, opcion_id)
+            select r.id, ?, (?::bigint[])[1 + r.id % ?] from consulta_respuestas r where r.consulta_id = ?', [
+            $pregunta->id, '{'.$pregunta->opciones->pluck('id')->implode(',').'}', $pregunta->opciones->count(), $consulta->id,
+        ]);
+    }
+
     DB::statement('analyze consulta_respuestas');
+    DB::statement('analyze consulta_respuesta_valores');
 
     return ['consulta' => $consulta, 'encuestador' => $encuestadores->first(), 'barrio' => $barrios->first()];
 }
@@ -63,7 +77,7 @@ describe('RF-CON Rendimiento de las consultas', function () {
         $asignacion = ConsultaAsignacion::query()->where('consulta_id', $consulta->id)->firstOrFail();
         $tiempos['respuesta'] = $medir(fn () => ingresarComo($asignacion->encuestador)->postJson(route('respuestas.store'), [
             'cliente_id' => (string) Str::uuid(), 'consulta_id' => $consulta->id, 'barrio_id' => $asignacion->barrio_id,
-            'intencion' => 'Ana', 'segunda' => 'Beto', 'decision' => 'Puede cambiar', 'problema' => 'Vías', 'edad' => '18–29',
+            'respuestas' => $consulta->preguntas()->with('opciones')->get()->mapWithKeys(fn ($p) => [$p->id => (string) $p->opciones->first()?->id])->all(),
         ])->assertCreated());
         $tiempos['mis barrios'] = $medir(fn () => ingresarComo($asignacion->encuestador)->getJson(route('barrios.mios.datos'))->assertOk());
 

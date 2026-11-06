@@ -194,14 +194,17 @@ Cada línea es un comportamiento que debe tener al menos una prueba de *feature*
 - RN-18: el encuestador no ve referidos, catálogos, testigos ni resultados (403); su inicio es Mis barrios.
 - RF-USU-03: el administrador crea un encuestador (`E-001`); no tiene coordinador; no se puede crear por carga masiva.
 - RF-REF-06 / RF-IMP-05: un encuestador no puede ser líder responsable de un referido.
-- RF-CON-03: validación de opciones (2–15, ≤ 60, candidato de la campaña en la lista); con respuestas no se quitan ni renombran opciones (sí se agregan).
-- RF-CON-04: cerrar impide nuevas respuestas; reabrir las permite; con respuestas no se elimina.
+- RF-CON-01/03: plantilla al crear; 1–50 preguntas y 2–50 opciones sin repetir; una sola principal; opción de la campaña dentro de ella; al editar se conservan las filas de lo que sigue; con respuestas (aun anuladas o por revisar) solo se agregan opciones y se reordena.
+- Paso a preguntas libres (`ConversionPreguntasTest`): cada consulta anterior queda con sus 5 preguntas y cada respuesta con lo que respondió, incluso una opción que ya no estaba en la lista; misma firma que una respuesta nueva; revertir devuelve lo mismo o se detiene si no cabe.
+- RF-CON-04: cerrar y reabrir; con respuestas no se elimina; eliminar la marca y conserva sus preguntas; restaurarla la deja cerrada.
 - RF-CON-05: guardar asignaciones reemplaza todas; un usuario que no es encuestador se rechaza.
-- RF-CON-12: una respuesta en un barrio no asignado se rechaza; una opción fuera de la lista se rechaza; reenviar el mismo `cliente_id` no duplica; el envío 41 en un minuto da 429; una hora de captura de hace 20 días se reemplaza por la del servidor.
+- RF-CON-12: una respuesta en una consulta cerrada o eliminada, en un barrio no asignado o con una opción que no es de su pregunta queda por revisar (no se bota); las claves solo pueden ser ids o las 5 anteriores; el formato de la versión anterior se reconoce; reenviar el mismo `cliente_id` no duplica; el envío 41 en un minuto da 429; una hora de captura de hace 20 días se reemplaza por la del servidor.
 - RF-CON-12: la respuesta guardada no tiene ningún dato personal de quien responde (anonimato).
-- RF-CON-06/07: avance por barrio frente a la meta, "hoy" en hora de Colombia, alertas "6 o más en 10 minutos" e "idénticas seguidas" (escenario Q).
+- RF-CON-06/07: avance por barrio frente a la meta, "hoy" en hora de Colombia, alertas "6 o más en 10 minutos" e "idénticas seguidas" (escenario Q); ninguna respuesta suelta en la pestaña.
+- RF-CON-13: por revisar no cuenta; aceptar la convierte con su hora de captura, aun con la consulta cerrada; descartar exige motivo y no borra; se auditan; solo el administrador; hoja "Por revisar" del Excel.
+- Cliente (Vitest, RF-CON-11/12): queda en el celular antes de enviarse, aunque la app se cierre durante el envío; lo que el servidor no acepta se conserva; un celular que no puede guardar no abre el flujo; borrador para continuar; aviso a las 24 horas.
 - RF-CON-07: anular con motivo saca las respuestas de los resultados; restaurar las devuelve; ambas se auditan.
-- RF-CON-08: consultas válidas, margen de error (n = 42 ⇒ 15,1), voto blando, quién va adelante solo con 30 o más, barrios para reforzar (escenario Q).
+- RF-CON-08: consultas válidas, margen de error (n = 42 ⇒ 15,1), distribución de cada pregunta, cruce con la principal, quién va adelante solo con 30 o más, barrios para reforzar (escenario Q); sin pregunta principal, solo porcentajes.
 - RF-CON-10: el Excel trae las hojas Respuestas, Resumen y Avance con la marca en la fila 1 y en el nombre del archivo; la descarga se audita con filtros y filas.
 
 ### Cuentas (`tests/Feature/Usuarios/`)
@@ -391,7 +394,7 @@ Catálogo: San Martín (Meta, predeterminado) con el puesto activo "Colegio Cent
 
 Definido en F19 (`escenarioQ()` en `tests/Pest.php`), con cifras calculadas a mano. "Ahora" es el 20 de octubre de 2026 a las 15:00 en Colombia.
 
-**Datos.** Consulta "Sondeo Q": candidatos Ana (de la campaña), Beto y Carla; problemas Empleo, Vías y Salud. Encuestadores E-001 Elena Ruiz y E-002 Mario Díaz; barrios Centro, Norte y Sur. Asignaciones: E-001 Centro 40 y Norte 20; E-002 Sur 30 y Centro 10 (meta total 100).
+**Datos.** Consulta "Sondeo Q" con 5 preguntas: Intención (principal; Ana, de la campaña, Beto y Carla), Segunda (Ana, Beto, Carla y Ninguna), Decisión (Totalmente decidido, Puede cambiar y No ha decidido), Problema (Empleo, Vías y Salud) y Edad (18–29, 30–44, 45–59 y 60 o más). Encuestadores E-001 Elena Ruiz y E-002 Mario Díaz; barrios Centro, Norte y Sur. Asignaciones: E-001 Centro 40 y Norte 20; E-002 Sur 30 y Centro 10 (meta total 100).
 
 | Grupo | Quién | Cuándo (hora local) | Respuestas (intención · segunda · decisión · problema) |
 |---|---|---|---|
@@ -424,20 +427,19 @@ El rango de edad de Centro y Norte recorre 18–29, 30–44, 45–59 y 60 o más
   | 45–59 | 9 (21,4 %) | Ana 4, Beto 3, Carla 2 |
   | 60 o más | 9 (21,4 %) | Ana 4, Beto 3, Carla 2 |
 
-- Voto blando: Ana 7 de 20 (35,0 %), Beto 8 de 16 (50,0 %), Carla 4 de 6 (66,7 %).
-- Segunda opción del voto blando de los rivales: 12 respuestas; Ana 6 (50,0 %) y Ninguna 6 (50,0 %).
+- Cruce de Decisión con Intención: Ana (20): Totalmente decidido 13 (65,0 %), Puede cambiar 7 (35,0 %), No ha decidido 0; Beto (16): 8 (50,0 %), 6 (37,5 %), 2 (12,5 %); Carla (6): 2 (33,3 %), 2 (33,3 %), 2 (33,3 %).
 - Por barrio:
 
-  | Barrio | Respuestas | Margen | Va adelante | Ventaja | Voto blando | Ana |
-  |---|---|---|---|---|---|---|
-  | Centro | 32 | 17,3 | Beto 43,8 % | 6,3 puntos | 40,6 % | 37,5 % |
-  | Norte | 6 | 40,0 | "Pocas consultas" | — | 33,3 % | 66,7 % |
-  | Sur | 4 | 49,0 | "Pocas consultas" | — | 100,0 % | 100,0 % |
+  | Barrio | Respuestas | Margen | Va adelante | Ventaja | Ana |
+  |---|---|---|---|---|---|
+  | Centro | 32 | 17,3 | Beto 43,8 % | 6,3 puntos | 37,5 % |
+  | Norte | 6 | 40,0 | "Pocas consultas" | — | 66,7 % |
+  | Sur | 4 | 49,0 | "Pocas consultas" | — | 100,0 % |
 
-- Para reforzar: Centro, "Beto adelante por 6,3 puntos". Si el candidato de la campaña fuera Beto, Centro sería "empate técnico", porque su ventaja de 6,3 puntos es menor que el margen de 17,3.
+- Para reforzar: Centro, "Beto adelante por 6,3 puntos". Si la opción de la campaña fuera Beto, Centro sería "empate técnico", porque su ventaja de 6,3 puntos es menor que el margen de 17,3.
 
 **Variantes**
-- Sin candidato de la campaña no hay "Para reforzar", y la segunda opción se calcula sobre las 19 respuestas blandas.
+- Sin opción de la campaña no hay "Para reforzar". Sin pregunta principal tampoco hay "Va adelante", cruce ni mapa.
 - Con "desde 2026-10-20" quedan 10 respuestas (Norte y Sur; la de las 23:30 del 19 no entra) y el margen es 31,0 puntos.
 - Con "hasta 2026-10-19" quedan 32.
 - Con el barrio Sur quedan 4.

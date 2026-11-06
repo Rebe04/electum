@@ -11,6 +11,7 @@ use App\Models\Auditoria;
 use App\Support\MesasParser;
 use App\Support\Migracion\InformeMigracion;
 use App\Support\MunicipioPredeterminado;
+use App\Support\PreguntasConsulta;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -62,6 +63,9 @@ final class ImportarLegado
 
     /** @var array<int, int> municipio anterior → municipio de aquí */
     private array $municipios = [];
+
+    /** @var array<int, array<string, array{id: int, opciones: array<string, int>}>> preguntas de cada consulta, por clave */
+    private array $preguntas = [];
 
     /** @var array<int, int> fila de `listas` → puesto que queda */
     private array $puestos = [];
@@ -555,15 +559,22 @@ final class ImportarLegado
             return [
                 'id' => $id,
                 'nombre' => $this->texto($c->nombre, 80, 'consultas.nombre', $id),
-                'candidatos' => $this->listaJson($c->candidatos, 'candidatos', $id),
-                'problemas' => $this->listaJson($c->problemas, 'problemas', $id),
-                'candidato_propio' => $this->texto($c->candidato_propio, 60, 'consultas.candidato_propio', $id),
                 'estado' => $c->estado,
                 'creada_por' => (int) $c->creada_por,
                 'creada_en' => $this->fecha($c->creada_en, 'consultas', 'creada_en', $id),
                 'cerrada_en' => $this->fecha($c->cerrada_en, 'consultas', 'cerrada_en', $id),
             ];
         }));
+
+        foreach ($this->legado->table('consultas')->orderBy('id')->get() as $c) {
+            $id = (int) $c->id;
+            $this->crearPreguntas(
+                $id,
+                array_values(array_filter((array) json_decode($this->listaJson($c->candidatos, 'candidatos', $id), true), is_string(...))),
+                array_values(array_filter((array) json_decode($this->listaJson($c->problemas, 'problemas', $id), true), is_string(...))),
+                $this->texto($c->candidato_propio, 60, 'consultas.candidato_propio', $id),
+            );
+        }
 
         /** @var array<string, array{consulta_id: int, encuestador_id: int, barrio_id: int, meta: int}> $asignaciones */
         $asignaciones = [];
@@ -592,7 +603,9 @@ final class ImportarLegado
 
         $this->volcar('consulta_asignaciones', array_values($asignaciones));
 
-        $this->volcar('consulta_respuestas', $this->legado->table('consulta_respuestas')->orderBy('id')->cursor()->map(function (stdClass $r): array {
+        $valores = [];
+
+        $this->volcar('consulta_respuestas', $this->legado->table('consulta_respuestas')->orderBy('id')->cursor()->map(function (stdClass $r) use (&$valores): array {
             $id = (int) $r->id;
             $anulada = (bool) $r->anulada;
             $motivo = $this->texto($r->motivo_anulacion, 200, 'consulta_respuestas.motivo_anulacion', $id);
@@ -607,11 +620,13 @@ final class ImportarLegado
                 'consulta_id' => (int) $r->consulta_id,
                 'encuestador_id' => (int) $r->encuestador_id,
                 'barrio_id' => $this->lista($this->barrios, $r->barrio_id, 'consulta_respuestas', 'barrio_id', $id),
-                'intencion' => $this->texto($r->intencion, 60, 'consulta_respuestas.intencion', $id),
-                'segunda' => $this->texto($r->segunda, 60, 'consulta_respuestas.segunda', $id),
-                'decision' => $r->decision,
-                'problema' => $this->texto($r->problema, 60, 'consulta_respuestas.problema', $id),
-                'edad' => $r->edad,
+                'firma' => $this->valoresDe($id, (int) $r->consulta_id, [
+                    'intencion' => $this->texto($r->intencion, 60, 'consulta_respuestas.intencion', $id),
+                    'segunda' => $this->texto($r->segunda, 60, 'consulta_respuestas.segunda', $id),
+                    'decision' => (string) $r->decision,
+                    'problema' => $this->texto($r->problema, 60, 'consulta_respuestas.problema', $id),
+                    'edad' => (string) $r->edad,
+                ], $valores),
                 'cliente_id' => $this->identidad($r->cliente_id, 64, 'consulta_respuestas', 'cliente_id', $id),
                 'capturada_en' => $this->fecha($r->capturada_en, 'consulta_respuestas', 'capturada_en', $id),
                 'recibida_en' => $this->fecha($r->recibida_en, 'consulta_respuestas', 'recibida_en', $id),
@@ -620,6 +635,75 @@ final class ImportarLegado
                 'anulada_por' => $r->anulada_por === null ? null : (int) $r->anulada_por,
             ];
         }));
+
+        foreach (array_chunk($valores, 2000) as $lote) {
+            DB::table('consulta_respuesta_valores')->insert($lote);
+        }
+    }
+
+    /**
+     * Las 5 preguntas fijas de una consulta del sistema anterior (RF-CON-01): con su clave y lo que
+     * ofrecía cada una. Las opciones con respuestas que no estén en la lista se agregan al leerlas.
+     *
+     * @param  list<string>  $candidatos
+     * @param  list<string>  $problemas
+     */
+    private function crearPreguntas(int $consulta, array $candidatos, array $problemas, ?string $propio): void
+    {
+        $noSabe = fn (string $opcion): bool => preg_replace('/\s*\/\s*/', '/', mb_strtolower(trim($opcion))) === 'no sabe/no responde';
+        $plantilla = (array) __('consultas.plantilla');
+        $preguntas = [
+            ['intencion', $plantilla['intencion'], $candidatos],
+            ['segunda', $plantilla['segunda'], [...array_values(array_filter($candidatos, fn (string $c): bool => ! $noSabe($c))), $plantilla['ninguna']]],
+            ['decision', $plantilla['decision'], $plantilla['decisiones']],
+            ['problema', $plantilla['problema'], $problemas],
+            ['edad', $plantilla['edad'], $plantilla['edades']],
+        ];
+
+        foreach ($preguntas as $orden => [$clave, $texto, $opciones]) {
+            $pregunta = DB::table('consulta_preguntas')->insertGetId([
+                'consulta_id' => $consulta, 'orden' => $orden, 'texto' => $texto, 'principal' => $clave === 'intencion', 'clave' => $clave,
+            ]);
+            $this->preguntas[$consulta][$clave] = ['id' => $pregunta, 'opciones' => []];
+
+            foreach (array_values(array_unique($opciones)) as $opcion) {
+                $this->opcionId($consulta, $clave, $opcion, $clave === 'intencion' && $opcion === $propio);
+            }
+        }
+    }
+
+    /** El id de una opción de la pregunta; si no está en su lista, la agrega para no perder la respuesta. */
+    private function opcionId(int $consulta, string $clave, string $texto, bool $deLaCampana = false): int
+    {
+        $pregunta = $this->preguntas[$consulta][$clave];
+
+        if (! isset($pregunta['opciones'][$texto])) {
+            $this->preguntas[$consulta][$clave]['opciones'][$texto] = DB::table('consulta_opciones')->insertGetId([
+                'pregunta_id' => $pregunta['id'], 'orden' => count($pregunta['opciones']), 'texto' => $texto, 'de_la_campana' => $deLaCampana,
+            ]);
+        }
+
+        return $this->preguntas[$consulta][$clave]['opciones'][$texto];
+    }
+
+    /**
+     * Agrega los valores de una respuesta y devuelve su firma (RF-CON-07).
+     *
+     * @param  array<string, string|null>  $respuestas
+     * @param  list<array{respuesta_id: int, pregunta_id: int, opcion_id: int}>  $valores
+     */
+    private function valoresDe(int $respuesta, int $consulta, array $respuestas, array &$valores): string
+    {
+        $suyos = [];
+
+        foreach ($respuestas as $clave => $texto) {
+            $opcion = $this->opcionId($consulta, $clave, (string) $texto);
+            $pregunta = $this->preguntas[$consulta][$clave]['id'];
+            $suyos[$pregunta] = $opcion;
+            $valores[] = ['respuesta_id' => $respuesta, 'pregunta_id' => $pregunta, 'opcion_id' => $opcion];
+        }
+
+        return PreguntasConsulta::firma($suyos);
     }
 
     private function auditoria(): void

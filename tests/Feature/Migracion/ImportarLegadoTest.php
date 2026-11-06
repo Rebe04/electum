@@ -165,8 +165,15 @@ describe('RF-SIS-09 Migración desde el sistema anterior', function () {
             ->and(Candidato::query()->orderBy('id')->pluck('nombre')->all())->toBe(['Azul', 'Verde']);
 
         $con = Consulta::query()->findOrFail($e['con']);
-        expect($con->candidatos)->toBe(['Azul', 'Verde', 'En blanco', 'No sabe / No responde'])
-            ->and($con->problemas)->toBe(['Empleo', 'Vías'])
+        $con->load('preguntas.opciones');
+        expect($con->preguntas->pluck('clave')->all())->toBe(['intencion', 'segunda', 'decision', 'problema', 'edad'])
+            ->and($con->preguntas[0]->opciones->pluck('texto')->all())->toBe(['Azul', 'Verde', 'En blanco', 'No sabe / No responde'])
+            ->and($con->preguntas[1]->opciones->pluck('texto')->all())->toBe(['Azul', 'Verde', 'En blanco', 'Ninguna'])
+            ->and($con->preguntas[3]->opciones->pluck('texto')->all())->toBe(['Empleo', 'Vías'])
+            ->and($con->preguntaPrincipal()?->clave)->toBe('intencion')
+            ->and($con->opcionCampana()?->texto)->toBe('Azul')
+            ->and(ConsultaRespuesta::query()->findOrFail($e['resp1'])->valores()->with('opcion')->get()->map(fn ($v) => $v->opcion->texto)->sort()->values()->all())
+            ->toBe(['30–44', 'Azul', 'Empleo', 'Puede cambiar', 'Verde'])
             ->and(DB::table('consulta_asignaciones')->first(['encuestador_id', 'barrio_id', 'meta']))
             ->toEqual((object) ['encuestador_id' => $e['e1'], 'barrio_id' => $e['centro'], 'meta' => 20])
             ->and(ConsultaRespuesta::query()->findOrFail($e['resp2'])->only(['anulada', 'motivo_anulacion', 'anulada_por']))

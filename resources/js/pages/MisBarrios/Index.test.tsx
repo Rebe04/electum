@@ -2,7 +2,14 @@ import 'fake-indexeddb/auto';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { consultasPendientesDe, reiniciarCola } from '@/lib/cola-offline';
+import {
+    consultasPendientesDe,
+    esperarSincronizacion,
+    guardarConsultaPendiente,
+    guardarUltimaInfo,
+    reiniciarCola,
+    ultimaInfo,
+} from '@/lib/cola-offline';
 import type { EnvioRespuesta, ResultadoRespuesta } from '@/lib/encuesta';
 import MisBarriosIndex from '@/pages/MisBarrios/Index';
 import type { MisBarrios } from '@/types/consultas';
@@ -34,31 +41,34 @@ vi.mock('@/lib/encuesta', async (original) => ({
 
 const PREGUNTAS: MisBarrios['consultas'][number]['preguntas'] = [
     {
-        campo: 'intencion',
-        titulo: 'Si las elecciones fueran hoy, ¿por quién votaría?',
-        opciones: ['Ana', 'Beto', 'No sabe / No responde'],
+        id: 1,
+        texto: 'Si las elecciones fueran hoy, ¿por quién votaría?',
+        opciones: [
+            { id: 11, texto: 'Ana' },
+            { id: 12, texto: 'Beto' },
+            { id: 13, texto: 'No sabe / No responde' },
+        ],
     },
     {
-        campo: 'segunda',
-        titulo: '¿Y su segunda opción?',
-        opciones: ['Ana', 'Beto', 'Ninguna'],
+        id: 2,
+        texto: '¿Le gusta el parque?',
+        opciones: [
+            { id: 21, texto: 'Sí' },
+            { id: 22, texto: 'No' },
+        ],
     },
     {
-        campo: 'decision',
-        titulo: '¿Qué tan decidido está?',
-        opciones: ['Totalmente decidido', 'Puede cambiar', 'No ha decidido'],
-    },
-    {
-        campo: 'problema',
-        titulo: '¿Cuál es el problema más importante del municipio?',
-        opciones: ['Empleo', 'Vías'],
-    },
-    {
-        campo: 'edad',
-        titulo: 'Rango de edad',
-        opciones: ['18–29', '30–44', '45–59', '60 o más'],
+        id: 3,
+        texto: 'Rango de edad',
+        opciones: [
+            { id: 31, texto: '18–29' },
+            { id: 32, texto: '30–44' },
+        ],
     },
 ];
+
+/** Lo que toca `responderTodo`: Ana, No, 30–44. */
+const RESPUESTAS = { '1': '11', '2': '22', '3': '32' };
 
 function datos(barrios = 1): MisBarrios {
     return {
@@ -76,16 +86,31 @@ function datos(barrios = 1): MisBarrios {
     };
 }
 
+async function abrirFlujo(usuario: ReturnType<typeof userEvent.setup>) {
+    await usuario.click(
+        await screen.findByRole('button', { name: '+ Nueva consulta' }),
+    );
+    await usuario.click(
+        await screen.findByRole('button', { name: 'Continuar' }),
+    );
+    await usuario.click(
+        screen.getByRole('button', { name: 'Iniciar consulta' }),
+    );
+}
+
 async function responderTodo(usuario: ReturnType<typeof userEvent.setup>) {
-    for (const opcion of ['Ana', 'Ninguna', 'Puede cambiar', 'Vías', '30–44']) {
+    for (const opcion of ['Ana', 'No', '30–44']) {
         await usuario.click(screen.getByRole('radio', { name: opcion }));
     }
 }
 
 beforeEach(async () => {
     simulado.enviar.mockReset();
+    // Lo que quede de otra prueba no debe romper: sin señal, se conserva.
+    simulado.enviar.mockResolvedValue({ tipo: 'sin_red' });
     simulado.avisos.mockReset();
     simulado.visitar.mockReset();
+    vi.unstubAllGlobals();
     await reiniciarCola();
     await new Promise((listo) => {
         indexedDB.deleteDatabase('referenciados').onsuccess = listo;
@@ -117,7 +142,7 @@ describe('Mis barrios (RF-CON-11)', () => {
         ).toBeVisible();
     });
 
-    it('recorre el aviso, el barrio, las 5 preguntas y la revisión, y guarda con señal', async () => {
+    it('recorre el aviso, el barrio, sus preguntas y la revisión, y guarda con señal', async () => {
         const usuario = userEvent.setup();
         simulado.enviar.mockResolvedValue({
             tipo: 'ok',
@@ -129,7 +154,7 @@ describe('Mis barrios (RF-CON-11)', () => {
             screen.getByRole('button', { name: '+ Nueva consulta' }),
         );
         expect(
-            screen.getByText(/no le pedimos nombre, cédula ni teléfono/),
+            await screen.findByText(/no le pedimos nombre, cédula ni teléfono/),
         ).toBeVisible();
         await usuario.click(screen.getByRole('button', { name: 'Continuar' }));
 
@@ -140,7 +165,7 @@ describe('Mis barrios (RF-CON-11)', () => {
         await usuario.click(screen.getByRole('radio', { name: 'Centro' }));
         await usuario.click(iniciar);
 
-        expect(screen.getByText('Pregunta 1 de 5')).toBeVisible();
+        expect(screen.getByText('Pregunta 1 de 3')).toBeVisible();
         expect(
             screen.getByRole('button', { name: 'Cancelar consulta' }),
         ).toBeVisible();
@@ -160,22 +185,19 @@ describe('Mis barrios (RF-CON-11)', () => {
         expect(
             screen.getByRole('heading', { name: 'Revise y guarde' }),
         ).toBeVisible();
+        expect(screen.getByText('30–44')).toBeVisible();
         await usuario.click(
             screen.getByRole('button', { name: 'Guardar consulta' }),
         );
 
-        expect(simulado.enviar).toHaveBeenCalledWith(
-            expect.objectContaining({
-                consulta_id: 3,
-                barrio_id: 10,
-                respuestas: {
-                    intencion: 'Ana',
-                    segunda: 'Ninguna',
-                    decision: 'Puede cambiar',
-                    problema: 'Vías',
-                    edad: '30–44',
-                },
-            }),
+        await waitFor(() =>
+            expect(simulado.enviar).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    consulta_id: 3,
+                    barrio_id: 10,
+                    respuestas: RESPUESTAS,
+                }),
+            ),
         );
         const envio = simulado.enviar.mock.calls[0]?.[0];
         expect(envio?.cliente_id).toMatch(/^[a-z0-9-]{36}$/);
@@ -190,9 +212,13 @@ describe('Mis barrios (RF-CON-11)', () => {
             tipo: 'exito',
             mensaje: '✓ Consulta guardada · Centro',
         });
+        expect(simulado.avisos).toHaveBeenCalledTimes(1);
         expect(
             screen.getByRole('heading', { name: 'Mis barrios' }),
         ).toBeVisible();
+        await waitFor(async () =>
+            expect(await consultasPendientesDe(7)).toEqual([]),
+        );
     });
 
     it('con un solo barrio lo deja elegido', async () => {
@@ -202,7 +228,9 @@ describe('Mis barrios (RF-CON-11)', () => {
         await usuario.click(
             screen.getByRole('button', { name: '+ Nueva consulta' }),
         );
-        await usuario.click(screen.getByRole('button', { name: 'Continuar' }));
+        await usuario.click(
+            await screen.findByRole('button', { name: 'Continuar' }),
+        );
 
         expect(screen.getByRole('radio', { name: 'Centro' })).toHaveAttribute(
             'aria-checked',
@@ -212,29 +240,58 @@ describe('Mis barrios (RF-CON-11)', () => {
             screen.getByRole('button', { name: 'Iniciar consulta' }),
         ).toBeEnabled();
     });
+});
+
+describe('Mis barrios: no se pierde lo respondido (RF-CON-12)', () => {
+    it('queda en el celular antes de enviarse: si la app se cierra durante el envío, sigue ahí', async () => {
+        const usuario = userEvent.setup();
+        // Señal débil: el envío no responde mientras se cierra la app.
+        let liberar: (resultado: ResultadoRespuesta) => void = () => undefined;
+        simulado.enviar.mockReturnValue(
+            new Promise((listo) => {
+                liberar = listo;
+            }),
+        );
+        render(<MisBarriosIndex datos={datos(1)} />);
+
+        await abrirFlujo(usuario);
+        await responderTodo(usuario);
+        await usuario.click(
+            screen.getByRole('button', { name: 'Guardar consulta' }),
+        );
+
+        await waitFor(() => expect(simulado.enviar).toHaveBeenCalled());
+        expect(simulado.avisos).toHaveBeenCalledWith({
+            tipo: 'exito',
+            mensaje: '✓ Consulta guardada · Centro',
+        });
+        // Como cerrar y abrir la app: lo que estaba en memoria se olvida.
+        await reiniciarCola();
+        const [guardada] = await consultasPendientesDe(7);
+        expect(guardada?.respuestas).toEqual(RESPUESTAS);
+
+        liberar({ tipo: 'sin_red' });
+        await esperarSincronizacion('consultas');
+    });
 
     it('sin señal la guarda en el celular, la cuenta en el avance y la envía al reintentar', async () => {
         const usuario = userEvent.setup();
         simulado.enviar.mockResolvedValueOnce({ tipo: 'sin_red' });
         render(<MisBarriosIndex datos={datos(1)} />);
 
-        await usuario.click(
-            screen.getByRole('button', { name: '+ Nueva consulta' }),
-        );
-        await usuario.click(screen.getByRole('button', { name: 'Continuar' }));
-        await usuario.click(
-            screen.getByRole('button', { name: 'Iniciar consulta' }),
-        );
+        await abrirFlujo(usuario);
         await responderTodo(usuario);
         await usuario.click(
             screen.getByRole('button', { name: 'Guardar consulta' }),
         );
 
-        expect(simulado.avisos).toHaveBeenCalledWith({
-            tipo: 'aviso',
-            mensaje:
-                'Sin señal: la consulta quedó guardada en este celular y se enviará sola.',
-        });
+        await waitFor(() =>
+            expect(simulado.avisos).toHaveBeenCalledWith({
+                tipo: 'aviso',
+                mensaje:
+                    'Sin señal: la consulta quedó guardada en este celular y se enviará sola.',
+            }),
+        );
         await waitFor(() =>
             expect(
                 screen.getByText('Mi avance: 5 de 30 (1 sin enviar)'),
@@ -244,13 +301,7 @@ describe('Mis barrios (RF-CON-11)', () => {
             /1 consulta\(s\) guardada\(s\) en este celular esperando señal/,
         );
         const [guardada] = await consultasPendientesDe(7);
-        expect(guardada?.respuestas).toEqual({
-            intencion: 'Ana',
-            segunda: 'Ninguna',
-            decision: 'Puede cambiar',
-            problema: 'Vías',
-            edad: '30–44',
-        });
+        expect(guardada?.respuestas).toEqual(RESPUESTAS);
 
         simulado.enviar.mockResolvedValueOnce({
             tipo: 'ok',
@@ -274,65 +325,234 @@ describe('Mis barrios (RF-CON-11)', () => {
         expect(await consultasPendientesDe(7)).toEqual([]);
     });
 
-    it('si la sesión terminó la guarda en la cola y lleva a ingresar (D-2)', async () => {
+    it('si la sesión terminó sigue en la cola y lleva a ingresar (D-2)', async () => {
         const usuario = userEvent.setup();
         simulado.enviar.mockResolvedValueOnce({ tipo: 'sesion' });
         render(<MisBarriosIndex datos={datos(1)} />);
 
-        await usuario.click(
-            screen.getByRole('button', { name: '+ Nueva consulta' }),
-        );
-        await usuario.click(screen.getByRole('button', { name: 'Continuar' }));
-        await usuario.click(
-            screen.getByRole('button', { name: 'Iniciar consulta' }),
-        );
+        await abrirFlujo(usuario);
         await responderTodo(usuario);
         await usuario.click(
             screen.getByRole('button', { name: 'Guardar consulta' }),
         );
 
-        await waitFor(async () =>
-            expect(await consultasPendientesDe(7)).toHaveLength(1),
+        await waitFor(() =>
+            expect(simulado.visitar).toHaveBeenCalledWith('/login'),
         );
-        expect(simulado.visitar).toHaveBeenCalledWith('/login');
+        expect(await consultasPendientesDe(7)).toHaveLength(1);
     });
 
-    it('una guardada que el servidor rechaza se descarta y se avisa', async () => {
+    it('si el servidor la dejó por revisar sale del celular y se avisa', async () => {
         const usuario = userEvent.setup();
-        simulado.enviar.mockResolvedValueOnce({ tipo: 'sin_red' });
+        simulado.enviar.mockResolvedValueOnce({
+            tipo: 'ok',
+            respuesta: {
+                hechas: 4,
+                por_revisar: true,
+                motivo: 'Esta consulta ya fue cerrada por el administrador.',
+            },
+        });
         render(<MisBarriosIndex datos={datos(1)} />);
-        await usuario.click(
-            screen.getByRole('button', { name: '+ Nueva consulta' }),
-        );
-        await usuario.click(screen.getByRole('button', { name: 'Continuar' }));
-        await usuario.click(
-            screen.getByRole('button', { name: 'Iniciar consulta' }),
-        );
+
+        await abrirFlujo(usuario);
         await responderTodo(usuario);
         await usuario.click(
             screen.getByRole('button', { name: 'Guardar consulta' }),
         );
-        await waitFor(() =>
-            expect(
-                screen.getByRole('button', { name: 'Reintentar ahora' }),
-            ).toBeVisible(),
-        );
 
-        simulado.enviar.mockResolvedValueOnce({
-            tipo: 'rechazado',
-            mensaje: 'Esta consulta ya fue cerrada por el administrador.',
+        await waitFor(() =>
+            expect(simulado.avisos).toHaveBeenCalledWith({
+                tipo: 'aviso',
+                mensaje:
+                    'Una consulta no se contó todavía: Esta consulta ya fue cerrada por el administrador. Quedó guardada para que el administrador la revise.',
+            }),
+        );
+        expect(await consultasPendientesDe(7)).toEqual([]);
+    });
+
+    it('si el servidor no la acepta sigue en el celular, se envían las demás y se avisa', async () => {
+        const pendiente = (cliente: string, hora: string) => ({
+            cliente_id: cliente,
+            usuario: 7,
+            consulta_id: 3,
+            barrio_id: 10,
+            barrio: 'Centro',
+            respuestas: RESPUESTAS,
+            capturada_en: hora,
+            guardado_en: hora,
         });
+        const ahora = Date.now();
+        await guardarConsultaPendiente(
+            pendiente('mala-1234', new Date(ahora - 2000).toISOString()),
+        );
+        await guardarConsultaPendiente(
+            pendiente('buena-123', new Date(ahora - 1000).toISOString()),
+        );
+        simulado.enviar
+            .mockResolvedValueOnce({ tipo: 'rechazado', mensaje: 'No válido.' })
+            .mockResolvedValueOnce({ tipo: 'ok', respuesta: { hechas: 5 } });
+
+        render(<MisBarriosIndex datos={datos(1)} />);
+
+        expect(
+            await screen.findByText(
+                /1 consulta\(s\) no se pudieron enviar\. Quedan guardadas en este celular/,
+            ),
+        ).toBeVisible();
+        expect(
+            (await consultasPendientesDe(7)).map((p) => p.cliente_id),
+        ).toEqual(['mala-1234']);
+        expect(screen.queryByText(/esperando señal/)).toBeNull();
+    });
+
+    it('avisa cuando una lleva más de un día sin enviarse', async () => {
+        const antes = new Date(Date.now() - 25 * 3600 * 1000).toISOString();
+        await guardarConsultaPendiente({
+            cliente_id: 'vieja-123',
+            usuario: 7,
+            consulta_id: 3,
+            barrio_id: 10,
+            barrio: 'Centro',
+            respuestas: RESPUESTAS,
+            capturada_en: antes,
+            guardado_en: antes,
+        });
+        simulado.enviar.mockResolvedValue({ tipo: 'sin_red' });
+
+        render(<MisBarriosIndex datos={datos(1)} />);
+
+        expect(
+            await screen.findByText(
+                /Tiene 1 consulta\(s\) sin enviar desde hace más de un día/,
+            ),
+        ).toBeVisible();
+    });
+
+    it('un celular que no puede guardar (modo privado) no abre el flujo y lo dice', async () => {
+        const usuario = userEvent.setup();
+        vi.stubGlobal('indexedDB', undefined);
+        await reiniciarCola();
+        render(<MisBarriosIndex datos={datos(1)} />);
+
         await usuario.click(
-            screen.getByRole('button', { name: 'Reintentar ahora' }),
+            screen.getByRole('button', { name: '+ Nueva consulta' }),
         );
 
         await waitFor(() =>
             expect(simulado.avisos).toHaveBeenCalledWith({
                 tipo: 'error',
                 mensaje:
-                    'Una consulta guardada no se pudo enviar: Esta consulta ya fue cerrada por el administrador.',
+                    'Este celular no puede guardar consultas (modo privado o sin espacio). Abra la app normalmente o libere espacio.',
             }),
         );
-        expect(await consultasPendientesDe(7)).toEqual([]);
+        expect(screen.queryByText('Antes de preguntar')).toBeNull();
+    });
+});
+
+describe('Mis barrios: consulta sin terminar (RF-CON-11)', () => {
+    it('si la app se cierra a mitad de camino, al volver continúa donde iba', async () => {
+        const usuario = userEvent.setup();
+        simulado.enviar.mockResolvedValue({
+            tipo: 'ok',
+            respuesta: { hechas: 5 },
+        });
+        const { unmount } = render(<MisBarriosIndex datos={datos(2)} />);
+
+        await usuario.click(
+            screen.getByRole('button', { name: '+ Nueva consulta' }),
+        );
+        await usuario.click(
+            await screen.findByRole('button', { name: 'Continuar' }),
+        );
+        await usuario.click(screen.getByRole('radio', { name: 'Alto' }));
+        await usuario.click(
+            screen.getByRole('button', { name: 'Iniciar consulta' }),
+        );
+        await usuario.click(screen.getByRole('radio', { name: 'Beto' }));
+        await usuario.click(screen.getByRole('radio', { name: 'Sí' }));
+        expect(screen.getByText('Pregunta 3 de 3')).toBeVisible();
+
+        // Se cierra la app y se vuelve a abrir.
+        unmount();
+        await reiniciarCola();
+        render(<MisBarriosIndex datos={datos(2)} />);
+
+        expect(
+            await screen.findByText('Tiene una consulta sin terminar en Alto.'),
+        ).toBeVisible();
+        await usuario.click(screen.getByRole('button', { name: 'Continuar' }));
+        expect(await screen.findByText('Pregunta 3 de 3')).toBeVisible();
+        await usuario.click(screen.getByRole('radio', { name: '18–29' }));
+        await usuario.click(
+            screen.getByRole('button', { name: 'Guardar consulta' }),
+        );
+
+        await waitFor(() =>
+            expect(simulado.enviar).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    barrio_id: 20,
+                    respuestas: { '1': '12', '2': '21', '3': '31' },
+                }),
+            ),
+        );
+        expect(screen.queryByText(/consulta sin terminar/)).toBeNull();
+    });
+
+    it('se puede descartar, y cancelar la consulta también lo borra', async () => {
+        const usuario = userEvent.setup();
+        await guardarUltimaInfo('borrador-consulta', 7, {
+            consulta_id: 3,
+            barrio_id: 10,
+            barrio: 'Centro',
+            paso: 1,
+            respuestas: { '1': '11' },
+        });
+        const { unmount } = render(<MisBarriosIndex datos={datos(1)} />);
+
+        await usuario.click(
+            await screen.findByRole('button', { name: 'Descartar' }),
+        );
+
+        expect(screen.queryByText(/consulta sin terminar/)).toBeNull();
+        unmount();
+        await reiniciarCola();
+        expect(await ultimaInfo('borrador-consulta', 7)).toBeNull();
+    });
+
+    it('un borrador en una pregunta que ya no existe no deja la pantalla en blanco', async () => {
+        await guardarUltimaInfo('borrador-consulta', 7, {
+            consulta_id: 3,
+            barrio_id: 10,
+            barrio: 'Centro',
+            paso: 9,
+            respuestas: { '1': '11' },
+        });
+
+        render(<MisBarriosIndex datos={datos(1)} />);
+
+        expect(
+            await screen.findByText(
+                'La consulta sin terminar ya no está disponible.',
+            ),
+        ).toBeVisible();
+    });
+
+    it('si su consulta o sus preguntas ya no están, lo dice y solo ofrece descartar', async () => {
+        await guardarUltimaInfo('borrador-consulta', 7, {
+            consulta_id: 3,
+            barrio_id: 10,
+            barrio: 'Centro',
+            paso: 1,
+            respuestas: { '999': '1' },
+        });
+
+        render(<MisBarriosIndex datos={datos(1)} />);
+
+        expect(
+            await screen.findByText(
+                'La consulta sin terminar ya no está disponible.',
+            ),
+        ).toBeVisible();
+        expect(screen.queryByRole('button', { name: 'Continuar' })).toBeNull();
     });
 });

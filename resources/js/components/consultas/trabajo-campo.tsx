@@ -10,6 +10,7 @@ import { mostrarAviso } from '@/lib/avisos';
 import { dec1, num } from '@/lib/formato';
 import { cn } from '@/lib/utils';
 import { anular, restaurar } from '@/routes/consultas';
+import { aceptar, descartar } from '@/routes/consultas/revisiones';
 import type { CampoConsulta } from '@/types/consultas';
 
 type Props = { consultaId: number; campo: CampoConsulta };
@@ -27,12 +28,13 @@ function colorAvance(pct: number): string {
 }
 
 /**
- * Pestaña "Trabajo de campo" (RF-CON-06, RF-CON-07): KPIs, avance por barrio y por encuestador,
- * alertas de calidad con anulación y respuestas anuladas con "Restaurar". No usa los filtros de
- * Resultados.
+ * Pestaña "Trabajo de campo" (RF-CON-06, RF-CON-07, RF-CON-13): KPIs, avance por barrio y por
+ * encuestador, respuestas por revisar, alertas de calidad con anulación y respuestas anuladas con
+ * "Restaurar". No usa los filtros de Resultados ni muestra respuestas sueltas (RN-19).
  */
 export default function TrabajoCampo({ consultaId, campo }: Props) {
     const [anulando, setAnulando] = useState<number[] | null>(null);
+    const [descartando, setDescartando] = useState<number | null>(null);
     const { kpis } = campo;
 
     function restaurarRespuesta(id: number) {
@@ -45,6 +47,22 @@ export default function TrabajoCampo({ consultaId, campo }: Props) {
                 }
             },
         });
+    }
+
+    function aceptarRevision(id: number) {
+        router.post(
+            aceptar.url([consultaId, id]),
+            {},
+            {
+                preserveScroll: true,
+                onError: (errores) => {
+                    const [mensaje] = Object.values(errores);
+                    if (mensaje) {
+                        mostrarAviso({ tipo: 'error', mensaje });
+                    }
+                },
+            },
+        );
     }
 
     return (
@@ -142,6 +160,51 @@ export default function TrabajoCampo({ consultaId, campo }: Props) {
                 </section>
             )}
 
+            {campo.por_revisar.length > 0 && (
+                <section className={tarjeta} aria-labelledby="por-revisar">
+                    <h2 id="por-revisar" className="font-semibold">
+                        Respuestas por revisar ({num(kpis.por_revisar)})
+                    </h2>
+                    <p className="text-sm text-suave">
+                        Llegaron de celulares que las tenían guardadas sin
+                        señal, o no se pudieron contar. No se incluyen en los
+                        resultados hasta que las acepte. Las respuestas se ven
+                        en la hoja "Por revisar" del Excel.
+                    </p>
+                    <ul className="grid gap-2">
+                        {campo.por_revisar.map((r) => (
+                            <li
+                                key={r.id}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-borde p-2 text-sm"
+                            >
+                                <div className="grid gap-0.5">
+                                    <p className="tabular-nums">
+                                        {r.hora} · {r.barrio} · {r.encuestador}
+                                    </p>
+                                    <p className="text-alerta">{r.motivo}</p>
+                                </div>
+                                <div className="flex gap-2">
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => aceptarRevision(r.id)}
+                                    >
+                                        Aceptar
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => setDescartando(r.id)}
+                                    >
+                                        Descartar
+                                    </Button>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+
             <section className={tarjeta} aria-labelledby="alertas">
                 <h2 id="alertas" className="font-semibold">
                     Alertas de calidad para revisar
@@ -189,7 +252,6 @@ export default function TrabajoCampo({ consultaId, campo }: Props) {
                                             <p className="tabular-nums">
                                                 {r.hora} · {r.barrio}
                                             </p>
-                                            <p>{r.respuestas}</p>
                                             <p className="text-alerta">
                                                 {r.motivos.join('; ')}
                                             </p>
@@ -230,7 +292,6 @@ export default function TrabajoCampo({ consultaId, campo }: Props) {
                                     <p className="tabular-nums">
                                         {r.hora} · {r.barrio} · {r.encuestador}
                                     </p>
-                                    <p>{r.respuestas}</p>
                                     <p className="text-suave">
                                         Motivo: {r.motivo}
                                     </p>
@@ -248,6 +309,14 @@ export default function TrabajoCampo({ consultaId, campo }: Props) {
                 </section>
             )}
 
+            {descartando !== null && (
+                <DescartarRevision
+                    consultaId={consultaId}
+                    id={descartando}
+                    onCerrar={() => setDescartando(null)}
+                />
+            )}
+
             {anulando !== null && (
                 <AnularRespuestas
                     consultaId={consultaId}
@@ -256,6 +325,67 @@ export default function TrabajoCampo({ consultaId, campo }: Props) {
                 />
             )}
         </div>
+    );
+}
+
+type PropsDescartar = { consultaId: number; id: number; onCerrar: () => void };
+
+/** Modal de descarte (RF-CON-13): motivo obligatorio de hasta 200 caracteres; no se borra. */
+function DescartarRevision({ consultaId, id, onCerrar }: PropsDescartar) {
+    const [motivo, setMotivo] = useState('');
+    const [error, setError] = useState<string | null>(null);
+    const [enviando, setEnviando] = useState(false);
+
+    function confirmar() {
+        router.delete(descartar.url([consultaId, id]), {
+            data: { motivo },
+            preserveScroll: true,
+            onStart: () => setEnviando(true),
+            onSuccess: onCerrar,
+            onError: (errores) => setError(Object.values(errores)[0] ?? null),
+            onFinish: () => setEnviando(false),
+        });
+    }
+
+    return (
+        <Modal
+            abierto
+            onCerrar={onCerrar}
+            titulo="Descartar respuesta"
+            descripcion="La respuesta no se borra: queda como descartada y sigue en el Excel."
+            acciones={
+                <>
+                    <Button variant="outline" onClick={onCerrar}>
+                        Cancelar
+                    </Button>
+                    <Button
+                        variant="destructive"
+                        disabled={enviando || motivo.trim() === ''}
+                        onClick={confirmar}
+                    >
+                        {enviando && <Spinner />}
+                        Descartar
+                    </Button>
+                </>
+            }
+        >
+            <div className="grid gap-1.5">
+                <Label htmlFor="motivo-descarte">Motivo</Label>
+                <Textarea
+                    id="motivo-descarte"
+                    value={motivo}
+                    maxLength={200}
+                    rows={3}
+                    aria-invalid={error ? true : undefined}
+                    onChange={(e) => setMotivo(e.target.value)}
+                />
+                {error && (
+                    <p role="alert" className="text-sm text-peligro">
+                        {error}
+                    </p>
+                )}
+            </div>
+        </Modal>
     );
 }
 

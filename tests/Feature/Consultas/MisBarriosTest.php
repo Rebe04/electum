@@ -13,11 +13,10 @@ use Inertia\Testing\AssertableInertia as Assert;
 function escenarioMisBarrios(): array
 {
     $encuestador = Usuario::factory()->encuestador()->create();
-    $abierta = Consulta::factory()->create([
-        'nombre' => 'Sondeo octubre',
-        'candidatos' => ['Ana', 'Beto', 'En blanco', 'No sabe / No responde'],
-        'problemas' => ['Empleo', 'Vías'],
-    ]);
+    $abierta = consultaConPreguntas([
+        '¿Por quién votaría?' => ['Ana', 'Beto'],
+        '¿Le gusta el parque?' => ['Sí', 'No'],
+    ], atributos: ['nombre' => 'Sondeo octubre']);
     $cerrada = Consulta::factory()->cerrada()->create();
     $centro = Barrio::factory()->create(['nombre' => 'Centro']);
     $alto = Barrio::factory()->create(['nombre' => 'Alto', 'activo' => false]);
@@ -40,16 +39,19 @@ function escenarioMisBarrios(): array
  */
 function misBarriosEsperado(array $e): array
 {
+    $preguntas = $e['abierta']->preguntas()->with('opciones')->get();
+
     return [
         'consultas' => [[
             'id' => $e['abierta']->id,
             'nombre' => 'Sondeo octubre',
             'preguntas' => [
-                ['campo' => 'intencion', 'titulo' => 'Si las elecciones fueran hoy, ¿por quién votaría?', 'opciones' => ['Ana', 'Beto', 'En blanco', 'No sabe / No responde']],
-                ['campo' => 'segunda', 'titulo' => '¿Y su segunda opción?', 'opciones' => ['Ana', 'Beto', 'En blanco', 'Ninguna']],
-                ['campo' => 'decision', 'titulo' => '¿Qué tan decidido está?', 'opciones' => ['Totalmente decidido', 'Puede cambiar', 'No ha decidido']],
-                ['campo' => 'problema', 'titulo' => '¿Cuál es el problema más importante del municipio?', 'opciones' => ['Empleo', 'Vías']],
-                ['campo' => 'edad', 'titulo' => 'Rango de edad', 'opciones' => ['18–29', '30–44', '45–59', '60 o más']],
+                ['id' => $preguntas[0]->id, 'texto' => '¿Por quién votaría?', 'opciones' => [
+                    ['id' => $preguntas[0]->opciones[0]->id, 'texto' => 'Ana'], ['id' => $preguntas[0]->opciones[1]->id, 'texto' => 'Beto'],
+                ]],
+                ['id' => $preguntas[1]->id, 'texto' => '¿Le gusta el parque?', 'opciones' => [
+                    ['id' => $preguntas[1]->opciones[0]->id, 'texto' => 'Sí'], ['id' => $preguntas[1]->opciones[1]->id, 'texto' => 'No'],
+                ]],
             ],
             'barrios' => [
                 ['id' => $e['alto']->id, 'nombre' => 'Alto', 'meta' => 10, 'hechas' => 0],
@@ -60,7 +62,7 @@ function misBarriosEsperado(array $e): array
 }
 
 describe('RF-CON-11 Mis barrios', function () {
-    it('la página trae sus consultas abiertas con las 5 preguntas y su propio avance por barrio', function () {
+    it('la página trae sus consultas abiertas con sus preguntas y su propio avance por barrio', function () {
         $e = escenarioMisBarrios();
 
         ingresarComo($e['encuestador'])->get(route('barrios.mios'))

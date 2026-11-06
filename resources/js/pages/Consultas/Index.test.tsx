@@ -4,7 +4,11 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import ConsultasIndex from '@/pages/Consultas/Index';
 import ConsultasShow from '@/pages/Consultas/Show';
-import type { ConsultaDetalle, FilaConsulta } from '@/types/consultas';
+import type {
+    ConsultaDetalle,
+    FilaConsulta,
+    PreguntaFormulario,
+} from '@/types/consultas';
 
 type Datos = Record<string, unknown>;
 
@@ -44,8 +48,7 @@ vi.mock('@inertiajs/react', async () => {
                 data,
                 errors: {},
                 processing: false,
-                setData: (campo: string, valor: unknown) =>
-                    setData((previo) => ({ ...previo, [campo]: valor })),
+                setData: (valores: Datos) => setData(valores),
                 transform: (f: (d: Datos) => Datos) => {
                     transformar.current = f;
                 },
@@ -63,22 +66,46 @@ const fila: FilaConsulta = {
     recibidas: 1250,
     meta: 2000,
     encuestadores: 3,
+    preguntas: 5,
+    por_revisar: 0,
     creada: '2026-10-10',
 };
 
-const iniciales = {
-    candidatos: ['Ana', 'Beto', 'En blanco', 'No sabe / No responde'],
-    problemas: ['Empleo', 'Vías'],
-};
+const plantilla: PreguntaFormulario[] = [
+    {
+        id: null,
+        texto: '¿Por quién votaría?',
+        opciones: ['Ana', 'Beto', 'En blanco'],
+        principal: true,
+    },
+    {
+        id: null,
+        texto: 'Rango de edad',
+        opciones: ['Joven', 'Mayor'],
+        principal: false,
+    },
+];
 
 function detalle(cambios: Partial<ConsultaDetalle> = {}): ConsultaDetalle {
     return {
         id: 7,
         nombre: 'Sondeo octubre',
         estado: 'abierta',
-        candidatos: ['Ana', 'Beto'],
-        problemas: ['Empleo', 'Vías'],
-        candidato_propio: 'Ana',
+        preguntas: [
+            {
+                id: 1,
+                texto: '¿Por quién votaría?',
+                opciones: ['Ana', 'Beto'],
+                principal: true,
+            },
+            {
+                id: 2,
+                texto: 'Rango de edad',
+                opciones: ['Joven', 'Mayor'],
+                principal: false,
+            },
+        ],
+        opcion_campana: 'Ana',
         creada: '2026-10-10',
         tiene_respuestas: false,
         ...cambios,
@@ -104,7 +131,7 @@ describe('Consultas/Index (RF-CON-02, RF-CON-03)', () => {
             <ConsultasIndex
                 consultas={[fila]}
                 hay_encuestadores
-                iniciales={iniciales}
+                plantilla={plantilla}
             />,
         );
 
@@ -112,7 +139,7 @@ describe('Consultas/Index (RF-CON-02, RF-CON-03)', () => {
         const item = screen.getByRole('listitem');
         expect(within(item).getByText('Cerrada')).toBeVisible();
         expect(item).toHaveTextContent(
-            '1.250 de 2.000 consultas · 3 encuestador(es) · Creada 2026-10-10',
+            '1.250 de 2.000 consultas · 3 encuestador(es) · 5 pregunta(s) · Creada 2026-10-10',
         );
         expect(
             within(item).getByRole('link', { name: 'Abrir' }),
@@ -125,7 +152,7 @@ describe('Consultas/Index (RF-CON-02, RF-CON-03)', () => {
             <ConsultasIndex
                 consultas={[]}
                 hay_encuestadores={false}
-                iniciales={iniciales}
+                plantilla={plantilla}
             />,
         );
 
@@ -135,43 +162,127 @@ describe('Consultas/Index (RF-CON-02, RF-CON-03)', () => {
         );
     });
 
-    it('"Nueva consulta" propone los valores iniciales y envía las listas línea por línea', async () => {
+    it('dice cuántas hay por revisar y avisa de las que llegaron a una consulta eliminada', async () => {
+        const usuario = userEvent.setup();
+        render(
+            <ConsultasIndex
+                consultas={[{ ...fila, por_revisar: 2 }]}
+                eliminadas={[{ id: 9, nombre: 'Vieja', por_revisar: 3 }]}
+                hay_encuestadores
+                plantilla={plantilla}
+            />,
+        );
+
+        expect(screen.getByText('2 por revisar')).toBeVisible();
+        expect(
+            screen.getByText(
+                'Llegaron 3 respuesta(s) de la consulta eliminada "Vieja".',
+            ),
+        ).toBeVisible();
+        await usuario.click(
+            screen.getByRole('button', { name: 'Restaurar consulta' }),
+        );
+        expect(inertia.router.post).toHaveBeenCalledWith(
+            '/consultas/9/restaurar',
+        );
+    });
+
+    it('"Nueva consulta" trae la plantilla, y se editan, agregan, ordenan y quitan preguntas', async () => {
         const usuario = userEvent.setup();
         render(
             <ConsultasIndex
                 consultas={[]}
                 hay_encuestadores
-                iniciales={iniciales}
+                plantilla={plantilla}
             />,
         );
 
         await usuario.click(
             screen.getByRole('button', { name: '+ Nueva consulta' }),
         );
-        const candidatos = screen.getByLabelText(/^Candidatos/);
-        expect(candidatos).toHaveValue(
-            'Ana\nBeto\nEn blanco\nNo sabe / No responde',
+        const opciones = screen.getByLabelText(
+            'Opciones de la pregunta 1, una por línea',
         );
+        expect(opciones).toHaveValue('Ana\nBeto\nEn blanco');
+        expect(
+            screen.getByText(
+                'Las respuestas son anónimas: no pregunte datos que identifiquen a la persona.',
+            ),
+        ).toBeVisible();
         await usuario.type(screen.getByLabelText('Nombre'), 'Sondeo');
-        await usuario.type(candidatos, '\n\n  Carla  ');
+        await usuario.type(opciones, '\n\n  Carla  ');
         await usuario.selectOptions(
-            screen.getByLabelText(/Candidato de la campaña/),
+            screen.getByLabelText(/Opción de la campaña/),
             'Carla',
+        );
+
+        await usuario.click(
+            screen.getByRole('button', { name: '+ Agregar pregunta' }),
+        );
+        await usuario.type(screen.getByLabelText('Pregunta 3'), '¿Parque?');
+        await usuario.type(
+            screen.getByLabelText('Opciones de la pregunta 3, una por línea'),
+            'Sí\nNo',
+        );
+        await usuario.click(
+            screen.getByRole('button', { name: 'Subir la pregunta 3' }),
+        );
+        await usuario.click(
+            screen.getByRole('button', { name: 'Quitar la pregunta 3' }),
         );
         await usuario.click(screen.getByRole('button', { name: 'Crear' }));
 
         expect(inertia.enviado).toHaveBeenCalledWith('post', '/consultas', {
             nombre: 'Sondeo',
-            candidatos: [
-                'Ana',
-                'Beto',
-                'En blanco',
-                'No sabe / No responde',
-                'Carla',
+            preguntas: [
+                {
+                    id: null,
+                    texto: '¿Por quién votaría?',
+                    opciones: ['Ana', 'Beto', 'En blanco', 'Carla'],
+                    principal: true,
+                },
+                {
+                    id: null,
+                    texto: '¿Parque?',
+                    opciones: ['Sí', 'No'],
+                    principal: false,
+                },
             ],
-            problemas: ['Empleo', 'Vías'],
-            candidato_propio: 'Carla',
+            opcion_campana: 'Carla',
         });
+    });
+
+    it('marcar otra pregunta como principal desmarca la anterior y borra la opción de la campaña', async () => {
+        const usuario = userEvent.setup();
+        render(
+            <ConsultasIndex
+                consultas={[]}
+                hay_encuestadores
+                plantilla={plantilla}
+            />,
+        );
+
+        await usuario.click(
+            screen.getByRole('button', { name: '+ Nueva consulta' }),
+        );
+        await usuario.selectOptions(
+            screen.getByLabelText(/Opción de la campaña/),
+            'Ana',
+        );
+        const [primera, segunda] = screen.getAllByRole('checkbox', {
+            name: 'Pregunta principal',
+        });
+        await usuario.click(segunda as HTMLElement);
+
+        expect(primera).not.toBeChecked();
+        expect(segunda).toBeChecked();
+        expect(screen.getByLabelText(/Opción de la campaña/)).toHaveValue('');
+        expect(
+            within(screen.getByLabelText(/Opción de la campaña/)).getByRole(
+                'option',
+                { name: 'Mayor' },
+            ),
+        ).toBeInTheDocument();
     });
 });
 
@@ -222,9 +333,21 @@ describe('Consultas/Show (RF-CON-02…04)', () => {
         );
         expect(inertia.enviado).toHaveBeenCalledWith('put', '/consultas/7', {
             nombre: 'Sondeo octubre',
-            candidatos: ['Ana', 'Beto'],
-            problemas: ['Empleo', 'Vías'],
-            candidato_propio: 'Ana',
+            preguntas: [
+                {
+                    id: 1,
+                    texto: '¿Por quién votaría?',
+                    opciones: ['Ana', 'Beto'],
+                    principal: true,
+                },
+                {
+                    id: 2,
+                    texto: 'Rango de edad',
+                    opciones: ['Joven', 'Mayor'],
+                    principal: false,
+                },
+            ],
+            opcion_campana: 'Ana',
         });
 
         await usuario.click(
@@ -232,7 +355,7 @@ describe('Consultas/Show (RF-CON-02…04)', () => {
         );
         const dialogo = screen.getByRole('alertdialog');
         expect(dialogo).toHaveTextContent(
-            'Los encuestadores ya no podrán enviar respuestas. Los resultados se conservan.',
+            'Los encuestadores ya no podrán enviar respuestas. Las que tengan guardadas sin enviar llegarán como "por revisar". Los resultados se conservan.',
         );
         await usuario.click(
             within(dialogo).getByRole('button', { name: 'Cerrar consulta' }),
@@ -244,7 +367,7 @@ describe('Consultas/Show (RF-CON-02…04)', () => {
         );
     });
 
-    it('con respuestas avisa de la regla de opciones y no ofrece eliminar', () => {
+    it('con respuestas avisa de la regla, no deja cambiar el texto ni quitar o agregar preguntas, ni eliminar', () => {
         render(
             <ConsultasShow
                 pestana="configuracion"
@@ -256,8 +379,18 @@ describe('Consultas/Show (RF-CON-02…04)', () => {
         );
 
         expect(screen.getByRole('note')).toHaveTextContent(
-            'La consulta ya tiene respuestas: puede agregar opciones, pero no quitar ni renombrar las existentes.',
+            'La consulta ya tiene respuestas: puede agregar opciones y reordenar, pero no cambiar ni quitar lo existente, ni agregar preguntas.',
         );
+        expect(screen.getByLabelText('Pregunta 1')).toBeDisabled();
+        expect(
+            screen.queryByRole('button', { name: 'Quitar la pregunta 1' }),
+        ).toBeNull();
+        expect(
+            screen.queryByRole('button', { name: '+ Agregar pregunta' }),
+        ).toBeNull();
+        expect(
+            screen.getByRole('button', { name: 'Bajar la pregunta 1' }),
+        ).toBeEnabled();
         expect(
             screen.queryByRole('button', { name: 'Eliminar consulta' }),
         ).toBeNull();

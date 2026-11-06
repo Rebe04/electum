@@ -18,6 +18,7 @@ use App\Models\Responsabilidad;
 use App\Models\Testigo;
 use App\Models\Usuario;
 use Carbon\CarbonImmutable;
+use Database\Factories\ConsultaFactory;
 use Database\Seeders\MunicipioSeeder;
 use Database\Seeders\ResponsabilidadSeeder;
 use Illuminate\Auth\SessionGuard;
@@ -554,13 +555,14 @@ function escenarioQ(): array
 {
     travelTo(CarbonImmutable::parse('2026-10-20 15:00', 'America/Bogota'));
     $admin = Usuario::factory()->admin()->create(['codigo' => 'A-900']);
-    $consulta = Consulta::factory()->create([
-        'nombre' => 'Sondeo Q',
-        'candidatos' => ['Ana', 'Beto', 'Carla'],
-        'problemas' => ['Empleo', 'Vías', 'Salud'],
-        'candidato_propio' => 'Ana',
-        'creada_por' => $admin->id,
-    ]);
+    $consulta = Consulta::factory()->create(['nombre' => 'Sondeo Q', 'creada_por' => $admin->id]);
+    ConsultaFactory::preguntasDe($consulta, [
+        'Intención' => ['Ana', 'Beto', 'Carla'],
+        'Segunda' => ['Ana', 'Beto', 'Carla', 'Ninguna'],
+        'Decisión' => ['Totalmente decidido', 'Puede cambiar', 'No ha decidido'],
+        'Problema' => ['Empleo', 'Vías', 'Salud'],
+        'Edad' => ['18–29', '30–44', '45–59', '60 o más'],
+    ], 'Intención', 'Ana');
     $e1 = Usuario::factory()->encuestador()->create(['codigo' => 'E-001', 'nombre' => 'Elena Ruiz']);
     $e2 = Usuario::factory()->encuestador()->create(['codigo' => 'E-002', 'nombre' => 'Mario Díaz']);
     [$centro, $norte, $sur] = array_map(fn (string $n): Barrio => Barrio::factory()->create(['nombre' => $n]), ['Centro', 'Norte', 'Sur']);
@@ -589,9 +591,10 @@ function escenarioQ(): array
     ]);
     $edades = ['18–29', '30–44', '45–59', '60 o más'];
     $local = fn (string $hora): CarbonImmutable => CarbonImmutable::parse($hora, 'America/Bogota')->utc();
-    $crear = fn (Usuario $e, Barrio $b, array $r, string $edad, CarbonImmutable $hora, array $extra = []): ConsultaRespuesta => ConsultaRespuesta::factory()->create([
+    $crear = fn (Usuario $e, Barrio $b, array $r, string $edad, CarbonImmutable $hora, array $extra = []): ConsultaRespuesta => ConsultaRespuesta::factory()->responde([
+        'Intención' => $r[0], 'Segunda' => $r[1], 'Decisión' => $r[2], 'Problema' => $r[3], 'Edad' => $edad,
+    ])->create([
         'consulta_id' => $consulta->id, 'encuestador_id' => $e->id, 'barrio_id' => $b->id,
-        'intencion' => $r[0], 'segunda' => $r[1], 'decision' => $r[2], 'problema' => $r[3], 'edad' => $edad,
         'capturada_en' => $hora, 'recibida_en' => $hora, ...$extra,
     ]);
 
@@ -621,6 +624,20 @@ function escenarioQ(): array
     }
 
     return compact('admin', 'consulta', 'e1', 'e2', 'centro', 'norte', 'sur', 'anuladas');
+}
+
+/**
+ * Una consulta con estas preguntas (`{texto: [opciones]}`); la primera es la principal si no se dice otra.
+ *
+ * @param  array<string, list<string>>  $preguntas
+ * @param  array<string, mixed>  $atributos
+ */
+function consultaConPreguntas(array $preguntas, ?string $principal = null, ?string $campana = null, array $atributos = []): Consulta
+{
+    $consulta = Consulta::factory()->create($atributos);
+    ConsultaFactory::preguntasDe($consulta, $preguntas, $principal, $campana);
+
+    return $consulta;
 }
 
 /** Administrador de las pruebas de consultas (RF-CON): el mismo en toda la prueba. */

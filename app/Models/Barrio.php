@@ -92,6 +92,7 @@ class Barrio extends Model
             || $this->usuarios()->exists()
             || $this->asignaciones()->exists()
             || $this->respuestas()->exists()
+            || ConsultaRevision::query()->where('barrio_id', $this->id)->exists()
             || $this->movimientosAlmacen()->exists();
     }
 

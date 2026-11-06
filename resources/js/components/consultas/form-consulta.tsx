@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import CamposConsulta, {
+    paraEditar,
     paraEnviar,
 } from '@/components/consultas/campos-consulta';
 import type { DatosConsulta } from '@/components/consultas/campos-consulta';
@@ -8,20 +9,19 @@ import Modal from '@/components/modal';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/consultas';
-import type { OpcionesIniciales } from '@/types/consultas';
+import type { PreguntaFormulario } from '@/types/consultas';
 
 type Props = {
-    iniciales: OpcionesIniciales;
+    plantilla: PreguntaFormulario[];
     onCerrar: () => void;
 };
 
 /** Modal "Nueva consulta" (RF-CON-03): al crearla, el servidor abre "Barrios y metas". */
-export default function FormConsulta({ iniciales, onCerrar }: Props) {
+export default function FormConsulta({ plantilla, onCerrar }: Props) {
     const form = useForm<DatosConsulta>({
         nombre: '',
-        candidatos: iniciales.candidatos.join('\n'),
-        problemas: iniciales.problemas.join('\n'),
-        candidato_propio: '',
+        preguntas: paraEditar(plantilla),
+        opcion_campana: '',
     });
 
     function crear(e: FormEvent) {
@@ -57,7 +57,9 @@ export default function FormConsulta({ iniciales, onCerrar }: Props) {
                     id="consulta-nueva"
                     datos={form.data}
                     errores={form.errors}
-                    onCambiar={(campo, valor) => form.setData(campo, valor)}
+                    onCambiar={(cambios) =>
+                        form.setData({ ...form.data, ...cambios })
+                    }
                 />
             </form>
         </Modal>

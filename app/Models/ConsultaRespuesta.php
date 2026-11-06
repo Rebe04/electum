@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Enums\DecisionVoto;
-use App\Enums\RangoEdad;
 use App\Support\FechaLocal;
+use App\Support\PreguntasConsulta;
 use Carbon\CarbonImmutable;
 use Database\Factories\ConsultaRespuestaFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -14,6 +13,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Respuesta anónima de una consulta (doc 04 §2.14, RN-19): sin nombre, cédula, teléfono,
@@ -23,11 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $consulta_id
  * @property int $encuestador_id
  * @property int $barrio_id
- * @property string $intencion
- * @property string $segunda
- * @property DecisionVoto $decision
- * @property string $problema
- * @property RangoEdad $edad
+ * @property string $firma huella de sus respuestas, para comparar "idénticas" (RF-CON-07)
  * @property string $cliente_id
  * @property CarbonImmutable $capturada_en
  * @property CarbonImmutable $recibida_en
@@ -45,8 +42,7 @@ class ConsultaRespuesta extends Model
     protected $table = 'consulta_respuestas';
 
     protected $fillable = [
-        'consulta_id', 'encuestador_id', 'barrio_id', 'intencion', 'segunda', 'decision', 'problema', 'edad',
-        'cliente_id', 'capturada_en', 'recibida_en', 'anulada', 'motivo_anulacion', 'anulada_por',
+        'consulta_id', 'encuestador_id', 'barrio_id', 'firma', 'cliente_id', 'capturada_en', 'recibida_en', 'anulada', 'motivo_anulacion', 'anulada_por',
     ];
 
     /** @var array<string, mixed> */
@@ -56,12 +52,38 @@ class ConsultaRespuesta extends Model
     protected function casts(): array
     {
         return [
-            'decision' => DecisionVoto::class,
-            'edad' => RangoEdad::class,
             'capturada_en' => 'immutable_datetime',
             'recibida_en' => 'immutable_datetime',
             'anulada' => 'boolean',
         ];
+    }
+
+    /**
+     * Crea la respuesta con la opción de cada pregunta (RF-CON-12, RF-CON-13).
+     *
+     * @param  array<string, mixed>  $datos
+     * @param  array<int, int>  $valores  opción por pregunta
+     */
+    public static function conValores(array $datos, array $valores): self
+    {
+        return DB::transaction(function () use ($datos, $valores): self {
+            $respuesta = self::query()->create([...$datos, 'firma' => PreguntasConsulta::firma($valores)]);
+            $filas = [];
+
+            foreach ($valores as $pregunta => $opcion) {
+                $filas[] = ['respuesta_id' => $respuesta->id, 'pregunta_id' => $pregunta, 'opcion_id' => $opcion];
+            }
+
+            DB::table('consulta_respuesta_valores')->insert($filas);
+
+            return $respuesta;
+        });
+    }
+
+    /** @return HasMany<ConsultaRespuestaValor, $this> */
+    public function valores(): HasMany
+    {
+        return $this->hasMany(ConsultaRespuestaValor::class, 'respuesta_id');
     }
 
     /** @return BelongsTo<Consulta, $this> */

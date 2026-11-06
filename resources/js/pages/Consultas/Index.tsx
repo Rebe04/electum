@@ -1,4 +1,4 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import Chip from '@/components/chip';
 import FormConsulta from '@/components/consultas/form-consulta';
@@ -6,14 +6,20 @@ import SelloInterno from '@/components/consultas/sello-interno';
 import { Button } from '@/components/ui/button';
 import { pestanaRecordada } from '@/lib/consultas';
 import { num } from '@/lib/formato';
-import { show } from '@/routes/consultas';
+import { recuperar, show } from '@/routes/consultas';
 import { index as usuarios } from '@/routes/usuarios';
-import type { FilaConsulta, OpcionesIniciales } from '@/types/consultas';
+import type {
+    ConsultaEliminada,
+    FilaConsulta,
+    PreguntaFormulario,
+} from '@/types/consultas';
 
 type Props = {
     consultas: FilaConsulta[];
+    /** Eliminadas a las que les llegaron respuestas guardadas (RF-CON-04). */
+    eliminadas?: ConsultaEliminada[];
     hay_encuestadores: boolean;
-    iniciales: OpcionesIniciales;
+    plantilla: PreguntaFormulario[];
 };
 
 const tarjeta = 'rounded-tarjeta bg-superficie p-3 shadow-tarjeta sm:p-4';
@@ -21,8 +27,9 @@ const tarjeta = 'rounded-tarjeta bg-superficie p-3 shadow-tarjeta sm:p-4';
 // RF-CON-02 · doc 06 §5.15. Solo el administrador (RN-19).
 export default function ConsultasIndex({
     consultas,
+    eliminadas = [],
     hay_encuestadores,
-    iniciales,
+    plantilla,
 }: Props) {
     const [nueva, setNueva] = useState(false);
     // El candidato ve los resultados, sin crear ni configurar consultas (RN-23).
@@ -32,15 +39,13 @@ export default function ConsultasIndex({
 
     return (
         <>
-            <Head title="Consultas de intención de voto" />
+            <Head title="Consultas internas" />
 
             <div className="grid gap-4">
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div className="grid gap-2">
                         <SelloInterno />
-                        <h1 className="font-semibold">
-                            Consultas de intención de voto
-                        </h1>
+                        <h1 className="font-semibold">Consultas internas</h1>
                     </div>
                     {!lectura && (
                         <Button
@@ -54,9 +59,8 @@ export default function ConsultasIndex({
 
                 <p className="rounded-lg bg-consulta-fondo p-3 text-sm text-texto">
                     Consultas internas de la campaña: anónimas (sin nombre,
-                    cédula, teléfono ni GPS), con rango de edad. Solo el
-                    administrador y el candidato ven los resultados. Uso
-                    interno: no se publican.
+                    cédula, teléfono ni GPS). Solo el administrador y el
+                    candidato ven los resultados. Uso interno: no se publican.
                 </p>
 
                 {!hay_encuestadores && !lectura && (
@@ -71,6 +75,27 @@ export default function ConsultasIndex({
                         con el rol "Encuestador".
                     </p>
                 )}
+
+                {!lectura &&
+                    eliminadas.map((e) => (
+                        <div
+                            key={e.id}
+                            role="note"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-alerta-fondo p-3 text-sm text-alerta"
+                        >
+                            <p>
+                                Llegaron {num(e.por_revisar)} respuesta(s) de la
+                                consulta eliminada "{e.nombre}".
+                            </p>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => router.post(recuperar.url(e.id))}
+                            >
+                                Restaurar consulta
+                            </Button>
+                        </div>
+                    ))}
 
                 {consultas.length === 0 ? (
                     <p className={`${tarjeta} text-suave`}>
@@ -103,8 +128,14 @@ export default function ConsultasIndex({
                                     <p className="text-sm text-suave">
                                         {num(c.recibidas)} de {num(c.meta)}{' '}
                                         consultas · {num(c.encuestadores)}{' '}
-                                        encuestador(es) · Creada {c.creada}
+                                        encuestador(es) · {num(c.preguntas)}{' '}
+                                        pregunta(s) · Creada {c.creada}
                                     </p>
+                                    {!lectura && c.por_revisar > 0 && (
+                                        <p className="text-sm font-semibold text-alerta">
+                                            {num(c.por_revisar)} por revisar
+                                        </p>
+                                    )}
                                 </div>
                                 <Button asChild variant="outline">
                                     <Link
@@ -123,7 +154,7 @@ export default function ConsultasIndex({
 
             {nueva && (
                 <FormConsulta
-                    iniciales={iniciales}
+                    plantilla={plantilla}
                     onCerrar={() => setNueva(false)}
                 />
             )}

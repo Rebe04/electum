@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Actions\Consultas\GuardarPreguntas;
 use App\Enums\Rol;
 use App\Models\Barrio;
 use App\Models\Candidato;
@@ -68,13 +69,14 @@ class E2eSeeder extends Seeder
             'codigo' => 'E-900', 'usuario' => 'E-900', 'nombre' => 'Encuestador E2E', 'rol' => Rol::Encuestador,
             'password' => Hash::make(self::CLAVE), 'activo' => true, 'cambiar_clave' => false,
         ]);
-        $consulta = Consulta::query()->create([
-            'nombre' => 'Sondeo E2E',
-            'candidatos' => ['Lista A', 'Lista B', 'En blanco', 'No sabe / No responde'],
-            'problemas' => ['Empleo', 'Vías'],
-            'candidato_propio' => 'Lista A',
-            'creada_por' => $admin->id,
-        ]);
+        $consulta = Consulta::query()->create(['nombre' => 'Sondeo E2E', 'creada_por' => $admin->id]);
+        app(GuardarPreguntas::class)->handle($consulta, [
+            ['id' => null, 'texto' => 'Si las elecciones fueran hoy, ¿por quién votaría?', 'opciones' => ['Lista A', 'Lista B', 'En blanco', 'No sabe / No responde'], 'principal' => true],
+            ['id' => null, 'texto' => '¿Y su segunda opción?', 'opciones' => ['Lista A', 'Lista B', 'En blanco', 'Ninguna'], 'principal' => false],
+            ['id' => null, 'texto' => '¿Qué tan decidido está?', 'opciones' => ['Totalmente decidido', 'Puede cambiar', 'No ha decidido'], 'principal' => false],
+            ['id' => null, 'texto' => '¿Cuál es el problema más importante del municipio?', 'opciones' => ['Empleo', 'Vías'], 'principal' => false],
+            ['id' => null, 'texto' => 'Rango de edad', 'opciones' => ['18–29', '30–44', '45–59', '60 o más'], 'principal' => false],
+        ], 'Lista A');
         Usuario::query()->create([
             'codigo' => 'ALM-900', 'usuario' => 'ALM-900', 'nombre' => 'Almacén E2E', 'rol' => Rol::Almacenista,
             'password' => Hash::make(self::CLAVE), 'activo' => true, 'cambiar_clave' => false,
